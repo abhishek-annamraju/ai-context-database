@@ -1,0 +1,66 @@
+"use client";
+import Link from "next/link";
+import { LadderChart } from "@/components/Charts";
+import { Badge, Card, PageHeader, Progress, Spinner, Stat } from "@/components/ui";
+import { useApi } from "@/lib/client/useApi";
+import { STEPS } from "@/lib/steps";
+
+interface Overview {
+  profile: { readiness: number; personas: number; questions: number; pinned: number; closing: string } | null;
+  fragments: number; pending: number; frontOfMind: number; loadedDocs: number; resolved: number; corrections: number;
+  queries: number; up: number; down: number;
+  ladder: { first: { accuracy: number }; last: { accuracy: number }; rungs: { name: string; accuracy: number; correct: number; total: number }[] } | null;
+}
+
+export default function OverviewPage() {
+  const { data } = useApi<Overview>("/api/overview");
+  const status = (slug: string): [string, "ok" | "neutral" | "warn"] => {
+    if (!data) return ["…", "neutral"];
+    switch (slug) {
+      case "intent": return data.profile ? [`${Math.round(data.profile.readiness * 100)}% ready`, "ok"] : ["Not started", "neutral"];
+      case "context": return data.fragments ? [`${data.fragments} fragments`, "ok"] : ["Not extracted", "neutral"];
+      case "health": return data.pending ? [`${data.pending} to review`, "warn"] : data.fragments ? ["Check", "neutral"] : ["—", "neutral"];
+      case "retrieval": case "answer": return data.queries ? [`${data.queries} questions`, "ok"] : ["Ask something", "neutral"];
+      case "learning": return data.corrections ? [`${data.corrections} corrections`, "ok"] : [`${data.up + data.down} ratings`, "neutral"];
+      case "memory": return data.frontOfMind ? [`${data.frontOfMind} front of mind`, "ok"] : ["Consolidate", "neutral"];
+      default: return ["Ready", "neutral"];
+    }
+  };
+  return (
+    <>
+      <PageHeader title="A memory for what business data means" intro={<>AI analytics rarely fails at SQL. It fails at meaning: that <em>downtime</em> counts only unplanned breakdowns, that the report day starts at 06:00, that rig R-07&apos;s March reports are duplicated. This workspace captures that meaning for <strong>Ridgeline Energy</strong> (synthetic drilling data) and keeps it current.</>} />
+      {!data ? <Spinner /> : (
+        <div className="grid gap-4 md:grid-cols-4">
+          <Stat label="Schema-only accuracy" value={data.ladder ? `${Math.round(data.ladder.first.accuracy * 100)}%` : "—"} hint="eval set, execution-based" />
+          <Stat label="With full context" value={data.ladder ? `${Math.round(data.ladder.last.accuracy * 100)}%` : "—"} hint="after documents + feedback" />
+          <Stat label="Your fragments" value={data.fragments} hint={`${data.loadedDocs} sources loaded`} />
+          <Stat label="Questions asked" value={data.queries} hint={`${data.up} 👍 · ${data.down} 👎`} />
+        </div>
+      )}
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+        <Card title="The nine steps">
+          <ol className="space-y-1">
+            {STEPS.map((s) => {
+              const [label, tone] = status(s.slug);
+              return (
+                <li key={s.slug}>
+                  <Link href={`/steps/${s.slug}`} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-paper">
+                    <span className="flex items-center gap-3">
+                      <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand">{s.n}</span>
+                      <span className="text-sm">{s.title}</span>
+                    </span>
+                    <Badge tone={tone}>{label}</Badge>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+          {data?.profile && <div className="mt-4"><Progress value={data.profile.readiness} label="Intent readiness" tone="glow" /><p className="mt-2 text-sm italic text-ink-soft">{data.profile.closing}</p></div>}
+        </Card>
+        <Card title="The proof: accuracy as documents are added" action={<Link href="/steps/memory" className="text-sm text-brand hover:underline">Details →</Link>}>
+          {data?.ladder ? <LadderChart rungs={data.ladder.rungs} /> : <p className="text-sm text-ink-soft">No ladder run yet. Open Step 9 to compute it.</p>}
+        </Card>
+      </div>
+    </>
+  );
+}

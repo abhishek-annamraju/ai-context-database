@@ -1,0 +1,171 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { closePool, one, q } from "@/lib/db";
+import { createGuest, createInvite, login, signup } from "@/lib/auth/session";
+import { initIntent, pin, swipe } from "@/lib/engine/intent";
+import { loadPack } from "@/lib/content";
+import { loadFragments, loadLinks, getMeta } from "@/lib/engine/store";
+import * as S from "@/lib/services";
+import { newUser } from "./helpers";
+
+let uid: string;
+beforeAll(async () => {
+  uid = await newUser("member");
+});
+afterAll(closePool);
+
+describe("accounts", () => {
+  it("invite-only signup, login, single-use invites", async () => {
+    const admin = await one<{ id: string }>("SELECT id FROM users WHERE role = 'admin'");
+    const code = await createInvite(admin!.id);
+    const email = `new${Date.now()}@x.io`;
+    const u = await signup(code, email, "New Person", "a long password");
+    expect(u.role).toBe("member");
+    expect((await login(email, "a long password")).id).toBe(u.id);
+    await expect(login(email, "nope")).rejects.toThrow(/Wrong email/);
+    await expect(signup(code, `other${Date.now()}@x.io`, "x", "a long password")).rejects.toThrow(/not valid/);
+  });
+  it("email-locked invites", async () => {
+    const admin = await one<{ id: string }>("SELECT id FROM users WHERE role = 'admin'");
+    const code = await createInvite(admin!.id, "only@x.io");
+    await expect(signup(code, "someone@x.io", "x", "a long password")).rejects.toThrow(/different email/);
+  });
+  it("guest login creates a guest", async () => {
+    expect((await createGuest()).role).toBe("guest");
+  });
+  it("bootstrap admin exists", async () => {
+    expect((await login("admin@test.local", "admin-password")).role).toBe("admin");
+  });
+});
+
+describe("synced state", () => {
+  it("saves and loads", async () => {
+    await S.saveState(uid, { persona: "ops_manager", history: ["a"] });
+    expect(await S.loadState(uid)).toEqual({ persona: "ops_manager", history: ["a"] });
+  });
+});
+
+describe("workflow through the services", () => {
+  it("Step 1: saving the profile queues eval candidates and pins team definitions as fragments", async () => {
+    const pack = loadPack("drilling");
+    let st = initIntent(pack, ["Total downtime by rig?"]);
+    st = swipe(pack, st, "q01", "yes");
+    st = pin(pack, st, "downtime", "unplanned_only");
+    const r = await S.saveProfile(uid, st);
+    expect(r.pinned).toBe(1);
+    expect(r.queued).toBe(2);
+    expect((await S.getProfile(uid))?.pinned_definitions[0].term).toBe("downtime");
+    const pinned = (await loadFragments(uid)).find((f) => f.source_id === "intent_profile");
+    expect(pinned?.key).toBe("term.downtime");
+    // the pinned definition alone answers a downtime question correctly
+    const a = await S.ask(uid, "How many hours of downtime did the fleet have in total?", null);
+    expect(a.sql).toContain("npt_category IN");
+  });
+  it("Step 2 & 3 views", async () => {
+    const src = await S.sourcesView(uid);
+    expect(src.fromProfile).toBe(true);
+    expect(src.terms).toContain("downtime");
+    expect((await S.messinessView()).length).toBeGreaterThan(5);
+  });
+  it("Step 4: extraction fills all three stores and keeps pinned fragments", async () => {
+    const r = await S.extractWorkspace(uid);
+    expect(r.fragments).toBeGreaterThan(30);
+    const counts = await one<{ f: number; v: number; t: number }>(
+      "SELECT (SELECT COUNT(*) FROM ctx.fragments WHERE workspace_id = $1)::int f, (SELECT COUNT(*) FROM ctx.fragment_vectors WHERE workspace_id = $1)::int v, (SELECT COUNT(*) FROM ctx.fragment_text WHERE workspace_id = $1)::int t",
+      [uid],
+    );
+    expect(counts!.f).toBe(counts!.v);
+    expect(counts!.f).toBe(counts!.t);
+    expect((await loadFragments(uid)).some((f) => f.source_id === "intent_profile")).toBe(true);
+    const view = await S.contextView(uid);
+    expect(view.tokens.saved).toBeGreaterThan(0);
+    expect(view.loadedDocs.length).toBe(9);
+  });
+  it("Step 4: re-extraction keeps memory strengths", async () => {
+    const f = (await loadFragments(uid)).find((g) => g.key === "rule.report_day")!;
+    await q("UPDATE ctx.fragments SET established = 0.77 WHERE id = $1", [f.id]);
+    await S.extractWorkspace(uid);
+    expect((await loadFragments(uid)).find((g) => g.id === f.id)!.established).toBeCloseTo(0.77);
+  });
+  it("Step 5: health finds the conflict by running both definitions, then resolution clears it", async () => {
+    const h = await S.healthView(uid);
+    const c = h.issues.find((i) => i.kind === "conflict" && i.conflictKey === "metric.cost_per_foot")!;
+    expect(c.severity).toBe("high");
+    expect(c.evidence).toHaveLength(2);
+    expect(c.evidence![0].value).not.toEqual(c.evidence![1].value);
+    expect(h.issues.some((i) => i.kind === "dragons")).toBe(true);
+    expect(h.score).toBeLessThan(100);
+    await S.resolveConflict(uid, { key: "metric.cost_per_foot", mode: "branch", default_scope: "finance" });
+    const h2 = await S.healthView(uid);
+    expect(h2.issues.find((i) => i.conflictKey === "metric.cost_per_foot" && i.severity === "high")).toBeUndefined();
+    expect((await getMeta(uid)).resolved_conflicts).toHaveLength(1);
+  });
+  it("Step 5: catalogue metric vs manual is flagged with a prefer-higher-trust fix", async () => {
+    const h = await S.healthView(uid);
+    const c = h.issues.find((i) => i.kind === "conflict" && i.conflictKey === "term.downtime");
+    expect(c?.fix).toMatch(/higher-trust/);
+  });
+  it("Step 5: reviewing a fragment versions it", async () => {
+    const f = (await loadFragments(uid)).find((g) => g.trust_grade === "D")!;
+    await S.reviewFragment(uid, f.id, "reject");
+    expect((await loadFragments(uid, true)).find((g) => g.id === f.id)!.status).toBe("rejected");
+    expect((await S.versions(f.id)).length).toBe(1);
+  });
+  it("Steps 6–7: ask logs the route, lit fragments and use", async () => {
+    const a = await S.ask(uid, "Which wells are currently drilling?", null);
+    expect(a.status).toBe("answered");
+    expect(a.route.class).toBe("rule_check");
+    expect(a.used.length).toBeGreaterThan(0);
+    const log = await one<{ used: string[] }>("SELECT used FROM ctx.query_log WHERE id = $1", [a.queryId]);
+    expect(log!.used).toEqual(a.used);
+    expect(a.tokensSent).toBeLessThan(a.tokensEverything);
+  });
+  it("Step 8: thumbs up strengthens links and records co-use", async () => {
+    const a = await S.ask(uid, "What was the total footage drilled by each rig in Q2 2024, in feet?", null);
+    const before = await loadLinks(uid);
+    const r = await S.feedback(uid, a.queryId, "up");
+    expect(r.kind).toBe("strengthened");
+    const after = await loadLinks(uid);
+    expect(after.filter((l) => l.kind === "co_used").length).toBeGreaterThanOrEqual(before.filter((l) => l.kind === "co_used").length);
+  });
+  it("Step 8: thumbs down + hint -> proposal -> approval -> re-ask passes", async () => {
+    const q1 = "Which wellbores have not yet reached their planned total depth?";
+    const a = await S.ask(uid, q1, null);
+    const r = await S.feedback(uid, a.queryId, "down", "should be 8 rows");
+    expect(r.kind).toBe("proposal");
+    if (r.kind !== "proposal") return;
+    expect(r.proposal!.kind).toBe("learned_rule");
+    await S.approveProposal(uid, r.proposal!);
+    const again = await S.ask(uid, q1, null);
+    expect(again.rows.length).toBe(8);
+    expect((await getMeta(uid)).corrections).toBe(1);
+  });
+  it("Step 9: consolidation moves fragments between tiers; memory view reports hit rate", async () => {
+    const r = await S.consolidateWorkspace(uid);
+    expect(Object.values(r.counts).reduce((a, b) => a + b, 0)).toBeGreaterThan(30);
+    const m = await S.memoryView(uid);
+    expect(m.queries).toBeGreaterThan(0);
+    expect(m.lastConsolidated).not.toBeNull();
+  });
+  it("workspace accuracy on the eval set reflects context + learning", async () => {
+    const acc = await S.workspaceAccuracy(uid);
+    expect(acc.correct).toBeGreaterThanOrEqual(48);
+  });
+  it("overview and admin summaries", async () => {
+    const o = await S.overview(uid);
+    expect(o.fragments).toBeGreaterThan(30);
+    expect(o.corrections).toBe(1);
+    const adm = await S.adminOverview();
+    expect(adm.users.length).toBeGreaterThan(0);
+    expect(adm.evalCandidates.length).toBeGreaterThan(0);
+  });
+  it("app feedback is stored", async () => {
+    await S.appFeedback(uid, "love the glow", "/steps/retrieval");
+    expect((await S.adminOverview()).feedback.some((f) => f.question === "love the glow")).toBe(true);
+  });
+  it("workspaces are isolated", async () => {
+    const other = await newUser("guest");
+    expect((await loadFragments(other)).length).toBe(0);
+    const a = await S.ask(other, "Which wells are currently drilling?", null);
+    expect(a.used).toEqual([]);
+  });
+});

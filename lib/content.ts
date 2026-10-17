@@ -1,0 +1,90 @@
+/** Loads domain packs, documents and the eval set from content/. Server-only. */
+import fs from "node:fs";
+import path from "node:path";
+import YAML from "yaml";
+
+export const CONTENT = path.join(process.cwd(), "content");
+
+export interface Persona { id: string; name: string; description: string; keywords?: string[]; custom?: boolean }
+export interface KeyTerm { term: string; synonyms: string[]; priority?: "high" | "medium" | "low" }
+export interface AmbOption { id: string; label: string; definition: string; concept?: { key: string; payload: Record<string, unknown>; scope?: string } }
+export interface AmbiguousTerm { term: string; question: string; options: AmbOption[] }
+export interface CandidateQuestion { id: string; text: string; personas: string[]; terms: string[] }
+export interface DocMeta { id: string; file: string; title: string; owner: string; kind: string; date?: string }
+export interface MessinessConfig {
+  as_of?: string;
+  group_columns?: string[];
+  freshness?: { table: string; key: string; status_col: string; active_values: string[]; max_age_days: number; last_seen_sql: string }[];
+  rename_date_columns?: Record<string, string>;
+}
+export interface DomainPack {
+  domain: string;
+  name: string;
+  app_name: string;
+  summary: string;
+  keywords: string[];
+  personas: Persona[];
+  key_terms: KeyTerm[];
+  ambiguous_terms: AmbiguousTerm[];
+  candidate_questions: CandidateQuestion[];
+  extraction_hints?: Record<string, string>;
+  fragment_types?: string[];
+  documents: DocMeta[];
+  database: string | null;
+  messiness?: MessinessConfig;
+  ladder?: string[];
+}
+
+export interface EvalQuestion {
+  id: string;
+  question: string;
+  gold_sql: string | null;
+  naive_sql: string | null;
+  difficulty: "easy" | "medium" | "hard";
+  needs_docs: string[];
+  persona: string;
+  answerable: boolean;
+  did_you_mean?: string[];
+}
+
+const cache = new Map<string, unknown>();
+function cached<T>(key: string, load: () => T): T {
+  if (process.env.NODE_ENV !== "production" && !process.env.VITEST) return load();
+  if (!cache.has(key)) cache.set(key, load());
+  return cache.get(key) as T;
+}
+
+export function listDomains(): string[] {
+  return cached("domains", () =>
+    fs.readdirSync(path.join(CONTENT, "domains")).filter((d) => fs.existsSync(path.join(CONTENT, "domains", d, "domain_pack.yaml"))).sort(),
+  );
+}
+
+export function loadPack(domain: string): DomainPack {
+  return cached(`pack:${domain}`, () => {
+    const raw = YAML.parse(fs.readFileSync(path.join(CONTENT, "domains", domain, "domain_pack.yaml"), "utf8"), { schema: "core" });
+    return { documents: [], database: null, ...raw } as DomainPack;
+  });
+}
+
+export function docPath(domain: string, doc: DocMeta): string {
+  return path.join(CONTENT, "domains", domain, doc.file);
+}
+
+export function readDoc(domain: string, docId: string): string {
+  const pack = loadPack(domain);
+  const doc = pack.documents.find((d) => d.id === docId);
+  if (!doc) throw new Error(`unknown document ${docId}`);
+  return fs.readFileSync(docPath(domain, doc), "utf8");
+}
+
+export function loadRules(domain = "drilling"): { id: number; name: string; table: string; description: string; explained_by: string[]; detect_sql: string }[] {
+  return YAML.parse(fs.readFileSync(path.join(CONTENT, "domains", domain, "rules.yaml"), "utf8")).traps;
+}
+
+export function loadQuestions(): EvalQuestion[] {
+  return cached("questions", () => {
+    const raw = YAML.parse(fs.readFileSync(path.join(CONTENT, "eval", "questions.yaml"), "utf8"));
+    return (raw.questions as EvalQuestion[]).map((q) => ({ ...q, answerable: q.answerable ?? true, needs_docs: q.needs_docs ?? [] }));
+  });
+}

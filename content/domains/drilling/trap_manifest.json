@@ -1,0 +1,35 @@
+{
+  "duplicatedRows": 29,
+  "metricRows": 495,
+  "nullResponsible": 231,
+  "invalidatedWellbores": [
+    "W-010-MB",
+    "W-013-MB",
+    "W-014-ST1",
+    "W-030-MB",
+    "W-050-ST1",
+    "W-051-MB"
+  ],
+  "correctedWellbores": [
+    "W-017-MB",
+    "W-018-MB",
+    "W-019-ST1",
+    "W-023-MB",
+    "W-028-MB",
+    "W-050-MB"
+  ],
+  "renamedWells": [
+    "W-038",
+    "W-043",
+    "W-044"
+  ],
+  "mobIncludedRows": 55,
+  "staleDrillingWells": [
+    "W-007",
+    "W-013",
+    "W-018",
+    "W-032",
+    "W-046"
+  ],
+  "eventsBefore0600": 184
+}

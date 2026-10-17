@@ -1,0 +1,145 @@
+"use client";
+import { useMemo, useState } from "react";
+import { EdgeLegend, GlowGraph } from "@/components/GlowGraph";
+import { HBar } from "@/components/Charts";
+import { Badge, Button, Card, ErrorNote, PageHeader, Spinner, Stat, TRUST_TONE } from "@/components/ui";
+import { api } from "@/lib/client/api";
+import { useApi } from "@/lib/client/useApi";
+import type { LeanCheck } from "@/lib/engine/lean";
+import type { Fragment, Link } from "@/lib/engine/types";
+
+interface Ctx {
+  fragments: Fragment[]; links: Link[]; leanChecks: Record<string, LeanCheck>; byType: Record<string, number>; bySection: Record<string, number>;
+  tokens: { original: number; lean: number; saved: number; documents: number }; loadedDocs: string[]; llm: boolean;
+}
+const DOCS = [
+  ["glossary", "Drilling glossary"], ["reporting_standard", "Daily reporting standard"], ["npt_manual", "NPT classification manual"], ["sensor_guide", "Sensor data handling guide"],
+  ["finance_memo", "Finance cost memo"], ["ops_memo", "Ops cost memo"], ["wiki", "Wiki / Slack export"], ["well_plans", "Well-plan summaries"], ["metrics", "Metrics catalogue (YAML)"],
+] as const;
+
+export default function ContextPage() {
+  const { data, error, loading, reload } = useApi<Ctx>("/api/context");
+  const [docs, setDocs] = useState<string[]>(DOCS.map(([d]) => d));
+  const [useLLM, setUseLLM] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<unknown>(null);
+  const [filter, setFilter] = useState<string>("all");
+  const [sel, setSel] = useState<string | null>(null);
+  const [vers, setVers] = useState<{ version: number; lean_text: string; reason: string; created_at: string }[] | null>(null);
+
+  const run = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await api("/api/context", { method: "POST", json: { docs, useLLM } });
+      await reload();
+    } catch (e) {
+      setErr(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const frags = useMemo(() => (data?.fragments ?? []).filter((f) => filter === "all" || f.type === filter), [data, filter]);
+  const selected = data?.fragments.find((f) => f.id === sel);
+  const pick = async (id: string) => {
+    setSel(id);
+    setVers(null);
+    const r = await api<{ versions: typeof vers }>(`/api/context?versions=${encodeURIComponent(id)}`);
+    setVers(r.versions);
+  };
+
+  const extractor = (
+    <Card title="Extract fragments from sources">
+      <div className="grid gap-1.5 sm:grid-cols-2">
+        {DOCS.map(([id, label]) => (
+          <label key={id} className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={docs.includes(id)} onChange={(e) => setDocs(e.target.checked ? [...docs, id] : docs.filter((d) => d !== id))} />
+            {label}
+          </label>
+        ))}
+      </div>
+      <label className={`mt-3 flex items-center gap-2 text-sm ${data?.llm ? "" : "text-ink-faint"}`}>
+        <input type="checkbox" disabled={!data?.llm} checked={useLLM} onChange={(e) => setUseLLM(e.target.checked)} />
+        Use Claude for extraction {data?.llm ? "(guided by your intent profile)" : "(needs ANTHROPIC_API_KEY — offline recognisers are used)"}
+      </label>
+      <ErrorNote error={err} />
+      <div className="mt-3"><Button variant="primary" onClick={run} disabled={busy || !docs.length}>{busy ? "Extracting…" : data?.loadedDocs.length ? "Re-extract" : "Extract"}</Button></div>
+    </Card>
+  );
+
+  return (
+    <>
+      <PageHeader step={4} title="Context extraction" intro="Each source becomes small typed pieces of meaning — fragments — with a source, owner, trust grade (A–F), confidence and the section they belong to. Each keeps its original next to a shorter same-meaning version, accepted only if it still answers the same questions and adds no new claims." />
+      <ErrorNote error={error} />
+      {loading && !data ? <Spinner /> : !data?.loadedDocs.length ? (
+        <>
+          {extractor}
+          {!!data?.fragments.length && <p className="mt-3 text-sm text-ink-soft">{data.fragments.length} team definition{data.fragments.length === 1 ? "" : "s"} pinned in Step 1 already live here; extraction adds the rest.</p>}
+        </>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <Stat label="Fragments" value={data.fragments.filter((f) => f.status !== "rejected").length} hint={`${data.links.length} links`} />
+            <Stat label="Tokens saved by lean text" value={data.tokens.saved} hint={`${data.tokens.original} → ${data.tokens.lean}`} />
+            <Stat label="Source documents" value={`${data.tokens.documents.toLocaleString()} tok`} hint={`${data.loadedDocs.length} loaded`} />
+            <Stat label="Lean accepted" value={`${Object.values(data.leanChecks).filter((c) => c.accepted).length}/${data.fragments.length}`} />
+          </div>
+          <div className="mt-5 grid gap-5 lg:grid-cols-2">
+            <Card title="Fragments by type"><HBar data={Object.entries(data.byType).map(([label, value]) => ({ label, value }))} /></Card>
+            <Card title="Fragments per section"><HBar color="#b45309" data={Object.entries(data.bySection).map(([label, value]) => ({ label, value }))} /></Card>
+          </div>
+          <Card className="mt-5" title="Link graph" action={<EdgeLegend />}>
+            <GlowGraph nodes={data.fragments.filter((f) => f.status !== "rejected").map((f) => ({ id: f.id, label: f.title, group: f.section, status: f.status }))} edges={data.links} onSelect={pick} selected={sel} labels="all" />
+          </Card>
+          {selected && (
+            <Card className="mt-5" title={selected.title} action={<Button variant="ghost" onClick={() => setSel(null)}>Close</Button>}>
+              <FragmentDetail f={selected} lc={data.leanChecks[selected.id]} />
+              {vers && vers.length > 0 && (
+                <div className="mt-3 text-sm"><div className="font-medium">Version history</div>{vers.map((v) => <div key={v.version} className="text-ink-soft">v{v.version} · {v.reason} · {new Date(v.created_at).toLocaleString()}</div>)}</div>
+              )}
+            </Card>
+          )}
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            {["all", ...Object.keys(data.byType)].map((t) => <Button key={t} variant={filter === t ? "primary" : "secondary"} onClick={() => setFilter(t)}>{t}</Button>)}
+          </div>
+          <div className="mt-3 space-y-3">
+            {frags.map((f) => (
+              <Card key={f.id} className={f.status === "rejected" ? "opacity-50" : ""}>
+                <FragmentDetail f={f} lc={data.leanChecks[f.id]} compact onOpen={() => pick(f.id)} />
+              </Card>
+            ))}
+          </div>
+          <div className="mt-6">{extractor}</div>
+        </>
+      )}
+    </>
+  );
+}
+
+function FragmentDetail({ f, lc, compact, onOpen }: { f: Fragment; lc?: LeanCheck; compact?: boolean; onOpen?: () => void }) {
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <Badge tone="brand">{f.type}</Badge>
+        <Badge tone={TRUST_TONE[f.trust_grade]}>trust {f.trust_grade}</Badge>
+        <Badge>conf {f.confidence.toFixed(2)}</Badge>
+        <Badge>§ {f.section}</Badge>
+        {f.scope && <Badge tone="glow">scope: {f.scope}</Badge>}
+        {f.status !== "active" && <Badge tone="warn">{f.status}</Badge>}
+        <span className="text-ink-faint">{f.source_id} · {f.owner}{f.valid_from ? ` · from ${f.valid_from}` : ""} · v{f.version}</span>
+        {compact && onOpen && <button onClick={onOpen} className="ml-auto text-brand hover:underline">{f.title} →</button>}
+      </div>
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div><div className="mb-1 text-xs font-semibold uppercase text-ink-faint">Original</div><p className="whitespace-pre-wrap text-sm text-ink-soft">{f.original_text}</p></div>
+        <div>
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase text-ink-faint">
+            Lean {lc && (lc.accepted ? <Badge tone="ok">kept · −{lc.tokensOriginal - lc.tokensLean} tok</Badge> : <Badge tone="warn">rejected, original kept</Badge>)}
+          </div>
+          <p className="text-sm">{f.lean_text}</p>
+          {lc && !lc.accepted && (lc.missing.length > 0 || lc.added.length > 0) && <p className="mt-1 text-xs text-ink-faint">{lc.missing.length ? `would lose: ${lc.missing.slice(0, 4).join(", ")}` : ""} {lc.added.length ? `adds: ${lc.added.slice(0, 3).join(", ")}` : ""}</p>}
+          {!compact && lc && <ul className="mt-2 list-disc pl-4 text-xs text-ink-soft">{lc.questions.map((q) => <li key={q}>{q}</li>)}</ul>}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,380 @@
+/**
+ * Application services. API routes stay thin: auth + parse + call one of these.
+ * Every function takes the workspace/user id explicitly so tests can drive them
+ * against a real Postgres without HTTP.
+ */
+import { one, q } from "./db";
+import { listDomains, loadPack, loadQuestions, readDoc, type DomainPack } from "./content";
+import { llmAvailable } from "./ai/claude";
+import { answer, type Answer } from "./engine/answer";
+import { loadCatalog } from "./engine/catalog";
+import { extract } from "./engine/extract";
+import { healthCheck } from "./engine/health";
+import { profile as buildProfile, type IntentProfile, type IntentState } from "./engine/intent";
+import { checkLean } from "./engine/lean";
+import { buildVariants, parseHint, propose, scoreVariants, type Proposal } from "./engine/learn";
+import { runLadder, type LadderResult } from "./engine/ladder";
+import { messinessReport } from "./engine/messiness";
+import { RECOGNIZERS } from "./engine/recognizers";
+import { retrieve } from "./engine/retrieve";
+import { route } from "./engine/router";
+import { coverage, defaultTerms, listResources, readResource } from "./engine/sources";
+import {
+  adjustLinks, bumpCorrections, getMeta, loadFragments, loadLinks, loadMemory, recordUse, saveExtraction, setResolutions, setStrengths,
+  textSearch, updateFragment, upsertFragment, upsertLinks, fragmentVersions,
+} from "./engine/store";
+import { consolidate, type Signals } from "./engine/tiers";
+import { textOf, tokens, type ConflictResolution, type Fragment, type Link } from "./engine/types";
+
+export const DOMAIN = "drilling";
+export const ALL_DOCS = () => loadPack(DOMAIN).documents.map((d) => d.id);
+
+// ------------------------------------------------------------------ packs, state, profile
+export function packsSummary() {
+  return listDomains().map((d) => {
+    const p = loadPack(d);
+    return { domain: d, name: p.name, app_name: p.app_name, summary: p.summary, hasData: !!p.database };
+  });
+}
+
+/** The parts of a pack the browser needs (no file paths). */
+export function clientPack(domain: string): DomainPack {
+  const p = loadPack(domain);
+  return { ...p, documents: p.documents.map((d) => ({ ...d, file: "" })) };
+}
+
+export async function loadState(uid: string) {
+  return (await one<{ state: Record<string, unknown> }>("SELECT state FROM app_state WHERE user_id = $1", [uid]))?.state ?? {};
+}
+
+export async function saveState(uid: string, state: Record<string, unknown>) {
+  const json = JSON.stringify(state);
+  if (json.length > 200_000) throw new Error("state too large");
+  await q(
+    `INSERT INTO app_state (user_id, state) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()`,
+    [uid, json],
+  );
+}
+
+export async function getProfile(uid: string): Promise<IntentProfile | null> {
+  return (await one<{ profile: IntentProfile }>("SELECT profile FROM intent_profiles WHERE user_id = $1", [uid]))?.profile ?? null;
+}
+
+/** Save intent_profile.json, queue confirmed questions for the eval set, and pin team definitions as fragments. */
+export async function saveProfile(uid: string, st: IntentState) {
+  const pack = loadPack(st.domain);
+  const prof = buildProfile(pack, st);
+  await q(
+    `INSERT INTO intent_profiles (user_id, profile) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET profile = EXCLUDED.profile, updated_at = now()`,
+    [uid, JSON.stringify(prof)],
+  );
+  let queued = 0;
+  for (const cq of prof.confirmed_questions) {
+    const r = await q("INSERT INTO eval_candidates (user_id, question, source, personas) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id", [
+      uid, cq.text, `intent:${cq.source}`, cq.personas,
+    ]);
+    queued += r.length;
+  }
+  await q(`DELETE FROM ctx.fragments WHERE workspace_id = $1 AND payload->>'pinned' = 'true'`, [uid]);
+  let pinned = 0;
+  if (pack.domain === DOMAIN) {
+    for (const d of prof.pinned_definitions) {
+      if (!d.concept) continue;
+      const rec = RECOGNIZERS.find((r) => r.key === d.concept!.key);
+      const text = `Team definition (pinned in Step 1): ${d.term} — ${d.label}. ${d.definition}`;
+      const f: Fragment = {
+        id: `${uid}:intent:${d.concept.key}${d.concept.scope ? `.${d.concept.scope}` : ""}`, type: "definition", section: rec?.section ?? "intent", subject: rec?.subject ?? d.term,
+        key: d.concept.key, title: `Team: ${d.term} = ${d.label}`, original_text: text, lean_text: `${d.term}: ${d.definition}`, use_lean: true,
+        payload: { ...d.concept.payload, pinned: true, triggers: [d.term, ...(rec?.triggers ?? [])] }, source_id: "intent_profile", source_span: null,
+        owner: "Team (Step 1)", trust_grade: "B", confidence: 0.85, scope: d.concept.scope ?? null, valid_from: new Date().toISOString().slice(0, 10),
+        valid_to: null, version: 1, status: "active", established: 0.5, fresh: 0.8, tier: "on_probation", use_count: 0, last_used_at: null,
+      };
+      await upsertFragment(uid, f);
+      pinned++;
+    }
+  }
+  return { profile: prof, queued, pinned };
+}
+
+// ------------------------------------------------------------------ Step 2 & 3
+export async function sourcesView(uid: string) {
+  const pack = loadPack(DOMAIN);
+  const cat = await loadCatalog();
+  const prof = await getProfile(uid);
+  const terms = prof?.priority_terms?.length ? prof.priority_terms.filter((t) => pack.key_terms.some((k) => k.term === t) || pack.ambiguous_terms.some((a) => a.term === t)) : defaultTerms(pack);
+  const cov = coverage(pack, cat, terms.length ? terms : defaultTerms(pack));
+  return { terms, fromProfile: !!prof, ...cov };
+}
+
+export async function sourcePreview(uri: string) {
+  const pack = loadPack(DOMAIN);
+  const src = listResources(pack, await loadCatalog()).find((s) => s.uri === uri);
+  if (!src) throw new Error("unknown source");
+  return { source: src, ...(await readResource(pack, src)) };
+}
+
+export async function messinessView() {
+  return messinessReport(loadPack(DOMAIN), await loadCatalog());
+}
+
+// ------------------------------------------------------------------ Step 4
+export async function extractWorkspace(uid: string, docIds: string[] = ALL_DOCS(), useLLM = false) {
+  const prof = await getProfile(uid);
+  const ex = await extract(docIds, { idPrefix: uid, priorityTerms: prof?.priority_terms ?? [], useLLM, userId: uid });
+  await saveExtraction(uid, ex, docIds);
+  return { fragments: ex.fragments.length, links: ex.links.length, mode: ex.mode };
+}
+
+export async function contextView(uid: string) {
+  const [fragments, links, meta] = await Promise.all([loadFragments(uid, true), loadLinks(uid), getMeta(uid)]);
+  const leanChecks = Object.fromEntries(fragments.map((f) => [f.id, checkLean(f.original_text, f.lean_text)]));
+  const byType: Record<string, number> = {}, bySection: Record<string, number> = {};
+  let orig = 0, sent = 0;
+  for (const f of fragments.filter((g) => g.status !== "rejected")) {
+    byType[f.type] = (byType[f.type] ?? 0) + 1;
+    bySection[f.section] = (bySection[f.section] ?? 0) + 1;
+    orig += tokens(f.original_text);
+    sent += tokens(textOf(f));
+  }
+  const docsTokens = meta.loaded_docs.reduce((s, d) => s + tokens(readDoc(DOMAIN, d)), 0);
+  return { fragments, links, leanChecks, byType, bySection, tokens: { original: orig, lean: sent, saved: orig - sent, documents: docsTokens }, loadedDocs: meta.loaded_docs, llm: llmAvailable() };
+}
+
+export async function reviewFragment(uid: string, id: string, action: "accept" | "reject" | "approve" | "archive") {
+  const status = action === "reject" ? "rejected" : action === "archive" ? "superseded" : "active";
+  const patch: Partial<Fragment> = { status };
+  if (action === "accept") patch.confidence = 0.9;
+  if (action === "approve") patch.owner = "Feedback (approved)";
+  await updateFragment(uid, id, patch, `review: ${action}`, true);
+  return { ok: true };
+}
+
+export const versions = fragmentVersions;
+
+// ------------------------------------------------------------------ Step 5
+export async function healthView(uid: string) {
+  const [mem, cat] = await Promise.all([loadMemory(uid), loadCatalog()]);
+  return healthCheck(mem, cat);
+}
+
+export async function resolveConflict(uid: string, r: ConflictResolution) {
+  const meta = await getMeta(uid);
+  const next = [...meta.resolved_conflicts.filter((x) => x.key !== r.key), r];
+  await setResolutions(uid, next);
+  if (r.mode === "prefer" && r.prefer) {
+    const mem = await loadMemory(uid);
+    for (const f of mem.fragments.filter((g) => g.key === r.key && g.id !== r.prefer && g.status === "active")) {
+      await updateFragment(uid, f.id, { status: "superseded" }, `conflict resolved in favour of ${r.prefer}`, true);
+      await upsertLinks(uid, [{ src: r.prefer, dst: f.id, kind: "supersedes", strength: 0.7 }]);
+    }
+  }
+  return { resolutions: next };
+}
+
+export async function unresolveConflict(uid: string, key: string) {
+  const meta = await getMeta(uid);
+  await setResolutions(uid, meta.resolved_conflicts.filter((x) => x.key !== key));
+  return { ok: true };
+}
+
+// ------------------------------------------------------------------ Steps 6 & 7
+export async function ask(uid: string, question: string, persona: string | null, opts: { useLLM?: boolean } = {}): Promise<Answer & { queryId: number }> {
+  const [mem, cat, hits, meta, prof] = await Promise.all([loadMemory(uid), loadCatalog(), textSearch(uid, question), getMeta(uid), getProfile(uid)]);
+  const pinned = Object.fromEntries((prof?.pinned_definitions ?? []).map((d) => [d.term, d.option]));
+  const docsTokens = meta.loaded_docs.reduce((s, d) => s + tokens(readDoc(DOMAIN, d)), 0);
+  const a = await answer({ question, memory: mem, catalog: cat, persona, pinned, userId: uid, useLLM: opts.useLLM ?? true, textHits: hits, everythingTokens: docsTokens || undefined });
+  const litIds = a.lit.filter((l) => l.glow >= 0.3 || l.front).map((l) => l.id);
+  await recordUse(uid, a.used);
+  const row = await one<{ id: number }>(
+    `INSERT INTO ctx.query_log (workspace_id, question, route, lit, sql, abstained, used, persona) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+    [uid, question, JSON.stringify(a.route), JSON.stringify(litIds), a.sql, a.status === "abstained", a.used, persona],
+  );
+  return { ...a, queryId: row!.id };
+}
+
+// ------------------------------------------------------------------ Step 8
+export async function feedback(uid: string, queryId: number, verdict: "up" | "down", hintText?: string) {
+  const log = await one<{ question: string; used: string[]; persona: string | null; sql: string | null }>(
+    "SELECT question, used, persona, sql FROM ctx.query_log WHERE id = $1 AND workspace_id = $2",
+    [queryId, uid],
+  );
+  if (!log) throw new Error("query not found");
+  await q("UPDATE ctx.query_log SET verdict = $3 WHERE id = $1 AND workspace_id = $2", [queryId, uid, verdict]);
+  await q("INSERT INTO feedback (user_id, kind, question, sql, rating, hint, payload) VALUES ($1,'answer',$2,$3,$4,$5,$6)", [
+    uid, log.question, log.sql, verdict === "up" ? 1 : -1, hintText ?? null, JSON.stringify({ queryId }),
+  ]);
+  if (verdict === "up") {
+    await adjustLinks(uid, log.used, +0.1);
+    const co: Link[] = [];
+    for (let i = 0; i < log.used.length; i++) for (let j = i + 1; j < log.used.length; j++) co.push({ src: log.used[i], dst: log.used[j], kind: "co_used", strength: 0.4 });
+    if (co.length) await upsertLinks(uid, co);
+    return { kind: "strengthened", links: co.length };
+  }
+  await adjustLinks(uid, log.used, -0.1);
+  if (!hintText) return { kind: "weakened" };
+  const hint = parseHint(hintText);
+  const [mem, cat] = await Promise.all([loadMemory(uid), loadCatalog()]);
+  const r = retrieve(log.question, mem, route(log.question));
+  const byId = new Map(mem.fragments.map((f) => [f.id, f]));
+  const lit = r.lit.map((l) => byId.get(l.id)!).filter((f) => f && f.status === "active");
+  const variants = await scoreVariants(buildVariants(log.question, lit, mem, cat, log.persona), hint);
+  const proposal = propose(log.question, variants, mem, log.persona, uid);
+  return { kind: "proposal", hint, variants: variants.map((v) => ({ ...v, rows: v.rows?.slice(0, 8), rowCount: v.rows?.length ?? 0 })), proposal };
+}
+
+export async function approveProposal(uid: string, p: Proposal) {
+  if (!p.fragment) throw new Error("nothing to approve");
+  const f: Fragment = { ...p.fragment, status: "active", owner: "Feedback (approved)", established: Math.max(p.fragment.established, 0.4) };
+  if (p.kind === "update") {
+    const existing = (await loadFragments(uid, true)).find((g) => g.id === f.id);
+    if (existing) {
+      await updateFragment(uid, f.id, { payload: f.payload, lean_text: f.lean_text, original_text: f.original_text, status: "active" }, "feedback update", true);
+    } else await upsertFragment(uid, f, p.links);
+  } else {
+    await upsertFragment(uid, f, p.links);
+  }
+  const related = (f.payload.related_keys as string[]) ?? [];
+  const targets = (await loadFragments(uid)).filter((g) => g.id !== f.id && g.key && related.includes(g.key));
+  if (targets.length) await upsertLinks(uid, targets.map((t) => ({ src: f.id, dst: t.id, kind: p.kind === "branch" ? "branch_of" : "derived_from", strength: 0.6 })));
+  if (p.kind === "branch" && f.key) {
+    const meta = await getMeta(uid);
+    if (!meta.resolved_conflicts.some((r) => r.key === f.key)) await setResolutions(uid, [...meta.resolved_conflicts, { key: f.key, mode: "branch", default_scope: null }]);
+  }
+  await bumpCorrections(uid);
+  return { ok: true, id: f.id };
+}
+
+export async function recentQueries(uid: string, limit = 20) {
+  return q<{ id: number; question: string; abstained: boolean; verdict: string | null; created_at: string }>(
+    "SELECT id, question, abstained, verdict, created_at FROM ctx.query_log WHERE workspace_id = $1 ORDER BY id DESC LIMIT $2",
+    [uid, limit],
+  );
+}
+
+/** Accuracy before vs after corrections on this workspace (eval set, execution-based). */
+export async function workspaceAccuracy(uid: string) {
+  const [mem, cat] = await Promise.all([loadMemory(uid), loadCatalog()]);
+  const { judge, summarize } = await import("./eval");
+  const res = [];
+  for (const qq of loadQuestions()) {
+    const a = await answer({ question: qq.question, memory: mem, catalog: cat, execute: false });
+    res.push(await judge(qq, { sql: a.status === "answered" ? a.sql : null }));
+  }
+  const s = summarize(res);
+  return { accuracy: s.accuracy, correct: s.answerable_correct, total: s.answerable_total, abstained: s.unanswerable_abstained, wrong: s.questions.filter((r) => r.answerable && !r.correct).map((r) => r.id) };
+}
+
+// ------------------------------------------------------------------ Step 9
+export async function consolidateWorkspace(uid: string) {
+  const fragments = await loadFragments(uid, false);
+  const logs = await q<{ used: string[]; verdict: string | null }>("SELECT used, verdict FROM ctx.query_log WHERE workspace_id = $1", [uid]);
+  const signals = new Map<string, Signals>();
+  for (const f of fragments) {
+    signals.set(f.id, {
+      correctUses: 0, wrongUses: 0,
+      approved: f.owner.includes("approved") || f.owner.startsWith("Team") || f.confidence >= 0.9,
+      daysSinceUse: f.last_used_at ? (Date.now() - Date.parse(f.last_used_at)) / 86_400_000 : null,
+    });
+  }
+  for (const l of logs) for (const id of l.used) {
+    const s = signals.get(id);
+    if (!s) continue;
+    if (l.verdict === "up") s.correctUses++;
+    else if (l.verdict === "down") s.wrongUses++;
+    else s.correctUses += 0.3; // used, not yet verified
+  }
+  const scored = consolidate(fragments, signals);
+  await setStrengths(uid, scored);
+  const moved = scored.filter((r) => r.tier !== r.prev).map((r) => ({ id: r.id, from: r.prev, to: r.tier }));
+  return { moved, counts: tierCounts(scored.map((r) => r.tier)) };
+}
+
+const tierCounts = (tiers: string[]) => {
+  const c: Record<string, number> = { front_of_mind: 0, dormant: 0, on_probation: 0, archived: 0 };
+  for (const t of tiers) c[t] = (c[t] ?? 0) + 1;
+  return c;
+};
+
+export async function memoryView(uid: string) {
+  const fragments = await loadFragments(uid, false);
+  const logs = await q<{ lit: string[] }>("SELECT lit FROM ctx.query_log WHERE workspace_id = $1 ORDER BY id DESC LIMIT 200", [uid]);
+  const front = new Set(fragments.filter((f) => f.tier === "front_of_mind").map((f) => f.id));
+  const hits = logs.filter((l) => l.lit.some((id) => front.has(id))).length;
+  const meta = await getMeta(uid);
+  return {
+    fragments: fragments.map((f) => ({ id: f.id, title: f.title, type: f.type, section: f.section, established: f.established, fresh: f.fresh, tier: f.tier, use_count: f.use_count, trust: f.trust_grade, source: f.source_id })),
+    counts: tierCounts(fragments.map((f) => f.tier)),
+    frontOfMindHitRate: logs.length ? Math.round((hits / logs.length) * 1000) / 1000 : null,
+    queries: logs.length,
+    lastConsolidated: meta.last_consolidated_at,
+  };
+}
+
+export async function latestLadder(): Promise<LadderResult | null> {
+  return (await one<{ result: LadderResult }>("SELECT result FROM ctx.ladder_runs ORDER BY id DESC LIMIT 1"))?.result ?? null;
+}
+
+export async function recomputeLadder(): Promise<LadderResult> {
+  const res = await runLadder(await loadCatalog());
+  await q("INSERT INTO ctx.ladder_runs (result) VALUES ($1)", [JSON.stringify(res)]);
+  return res;
+}
+
+// ------------------------------------------------------------------ admin
+export async function adminOverview() {
+  const users = await q(
+    `SELECT u.id, u.email, u.name, u.role, u.limit_usd, u.disabled, u.created_at, u.last_seen_at,
+            COALESCE(SUM(e.cost_usd), 0) AS spent_usd, COUNT(e.id)::int AS calls,
+            COALESCE(SUM(e.input_tokens), 0)::int AS input_tokens, COALESCE(SUM(e.output_tokens), 0)::int AS output_tokens,
+            COALESCE(SUM(e.cache_read_tokens), 0)::int AS cache_read_tokens
+     FROM users u LEFT JOIN usage_events e ON e.user_id = u.id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 500`,
+  );
+  const totals = await one(
+    `SELECT COALESCE(SUM(cost_usd), 0) AS cost_usd, COUNT(*)::int AS calls, COALESCE(SUM(cache_read_tokens), 0)::int AS cache_read_tokens,
+            COALESCE(SUM(input_tokens), 0)::int AS input_tokens FROM usage_events`,
+  );
+  const byPurpose = await q("SELECT purpose, model, COUNT(*)::int AS calls, SUM(cost_usd) AS cost_usd FROM usage_events GROUP BY 1, 2 ORDER BY 4 DESC");
+  const feedbackRows = await q(
+    `SELECT f.id, f.kind, f.question, f.rating, f.hint, f.created_at, u.name FROM feedback f LEFT JOIN users u ON u.id = f.user_id ORDER BY f.id DESC LIMIT 100`,
+  );
+  const invites = await q("SELECT code, email, used_at, created_at FROM invites ORDER BY created_at DESC LIMIT 100");
+  const candidates = await q("SELECT question, source, created_at FROM eval_candidates ORDER BY id DESC LIMIT 100");
+  return { users, totals, byPurpose, feedback: feedbackRows, invites, evalCandidates: candidates };
+}
+
+export async function setUserLimit(id: string, limit: number | null, disabled?: boolean) {
+  await q("UPDATE users SET limit_usd = $2, disabled = COALESCE($3, disabled) WHERE id = $1", [id, limit, disabled ?? null]);
+}
+
+export async function appFeedback(uid: string, message: string, page?: string) {
+  await q("INSERT INTO feedback (user_id, kind, question, payload) VALUES ($1, 'app', $2, $3)", [uid, message.slice(0, 4000), JSON.stringify({ page })]);
+}
+
+export async function usageForUser(uid: string) {
+  const { spentUsd, limitUsd } = await import("./usage");
+  const [spent, limit] = await Promise.all([spentUsd(uid), limitUsd(uid)]);
+  return { spent, limit };
+}
+
+export async function overview(uid: string) {
+  const [prof, frag, meta, queries, ladder] = await Promise.all([
+    getProfile(uid),
+    one<{ n: number; pending: number; front: number }>(
+      "SELECT COUNT(*) FILTER (WHERE status = 'active')::int n, COUNT(*) FILTER (WHERE status = 'pending')::int pending, COUNT(*) FILTER (WHERE tier = 'front_of_mind' AND status = 'active')::int front FROM ctx.fragments WHERE workspace_id = $1",
+      [uid],
+    ),
+    getMeta(uid),
+    one<{ n: number; up: number; down: number }>(
+      "SELECT COUNT(*)::int n, COUNT(*) FILTER (WHERE verdict = 'up')::int up, COUNT(*) FILTER (WHERE verdict = 'down')::int down FROM ctx.query_log WHERE workspace_id = $1",
+      [uid],
+    ),
+    latestLadder(),
+  ]);
+  return {
+    profile: prof ? { readiness: prof.readiness, personas: prof.personas.length, questions: prof.confirmed_questions.length, pinned: prof.pinned_definitions.length, closing: prof.closing_line } : null,
+    fragments: frag?.n ?? 0, pending: frag?.pending ?? 0, frontOfMind: frag?.front ?? 0,
+    loadedDocs: meta.loaded_docs.length, resolved: meta.resolved_conflicts.length, corrections: meta.corrections,
+    queries: queries?.n ?? 0, up: queries?.up ?? 0, down: queries?.down ?? 0,
+    ladder: ladder ? { first: ladder.rungs[0], last: ladder.rungs[ladder.rungs.length - 1], rungs: ladder.rungs } : null,
+  };
+}

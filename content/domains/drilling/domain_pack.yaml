@@ -1,0 +1,165 @@
+domain: drilling
+name: Drilling Operations
+app_name: Ridgeline Energy
+summary: well status, downtime and cost
+database: data/output/ridgeline.duckdb
+keywords: [well, wellbore, rig, drilling, spud, npt, downtime, rop, footage, depth, md, tvd, bit, mud, kick,
+  stuck pipe, sensor, hookload, standpipe, torque, contractor, cost per foot, daily report, ddr, sidetrack, afe]
+
+personas:
+  - id: drilling_engineer
+    name: Drilling Engineer
+    description: Plans and optimises wells; cares about ROP, bit performance, depth vs plan, sensor alarms.
+    keywords: [rop, bit, depth, md, plan, afe, sensor, hookload, torque, standpipe, sidetrack, footage]
+  - id: ops_manager
+    name: Operations Manager
+    description: Runs the rig fleet; cares about downtime, NPT by contractor, rig utilisation and well status.
+    keywords: [npt, downtime, contractor, rig, status, drilling, report, utilisation, weather]
+  - id: finance_analyst
+    name: Drilling Cost Analyst
+    description: Tracks AFE vs actual and cost per foot for finance reporting.
+    keywords: [cost, cost per foot, afe, mobilisation, invoice, budget, spend, usd]
+  - id: rtoc_analyst
+    name: Real-Time Ops Analyst
+    description: Watches live sensor feeds and alarms from the remote operations centre.
+    keywords: [sensor, latest, alarm, gas, hookload, standpipe, reading, real-time]
+
+key_terms:
+  - {term: downtime, synonyms: [downtime, breakdown], priority: high}
+  - {term: NPT, synonyms: [npt, non-productive, lost time], priority: high}
+  - {term: report day, synonyms: [report day, daily report, ddr, per day, on day], priority: high}
+  - {term: cost per foot, synonyms: [cost per foot, cost/ft, $/ft], priority: high}
+  - {term: mobilisation, synonyms: [mobilisation, mobilization, rig move], priority: medium}
+  - {term: footage, synonyms: [footage, feet drilled, progress, md], priority: high}
+  - {term: depth units, synonyms: [metres, meters, feet, units], priority: medium}
+  - {term: responsible party, synonyms: [responsible, responsibility, under review, by contractor], priority: high}
+  - {term: latest sensor reading, synonyms: [latest, current reading, sensor, snapshot], priority: medium}
+  - {term: alarm threshold, synonyms: [alarm, threshold, in alarm], priority: medium}
+  - {term: well status, synonyms: [status, currently drilling, active wells], priority: high}
+  - {term: field, synonyms: [field, eagle north, en-block, block], priority: medium}
+  - {term: ROP, synonyms: [rop, rate of penetration], priority: medium}
+  - {term: plan vs actual, synonyms: [plan, afe days, planned depth, over plan, target depth], priority: medium}
+  - {term: duplicates, synonyms: [duplicate, duplicated, duplicates, dupes, loaded twice, dedupe], priority: low}
+
+ambiguous_terms:
+  - term: downtime
+    question: "Is *downtime* all lost time, or only unplanned breakdowns?"
+    options:
+      - {id: unplanned_only, label: Only unplanned breakdowns, definition: "Downtime = NPT in Equipment Failure, Stuck Pipe and Well Control only.", concept: {key: term.downtime, payload: {categories: [Equipment Failure, Stuck Pipe, Well Control]}}}
+      - {id: all_npt, label: All lost time, definition: "Downtime = every NPT event, including planned maintenance and waiting time.", concept: {key: term.downtime, payload: {categories: [Equipment Failure, Stuck Pipe, Well Control, Waiting on Weather, Waiting on Materials, Planned Maintenance]}}}
+  - term: report day
+    question: "Does a *day* in your reports run midnight to midnight, or 06:00 to 06:00?"
+    options:
+      - {id: six_am, label: 06:00 to 06:00, definition: "Report day D covers 06:00 on D to 06:00 on D+1.", concept: {key: rule.report_day, payload: {start_hour: 6}}}
+      - {id: midnight, label: Midnight to midnight, definition: "Calendar days."}
+  - term: cost per foot
+    question: "Should *cost per foot* include rig mobilisation?"
+    options:
+      - {id: excl_mob, label: Exclude mobilisation (Finance), definition: "Cost per foot = cost excluding mobilisation / footage.", concept: {key: metric.cost_per_foot, payload: {mobilisation: exclude}, scope: finance}}
+      - {id: incl_mob, label: Include mobilisation (Ops), definition: "Cost per foot = full cost including mobilisation / footage.", concept: {key: metric.cost_per_foot, payload: {mobilisation: include}, scope: ops}}
+  - term: NPT by contractor
+    question: "Does *NPT by contractor* mean NPT the contractor caused, or all NPT on that contractor's rigs?"
+    options:
+      - {id: caused_by, label: NPT the contractor is responsible for, definition: "Filter responsible_party = 'Contractor', group by rig contractor.", concept: {key: term.npt_by_contractor, payload: {responsible: Contractor}}}
+      - {id: on_rigs, label: All NPT on their rigs, definition: "All NPT grouped by rigs.contractor."}
+  - term: currently drilling
+    question: "Is a well *currently drilling* whenever its status says so, or only if it reported recently?"
+    options:
+      - {id: recent_report, label: Status Drilling and a recent report, definition: "status = 'Drilling' and a daily report within 60 days.", concept: {key: rule.stale_status, payload: {status: Drilling, max_age_days: 60}}}
+      - {id: status_only, label: Whatever the status says, definition: "status = 'Drilling'."}
+  - term: unassigned responsibility
+    question: "When an NPT event has no responsible party, should it count as *operator* time or *under review*?"
+    options:
+      - {id: under_review, label: Under review, definition: "NULL responsible_party is reported as Under Review.", concept: {key: rule.null_responsible, payload: {label: Under Review}}}
+      - {id: operator, label: Operator, definition: "NULL responsible_party defaults to Operator."}
+  - term: latest reading
+    question: "If the newest sensor snapshot was invalidated, is the *latest reading* blank or the last good value?"
+    options:
+      - {id: blank, label: Blank (no valid reading), definition: "Latest = highest (snap_ts, snap_key), even if NULL.", concept: {key: rule.sensor_latest, payload: {null_is_latest: true}}}
+      - {id: last_good, label: Last good value, definition: "Latest non-null value."}
+  - term: footage
+    question: "For a sidetrack, is *footage* measured from surface or from the kickoff point?"
+    options:
+      - {id: from_kickoff, label: From the kickoff point, definition: "Footage = deepest MD - kickoff MD.", concept: {key: term.footage, payload: {from_kickoff: true}}}
+      - {id: from_surface, label: From surface, definition: "Footage = deepest MD."}
+  - term: average ROP
+    question: "Is *average ROP* total feet / total hours, or the average of each run's ROP?"
+    options:
+      - {id: weighted, label: Total feet / total hours, definition: "SUM(footage) / SUM(hours).", concept: {key: metric.rop_average, payload: {method: weighted}}}
+      - {id: mean, label: Mean of run ROPs, definition: "AVG(footage / hours) per run."}
+  - term: days on well
+    question: "Are *days on well* counted from report rows or distinct report dates?"
+    options:
+      - {id: distinct_dates, label: Distinct report dates, definition: "COUNT(DISTINCT report_date).", concept: {key: rule.distinct_report_days, payload: {}}}
+      - {id: rows, label: Report rows, definition: "COUNT(*)."}
+
+candidate_questions:
+  - {id: q01, text: "Total downtime hours by rig last quarter", personas: [ops_manager], terms: [downtime]}
+  - {id: q02, text: "NPT hours by contractor this year", personas: [ops_manager], terms: [NPT, NPT by contractor]}
+  - {id: q03, text: "Which wells are currently drilling?", personas: [ops_manager], terms: [currently drilling, well status]}
+  - {id: q04, text: "How much NPT is still under review?", personas: [ops_manager], terms: [unassigned responsibility, responsible party]}
+  - {id: q05, text: "NPT hours on a given report day for a rig", personas: [ops_manager, drilling_engineer], terms: [report day, NPT]}
+  - {id: q06, text: "Cost per foot by wellbore for the finance pack", personas: [finance_analyst], terms: [cost per foot, mobilisation]}
+  - {id: q07, text: "Cost per foot by rig for the ops review", personas: [ops_manager], terms: [cost per foot, mobilisation]}
+  - {id: q08, text: "Total footage drilled by each rig in Q2", personas: [drilling_engineer, ops_manager], terms: [footage, depth units]}
+  - {id: q09, text: "Average ROP by bit type", personas: [drilling_engineer], terms: [average ROP, ROP]}
+  - {id: q10, text: "Which wellbores ran over their AFE days?", personas: [drilling_engineer, finance_analyst], terms: [plan vs actual, days on well]}
+  - {id: q11, text: "Latest standpipe pressure for each active wellbore", personas: [rtoc_analyst], terms: [latest reading, latest sensor reading]}
+  - {id: q12, text: "Which wellbores are in gas alarm right now?", personas: [rtoc_analyst], terms: [alarm threshold, latest reading]}
+  - {id: q13, text: "How many wells have we spudded in the Eagle North field?", personas: [ops_manager], terms: [field]}
+  - {id: q14, text: "Days on well per wellbore", personas: [drilling_engineer, ops_manager], terms: [days on well]}
+  - {id: q15, text: "Stuck pipe incidents by country", personas: [drilling_engineer], terms: [NPT]}
+  - {id: q16, text: "Total spend by contractor including mobilisation", personas: [finance_analyst], terms: [mobilisation]}
+  - {id: q17, text: "Deepest measured depth reached per rig", personas: [drilling_engineer], terms: [footage, depth units]}
+  - {id: q18, text: "How many daily reports did each rig file in March?", personas: [ops_manager], terms: [duplicates, days on well]}
+  - {id: q19, text: "Corrective maintenance cost by equipment", personas: [ops_manager, finance_analyst], terms: []}
+  - {id: q20, text: "Kick events this year by rig", personas: [drilling_engineer], terms: [NPT]}
+  - {id: q21, text: "Waiting on weather hours offshore vs land", personas: [ops_manager], terms: [NPT]}
+  - {id: q22, text: "NPT percentage per wellbore", personas: [ops_manager], terms: [NPT, days on well]}
+  - {id: q23, text: "Sidetrack footage compared with plan", personas: [drilling_engineer], terms: [footage, plan vs actual]}
+  - {id: q24, text: "Bit runs with the lowest ROP", personas: [drilling_engineer], terms: [ROP]}
+  - {id: q25, text: "Which rig has the highest day rate?", personas: [finance_analyst], terms: []}
+  - {id: q26, text: "Wellbores with a sensor fault on their latest reading", personas: [rtoc_analyst], terms: [latest reading]}
+  - {id: q27, text: "Well count by status and country", personas: [ops_manager], terms: [well status]}
+  - {id: q28, text: "Equipment failure hours per contractor rig", personas: [ops_manager], terms: [downtime]}
+  - {id: q29, text: "Total jobs cost per wellbore excluding mobilisation", personas: [finance_analyst], terms: [mobilisation]}
+  - {id: q30, text: "Average daily footage per rig", personas: [drilling_engineer], terms: [footage, depth units, duplicates]}
+
+# What each priority term makes Step 4 look for first.
+extraction_hints:
+  downtime: NPT categories and the downtime rule
+  NPT by contractor: responsibility rules
+  report day: reporting standards (06:00 report day)
+  cost per foot: cost memos and mobilisation rules
+  currently drilling: status staleness rules
+  latest reading: sensor composite-key rule
+  footage: depth units and kickoff rules
+  days on well: duplicate-report rules
+
+fragment_types: [definition, rule, mapping, value_set, exception, tribal_fact, learned_rule]
+
+documents:
+  - {id: glossary, file: docs/01_drilling_glossary.md, title: Drilling glossary, owner: Drilling Engineering, kind: glossary}
+  - {id: reporting_standard, file: docs/02_daily_reporting_standard.md, title: Daily reporting standard, owner: Operations Excellence, kind: standard}
+  - {id: npt_manual, file: docs/03_npt_classification_manual.md, title: NPT classification manual, owner: Drilling Performance, kind: manual}
+  - {id: sensor_guide, file: docs/04_sensor_data_handling_guide.md, title: Sensor data handling guide, owner: RTOC, kind: guide}
+  - {id: finance_memo, file: docs/05_finance_cost_memo.md, title: Finance cost memo, owner: Corporate Finance, kind: memo}
+  - {id: ops_memo, file: docs/06_ops_cost_memo.md, title: Ops cost memo, owner: Operations Management, kind: memo}
+  - {id: wiki, file: docs/07_wiki_slack_export.md, title: Wiki / Slack export, owner: Data Platform, kind: wiki}
+  - {id: well_plans, file: docs/08_well_plan_summaries.md, title: Well-plan summaries, owner: Drilling Engineering, kind: plan}
+  - {id: metrics, file: docs/metrics.yaml, title: Metrics catalogue (YAML), owner: BI team, kind: metrics_yaml}
+
+# Parameters for the Step 3 messiness checks (what to compare against, not what is wrong).
+messiness:
+  as_of: 2024-09-30
+  group_columns: [rig_id]
+  freshness:
+    - table: wells
+      key: well_id
+      status_col: status
+      active_values: [Drilling]
+      max_age_days: 60
+      last_seen_sql: >
+        SELECT b.well_id AS key, MAX(d.report_date) AS last_seen
+        FROM daily_reports d JOIN wellbores b USING (wellbore_id) GROUP BY 1
+  rename_date_columns: {wells: spud_date}

@@ -1,0 +1,182 @@
+-- Pin the search path so unqualified names always mean public (a role named like a schema would shadow it).
+SET search_path = public;
+-- Application tables (accounts, usage, feedback, synced state) and the context database (schema ctx).
+-- Idempotent: safe to run on every deploy.
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE IF NOT EXISTS users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text UNIQUE,
+  name text NOT NULL,
+  password_hash text,
+  role text NOT NULL CHECK (role IN ('admin', 'member', 'guest')),
+  limit_usd numeric,
+  disabled boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz
+);
+
+CREATE TABLE IF NOT EXISTS invites (
+  code text PRIMARY KEY,
+  email text,
+  created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  used_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS usage_events (
+  id bigserial PRIMARY KEY,
+  user_id uuid REFERENCES users(id) ON DELETE CASCADE,
+  provider text NOT NULL,
+  model text NOT NULL,
+  purpose text NOT NULL,
+  input_tokens integer NOT NULL DEFAULT 0,
+  output_tokens integer NOT NULL DEFAULT 0,
+  cache_read_tokens integer NOT NULL DEFAULT 0,
+  cache_write_tokens integer NOT NULL DEFAULT 0,
+  audio_seconds real NOT NULL DEFAULT 0,
+  cost_usd numeric(12, 6) NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS usage_events_user ON usage_events (user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS feedback (
+  id bigserial PRIMARY KEY,
+  user_id uuid REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  question text,
+  sql text,
+  rating integer,
+  hint text,
+  payload jsonb NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS app_state (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  state jsonb NOT NULL DEFAULT '{}',
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS intent_profiles (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  profile jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- ---------------------------------------------------------------- context database
+CREATE SCHEMA IF NOT EXISTS ctx;
+
+-- Structured store: one row per fragment.
+CREATE TABLE IF NOT EXISTS ctx.fragments (
+  id text PRIMARY KEY,
+  workspace_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type text NOT NULL,
+  section text NOT NULL,
+  subject text NOT NULL,
+  key text,
+  title text NOT NULL,
+  original_text text NOT NULL,
+  lean_text text NOT NULL,
+  use_lean boolean NOT NULL DEFAULT true,
+  payload jsonb NOT NULL DEFAULT '{}',
+  source_id text NOT NULL,
+  source_span jsonb,
+  owner text NOT NULL,
+  trust_grade char(1) NOT NULL,
+  confidence real NOT NULL,
+  scope text,
+  valid_from date,
+  valid_to date,
+  version integer NOT NULL DEFAULT 1,
+  status text NOT NULL DEFAULT 'active',
+  established real NOT NULL DEFAULT 0.3,
+  fresh real NOT NULL DEFAULT 0.5,
+  tier text NOT NULL DEFAULT 'on_probation',
+  use_count integer NOT NULL DEFAULT 0,
+  last_used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS fragments_ws ON ctx.fragments (workspace_id, status);
+
+-- Vector store: embedding of the lean text + metadata.
+CREATE TABLE IF NOT EXISTS ctx.fragment_vectors (
+  fragment_id text PRIMARY KEY REFERENCES ctx.fragments(id) ON DELETE CASCADE,
+  workspace_id uuid NOT NULL,
+  embedding real[] NOT NULL,
+  meta jsonb NOT NULL DEFAULT '{}'
+);
+
+-- Text store: lean text + metadata + pointer to the original span, full-text indexed.
+CREATE TABLE IF NOT EXISTS ctx.fragment_text (
+  fragment_id text PRIMARY KEY REFERENCES ctx.fragments(id) ON DELETE CASCADE,
+  workspace_id uuid NOT NULL,
+  lean_text text NOT NULL,
+  tsv tsvector NOT NULL,
+  meta jsonb NOT NULL DEFAULT '{}',
+  original_pointer jsonb
+);
+CREATE INDEX IF NOT EXISTS fragment_text_tsv ON ctx.fragment_text USING gin (tsv);
+
+CREATE TABLE IF NOT EXISTS ctx.links (
+  id bigserial PRIMARY KEY,
+  workspace_id uuid NOT NULL,
+  src text NOT NULL REFERENCES ctx.fragments(id) ON DELETE CASCADE,
+  dst text NOT NULL REFERENCES ctx.fragments(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  strength real NOT NULL DEFAULT 0.5,
+  UNIQUE (workspace_id, src, dst, kind)
+);
+
+CREATE TABLE IF NOT EXISTS ctx.fragment_versions (
+  id bigserial PRIMARY KEY,
+  fragment_id text NOT NULL REFERENCES ctx.fragments(id) ON DELETE CASCADE,
+  version integer NOT NULL,
+  lean_text text NOT NULL,
+  payload jsonb NOT NULL,
+  reason text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS ctx.query_log (
+  id bigserial PRIMARY KEY,
+  workspace_id uuid NOT NULL,
+  question text NOT NULL,
+  route jsonb NOT NULL,
+  lit jsonb NOT NULL,
+  sql text,
+  abstained boolean NOT NULL,
+  verdict text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS ctx.workspace_meta (
+  workspace_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  loaded_docs text[] NOT NULL DEFAULT '{}',
+  resolved_conflicts jsonb NOT NULL DEFAULT '[]',
+  corrections integer NOT NULL DEFAULT 0,
+  last_consolidated_at timestamptz,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS ctx.ladder_runs (
+  id bigserial PRIMARY KEY,
+  result jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE ctx.query_log ADD COLUMN IF NOT EXISTS used text[] NOT NULL DEFAULT '{}';
+ALTER TABLE ctx.query_log ADD COLUMN IF NOT EXISTS persona text;
+
+-- Questions confirmed in Step 1 join the eval set as candidates (gold SQL still to be written).
+CREATE TABLE IF NOT EXISTS eval_candidates (
+  id bigserial PRIMARY KEY,
+  user_id uuid REFERENCES users(id) ON DELETE CASCADE,
+  question text NOT NULL,
+  source text NOT NULL,
+  personas text[] NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, question)
+);
