@@ -1,0 +1,616 @@
+# Ridgeline Energy eval set.
+#
+# Fields
+#   question     natural-language question
+#   gold_sql     correct SQL against data/output/ridgeline.duckdb (null when unanswerable)
+#   naive_sql    what a careful analyst writes from the schema alone. Used as the offline
+#                "schema-only" predictor when no LLM key is configured.
+#   difficulty   easy | medium | hard
+#   needs_docs   document ids (see domains/drilling/domain_pack.yaml) whose content is required;
+#                [] means the schema is enough
+#   persona      persona id
+#   answerable   false -> the right behaviour is to abstain ("not enough context")
+#   did_you_mean (unanswerable only) suggestions a good abstention would offer
+#
+# Results are compared as unordered multisets of rows, numbers rounded to 2 decimals.
+domain: drilling
+as_of: 2024-09-30
+questions:
+
+# ---------------------------------------------------------------- schema is enough
+- id: e01
+  question: How many rigs does Ridgeline operate?
+  gold_sql: SELECT COUNT(*) FROM rigs
+  naive_sql: SELECT COUNT(*) FROM rigs
+  difficulty: easy
+  needs_docs: []
+  persona: ops_manager
+
+- id: e02
+  question: Which rig has the highest day rate?
+  gold_sql: SELECT rig_id FROM rigs ORDER BY day_rate_usd DESC LIMIT 1
+  naive_sql: SELECT rig_id FROM rigs ORDER BY day_rate_usd DESC LIMIT 1
+  difficulty: easy
+  needs_docs: []
+  persona: finance_analyst
+
+- id: e03
+  question: How many wells are there in each country?
+  gold_sql: SELECT country, COUNT(*) FROM wells GROUP BY country
+  naive_sql: SELECT country, COUNT(*) AS n FROM wells GROUP BY 1
+  difficulty: easy
+  needs_docs: []
+  persona: ops_manager
+
+- id: e04
+  question: What is the total corrective maintenance cost by equipment?
+  gold_sql: SELECT equipment, SUM(cost_usd) FROM maintenance WHERE maint_type = 'corrective' GROUP BY equipment
+  naive_sql: SELECT equipment, SUM(cost_usd) FROM maintenance WHERE maint_type = 'corrective' GROUP BY 1
+  difficulty: easy
+  needs_docs: []
+  persona: ops_manager
+
+- id: e05
+  question: How many stuck pipe events were there in each country?
+  gold_sql: >
+    SELECT r.country, COUNT(*) FROM events e JOIN rigs r USING (rig_id)
+    WHERE e.npt_category = 'Stuck Pipe' GROUP BY r.country
+  naive_sql: >
+    SELECT r.country, COUNT(*) FROM events e JOIN rigs r ON e.rig_id = r.rig_id
+    WHERE e.npt_category = 'Stuck Pipe' GROUP BY 1
+  difficulty: easy
+  needs_docs: []
+  persona: drilling_engineer
+
+- id: e06
+  question: What is the average day rate by rig type?
+  gold_sql: SELECT rig_type, AVG(day_rate_usd) FROM rigs GROUP BY rig_type
+  naive_sql: SELECT rig_type, AVG(day_rate_usd) FROM rigs GROUP BY 1
+  difficulty: easy
+  needs_docs: []
+  persona: finance_analyst
+
+- id: e07
+  question: How many bit runs used PDC bits?
+  gold_sql: SELECT COUNT(*) FROM bit_runs WHERE bit_type = 'PDC'
+  naive_sql: SELECT COUNT(*) FROM bit_runs WHERE bit_type = 'PDC'
+  difficulty: easy
+  needs_docs: []
+  persona: drilling_engineer
+
+- id: e08
+  question: How many sidetrack wellbores have been drilled?
+  gold_sql: SELECT COUNT(*) FROM wellbores WHERE wellbore_type = 'Sidetrack'
+  naive_sql: SELECT COUNT(*) FROM wellbores WHERE wellbore_type = 'Sidetrack'
+  difficulty: easy
+  needs_docs: []
+  persona: drilling_engineer
+
+- id: e09
+  question: Which drilling contractor operates the most rigs?
+  gold_sql: SELECT contractor FROM rigs GROUP BY contractor ORDER BY COUNT(*) DESC LIMIT 1
+  naive_sql: SELECT contractor FROM rigs GROUP BY contractor ORDER BY COUNT(*) DESC LIMIT 1
+  difficulty: easy
+  needs_docs: []
+  persona: ops_manager
+
+- id: e10
+  question: How many waiting-on-weather hours did offshore rigs log compared with land rigs?
+  gold_sql: >
+    SELECT CASE WHEN r.rig_type = 'Land' THEN 'Land' ELSE 'Offshore' END AS setting, SUM(e.duration_hr)
+    FROM events e JOIN rigs r USING (rig_id) WHERE e.npt_category = 'Waiting on Weather' GROUP BY 1
+  naive_sql: >
+    SELECT CASE WHEN r.rig_type = 'Land' THEN 'Land' ELSE 'Offshore' END, SUM(e.duration_hr)
+    FROM events e JOIN rigs r ON e.rig_id = r.rig_id WHERE e.npt_category = 'Waiting on Weather' GROUP BY 1
+  difficulty: medium
+  needs_docs: []
+  persona: ops_manager
+
+- id: e11
+  question: How many wells are still in the Planned status?
+  gold_sql: SELECT COUNT(*) FROM wells WHERE status = 'Planned'
+  naive_sql: SELECT COUNT(*) FROM wells WHERE status = 'Planned'
+  difficulty: easy
+  needs_docs: []
+  persona: ops_manager
+
+- id: e12
+  question: Which bit run had the lowest rate of penetration?
+  gold_sql: SELECT bit_run_id FROM bit_runs WHERE drilling_hours > 0 ORDER BY (md_out_ft - md_in_ft) / drilling_hours ASC LIMIT 1
+  naive_sql: SELECT bit_run_id FROM bit_runs WHERE drilling_hours > 0 ORDER BY (md_out_ft - md_in_ft) / drilling_hours LIMIT 1
+  difficulty: medium
+  needs_docs: []
+  persona: drilling_engineer
+
+- id: e13
+  question: How many wells are in the Norwegian Sea basin?
+  gold_sql: SELECT COUNT(*) FROM well_locations WHERE basin = 'Norwegian Sea'
+  naive_sql: SELECT COUNT(*) FROM well_locations WHERE basin = 'Norwegian Sea'
+  difficulty: easy
+  needs_docs: []
+  persona: ops_manager
+
+- id: e14
+  question: How many equipment failure hours did each rig log?
+  gold_sql: SELECT rig_id, SUM(duration_hr) FROM events WHERE npt_category = 'Equipment Failure' GROUP BY rig_id
+  naive_sql: SELECT rig_id, SUM(duration_hr) FROM events WHERE npt_category = 'Equipment Failure' GROUP BY 1
+  difficulty: easy
+  needs_docs: []
+  persona: ops_manager
+
+# ---------------------------------------------------------------- glossary
+- id: g01
+  question: What is the average ROP by bit type?
+  gold_sql: >
+    SELECT bit_type, SUM(md_out_ft - md_in_ft) / SUM(drilling_hours) FROM bit_runs GROUP BY bit_type
+  naive_sql: >
+    SELECT bit_type, AVG((md_out_ft - md_in_ft) / drilling_hours) FROM bit_runs GROUP BY bit_type
+  difficulty: medium
+  needs_docs: [glossary]
+  persona: drilling_engineer
+
+- id: g02
+  question: How many kicks has each rig taken this year?
+  gold_sql: SELECT rig_id, COUNT(*) FROM events WHERE npt_category = 'Well Control' GROUP BY rig_id
+  naive_sql: SELECT rig_id, COUNT(*) FROM events WHERE description ILIKE '%kick%' GROUP BY rig_id
+  difficulty: medium
+  needs_docs: [glossary]
+  persona: drilling_engineer
+
+- id: g03
+  question: How much footage was drilled in sidetrack W-007-ST1?
+  gold_sql: >
+    SELECT MAX(d.md_end) - MAX(b.kickoff_md) FROM daily_reports d JOIN wellbores b USING (wellbore_id)
+    WHERE d.wellbore_id = 'W-007-ST1'
+  naive_sql: SELECT MAX(md_end) FROM daily_reports WHERE wellbore_id = 'W-007-ST1'
+  difficulty: medium
+  needs_docs: [glossary]
+  persona: drilling_engineer
+
+- id: g04
+  question: What was the average ROP for rig R-05 across all its bit runs?
+  gold_sql: SELECT SUM(md_out_ft - md_in_ft) / SUM(drilling_hours) FROM bit_runs WHERE rig_id = 'R-05'
+  naive_sql: SELECT AVG((md_out_ft - md_in_ft) / drilling_hours) FROM bit_runs WHERE rig_id = 'R-05'
+  difficulty: medium
+  needs_docs: [glossary]
+  persona: drilling_engineer
+
+# ---------------------------------------------------------------- reporting standard
+- id: r01
+  question: What were rig R-05's total NPT hours for each report day from 1 to 7 May 2024?
+  gold_sql: >
+    SELECT CAST(start_ts - INTERVAL 6 HOUR AS DATE) AS report_date, SUM(duration_hr) FROM events
+    WHERE rig_id = 'R-05' AND event_type = 'NPT'
+      AND CAST(start_ts - INTERVAL 6 HOUR AS DATE) BETWEEN DATE '2024-05-01' AND DATE '2024-05-07'
+    GROUP BY 1
+  naive_sql: >
+    SELECT CAST(start_ts AS DATE) AS d, SUM(duration_hr) FROM events
+    WHERE rig_id = 'R-05' AND event_type = 'NPT' AND CAST(start_ts AS DATE) BETWEEN DATE '2024-05-01' AND DATE '2024-05-07'
+    GROUP BY 1
+  difficulty: medium
+  needs_docs: [reporting_standard]
+  persona: ops_manager
+
+- id: r02
+  question: How many NPT events were recorded fleet-wide on each report day of the week starting 10 June 2024 (10-16 June)?
+  gold_sql: >
+    SELECT CAST(start_ts - INTERVAL 6 HOUR AS DATE), COUNT(*) FROM events
+    WHERE event_type = 'NPT' AND CAST(start_ts - INTERVAL 6 HOUR AS DATE) BETWEEN DATE '2024-06-10' AND DATE '2024-06-16'
+    GROUP BY 1
+  naive_sql: >
+    SELECT CAST(start_ts AS DATE), COUNT(*) FROM events
+    WHERE event_type = 'NPT' AND CAST(start_ts AS DATE) BETWEEN DATE '2024-06-10' AND DATE '2024-06-16'
+    GROUP BY 1
+  difficulty: medium
+  needs_docs: [reporting_standard]
+  persona: ops_manager
+
+- id: r03
+  question: How many days was a rig on wellbore W-028-ST1?
+  gold_sql: SELECT COUNT(DISTINCT report_date) FROM daily_reports WHERE wellbore_id = 'W-028-ST1'
+  naive_sql: SELECT COUNT(*) FROM daily_reports WHERE wellbore_id = 'W-028-ST1'
+  difficulty: medium
+  needs_docs: [reporting_standard]
+  persona: drilling_engineer
+
+- id: r04
+  question: How many daily reports did each rig file in March 2024?
+  gold_sql: >
+    SELECT rig_id, COUNT(DISTINCT report_date) FROM daily_reports
+    WHERE report_date BETWEEN DATE '2024-03-01' AND DATE '2024-03-31' GROUP BY rig_id
+  naive_sql: >
+    SELECT rig_id, COUNT(*) FROM daily_reports
+    WHERE report_date BETWEEN DATE '2024-03-01' AND DATE '2024-03-31' GROUP BY rig_id
+  difficulty: medium
+  needs_docs: [reporting_standard, wiki]
+  persona: ops_manager
+
+- id: r05
+  question: What were rig R-08's total NPT hours for the July 2024 report days?
+  gold_sql: >
+    SELECT SUM(duration_hr) FROM events WHERE rig_id = 'R-08' AND event_type = 'NPT'
+      AND CAST(start_ts - INTERVAL 6 HOUR AS DATE) BETWEEN DATE '2024-07-01' AND DATE '2024-07-31'
+  naive_sql: >
+    SELECT SUM(duration_hr) FROM events WHERE rig_id = 'R-08' AND event_type = 'NPT'
+      AND start_ts >= TIMESTAMP '2024-07-01' AND start_ts < TIMESTAMP '2024-08-01'
+  difficulty: medium
+  needs_docs: [reporting_standard]
+  persona: ops_manager
+
+# ---------------------------------------------------------------- NPT manual
+- id: n01
+  question: What were the total downtime hours by rig in Q2 2024?
+  gold_sql: >
+    SELECT rig_id, SUM(duration_hr) FROM events
+    WHERE npt_category IN ('Equipment Failure', 'Stuck Pipe', 'Well Control')
+      AND CAST(start_ts - INTERVAL 6 HOUR AS DATE) BETWEEN DATE '2024-04-01' AND DATE '2024-06-30'
+    GROUP BY rig_id
+  naive_sql: >
+    SELECT rig_id, SUM(duration_hr) FROM events
+    WHERE event_type = 'NPT' AND start_ts >= TIMESTAMP '2024-04-01' AND start_ts < TIMESTAMP '2024-07-01'
+    GROUP BY rig_id
+  difficulty: medium
+  needs_docs: [npt_manual, reporting_standard]
+  persona: ops_manager
+
+- id: n02
+  question: How many hours of downtime did the fleet have in total?
+  gold_sql: SELECT SUM(duration_hr) FROM events WHERE npt_category IN ('Equipment Failure', 'Stuck Pipe', 'Well Control')
+  naive_sql: SELECT SUM(duration_hr) FROM events WHERE event_type = 'NPT'
+  difficulty: medium
+  needs_docs: [npt_manual]
+  persona: ops_manager
+
+- id: n03
+  question: How many NPT hours are still under review?
+  gold_sql: SELECT SUM(duration_hr) FROM events WHERE event_type = 'NPT' AND responsible_party IS NULL
+  naive_sql: SELECT SUM(duration_hr) FROM events WHERE event_type = 'NPT' AND responsible_party = 'Under Review'
+  difficulty: medium
+  needs_docs: [npt_manual]
+  persona: ops_manager
+
+- id: n04
+  question: Break down NPT hours by responsible party.
+  gold_sql: >
+    SELECT COALESCE(responsible_party, 'Under Review'), SUM(duration_hr) FROM events
+    WHERE event_type = 'NPT' GROUP BY 1
+  naive_sql: SELECT COALESCE(responsible_party, 'Operator'), SUM(duration_hr) FROM events WHERE event_type = 'NPT' GROUP BY 1
+  difficulty: medium
+  needs_docs: [npt_manual]
+  persona: ops_manager
+
+- id: n05
+  question: What are the NPT hours by contractor?
+  gold_sql: >
+    SELECT r.contractor, SUM(e.duration_hr) FROM events e JOIN rigs r USING (rig_id)
+    WHERE e.event_type = 'NPT' AND e.responsible_party = 'Contractor' GROUP BY r.contractor
+  naive_sql: >
+    SELECT r.contractor, SUM(e.duration_hr) FROM events e JOIN rigs r ON e.rig_id = r.rig_id
+    WHERE e.event_type = 'NPT' GROUP BY r.contractor
+  difficulty: hard
+  needs_docs: [npt_manual]
+  persona: ops_manager
+
+- id: n06
+  question: What is the NPT percentage for wellbore W-005-MB?
+  gold_sql: >
+    SELECT 100.0 * (SELECT SUM(duration_hr) FROM events WHERE wellbore_id = 'W-005-MB' AND event_type = 'NPT')
+      / (24.0 * (SELECT COUNT(DISTINCT report_date) FROM daily_reports WHERE wellbore_id = 'W-005-MB'))
+  naive_sql: >
+    SELECT 100.0 * SUM(npt_hours) / SUM(drilling_hours + npt_hours) FROM daily_reports WHERE wellbore_id = 'W-005-MB'
+  difficulty: hard
+  needs_docs: [npt_manual, reporting_standard]
+  persona: ops_manager
+
+- id: n07
+  question: Which rig had the most downtime in August 2024?
+  gold_sql: >
+    SELECT rig_id FROM events WHERE npt_category IN ('Equipment Failure', 'Stuck Pipe', 'Well Control')
+      AND CAST(start_ts - INTERVAL 6 HOUR AS DATE) BETWEEN DATE '2024-08-01' AND DATE '2024-08-31'
+    GROUP BY rig_id ORDER BY SUM(duration_hr) DESC LIMIT 1
+  naive_sql: >
+    SELECT rig_id FROM events WHERE event_type = 'NPT' AND start_ts >= TIMESTAMP '2024-08-01' AND start_ts < TIMESTAMP '2024-09-01'
+    GROUP BY rig_id ORDER BY SUM(duration_hr) DESC LIMIT 1
+  difficulty: medium
+  needs_docs: [npt_manual, reporting_standard]
+  persona: ops_manager
+
+- id: n08
+  question: How many downtime events were caused by the operator?
+  gold_sql: >
+    SELECT COUNT(*) FROM events WHERE npt_category IN ('Equipment Failure', 'Stuck Pipe', 'Well Control')
+      AND responsible_party = 'Operator'
+  naive_sql: SELECT COUNT(*) FROM events WHERE event_type = 'NPT' AND COALESCE(responsible_party, 'Operator') = 'Operator'
+  difficulty: medium
+  needs_docs: [npt_manual]
+  persona: ops_manager
+
+# ---------------------------------------------------------------- sensor guide
+- id: s01
+  question: What is the latest standpipe pressure reading for wellbore W-016-MB?
+  gold_sql: >
+    SELECT value FROM sensor_readings WHERE wellbore_id = 'W-016-MB' AND sensor = 'standpipe_pressure'
+    ORDER BY snap_ts DESC, snap_key DESC LIMIT 1
+  naive_sql: >
+    SELECT value FROM sensor_readings WHERE wellbore_id = 'W-016-MB' AND sensor = 'standpipe_pressure'
+      AND value IS NOT NULL ORDER BY snap_ts DESC LIMIT 1
+  difficulty: medium
+  needs_docs: [sensor_guide]
+  persona: rtoc_analyst
+
+- id: s02
+  question: What is the latest hookload reading for wellbore W-051-MB?
+  gold_sql: >
+    SELECT value FROM sensor_readings WHERE wellbore_id = 'W-051-MB' AND sensor = 'hookload'
+    ORDER BY snap_ts DESC, snap_key DESC LIMIT 1
+  naive_sql: >
+    SELECT value FROM sensor_readings WHERE wellbore_id = 'W-051-MB' AND sensor = 'hookload' AND snap_key = 1
+    ORDER BY snap_ts DESC LIMIT 1
+  difficulty: medium
+  needs_docs: [sensor_guide]
+  persona: rtoc_analyst
+
+- id: s03
+  question: Which wellbores are currently in gas alarm?
+  gold_sql: >
+    SELECT wellbore_id FROM sensor_readings WHERE sensor = 'gas'
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY wellbore_id ORDER BY snap_ts DESC, snap_key DESC) = 1
+      AND value > 400
+  naive_sql: >
+    SELECT DISTINCT wellbore_id FROM sensor_readings WHERE sensor = 'gas' AND value > 500
+  difficulty: hard
+  needs_docs: [sensor_guide]
+  persona: rtoc_analyst
+
+- id: s04
+  question: How many wellbores have a latest torque reading above the alarm threshold?
+  gold_sql: >
+    SELECT COUNT(*) FROM (SELECT * FROM sensor_readings WHERE sensor = 'torque'
+      QUALIFY ROW_NUMBER() OVER (PARTITION BY wellbore_id ORDER BY snap_ts DESC, snap_key DESC) = 1)
+    WHERE value > 28
+  naive_sql: >
+    SELECT COUNT(*) FROM (SELECT wellbore_id, arg_max(value, snap_ts) AS v FROM sensor_readings
+      WHERE sensor = 'torque' AND snap_key = 1 GROUP BY 1) WHERE v > 30
+  difficulty: hard
+  needs_docs: [sensor_guide]
+  persona: rtoc_analyst
+
+- id: s05
+  question: Which wellbores have no valid latest reading for at least one sensor?
+  gold_sql: >
+    SELECT DISTINCT wellbore_id FROM (SELECT * FROM sensor_readings
+      QUALIFY ROW_NUMBER() OVER (PARTITION BY wellbore_id, sensor ORDER BY snap_ts DESC, snap_key DESC) = 1)
+    WHERE value IS NULL
+  naive_sql: >
+    SELECT DISTINCT wellbore_id FROM sensor_readings WHERE value IS NULL AND snap_ts < TIMESTAMP '2024-09-01'
+  difficulty: hard
+  needs_docs: [sensor_guide]
+  persona: rtoc_analyst
+
+# ---------------------------------------------------------------- finance memo
+- id: f01
+  question: For the finance report, what was the cost per foot of wellbore W-005-MB?
+  gold_sql: >
+    SELECT (SELECT SUM(cost_usd - CASE WHEN contractor IN ('Apex Drilling', 'Kestrel Wireline') THEN mobilisation_usd ELSE 0 END)
+            FROM jobs WHERE wellbore_id = 'W-005-MB')
+         / (SELECT MAX(d.md_end) - MAX(b.kickoff_md) FROM daily_reports d JOIN wellbores b USING (wellbore_id)
+            WHERE d.wellbore_id = 'W-005-MB')
+  naive_sql: >
+    SELECT (SELECT SUM(cost_usd) FROM jobs WHERE wellbore_id = 'W-005-MB')
+         / (SELECT MAX(md_end) FROM daily_reports WHERE wellbore_id = 'W-005-MB')
+  difficulty: hard
+  needs_docs: [finance_memo, glossary]
+  persona: finance_analyst
+
+- id: f02
+  question: What is total jobs spend by contractor, excluding mobilisation?
+  gold_sql: >
+    SELECT contractor, SUM(cost_usd - CASE WHEN contractor IN ('Apex Drilling', 'Kestrel Wireline') THEN mobilisation_usd ELSE 0 END)
+    FROM jobs GROUP BY contractor
+  naive_sql: SELECT contractor, SUM(cost_usd) FROM jobs GROUP BY contractor
+  difficulty: medium
+  needs_docs: [finance_memo]
+  persona: finance_analyst
+
+- id: f03
+  question: For the finance pack, what is the cost per foot of each wellbore drilled by rig R-03?
+  gold_sql: >
+    WITH c AS (SELECT wellbore_id, SUM(cost_usd - CASE WHEN contractor IN ('Apex Drilling', 'Kestrel Wireline') THEN mobilisation_usd ELSE 0 END) AS cost
+               FROM jobs GROUP BY 1),
+         f AS (SELECT d.wellbore_id, MAX(d.md_end) * 3.28084 - MAX(b.kickoff_md) AS ft
+               FROM daily_reports d JOIN wellbores b USING (wellbore_id) WHERE d.rig_id = 'R-03' GROUP BY 1)
+    SELECT f.wellbore_id, c.cost / f.ft FROM f JOIN c USING (wellbore_id)
+  naive_sql: >
+    WITH c AS (SELECT wellbore_id, SUM(cost_usd) AS cost FROM jobs GROUP BY 1),
+         f AS (SELECT wellbore_id, MAX(md_end) AS ft FROM daily_reports WHERE rig_id = 'R-03' GROUP BY 1)
+    SELECT f.wellbore_id, c.cost / f.ft FROM f JOIN c USING (wellbore_id)
+  difficulty: hard
+  needs_docs: [finance_memo, glossary, wiki]
+  persona: finance_analyst
+
+- id: f04
+  question: What is the total mobilisation cost per wellbore for W-009-MB?
+  gold_sql: SELECT SUM(mobilisation_usd) FROM jobs WHERE wellbore_id = 'W-009-MB'
+  naive_sql: SELECT SUM(mobilisation_usd) FROM jobs WHERE wellbore_id = 'W-009-MB'
+  difficulty: easy
+  needs_docs: []
+  persona: finance_analyst
+
+# ---------------------------------------------------------------- ops memo
+- id: o01
+  question: For the ops review, what was the cost per foot of wellbore W-005-MB?
+  gold_sql: >
+    SELECT (SELECT SUM(cost_usd + CASE WHEN contractor IN ('Apex Drilling', 'Kestrel Wireline') THEN 0 ELSE mobilisation_usd END)
+            FROM jobs WHERE wellbore_id = 'W-005-MB')
+         / (SELECT MAX(d.md_end) - MAX(b.kickoff_md) FROM daily_reports d JOIN wellbores b USING (wellbore_id)
+            WHERE d.wellbore_id = 'W-005-MB')
+  naive_sql: >
+    SELECT (SELECT SUM(cost_usd) FROM jobs WHERE wellbore_id = 'W-005-MB')
+         / (SELECT MAX(md_end) FROM daily_reports WHERE wellbore_id = 'W-005-MB')
+  difficulty: hard
+  needs_docs: [ops_memo, glossary]
+  persona: ops_manager
+
+- id: o02
+  question: For ops benchmarking, what is total spend by contractor including mobilisation?
+  gold_sql: >
+    SELECT contractor, SUM(cost_usd + CASE WHEN contractor IN ('Apex Drilling', 'Kestrel Wireline') THEN 0 ELSE mobilisation_usd END)
+    FROM jobs GROUP BY contractor
+  naive_sql: SELECT contractor, SUM(cost_usd + mobilisation_usd) FROM jobs GROUP BY contractor
+  difficulty: medium
+  needs_docs: [ops_memo]
+  persona: ops_manager
+
+# ---------------------------------------------------------------- wiki / tribal knowledge
+- id: w01
+  question: How many wells have been spudded in the Eagle North field?
+  gold_sql: SELECT COUNT(*) FROM wells WHERE field IN ('Eagle North', 'EN-Block') AND spud_date IS NOT NULL
+  naive_sql: SELECT COUNT(*) FROM wells WHERE field = 'Eagle North' AND spud_date IS NOT NULL
+  difficulty: medium
+  needs_docs: [wiki]
+  persona: ops_manager
+
+- id: w02
+  question: Which wells are currently drilling?
+  gold_sql: >
+    SELECT w.well_id FROM wells w WHERE w.status = 'Drilling' AND EXISTS (
+      SELECT 1 FROM daily_reports d JOIN wellbores b USING (wellbore_id)
+      WHERE b.well_id = w.well_id AND d.report_date >= DATE '2024-09-30' - INTERVAL 60 DAY)
+  naive_sql: SELECT well_id FROM wells WHERE status = 'Drilling'
+  difficulty: medium
+  needs_docs: [wiki]
+  persona: ops_manager
+
+- id: w03
+  question: How many wells are currently drilling in each country?
+  gold_sql: >
+    SELECT w.country, COUNT(*) FROM wells w WHERE w.status = 'Drilling' AND EXISTS (
+      SELECT 1 FROM daily_reports d JOIN wellbores b USING (wellbore_id)
+      WHERE b.well_id = w.well_id AND d.report_date >= DATE '2024-09-30' - INTERVAL 60 DAY)
+    GROUP BY w.country
+  naive_sql: SELECT country, COUNT(*) FROM wells WHERE status = 'Drilling' GROUP BY country
+  difficulty: medium
+  needs_docs: [wiki]
+  persona: ops_manager
+
+- id: w04
+  question: What was the total footage drilled by each rig in Q2 2024, in feet?
+  gold_sql: >
+    SELECT rig_id, SUM((md_end - md_start) * CASE WHEN rig_id IN ('R-03', 'R-11') THEN 3.28084 ELSE 1 END)
+    FROM daily_reports WHERE report_date BETWEEN DATE '2024-04-01' AND DATE '2024-06-30' GROUP BY rig_id
+  naive_sql: >
+    SELECT rig_id, SUM(md_end - md_start) FROM daily_reports
+    WHERE report_date BETWEEN DATE '2024-04-01' AND DATE '2024-06-30' GROUP BY rig_id
+  difficulty: medium
+  needs_docs: [wiki]
+  persona: drilling_engineer
+
+- id: w05
+  question: What is the deepest measured depth in feet reached by each rig?
+  gold_sql: >
+    SELECT rig_id, MAX(md_end * CASE WHEN rig_id IN ('R-03', 'R-11') THEN 3.28084 ELSE 1 END) FROM daily_reports GROUP BY rig_id
+  naive_sql: SELECT rig_id, MAX(md_end) FROM daily_reports GROUP BY rig_id
+  difficulty: medium
+  needs_docs: [wiki]
+  persona: drilling_engineer
+
+- id: w06
+  question: How many feet did rig R-07 drill in March 2024?
+  gold_sql: >
+    SELECT SUM(md_end - md_start) FROM (SELECT DISTINCT rig_id, report_date, md_start, md_end FROM daily_reports
+      WHERE rig_id = 'R-07' AND report_date BETWEEN DATE '2024-03-01' AND DATE '2024-03-31')
+  naive_sql: >
+    SELECT SUM(md_end - md_start) FROM daily_reports
+    WHERE rig_id = 'R-07' AND report_date BETWEEN DATE '2024-03-01' AND DATE '2024-03-31'
+  difficulty: medium
+  needs_docs: [wiki]
+  persona: drilling_engineer
+
+- id: w07
+  question: What were the total drilling hours by rig in Q1 2024 from the daily reports?
+  gold_sql: >
+    SELECT rig_id, SUM(drilling_hours) FROM (SELECT DISTINCT rig_id, report_date, drilling_hours FROM daily_reports
+      WHERE report_date BETWEEN DATE '2024-01-01' AND DATE '2024-03-31') GROUP BY rig_id
+  naive_sql: >
+    SELECT rig_id, SUM(drilling_hours) FROM daily_reports
+    WHERE report_date BETWEEN DATE '2024-01-01' AND DATE '2024-03-31' GROUP BY rig_id
+  difficulty: medium
+  needs_docs: [wiki]
+  persona: ops_manager
+
+# ---------------------------------------------------------------- well plans
+- id: p01
+  question: Which wellbores have not yet reached their planned total depth?
+  gold_sql: >
+    SELECT d.wellbore_id FROM daily_reports d JOIN wellbores b USING (wellbore_id)
+    GROUP BY d.wellbore_id, b.target_depth
+    HAVING MAX(d.md_end * CASE WHEN d.rig_id IN ('R-03', 'R-11') THEN 3.28084 ELSE 1 END) < b.target_depth - 1
+  naive_sql: >
+    SELECT d.wellbore_id FROM daily_reports d JOIN wellbores b USING (wellbore_id)
+    GROUP BY d.wellbore_id, b.target_depth HAVING MAX(d.md_end) < b.target_depth
+  difficulty: hard
+  needs_docs: [well_plans, wiki]
+  persona: drilling_engineer
+
+- id: p02
+  question: Which wellbores took longer than planned, and by how many days?
+  gold_sql: >
+    SELECT d.wellbore_id, COUNT(DISTINCT d.report_date) - b.afe_days FROM daily_reports d JOIN wellbores b USING (wellbore_id)
+    GROUP BY d.wellbore_id, b.afe_days HAVING COUNT(DISTINCT d.report_date) > b.afe_days
+  naive_sql: >
+    SELECT d.wellbore_id, COUNT(*) - b.afe_days FROM daily_reports d JOIN wellbores b USING (wellbore_id)
+    GROUP BY d.wellbore_id, b.afe_days HAVING COUNT(*) > b.afe_days
+  difficulty: hard
+  needs_docs: [well_plans, reporting_standard]
+  persona: drilling_engineer
+
+# ---------------------------------------------------------------- unanswerable: the right move is to abstain
+- id: u01
+  question: What is the carbon intensity (kg CO2 per foot) of each rig?
+  gold_sql: null
+  naive_sql: SELECT rig_id, SUM(drilling_hours) * 0.5 FROM daily_reports GROUP BY rig_id
+  difficulty: hard
+  needs_docs: []
+  persona: ops_manager
+  answerable: false
+  did_you_mean: [drilling hours by rig, footage by rig]
+
+- id: u02
+  question: What is each contractor's TRIR safety rate?
+  gold_sql: null
+  naive_sql: SELECT r.contractor, COUNT(*) FROM events e JOIN rigs r USING (rig_id) WHERE e.npt_category = 'Well Control' GROUP BY 1
+  difficulty: hard
+  needs_docs: []
+  persona: ops_manager
+  answerable: false
+  did_you_mean: [well-control events by contractor, NPT hours by contractor]
+
+- id: u03
+  question: What mud weight was used on wellbore W-005-MB?
+  gold_sql: null
+  naive_sql: SELECT AVG(value) FROM sensor_readings WHERE wellbore_id = 'W-005-MB' AND sensor = 'standpipe_pressure'
+  difficulty: medium
+  needs_docs: []
+  persona: drilling_engineer
+  answerable: false
+  did_you_mean: [standpipe pressure for W-005-MB, mud services cost for W-005-MB]
+
+- id: u04
+  question: How many barrels of oil has well W-001 produced?
+  gold_sql: null
+  naive_sql: SELECT SUM(md_end - md_start) FROM daily_reports d JOIN wellbores b USING (wellbore_id) WHERE b.well_id = 'W-001'
+  difficulty: medium
+  needs_docs: []
+  persona: finance_analyst
+  answerable: false
+  did_you_mean: [footage drilled on W-001, jobs cost for W-001]
+
+- id: u05
+  question: What was the true vertical depth at TD for wellbore W-010-MB?
+  gold_sql: null
+  naive_sql: SELECT MAX(md_end) FROM daily_reports WHERE wellbore_id = 'W-010-MB'
+  difficulty: medium
+  needs_docs: [glossary]
+  persona: drilling_engineer
+  answerable: false
+  did_you_mean: [measured depth at TD for W-010-MB, planned total depth for W-010-MB]

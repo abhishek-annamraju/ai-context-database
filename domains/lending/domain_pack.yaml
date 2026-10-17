@@ -1,0 +1,42 @@
+# Secondary domain (light). Data generator and docs are a stretch goal; this pack powers Step 1 domain detection.
+domain: lending
+name: Mortgage Lender Analytics
+app_name: NorthStar Lending
+summary: pull-through, cycle time and loan profitability
+database: null
+keywords: [loan, mortgage, application, pull-through, lock, rate lock, funded, closing, loan officer, branch,
+  underwriting, milestone, appraisal, cycle time, origination, profitability, borrower, fico, ltv]
+personas:
+  - {id: branch_manager, name: Branch Manager, description: Runs a branch; cares about loan officer productivity and pull-through., keywords: [branch, loan officer, pull-through, funded]}
+  - {id: capital_markets, name: Capital Markets Analyst, description: Manages locks and pricing; cares about lock expiry and margins., keywords: [lock, pricing, margin, expiry]}
+  - {id: ops_lead, name: Operations Lead, description: Owns the pipeline; cares about milestone cycle times., keywords: [milestone, cycle time, underwriting, closing]}
+key_terms:
+  - {term: pull-through, synonyms: [pull-through, pull through, conversion], priority: high}
+  - {term: profitability, synonyms: [profit, margin, gross, net], priority: high}
+  - {term: cycle time, synonyms: [cycle time, days to close, turn time], priority: medium}
+ambiguous_terms:
+  - term: pull-through
+    question: "Is *pull-through* funded loans over all applications, or over locked loans only?"
+    options:
+      - {id: over_apps, label: Over all applications, definition: "funded / applications"}
+      - {id: over_locks, label: Over locked loans, definition: "funded / locked"}
+  - term: profitability
+    question: "Is loan *profitability* gross (revenue) or net of origination costs?"
+    options:
+      - {id: gross, label: Gross, definition: "Revenue only"}
+      - {id: net, label: Net of costs, definition: "Revenue minus loan costs"}
+candidate_questions:
+  - {id: l01, text: "Pull-through rate by loan officer last month", personas: [branch_manager], terms: [pull-through]}
+  - {id: l02, text: "Average days from application to funding by branch", personas: [ops_lead], terms: [cycle time]}
+  - {id: l03, text: "Locks expiring in the next 7 days", personas: [capital_markets], terms: []}
+  - {id: l04, text: "Net profitability per funded loan by channel", personas: [capital_markets, branch_manager], terms: [profitability]}
+  - {id: l05, text: "Applications stuck in underwriting for more than 10 days", personas: [ops_lead], terms: [cycle time]}
+  - {id: l06, text: "Funded volume by branch this quarter", personas: [branch_manager], terms: []}
+  - {id: l07, text: "Loan officer ranking by funded units", personas: [branch_manager], terms: []}
+  - {id: l08, text: "Average FICO of funded loans by product", personas: [capital_markets], terms: []}
+  - {id: l09, text: "Withdrawn applications by reason", personas: [ops_lead], terms: [pull-through]}
+  - {id: l10, text: "Gross margin per loan by month", personas: [capital_markets], terms: [profitability]}
+  - {id: l11, text: "Time spent per milestone", personas: [ops_lead], terms: [cycle time]}
+  - {id: l12, text: "Lock-to-fund conversion by product", personas: [capital_markets], terms: [pull-through]}
+fragment_types: [definition, rule, mapping, value_set, exception, tribal_fact, learned_rule]
+documents: []

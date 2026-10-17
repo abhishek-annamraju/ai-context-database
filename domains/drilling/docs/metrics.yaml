@@ -1,0 +1,21 @@
+# Metrics catalogue export (BI semantic layer). Thin by design: names and owners, little logic.
+metrics:
+  - name: npt_hours
+    owner: Drilling Performance
+    table: events
+    expression: SUM(duration_hr)
+  - name: downtime_hours
+    owner: Drilling Performance
+    table: events
+    expression: SUM(duration_hr)   # TODO filter?
+  - name: footage
+    owner: Operations Excellence
+    table: daily_reports
+    expression: SUM(md_end - md_start)
+  - name: cost_per_foot
+    owner: Finance
+    expression: SUM(jobs.cost_usd) / footage
+  - name: wells_drilling
+    owner: Operations Excellence
+    table: wells
+    expression: COUNT(*) WHERE status = 'Drilling'

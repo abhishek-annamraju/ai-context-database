@@ -1,0 +1,66 @@
+# Planted traps in the Ridgeline Energy synthetic data.
+# Each trap: what is wrong, which document explains it, and a detection query used by tests / messiness report.
+as_of: 2024-09-30
+traps:
+  - id: 1
+    name: r07_march_duplicates
+    table: daily_reports
+    description: Rig R-07 March 2024 daily reports are duplicated (new report_id, identical content).
+    explained_by: [wiki]
+    correct_handling: Dedupe on (rig_id, report_date) before counting or summing.
+    detect_sql: >
+      SELECT COUNT(*) FROM (SELECT rig_id, report_date FROM daily_reports
+      GROUP BY ALL HAVING COUNT(*) > 1)
+  - id: 2
+    name: metric_rigs
+    table: daily_reports
+    description: R-03 and R-11 report md_start/md_end in metres; everything else is feet.
+    explained_by: [wiki, reporting_standard]
+    correct_handling: Multiply R-03/R-11 depths by 3.28084.
+    detect_sql: >
+      SELECT rig_id FROM daily_reports GROUP BY rig_id HAVING MAX(md_end) < 7000 ORDER BY 1
+  - id: 3
+    name: null_responsible_is_under_review
+    table: events
+    description: events.responsible_party NULL means "under review", not operator.
+    explained_by: [npt_manual, wiki]
+    correct_handling: COALESCE(responsible_party, 'Under Review'); never map NULL to Operator.
+    detect_sql: SELECT COUNT(*) FROM events WHERE event_type = 'NPT' AND responsible_party IS NULL
+  - id: 4
+    name: sensor_latest_composite_key
+    table: sensor_readings
+    description: Latest reading = highest (snap_ts, snap_key), even if value is NULL; not latest non-null.
+    explained_by: [sensor_guide]
+    correct_handling: QUALIFY ROW_NUMBER() OVER (PARTITION BY wellbore_id, sensor ORDER BY snap_ts DESC, snap_key DESC) = 1
+    detect_sql: SELECT COUNT(*) FROM sensor_readings WHERE snap_key > 1
+  - id: 5
+    name: field_rename
+    table: wells
+    description: Field 'Eagle North' renamed 'EN-Block' on 2024-07-01.
+    explained_by: [wiki]
+    correct_handling: field IN ('Eagle North', 'EN-Block')
+    detect_sql: SELECT COUNT(*) FROM wells WHERE field = 'EN-Block'
+  - id: 6
+    name: mobilisation_in_cost
+    table: jobs
+    description: jobs.cost_usd includes mobilisation for Apex Drilling and Kestrel Wireline only.
+    explained_by: [finance_memo, ops_memo]
+    correct_handling: Adjust per contractor; Finance excludes mobilisation, Ops includes it once.
+    detect_sql: SELECT COUNT(*) FROM jobs WHERE contractor IN ('Apex Drilling', 'Kestrel Wireline')
+  - id: 7
+    name: stale_drilling_status
+    table: wells
+    description: wells.status = 'Drilling' is stale when no daily report in 60+ days before the snapshot.
+    explained_by: [wiki]
+    correct_handling: Require a report on or after DATE '2024-09-30' - INTERVAL 60 DAY.
+    detect_sql: >
+      SELECT COUNT(*) FROM wells w WHERE status = 'Drilling' AND NOT EXISTS (
+        SELECT 1 FROM daily_reports d JOIN wellbores b USING (wellbore_id)
+        WHERE b.well_id = w.well_id AND d.report_date >= DATE '2024-09-30' - INTERVAL 60 DAY)
+  - id: 8
+    name: report_day_0600
+    table: events
+    description: Report day runs 06:00-06:00; events before 06:00 belong to the previous report date.
+    explained_by: [reporting_standard, wiki]
+    correct_handling: CAST(start_ts - INTERVAL 6 HOUR AS DATE)
+    detect_sql: SELECT COUNT(*) FROM events WHERE HOUR(start_ts) < 6
