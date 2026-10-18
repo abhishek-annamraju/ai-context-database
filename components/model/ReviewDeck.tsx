@@ -124,10 +124,10 @@ export function ReviewDeck({ family }: { family: string | null }) {
                 <FamilyIcon family={cur.family} size="lg" />
                 <div className="min-w-0 flex-1">
                   <div className={cx("text-xs font-semibold uppercase tracking-widest", t.ink)}>Industry default{cur.required ? " · needed by your questions" : ""} · {cur.criticality}</div>
-                  <h3 className="mt-1 font-serif text-3xl font-semibold leading-tight text-ink">{cur.name}</h3>
+                  <h3 className="mt-1 font-serif text-2xl font-semibold leading-tight text-ink">{cur.name}</h3>
                 </div>
               </div>
-              <p className="mt-4 text-lg leading-relaxed text-ink">{primaryText(cur)}</p>
+              <p className="mt-4 text-base leading-relaxed text-ink">{primaryText(cur)}</p>
               <div className="mt-4"><Facts it={cur} /></div>
               {cur.owner && <p className="mt-4 text-sm text-ink-soft">Owner: {cur.owner}</p>}
             </article>

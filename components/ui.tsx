@@ -66,7 +66,7 @@ export function PageHeader({ step, title, intro, todo, children }: { step?: numb
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-3xl">
         {step && <div className="text-xs font-semibold uppercase tracking-widest text-glow">Step {step}</div>}
-        <h1 className="font-serif text-3xl font-semibold text-ink">{title}</h1>
+        <h1 className="font-serif text-[1.75rem] font-semibold leading-tight text-ink">{title}</h1>
         {intro && <p className="mt-2 text-ink-soft">{intro}</p>}
         {todo && (
           <p className="mt-3 inline-flex items-start gap-2 rounded-lg bg-brand-soft px-3 py-1.5 text-sm text-brand-deep">

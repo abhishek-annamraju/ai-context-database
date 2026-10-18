@@ -81,7 +81,7 @@ export default function ContextPage() {
 
   return (
     <>
-      <PageHeader step={5} title="Context extraction" intro="Each document becomes small typed pieces of meaning (fragments), each with a source, owner, trust grade and a shorter same-meaning version." todo="Choose sources and press Extract." />
+      <PageHeader step={4} title="Tag & extract information" intro="Each document becomes small typed pieces of meaning (fragments), each with a source, owner, trust grade and a shorter same-meaning version." todo="Choose sources and press Extract." />
       <ModelBanner />
       <ErrorNote error={error} />
       {loading && !data ? <Spinner /> : !data?.loadedDocs.length ? (

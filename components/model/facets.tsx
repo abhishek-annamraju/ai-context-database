@@ -103,7 +103,7 @@ export function EvidenceTab({ d, set, setIn }: { d: Draft; set: (p: Partial<Draf
   const where = (k: string, ref: string) => (k === "fragment" ? `/steps/context?fragment=${encodeURIComponent(ref)}` : k === "document" || k === "schema" ? "/steps/sources" : null);
   return (
     <>
-      <p className="text-sm text-ink-soft">Only evidence that exists is shown: extracted passages (Step 5), columns in the connected database, and documents classified by title. Before extraction, concepts and rules have no source evidence yet.</p>
+      <p className="text-sm text-ink-soft">Only evidence that exists is shown: extracted passages (Step 4), columns in the connected database, and documents classified by title. Before extraction, concepts and rules have no source evidence yet.</p>
       {ev.length ? (
         <ul className="space-y-2">
           {ev.map((e, i) => (
@@ -119,7 +119,7 @@ export function EvidenceTab({ d, set, setIn }: { d: Draft; set: (p: Partial<Draf
             </li>
           ))}
         </ul>
-      ) : <Empty>No source evidence yet. {view.extracted ? "Nothing extracted so far states it." : "Extraction (Step 5) attaches the passages that state it."}</Empty>}
+      ) : <Empty>No source evidence yet. {view.extracted ? "Nothing extracted so far states it." : "Extraction (Step 4) attaches the passages that state it."}</Empty>}
       <div className="rounded-xl border border-paper-line bg-white p-4">
         <div className="text-sm text-ink">{d.evidence?.verified ? <>Verified by <strong>{d.evidence.verified.by}</strong> on {d.evidence.verified.at}</> : "Not verified by a person yet."}</div>
         <Button className="mt-2" variant="secondary" onClick={() => { const at = new Date().toISOString().slice(0, 10); set({ evidence: { ...d.evidence, verified: { by: me, at } }, time: { ...d.time, lastVerified: at } }); }}>Mark verified by me</Button>

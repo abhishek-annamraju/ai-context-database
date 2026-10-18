@@ -6,6 +6,9 @@
   color-scheme: light;
 }
 
+/* A slightly smaller type scale across the product (Tailwind sizes are rem-based). */
+html { font-size: 15px; }
+
 /* Colors come from lib/theme.ts through Tailwind's theme(). */
 body {
   background-color: theme("colors.paper.DEFAULT");

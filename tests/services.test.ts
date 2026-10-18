@@ -64,7 +64,7 @@ describe("workflow through the services", () => {
     const src = await S.sourcesView(uid);
     expect(src.fromProfile).toBe(true);
     expect(src.terms).toContain("downtime");
-    expect((await S.messinessView(uid)).length).toBeGreaterThan(5);
+    expect((await S.messinessView(uid)).issues.length).toBeGreaterThan(5);
   });
   it("Step 4: extraction fills all three stores and keeps pinned fragments", async () => {
     const r = await S.extractWorkspace(uid);
@@ -85,6 +85,31 @@ describe("workflow through the services", () => {
     await q("UPDATE ctx.fragments SET established = 0.77 WHERE id = $1", [f.id]);
     await S.extractWorkspace(uid);
     expect((await loadFragments(uid)).find((g) => g.id === f.id)!.established).toBeCloseTo(0.77);
+  });
+  it("Step 5: messiness is clustered, traced to the extracted tags it breaks, and gaps get ranked fixes", async () => {
+    const m = await S.messinessView(uid);
+    expect(m.extracted).toBe(true);
+    expect(m.clusters.map((c) => c.id)).toEqual(["identity", "units", "gaps", "drift", "meaning", "standards"]);
+    expect(m.clusters.reduce((a, c) => a + c.issues.length, 0)).toBe(m.issues.length);
+    expect(m.clusters.find((c) => c.id === "units")!.severity).toBe("high");
+    // Root causes: tags (model items) whose fragments are unreliable because of a data issue.
+    expect(m.rootCauses.length).toBeGreaterThan(0);
+    for (const rc of m.rootCauses) {
+      expect(rc.fragments.length).toBeGreaterThan(0);
+      expect(rc.causes.every((c) => m.issues[c.issue] && c.fix.length > 10)).toBe(true);
+    }
+    expect(m.rootCauses.some((rc) => rc.causes.some((c) => c.check === "term_clash"))).toBe(true);
+    // Every gap has a recommended way to handle it, best first.
+    expect(m.gaps.length).toBeGreaterThan(0);
+    for (const g of m.gaps) {
+      expect(g.strategies[0].id).toBe(g.recommended);
+      expect(g.strategies.every((s, i, a) => i === 0 || a[i - 1].score >= s.score)).toBe(true);
+    }
+    const g = m.gaps[0];
+    const r = await S.applyGapStrategy(uid, g.table, g.column, g.recommended, "Ana");
+    expect(r.done.join(" ")).toMatch(/Added rule/);
+    const again = await S.applyGapStrategy(uid, g.table, g.column, g.strategies[g.strategies.length - 1].id, "Ana");
+    expect(again.done.join(" ")).toMatch(/Updated/);
   });
   it("Step 5: health finds the conflict by running both definitions, then resolution clears it", async () => {
     const h = await S.healthView(uid);

@@ -88,7 +88,7 @@ export function ItemProfile({ id }: { id: string }) {
           <div className="min-w-0 flex-1">
             <div className={cx("text-xs font-semibold uppercase tracking-widest", t.ink)}>{fam.singular}{item.subtype && item.subtype !== "term" ? ` · ${item.subtype.replace(/_/g, " ")}` : ""}</div>
             {editing ? <div className="mt-1 max-w-md"><Field label="Name" value={d.name} onChange={(v) => set({ name: v })} /></div>
-              : <h2 id="item-title" className="mt-0.5 font-serif text-3xl font-semibold leading-tight text-ink">{item.name}</h2>}
+              : <h2 id="item-title" className="mt-0.5 font-serif text-2xl font-semibold leading-tight text-ink">{item.name}</h2>}
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <Pill className={STATUS_TONE[item.status]}>{item.status}</Pill>
               <Pill className="bg-white/80 text-ink">{item.criticality} criticality</Pill>
@@ -113,7 +113,7 @@ export function ItemProfile({ id }: { id: string }) {
               <Field label="Owner" value={d.owner ?? ""} onChange={(v) => set({ owner: v || undefined })} />
               <Select label="Business criticality" value={d.criticality} onChange={(v) => set({ criticality: v as Draft["criticality"] })} options={["critical", "high", "medium", "low"].map((s) => ({ value: s, label: s }))} />
             </div>
-          ) : <p className="max-w-3xl text-lg leading-relaxed text-ink">{primaryText(item) || <span className="text-ink-soft">Add a {primary} so answers don&apos;t have to guess.</span>}</p>}
+          ) : <p className="max-w-3xl text-base leading-relaxed text-ink">{primaryText(item) || <span className="text-ink-soft">Add a {primary} so answers don&apos;t have to guess.</span>}</p>}
         </div>
       </header>
 

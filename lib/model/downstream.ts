@@ -1,7 +1,7 @@
 /**
  * How later steps use the context database: which sources fill which parts of it (Step 3),
- * data that breaks its standards (Step 4), which model item each fragment files under and
- * what extraction found that the model lacks (Step 5), gaps between model and context
+ * which model item each fragment files under and what extraction found that the model lacks
+ * (Step 4), data that breaks its standards (Step 5), gaps between model and context
  * (Step 6), the model entries an answer used (Step 7), and corrections that become
  * proposals (Step 8). Additive: engines keep working without it.
  */
@@ -49,7 +49,7 @@ export async function modelCoverage(uid: string) {
   return { rows, filled: rows.filter((r) => r.systems.length).length, total: rows.length };
 }
 
-// ------------------------------------------------------------------ Step 4
+// ------------------------------------------------------------------ Step 5
 export interface ModelCheck { check: "id_pattern" | "unit" | "unmapped"; severity: "high" | "medium" | "low"; table: string; column: string; count: number; detail: string; item?: { id: string; name: string } }
 export async function modelChecks(uid: string): Promise<ModelCheck[]> {
   const m = await loadModel(uid);
@@ -87,7 +87,7 @@ export async function runModelChecks(m: ContextModel, cat: Catalog): Promise<Mod
   return out;
 }
 
-// ------------------------------------------------------------------ Step 5
+// ------------------------------------------------------------------ Step 4
 /** After extraction: context the model doesn't have yet becomes one proposal to review. */
 export async function proposeFromExtraction(uid: string) {
   const m = await loadModel(uid);

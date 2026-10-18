@@ -54,17 +54,27 @@ test("guest walks through all nine steps", async ({ page }) => {
   await page.getByRole("list", { name: "Contents of Engineering shared drive" }).getByRole("button", { name: /NPT classification manual/ }).click();
   await expect(page.getByText("Downtime means unplanned breakdown time only", { exact: false })).toBeVisible();
 
-  // Step 4
-  await page.goto("/steps/messiness");
-  await expect(page.getByText(/duplicate another row except for report_id/)).toBeVisible();
-  await expect(page.getByText(/looks like metres vs feet/)).toBeVisible();
-
-  // Step 5
+  // Step 4: tag & extract
   await page.goto("/steps/context");
+  await expect(page.getByRole("heading", { name: "Tag & extract information" })).toBeVisible();
   await page.getByRole("button", { name: "Extract", exact: true }).click();
   await expect(page.getByText("Tokens saved by lean text")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: /^Show all \d+ fragments$/ }).click();
   await expect(page.getByRole("button", { name: "Report day runs 06:00–06:00 →" }).first()).toBeVisible();
+
+  // Step 5: messiness, clustered, with root causes and gap handling
+  await page.goto("/steps/messiness");
+  await expect(page.getByRole("heading", { name: "Messiness & root causes" })).toBeVisible();
+  await page.getByRole("button", { name: /^Identity & duplicates/ }).click();
+  await expect(page.getByText(/duplicate another row except for report_id/)).toBeVisible();
+  await page.getByRole("button", { name: /^Units & scales/ }).click();
+  await expect(page.getByText(/looks like metres vs feet/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Root causes: which tags are messy, and why" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Downtime|NPT|Report day|Cost per foot/ }).first()).toBeVisible();
+  const gap = page.getByRole("region", { name: /Data gaps/ }).or(page.locator("section[aria-labelledby=gaps-h]")).first();
+  await expect(gap.getByText("Wis recommends").first()).toBeVisible();
+  await gap.getByRole("button", { name: "Add as a rule" }).first().click();
+  await expect(gap.getByText(/✓ Added rule/)).toBeVisible();
 
   // Step 7: conflict -> abstain, then answer
   await page.goto("/steps/ask?tab=answer");
@@ -152,7 +162,7 @@ test("journey: steps unlock as you go, with one next action and checkmarks", asy
   await discover(page);
   await page.goto("/steps/sources");
   await page.getByRole("link", { name: /Next: Step 4/ }).click();
-  await expect(page.getByRole("heading", { name: "Messiness report" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tag & extract information" })).toBeVisible();
   await expect(nav.getByText("(done)").first()).toBeAttached();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /memory for what business data means/i })).toBeVisible();
@@ -359,11 +369,12 @@ test("Step 2: six cards, profiles shaped by family, editing in place, the review
   await expect(page.getByRole("heading", { name: "Here's your context database." })).toBeVisible();
   await expect(page.getByText(/of 2 key questions covered/)).toBeVisible();
   const arch = page.getByRole("region", { name: "Three stores, and a memory that works like yours" });
+  await expect(arch.getByText("Vector database", { exact: true })).toBeHidden();
+  await arch.getByRole("button", { name: "Show" }).click();
   for (const text of ["Vector database", "Structured database", "Text & information vault", "Memory, like a brain"]) await expect(arch.getByText(text, { exact: true })).toBeVisible();
   await expect(arch.getByRole("img", { name: /Short-term memory holds \d+ items, long-term memory \d+/ })).toBeVisible();
   await arch.getByRole("button", { name: "Hide" }).click();
   await expect(arch.getByText("Vector database", { exact: true })).toBeHidden();
-  await arch.getByRole("button", { name: "Show" }).click();
   for (const card of ["Concepts & terminology", "Documents & information", "Entities & identity", "Data & fields", "Rules & policies", "Metrics & calculations"]) {
     await page.getByRole("button", { name: new RegExp(`^${card}`) }).first().click();
     await expect(page.getByRole("heading", { name: card, level: 2 })).toBeVisible();

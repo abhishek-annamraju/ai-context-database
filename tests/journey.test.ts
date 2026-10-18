@@ -6,7 +6,7 @@ const blank: Progress = { profile: null, loadedDocs: 0, resolved: 0, pending: 0,
 
 describe("journey", () => {
   it("has the nine steps in order, Context database second", () => {
-    expect(STEPS.map((s) => s.slug)).toEqual(["intent", "model", "sources", "messiness", "context", "health", "ask", "learn", "launch"]);
+    expect(STEPS.map((s) => s.slug)).toEqual(["intent", "model", "sources", "context", "messiness", "health", "ask", "learn", "launch"]);
     expect(STEPS.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
   it("nothing is done before any data arrives", () => {

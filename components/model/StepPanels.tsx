@@ -60,7 +60,7 @@ export function ModelGaps({ gaps }: { gaps: { unfiled: { id: string; title: stri
   if (!gaps) return null;
   return (
     <Card className="mt-6" title="Context vs. the context database">
-      {!gaps.extracted ? <p className="text-sm text-ink-soft">Extract documents in Step 5 to compare what they say with the model.</p> : (
+      {!gaps.extracted ? <p className="text-sm text-ink-soft">Extract documents in Step 4 to compare what they say with the model.</p> : (
         <div className="grid gap-4 md:grid-cols-2 text-sm">
           <div>
             <div className="font-semibold text-ink">Fragments with no place in the model ({gaps.unfiled.length})</div>

@@ -137,7 +137,7 @@ describe("services follow the industry chosen in Step 1", () => {
 
     const src = await S.sourcesView(uid);
     expect(src.perSource.some((s) => s.source.uri === "postgres://northstar/applications")).toBe(true);
-    expect((await S.messinessView(uid)).some((i) => i.source === "rate_locks")).toBe(true);
+    expect((await S.messinessView(uid)).issues.some((i) => i.source === "rate_locks")).toBe(true);
 
     const a = await S.ask(uid, "What is the pull-through rate for Broker applications?", null);
     expect(a.status).toBe("answered");

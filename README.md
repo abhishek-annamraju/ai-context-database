@@ -13,8 +13,8 @@ AI Context Database captures this meaning and keeps it current, in nine steps:
 | 1 | **Discover what you need** | A branching journey, one decision per screen: industry → parts of the business → the questions you'd ask (or your own, typed or spoken) → "same word, different meaning" for only the terms those questions hinge on (or "it depends on the report") → a summary (refine it by chatting with Wis) → on to the context database. The industry picked here decides whose data the later steps run on. |
 | 2 | **Context database** | The structure of what the AI needs to know, drafted from the industry template and Step 1 (not from documents): concepts and alternative meanings, document classes and sections, entities and ID patterns, standard fields and units, rules and policies, metrics and dependencies, processes, roles. Every item records its origin and has editable dimensions (meaning, alternatives, scope, importance, evidence, time, relationships, usage, history). Wis proposes changes; people accept them. Readiness findings (blockers, warnings, notes), approval with acknowledged warnings, versions with diff and restore, YAML/JSON import with a preview, template updates. Later steps use the draft and say so until a version is approved. |
 | 3 | **Connect sources** | The systems the data lives in (warehouse, business apps, live historians, ERP/CRM, drives, Slack, GitHub, S3, local files), each with its own connector and hundreds of browsable files and tables; how the sources fill the context database. |
-| 4 | **Messiness report** | Generic checks (they never read the trap list): duplicates, unit mix, nulls, stale statuses, renamed values, re-sent rows, two documents disagreeing; plus checks against the model's ID patterns, units and field standards. |
-| 5 | **Context extraction** | Documents → typed fragments with source span, owner, trust grade, confidence, lean text, links; each fragment is filed under a model item, and what the model lacks becomes a proposal. |
+| 4 | **Tag & extract information** | Documents → typed fragments (tags) with source span, owner, trust grade, confidence, lean text, links; each is filed under a context database item, and what the database lacks becomes a proposal. |
+| 5 | **Messiness & root causes** | Generic checks (they never read the trap list) grouped into clusters: duplicates, unit mix, gaps, stale statuses, renamed values, re-sent rows, two documents disagreeing, and the database's ID patterns, units and field standards. A root-cause view shows which extracted tags are unreliable because of which data problem, and Wis ranks ways to handle each data gap, one click from a rule proposal. |
 | 6 | **Health check** | Conflicts tested by running both definitions on sample data; stale / orphan fragments; "here be dragons" tables; branch or prefer to resolve; fragments with no place in the model and required items no source states. |
 | 7 | **Retrieval & answer** | Two tabs. Routing and glow-spreading retrieval; then SQL from the lit fragments, run read-only and checked, or "I don't know" when context is thin or conflicting. Answers list the model entries they used. |
 | 8 | **Learning & memory** | Two tabs. 👎 + hint → SQL variants → learned rule (approval required, and it becomes a model proposal); memory tiers, consolidation, the accuracy ladder and heatmap. |
@@ -164,7 +164,7 @@ tests/                  vitest      e2e/  playwright
 ## Planted traps
 
 Every trap is described in its industry's `rules.yaml`, with the document that explains it and a detection query.
-The Step 3 messiness checks find them without reading that file.
+The Step 5 messiness checks find them without reading that file.
 
 **Ridgeline Energy**
 

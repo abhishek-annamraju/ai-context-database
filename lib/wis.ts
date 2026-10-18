@@ -34,8 +34,8 @@ export const STEP_GUIDE: Record<string, string> = {
   intent: "Here you tell me what kind of business you run, which areas matter and what your team means by its trickiest words. Pick a world, choose a few areas, mark the questions you care about, then pin what each term means.",
   model: "This is your context database: the terms, document types, entities, fields, rules and metrics your AI needs, drafted from your industry and your Step 1 answers. Review each part, settle open meanings, then approve it.",
   sources: "This is the inventory: every table and document I can read, with how big it is and what it holds. Just look around, nothing to do but learn what's there.",
-  messiness: "I scanned the data for the usual mess: duplicate rows, mixed units, renamed values, stale statuses and terms that clash. Each card says what I found and why it would trip up a naive query.",
-  context: "Press Extract and I'll read the documents and turn them into small fragments: definitions, rules and exceptions, each linked to the tables it touches.",
+  messiness: "I grouped the mess in your data into clusters (duplicates, units, gaps, stale statuses, clashing terms) and traced which extracted tags it makes unreliable. For every gap I suggest how to handle it; turn a suggestion into a rule with one click.",
+  context: "Press Extract and I'll read the documents and tag them: small pieces of information (definitions, rules, exceptions), each filed under the context database and linked to the tables it touches.",
   health: "This is the check-up. When two documents define the same thing differently I flag the conflict, and you decide which one wins or whether each team keeps its own.",
   ask: "Ask a question and watch which fragments light up, then see the SQL, the checks and the answer, or a plain \"I don't know\" when the context can't support one.",
   learn: "Rate answers with thumbs up or down: a thumbs down with a hint becomes a correction you approve. Consolidation tidies memory into tiers, and the ladder shows accuracy climbing as documents are added.",
@@ -80,7 +80,7 @@ export function wisOffline(text: string, ctx: WisContext): { reply: WisMessage; 
     return say("pointing", `Next up is Step ${next.n}: ${next.title}. ${STEP_GUIDE[next.slug]}`, [], { href: `/steps/${next.slug}`, label: `Go to Step ${next.n}` });
   }
   if (/\b(what (should|do) i do|where am i|this (page|step)|what is this|explain|how does (this|it) work|what('?s| is) (this|here))\b/.test(t)) {
-    if (!step) return say("explaining", `This is the overview. There are nine steps: tell me what you need, shape the context database, connect sources, see the mess, extract context, check its health, ask and check, teach and remember, then review and launch. Start with Step 1.`, [], { href: "/steps/intent", label: "Start Step 1" });
+    if (!step) return say("explaining", `This is the overview. There are nine steps: tell me what you need, shape the context database, connect sources, tag and extract information, find the mess and its root causes, check its health, ask and check, teach and remember, then review and launch. Start with Step 1.`, [], { href: "/steps/intent", label: "Start Step 1" });
     return say("explaining", `Step ${step.n}, ${step.title}. ${STEP_GUIDE[step.slug]}`, next ? [`What happens in ${next.short}?`] : []);
   }
   if (looksLikeDataQuestion(text)) return { ...say("investigating", "Let me look that up in the data…"), dataQuestion: text.trim() };

@@ -54,7 +54,7 @@ export function readiness(model: ContextModel, opts: { questions: string[]; evid
     if (it.required && !ev.length && (it.family === "concept" || it.family === "rule" || it.family === "metric")) {
       add(opts.extracted
         ? { severity: "warning", kind: "no_evidence", itemId: it.id, title: `${name} has no supporting source`, detail: "Nothing extracted so far states it, so it rests on the template and your Step 1 answers.", fix: "Add a source that states it, or mark it verified by a person." }
-        : { severity: "info", kind: "no_evidence", itemId: it.id, title: `${name} has no source evidence yet`, detail: "Expected before extraction: Step 5 will attach the passages that state it.", fix: "Continue to Sources and Extraction." });
+        : { severity: "info", kind: "no_evidence", itemId: it.id, title: `${name} has no source evidence yet`, detail: "Expected before extraction: Step 4 will attach the passages that state it.", fix: "Continue to Sources and Extraction." });
     }
     const t = it.time;
     if (t?.validUntil && t.validUntil < now) add({ severity: "warning", kind: "stale", itemId: it.id, title: `${name} expired on ${t.validUntil}`, detail: "It's past its valid-until date.", fix: "Review it and extend or retire it." });

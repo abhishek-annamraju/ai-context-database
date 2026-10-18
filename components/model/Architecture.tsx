@@ -50,8 +50,9 @@ function Store({ tint, title, line, big, bigLabel, holds, here, prod }: { tint: 
 
 export function Architecture() {
   const { view, go } = useModel();
-  const [open, setOpen] = useState(true);
-  useEffect(() => { try { if (localStorage.getItem("ctxdb.arch") === "closed") setOpen(false); } catch { /* storage unavailable */ } }, []);
+  // Collapsed by default; remembers if someone opens it.
+  const [open, setOpen] = useState(false);
+  useEffect(() => { try { if (localStorage.getItem("ctxdb.arch") === "open") setOpen(true); } catch { /* storage unavailable */ } }, []);
   const toggle = () => { setOpen((o) => { try { localStorage.setItem("ctxdb.arch", o ? "closed" : "open"); } catch { /* ignore */ } return !o; }); };
 
   const s = view.storage;
@@ -126,33 +127,31 @@ function MemoryDiagram({ short, long, focus, faded, budget, halfLife }: { short:
         <li className="rounded-xl bg-tint-indigo-soft px-3 py-2 text-sm text-ink"><strong className="text-tint-indigo-ink">Long-term:</strong> {long} proven</li>
         <li className="px-3 text-sm text-ink-soft">Fades with a {halfLife}-day half-life → archived: {faded}</li>
       </ol>
-      <svg viewBox="0 0 720 230" role="img" aria-label={`Short-term memory holds ${short} items, long-term memory ${long}, ${focus} of ${budget} are in focus now, ${faded} have faded.`} className="hidden h-auto w-full sm:block">
+      <svg viewBox="0 0 720 240" role="img" aria-label={`Short-term memory holds ${short} items, long-term memory ${long}, ${focus} of ${budget} are in focus now, ${faded} have faded.`} className="hidden h-auto w-full sm:block" fontFamily="inherit">
         <defs>
-          <marker id="mem-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#4F46E5" /></marker>
-          <marker id="mem-fade" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#9AA3BC" /></marker>
+          <marker id="mem-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#4F46E5" /></marker>
+          <marker id="mem-fade" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#9AA3BC" /></marker>
         </defs>
-        {/* Working memory: what is in focus right now */}
-        <rect x="250" y="6" width="220" height="40" rx="20" fill="#DAF5EC" stroke="#A6E5D2" strokeWidth="2" />
-        <text x="360" y="31" textAnchor="middle" fontSize="14" fontWeight="700" fill="#0B6450">In focus now: {focus} of {budget}</text>
-        <path d="M200 70 C230 50 250 46 255 40" fill="none" stroke="#A6E5D2" strokeWidth="2" strokeDasharray="4 4" />
-        <path d="M520 70 C490 50 470 46 465 40" fill="none" stroke="#A6E5D2" strokeWidth="2" strokeDasharray="4 4" />
-        {/* Short-term (hippocampus) */}
-        <ellipse cx="150" cy="125" rx="125" ry="62" fill="#FFEFD3" stroke="#F8CF8A" strokeWidth="2.5" />
-        <text x="150" y="108" textAnchor="middle" fontSize="15" fontWeight="700" fill="#7A4300">Short-term memory</text>
-        <text x="150" y="140" textAnchor="middle" fontSize="30" fontWeight="800" fill="#171A35">{short}</text>
-        <text x="150" y="162" textAnchor="middle" fontSize="12" fill="#7A4300">new · on probation · like the hippocampus</text>
-        {/* Long-term (neocortex) */}
-        <ellipse cx="570" cy="125" rx="135" ry="68" fill="#E4E6FF" stroke="#C3C8FF" strokeWidth="2.5" />
-        <text x="570" y="106" textAnchor="middle" fontSize="15" fontWeight="700" fill="#3730A3">Long-term memory</text>
-        <text x="570" y="140" textAnchor="middle" fontSize="30" fontWeight="800" fill="#171A35">{long}</text>
-        <text x="570" y="162" textAnchor="middle" fontSize="12" fill="#3730A3">proven · established · like the neocortex</text>
-        {/* Consolidation */}
-        <path d="M280 125 L430 125" fill="none" stroke="#4F46E5" strokeWidth="4" strokeDasharray="10 8" markerEnd="url(#mem-arrow)" className="motion-safe:animate-[memflow_1.6s_linear_infinite]" />
-        <text x="355" y="112" textAnchor="middle" fontSize="13" fontWeight="700" fill="#3730A3">Consolidation</text>
-        <text x="355" y="146" textAnchor="middle" fontSize="11" fill="#171A35">correct use + your approval</text>
-        {/* Forgetting */}
-        <path d="M150 190 L150 214 L300 214" fill="none" stroke="#9AA3BC" strokeWidth="2.5" strokeDasharray="5 5" markerEnd="url(#mem-fade)" />
-        <text x="310" y="218" fontSize="12" fill="#64708B">fades (half-life {halfLife} days) → archived: {faded}</text>
+        <rect x="270" y="8" width="180" height="32" rx="16" fill="#DAF5EC" stroke="#A6E5D2" strokeWidth="1.5" />
+        <text x="360" y="29" textAnchor="middle" fontSize="13" fontWeight="600" fill="#0B6450">In focus now: {focus} of {budget}</text>
+        <path d="M190 72 C225 52 252 44 270 30" fill="none" stroke="#A6E5D2" strokeWidth="1.5" strokeDasharray="4 4" />
+        <path d="M530 72 C495 52 468 44 450 30" fill="none" stroke="#A6E5D2" strokeWidth="1.5" strokeDasharray="4 4" />
+        <ellipse cx="160" cy="132" rx="130" ry="64" fill="#FFEFD3" stroke="#F8CF8A" strokeWidth="2" />
+        <text x="160" y="104" textAnchor="middle" fontSize="13" fontWeight="600" fill="#7A4300">Short-term memory</text>
+        <text x="160" y="138" textAnchor="middle" fontSize="26" fontWeight="700" fill="#171A35">{short}</text>
+        <text x="160" y="160" textAnchor="middle" fontSize="11" fill="#7A4300">new, on probation</text>
+        <text x="160" y="175" textAnchor="middle" fontSize="11" fill="#7A4300">like the hippocampus</text>
+        <ellipse cx="560" cy="132" rx="130" ry="64" fill="#E4E6FF" stroke="#C3C8FF" strokeWidth="2" />
+        <text x="560" y="104" textAnchor="middle" fontSize="13" fontWeight="600" fill="#3730A3">Long-term memory</text>
+        <text x="560" y="138" textAnchor="middle" fontSize="26" fontWeight="700" fill="#171A35">{long}</text>
+        <text x="560" y="160" textAnchor="middle" fontSize="11" fill="#3730A3">proven, established</text>
+        <text x="560" y="175" textAnchor="middle" fontSize="11" fill="#3730A3">like the neocortex</text>
+        <text x="360" y="118" textAnchor="middle" fontSize="12" fontWeight="600" fill="#3730A3">Consolidation</text>
+        <path d="M300 132 L418 132" fill="none" stroke="#4F46E5" strokeWidth="3" strokeDasharray="9 7" markerEnd="url(#mem-arrow)" className="motion-safe:animate-[memflow_1.6s_linear_infinite]" />
+        <text x="360" y="152" textAnchor="middle" fontSize="11" fill="#171A35">correct use</text>
+        <text x="360" y="166" textAnchor="middle" fontSize="11" fill="#171A35">+ your approval</text>
+        <path d="M160 198 L160 222 L290 222" fill="none" stroke="#9AA3BC" strokeWidth="2" strokeDasharray="5 5" markerEnd="url(#mem-fade)" />
+        <text x="298" y="226" fontSize="11" fill="#64708B">fades (half-life {halfLife} days) → archived: {faded}</text>
       </svg>
     </figure>
   );

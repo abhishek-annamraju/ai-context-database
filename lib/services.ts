@@ -5,8 +5,9 @@
  */
 import { one, q } from "./db";
 import { HttpError } from "./auth/session";
-import { clearModel, loadModel, syncWithProfile } from "./model/service";
-import { filingFor, modelGaps, modelUsed, proposeFromExtraction, proposeFromFeedback } from "./model/downstream";
+import type { ModelAction } from "./model/apply";
+import { clearModel, editModel, ensureModel, loadModel, syncWithProfile } from "./model/service";
+import { filingFor, modelChecks, modelGaps, modelUsed, proposeFromExtraction, proposeFromFeedback } from "./model/downstream";
 import { listDomains, loadPack, loadQuestions, readDoc, readSourceBytes, type DomainPack } from "./content";
 import { isBinaryPreviewable, mimeOf, previewBytes } from "./files/preview";
 import { llmAvailable } from "./ai/claude";
@@ -18,7 +19,8 @@ import { profile as buildProfile, type IntentProfile, type IntentState } from ".
 import { checkLean } from "./engine/lean";
 import { buildVariants, parseHint, propose, scoreVariants, type Proposal } from "./engine/learn";
 import { runLadder, type LadderResult } from "./engine/ladder";
-import { messinessReport } from "./engine/messiness";
+import { messinessReport, type Issue } from "./engine/messiness";
+import { clusterIssues, gapPlans, gapRule, rootCauses, type GapStrategyId } from "./engine/rca";
 import { DEFAULT_DOMAIN, hasModule, mod, recognizerFor } from "./domains";
 import { retrieve } from "./engine/retrieve";
 import { route } from "./engine/router";
@@ -207,9 +209,43 @@ export async function deleteUpload(uid: string, id: number) {
   return { ok: true };
 }
 
+/**
+ * Step 5: the mess in the data, clustered; which extracted tags it makes unreliable (root
+ * causes); and ranked ways to handle each data gap. Standards from the context database
+ * (ID patterns, units, unmapped columns) join the generic checks.
+ */
 export async function messinessView(uid: string) {
   const domain = await domainOf(uid);
-  return messinessReport(loadPack(domain), await loadCatalog(domain));
+  const pack = loadPack(domain);
+  const cat = await loadCatalog(domain);
+  const model = await ensureModel(uid);
+  const [generic, standards, fragments] = await Promise.all([messinessReport(pack, cat), modelChecks(uid), loadFragments(uid, true)]);
+  const issues: Issue[] = [
+    ...generic,
+    ...standards.map((c) => ({ check: c.check, severity: c.severity, source: c.table, column: c.column, count: c.count, message: c.detail, details: c.item ? { item: c.item } : undefined })),
+  ];
+  const extracted = fragments.some((f) => f.source_id !== "intent_profile" && f.status !== "rejected");
+  return {
+    issues,
+    clusters: clusterIssues(issues),
+    rootCauses: rootCauses(issues, fragments, model, filingFor(model, fragments)),
+    gaps: gapPlans(issues, cat, model, pack),
+    extracted,
+  };
+}
+
+/** Turn the chosen way of handling a data gap into a rule in the context database. */
+export async function applyGapStrategy(uid: string, table: string, column: string, strategy: GapStrategyId, actor: string) {
+  const { gaps } = await messinessView(uid);
+  const plan = gaps.find((g) => g.table === table && g.column === column);
+  if (!plan) throw new HttpError(404, "That gap is no longer in the data.");
+  if (!plan.strategies.some((s) => s.id === strategy)) throw new HttpError(400, "That way of handling it doesn't apply here.");
+  const [add, ...links] = gapRule(plan, strategy);
+  const item = (add as Extract<ModelAction, { type: "add_item" }>).item;
+  // Choosing again replaces the earlier choice instead of failing on a duplicate.
+  const exists = (await loadModel(uid))?.items.some((i) => i.id === item.id);
+  const actions: ModelAction[] = exists ? [{ type: "update_item", id: item.id!, patch: { description: item.description, spec: item.spec } }] : [add, ...links];
+  return editModel(uid, actions, actor, `Data gap: ${table}.${column}`, "human");
 }
 
 // ------------------------------------------------------------------ Step 4
