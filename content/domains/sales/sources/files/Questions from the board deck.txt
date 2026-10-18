@@ -1,0 +1,3 @@
+1. Why do Finance bookings and Sales comp bookings differ for Q3?
+2. What is win rate by segment, with SMB Velocity separate?
+3. Which reps are above 100% of quota after ramp?

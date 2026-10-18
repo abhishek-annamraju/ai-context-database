@@ -94,6 +94,34 @@ export function loadPack(domain: string): DomainPack {
   });
 }
 
+/** Extra files that sit inside a Step 2 system: content/domains/<domain>/sources/<system>/**. */
+export interface SourceFile { system: string; rel: string; bytes: number }
+export function sourceFiles(domain: string): SourceFile[] {
+  return cached(`sources:${domain}`, () => {
+    const root = path.join(CONTENT, "domains", domain, "sources");
+    if (!fs.existsSync(root)) return [];
+    const out: SourceFile[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else {
+          const [system, ...rest] = path.relative(root, p).split(path.sep);
+          if (rest.length) out.push({ system, rel: rest.join("/"), bytes: fs.statSync(p).size });
+        }
+      }
+    };
+    walk(root);
+    return out;
+  });
+}
+
+/** Read one listed source file. Only files that `sourceFiles` lists can be read. */
+export function readSourceFile(domain: string, system: string, rel: string): string | null {
+  const f = sourceFiles(domain).find((x) => x.system === system && x.rel === rel);
+  return f ? fs.readFileSync(path.join(CONTENT, "domains", domain, "sources", system, ...rel.split("/")), "utf8") : null;
+}
+
 export function docPath(domain: string, doc: DocMeta): string {
   return path.join(CONTENT, "domains", domain, doc.file);
 }

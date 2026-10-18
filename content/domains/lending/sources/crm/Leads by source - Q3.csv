@@ -1,0 +1,37 @@
+lead_id,source,branch,assigned_officer,created,status,est_loan_amount
+L-70300,Builder partner,B-03 Phoenix,LO-104 Dev Ito,2024-08-24,Lost,210000
+L-70301,Past client,B-05 Austin,LO-105 Elena Patel,2024-09-15,Lost,385000
+L-70302,Realtor referral,B-05 Austin,LO-105 Elena Patel,2024-08-16,Contacted,340000
+L-70303,Builder partner,B-05 Austin,LO-104 Dev Ito,2024-07-20,Converted,235000
+L-70304,Zillow,B-06 Dallas North,LO-105 Elena Patel,2024-08-20,New,195000
+L-70305,Website,B-04 Tucson,LO-108 Hiro Ellis,2024-09-26,Application started,410000
+L-70306,Website,B-08 Columbus,LO-104 Dev Ito,2024-09-09,Application started,260000
+L-70307,Past client,B-02 Boulder,LO-107 Grace Nguyen,2024-07-02,Application started,405000
+L-70308,Website,B-07 Lakeside,LO-105 Elena Patel,2024-09-07,Converted,415000
+L-70309,Past client,B-02 Boulder,LO-105 Elena Patel,2024-08-06,Contacted,340000
+L-70310,Zillow,B-03 Phoenix,LO-102 Ben Khan,2024-08-06,Contacted,355000
+L-70311,Past client,B-05 Austin,LO-105 Elena Patel,2024-07-25,Lost,390000
+L-70312,Past client,B-06 Dallas North,LO-106 Femi Garcia,2024-09-04,Contacted,130000
+L-70313,Builder partner,B-04 Tucson,LO-108 Hiro Ellis,2024-07-20,Lost,360000
+L-70314,Builder partner,B-08 Columbus,LO-102 Ben Khan,2024-09-12,Contacted,195000
+L-70315,Website,B-08 Columbus,LO-102 Ben Khan,2024-07-14,New,210000
+L-70316,Builder partner,B-08 Columbus,LO-108 Hiro Ellis,2024-08-24,Contacted,170000
+L-70317,Zillow,B-04 Tucson,LO-101 Ava Diaz,2024-07-09,Converted,125000
+L-70318,Past client,B-01 Denver Central,LO-104 Dev Ito,2024-09-28,Converted,440000
+L-70319,Website,B-08 Columbus,LO-104 Dev Ito,2024-08-10,New,365000
+L-70320,Zillow,B-07 Lakeside,LO-108 Hiro Ellis,2024-09-03,Contacted,325000
+L-70321,Realtor referral,B-02 Boulder,LO-101 Ava Diaz,2024-09-10,Converted,340000
+L-70322,Realtor referral,B-07 Lakeside,LO-102 Ben Khan,2024-09-09,Application started,360000
+L-70323,Past client,B-03 Phoenix,LO-104 Dev Ito,2024-07-13,Application started,265000
+L-70324,Realtor referral,B-05 Austin,LO-104 Dev Ito,2024-07-31,Application started,370000
+L-70325,Past client,B-06 Dallas North,LO-105 Elena Patel,2024-07-23,Contacted,315000
+L-70326,Zillow,B-02 Boulder,LO-106 Femi Garcia,2024-08-19,Contacted,440000
+L-70327,Past client,B-05 Austin,LO-101 Ava Diaz,2024-08-16,Converted,125000
+L-70328,Builder partner,B-02 Boulder,LO-101 Ava Diaz,2024-08-24,Contacted,150000
+L-70329,Realtor referral,B-03 Phoenix,LO-107 Grace Nguyen,2024-07-31,Contacted,120000
+L-70330,Past client,B-06 Dallas North,LO-104 Dev Ito,2024-09-27,Application started,130000
+L-70331,Realtor referral,B-02 Boulder,LO-106 Femi Garcia,2024-07-13,Application started,295000
+L-70332,Past client,B-06 Dallas North,LO-105 Elena Patel,2024-08-30,Converted,130000
+L-70333,Builder partner,B-08 Columbus,LO-101 Ava Diaz,2024-08-07,Contacted,140000
+L-70334,Website,B-02 Boulder,LO-107 Grace Nguyen,2024-09-27,Contacted,285000
+L-70335,Builder partner,B-02 Boulder,LO-101 Ava Diaz,2024-08-08,Converted,195000

@@ -5,7 +5,7 @@
  * their text, objects in a bucket show the table they hold.
  */
 import { q } from "../db";
-import type { DomainPack, SourceSystem } from "../content";
+import { sourceFiles, type DomainPack, type SourceFile, type SourceSystem } from "../content";
 import type { Catalog } from "./catalog";
 
 export interface SystemEntry {
@@ -14,6 +14,8 @@ export interface SystemEntry {
   /** Where it sits inside the system: a folder path, a channel, an object key. */
   path?: string;
   kind: "table" | "document" | "file";
+  /** A sample file that ships with the demo: it can be opened, not removed. */
+  sample?: boolean;
   rows?: number;
   columns?: number;
   size?: string;
@@ -59,11 +61,32 @@ export function systemsFor(pack: DomainPack, cat: Catalog, counts: Record<string
       if (it.doc && pack.documents.some((d) => d.id === it.doc)) return [{ uri: docUri(pack, it.doc), name: docTitle(pack, it.doc), path: it.path, kind: "document", size: it.size, modified: it.modified }];
       return [];
     });
+    entries.push(...extraFiles(pack, s.id, items, status === "streaming"));
     return { ...s, status: status ?? "connected", entries, summary: summarise(entries) };
   });
-  const files: SystemEntry[] = uploads.map((u) => ({ uri: `upload://${u.id}`, name: u.name, kind: "file", size: fmtSize(u.size), modified: String(u.created_at).slice(0, 10) }));
-  views.push({ id: "files", name: "Files", vendor: "Your computer", kind: "upload", owner: "You", connector: { type: "upload", label: "Uploaded in the browser" }, sync: "When you upload", status: "connected", entries: files, summary: files.length ? summarise(files) : "No files yet" });
+  const files: SystemEntry[] = [
+    ...uploads.map((u): SystemEntry => ({ uri: `upload://${u.id}`, name: u.name, kind: "file", size: fmtSize(u.size), modified: String(u.created_at).slice(0, 10) })),
+    ...extraFiles(pack, "files", []),
+  ];
+  views.push({ id: "files", name: "Files", vendor: "Your computer", kind: "upload", owner: "You and your team", connector: { type: "upload", label: "Uploaded in the browser" }, sync: "When you upload", status: "connected", entries: files, summary: summarise(files) });
   return views;
+}
+
+export const sourceUri = (system: string, rel: string) => `source://${system}/${rel}`;
+
+/** Where a file shows as living: a bucket key for object stores, a folder path elsewhere. */
+function extraFiles(pack: DomainPack, system: string, items: SourceSystem["items"], live = false): SystemEntry[] {
+  const bucket = items.map((i) => i.path?.match(/^s3:\/\/[^/]+\//)?.[0]).find(Boolean);
+  return sourceFiles(pack.domain)
+    .filter((f) => f.system === system)
+    .map((f) => ({ uri: sourceUri(system, f.rel), name: f.rel.split("/").pop()!, path: bucket ? bucket + f.rel : f.rel, kind: "file", size: fmtSize(f.bytes), modified: live ? pack.messiness?.as_of ?? modifiedOf(pack, f) : modifiedOf(pack, f), sample: true }));
+}
+
+/** A stable "last modified" within the month before the data's as-of date. */
+function modifiedOf(pack: DomainPack, f: SourceFile): string {
+  const asOf = Date.parse(pack.messiness?.as_of ?? "2024-09-30");
+  const h = [...`${f.system}/${f.rel}`].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return new Date(asOf - (h % 30) * 864e5).toISOString().slice(0, 10);
 }
 
 function summarise(entries: SystemEntry[]): string {
@@ -114,11 +137,16 @@ const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|ya?ml|xml|sql|log|ini|toml|las
 /** Uploads we can show as text. Everything else is kept as a listing with its size and type. */
 export const isTextual = (name: string, mime: string) => TEXT.test(mime) || TEXT_EXT.test(name);
 
-export function previewUpload(u: Upload): { columns?: string[]; rows?: unknown[][]; rowCount?: number; text?: string; note?: string } {
-  if (u.content === null) return { note: `${u.mime || "This file type"} can't be previewed here. It's stored with its name and size.` };
-  if (/\.(csv|tsv)$/i.test(u.name) || /csv|tab-separated/.test(u.mime)) {
-    const [head, ...body] = parseDelimited(u.content);
+/** Preview text by its file name: delimited files as a table, anything else as text. */
+export function previewText(name: string, text: string, mime = ""): { columns?: string[]; rows?: unknown[][]; rowCount?: number; text?: string } {
+  if (/\.(csv|tsv)$/i.test(name) || /csv|tab-separated/.test(mime)) {
+    const [head, ...body] = parseDelimited(text);
     if (head) return { columns: head, rows: body.slice(0, 50), rowCount: body.length };
   }
-  return { text: u.content };
+  return { text };
+}
+
+export function previewUpload(u: Upload): { columns?: string[]; rows?: unknown[][]; rowCount?: number; text?: string; note?: string } {
+  if (u.content === null) return { note: `${u.mime || "This file type"} can't be previewed here. It's stored with its name and size.` };
+  return previewText(u.name, u.content, u.mime);
 }

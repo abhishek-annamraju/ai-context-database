@@ -1,0 +1,8 @@
+sku,product,edition,list_price_usd,billing,floor_discount_pct
+KL-ID-CORE,Keyline Identity,Core,24000,Annual,15
+KL-ID-PRO,Keyline Identity,Pro,48000,Annual,20
+KL-ID-ENT,Keyline Identity,Enterprise,96000,Annual,25
+KL-MFA,Adaptive MFA,Add-on,12000,Annual,10
+KL-GOV,Governance,Add-on,18000,Annual,10
+KL-PS-IMPL,Implementation,Services,15000,One-time,30
+KL-PS-TRAIN,Training,Services,4000,One-time,30

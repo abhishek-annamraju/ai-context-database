@@ -5,7 +5,7 @@
  */
 import { one, q } from "./db";
 import { HttpError } from "./auth/session";
-import { listDomains, loadPack, loadQuestions, readDoc, type DomainPack } from "./content";
+import { listDomains, loadPack, loadQuestions, readDoc, readSourceFile, type DomainPack } from "./content";
 import { llmAvailable } from "./ai/claude";
 import { answer, type Answer } from "./engine/answer";
 import { loadCatalog } from "./engine/catalog";
@@ -20,7 +20,7 @@ import { DEFAULT_DOMAIN, hasModule, mod, recognizerFor } from "./domains";
 import { retrieve } from "./engine/retrieve";
 import { route } from "./engine/router";
 import { coverage, defaultTerms, listResources, readResource } from "./engine/sources";
-import { fmtSize, isTextual, previewUpload, resolveTable, systemsFor, tableCounts, type Upload } from "./engine/systems";
+import { fmtSize, isTextual, previewText, previewUpload, resolveTable, systemsFor, tableCounts, type Upload } from "./engine/systems";
 import {
   adjustLinks, bumpCorrections, getMeta, loadFragments, loadLinks, loadMemory, recordUse, saveExtraction, setResolutions, setStrengths,
   textSearch, updateFragment, upsertFragment, upsertLinks, fragmentVersions,
@@ -134,6 +134,12 @@ export async function sourcePreview(uid: string, uri: string) {
     return { source: { uri, name: u.name, kind: "file" }, mime: u.mime, size: u.size, ...previewUpload(u) };
   }
   const domain = await domainOf(uid);
+  if (uri.startsWith("source://")) {
+    const [system, ...rest] = uri.slice(9).split("/");
+    const text = readSourceFile(domain, system, rest.join("/"));
+    if (text === null) throw new HttpError(404, "unknown file");
+    return { source: { uri, name: rest.at(-1)!, kind: "file" }, ...previewText(rest.at(-1)!, text) };
+  }
   const pack = loadPack(domain);
   const cat = await loadCatalog(domain);
   const t = resolveTable(pack, cat, uri);

@@ -1,0 +1,22 @@
+contractor,service,unit,rate_usd,mobilisation_usd,valid_from,valid_to
+Apex Drilling,Cementing job,run,11000,60000,2024-01-01,2024-12-31
+Apex Drilling,Mud engineering,day,21000,60000,2024-01-01,2024-12-31
+Apex Drilling,Directional services,job,30000,60000,2024-01-01,2024-12-31
+Borealis Drilling,Cementing job,run,11000,120000,2024-01-01,2024-12-31
+Borealis Drilling,Cementing job,day,11000,25000,2024-01-01,2024-12-31
+Borealis Drilling,Day rate,day,26000,25000,2024-01-01,2024-12-31
+Titan Rigs,Mud engineering,day,21000,60000,2024-01-01,2024-12-31
+Titan Rigs,Mud engineering,job,13000,120000,2024-01-01,2024-12-31
+Titan Rigs,Standby,run,38000,60000,2024-01-01,2024-12-31
+Meridian Drilling,Day rate,run,27000,60000,2024-01-01,2024-12-31
+Meridian Drilling,Standby,job,25000,25000,2024-01-01,2024-12-31
+Meridian Drilling,Wireline run,day,9000,120000,2024-01-01,2024-12-31
+Halden Mud Services,Directional services,day,15000,25000,2024-01-01,2024-12-31
+Halden Mud Services,Day rate,day,32000,25000,2024-01-01,2024-12-31
+Halden Mud Services,Cementing job,day,11000,120000,2024-01-01,2024-12-31
+Corvid Cementing,Day rate,job,8000,120000,2024-01-01,2024-12-31
+Corvid Cementing,Mud engineering,job,8000,120000,2024-01-01,2024-12-31
+Corvid Cementing,Standby,day,9000,0,2024-01-01,2024-12-31
+Pinnacle Wireline,Day rate,day,41000,0,2024-01-01,2024-12-31
+Pinnacle Wireline,Standby,run,19000,25000,2024-01-01,2024-12-31
+Pinnacle Wireline,Directional services,day,34000,60000,2024-01-01,2024-12-31

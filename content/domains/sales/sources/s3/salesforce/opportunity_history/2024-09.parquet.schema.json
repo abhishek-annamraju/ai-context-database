@@ -1,0 +1,22 @@
+{
+  "format": "parquet",
+  "rows": 6248,
+  "columns": [
+    {
+      "name": "deal_id",
+      "type": "string"
+    },
+    {
+      "name": "stage",
+      "type": "string"
+    },
+    {
+      "name": "entered_ts",
+      "type": "timestamp[us]"
+    },
+    {
+      "name": "step",
+      "type": "int32"
+    }
+  ]
+}

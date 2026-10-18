@@ -319,5 +319,12 @@ test("Step 2 browses systems by connector: tables with rows and columns, live fe
   await page.getByRole("button", { name: /handover\.csv/ }).click();
   await expect(page.getByRole("cell", { name: "stuck pipe" })).toBeVisible();
   await page.getByRole("button", { name: "Remove" }).click();
-  await expect(page.getByText(/Nothing uploaded yet/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /handover\.csv/ })).toHaveCount(0);
+  // Every system has something in it, Files included.
+  await page.getByRole("button", { name: /R-03 crew handover notes/ }).click();
+  await expect(page.getByText(/Mud pump 2 liner leak/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Slack/ }).click();
+  await page.getByRole("button", { name: /#rig-ops/ }).click();
+  await expect(page.getByText(/R-07 is back on bottom/)).toBeVisible();
 });

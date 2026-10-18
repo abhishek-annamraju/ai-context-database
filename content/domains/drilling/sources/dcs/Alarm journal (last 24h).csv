@@ -1,0 +1,37 @@
+time,rig_id,tag,priority,message,acknowledged_by
+2024-09-30 23:59,R-08,R-08.FLOW_IN,High,flow in rate of change,RTOC
+2024-09-30 23:58,R-12,R-12.FLOW_IN,Low,flow in below low limit,toolpusher
+2024-09-30 22:57,R-11,R-11.PIT_VOLUME,Low,Communication lost with PLC,RTOC
+2024-09-30 22:56,R-04,R-04.TORQUE,High,Sensor flatline > 120 s,RTOC
+2024-09-30 21:55,R-10,R-10.ROP,Medium,Sensor flatline > 120 s,driller
+2024-09-30 20:54,R-07,R-07.FLOW_IN,Low,flow in below low limit,driller
+2024-09-30 20:53,R-12,R-12.FLOW_IN,Low,Sensor flatline > 120 s,
+2024-09-30 19:52,R-06,R-06.FLOW_IN,High,Communication lost with PLC,RTOC
+2024-09-30 18:51,R-09,R-09.TORQUE,Medium,torque below low limit,RTOC
+2024-09-30 18:50,R-04,R-04.STANDPIPE_PRESSURE,Medium,Communication lost with PLC,driller
+2024-09-30 17:49,R-10,R-10.STANDPIPE_PRESSURE,High,standpipe pressure below low limit,
+2024-09-30 16:48,R-12,R-12.FLOW_IN,High,flow in above high limit,
+2024-09-30 16:47,R-10,R-10.TORQUE,Medium,torque below low limit,driller
+2024-09-30 15:46,R-09,R-09.STANDPIPE_PRESSURE,Medium,Sensor flatline > 120 s,driller
+2024-09-30 14:45,R-10,R-10.PIT_VOLUME,High,Communication lost with PLC,toolpusher
+2024-09-30 14:44,R-11,R-11.TORQUE,Medium,Communication lost with PLC,driller
+2024-09-30 13:43,R-12,R-12.GAS,Medium,gas below low limit,RTOC
+2024-09-30 12:42,R-11,R-11.TORQUE,High,Sensor flatline > 120 s,
+2024-09-30 12:41,R-04,R-04.HOOKLOAD,High,Sensor flatline > 120 s,driller
+2024-09-30 11:40,R-08,R-08.FLOW_IN,Medium,flow in above high limit,RTOC
+2024-09-30 10:39,R-03,R-03.GAS,Low,Communication lost with PLC,toolpusher
+2024-09-30 10:38,R-01,R-01.TORQUE,High,Communication lost with PLC,driller
+2024-09-30 09:37,R-09,R-09.TORQUE,High,torque below low limit,RTOC
+2024-09-30 09:36,R-04,R-04.HOOKLOAD,Low,hookload above high limit,RTOC
+2024-09-30 08:35,R-07,R-07.HOOKLOAD,High,Sensor flatline > 120 s,
+2024-09-30 07:34,R-12,R-12.FLOW_IN,High,flow in below low limit,toolpusher
+2024-09-30 07:33,R-09,R-09.ROP,High,rop above high limit,RTOC
+2024-09-30 06:32,R-11,R-11.HOOKLOAD,High,hookload rate of change,
+2024-09-30 05:31,R-03,R-03.GAS,High,gas rate of change,toolpusher
+2024-09-30 05:30,R-03,R-03.TORQUE,Low,torque below low limit,RTOC
+2024-09-30 04:29,R-03,R-03.FLOW_IN,Medium,Sensor flatline > 120 s,toolpusher
+2024-09-30 03:28,R-06,R-06.HOOKLOAD,High,hookload above high limit,toolpusher
+2024-09-30 03:27,R-02,R-02.TORQUE,High,Communication lost with PLC,driller
+2024-09-30 02:26,R-06,R-06.STANDPIPE_PRESSURE,Medium,standpipe pressure above high limit,RTOC
+2024-09-30 01:25,R-11,R-11.GAS,High,Communication lost with PLC,
+2024-09-30 01:24,R-02,R-02.ROP,Medium,rop rate of change,driller

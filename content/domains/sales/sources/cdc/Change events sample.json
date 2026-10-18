@@ -1,0 +1,57 @@
+[
+  {
+    "entity": "Opportunity",
+    "change_type": "UPDATE",
+    "record_id": "OPP-24828",
+    "changed_fields": [
+      "StageName"
+    ],
+    "StageName": "Closed Won",
+    "commit_timestamp": "2024-09-30T18:32:00Z",
+    "sequence": 912300
+  },
+  {
+    "entity": "Opportunity",
+    "change_type": "UPDATE",
+    "record_id": "OPP-24832",
+    "changed_fields": [
+      "StageName"
+    ],
+    "StageName": "Discovery",
+    "commit_timestamp": "2024-09-30T11:07:00Z",
+    "sequence": 912301
+  },
+  {
+    "entity": "Opportunity",
+    "change_type": "UPDATE",
+    "record_id": "OPP-24813",
+    "changed_fields": [
+      "StageName"
+    ],
+    "StageName": "Negotiation",
+    "commit_timestamp": "2024-09-30T09:47:00Z",
+    "sequence": 912302
+  },
+  {
+    "entity": "Opportunity",
+    "change_type": "UPDATE",
+    "record_id": "OPP-24822",
+    "changed_fields": [
+      "StageName"
+    ],
+    "StageName": "Negotiation",
+    "commit_timestamp": "2024-09-30T17:57:00Z",
+    "sequence": 912303
+  },
+  {
+    "entity": "Opportunity",
+    "change_type": "UPDATE",
+    "record_id": "OPP-24824",
+    "changed_fields": [
+      "StageName"
+    ],
+    "StageName": "Closed Lost",
+    "commit_timestamp": "2024-09-30T09:44:00Z",
+    "sequence": 912304
+  }
+]

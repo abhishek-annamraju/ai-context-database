@@ -1,0 +1,85 @@
+tag,description,unit,rig_id,scan_rate_s,compression,status
+R-01.HOOKLOAD,Hook load (Ridgeline 1),klbf,R-01,1,0.2%,Good
+R-01.STANDPIPE_PRESSURE,Standpipe pressure (Ridgeline 1),psi,R-01,1,0.2%,Good
+R-01.TORQUE,Top drive torque (Ridgeline 1),kft_lbf,R-01,1,0.2%,Good
+R-01.GAS,Total gas at shakers (Ridgeline 1),ppm,R-01,5,0.2%,Good
+R-01.ROP,Rate of penetration (Ridgeline 1),ft/hr,R-01,1,0.2%,Good
+R-01.FLOW_IN,Mud flow in (Ridgeline 1),gpm,R-01,1,0.2%,Good
+R-01.PIT_VOLUME,Active pit volume (Ridgeline 1),bbl,R-01,1,0.5%,Good
+R-02.HOOKLOAD,Hook load (Ridgeline 2),klbf,R-02,1,0.2%,Good
+R-02.STANDPIPE_PRESSURE,Standpipe pressure (Ridgeline 2),psi,R-02,1,0.2%,Good
+R-02.TORQUE,Top drive torque (Ridgeline 2),kft_lbf,R-02,1,0.2%,Good
+R-02.GAS,Total gas at shakers (Ridgeline 2),ppm,R-02,5,0.2%,Good
+R-02.ROP,Rate of penetration (Ridgeline 2),ft/hr,R-02,1,0.2%,Good
+R-02.FLOW_IN,Mud flow in (Ridgeline 2),gpm,R-02,1,0.2%,Good
+R-02.PIT_VOLUME,Active pit volume (Ridgeline 2),bbl,R-02,1,0.5%,Good
+R-03.HOOKLOAD,Hook load (Nordic Star),klbf,R-03,1,0.2%,Good
+R-03.STANDPIPE_PRESSURE,Standpipe pressure (Nordic Star),psi,R-03,1,0.2%,Good
+R-03.TORQUE,Top drive torque (Nordic Star),kft_lbf,R-03,1,0.2%,Good
+R-03.GAS,Total gas at shakers (Nordic Star),ppm,R-03,5,0.2%,Good
+R-03.ROP,Rate of penetration (Nordic Star),ft/hr,R-03,1,0.2%,Good
+R-03.FLOW_IN,Mud flow in (Nordic Star),gpm,R-03,1,0.2%,Good
+R-03.PIT_VOLUME,Active pit volume (Nordic Star),bbl,R-03,1,0.5%,Good
+R-04.HOOKLOAD,Hook load (Prairie Hawk),klbf,R-04,1,0.2%,Good
+R-04.STANDPIPE_PRESSURE,Standpipe pressure (Prairie Hawk),psi,R-04,1,0.2%,Good
+R-04.TORQUE,Top drive torque (Prairie Hawk),kft_lbf,R-04,1,0.2%,Good
+R-04.GAS,Total gas at shakers (Prairie Hawk),ppm,R-04,5,0.2%,Good
+R-04.ROP,Rate of penetration (Prairie Hawk),ft/hr,R-04,1,0.2%,Good
+R-04.FLOW_IN,Mud flow in (Prairie Hawk),gpm,R-04,1,0.2%,Good
+R-04.PIT_VOLUME,Active pit volume (Prairie Hawk),bbl,R-04,1,0.5%,Good
+R-05.HOOKLOAD,Hook load (Prairie Falcon),klbf,R-05,1,0.2%,Good
+R-05.STANDPIPE_PRESSURE,Standpipe pressure (Prairie Falcon),psi,R-05,1,0.2%,Good
+R-05.TORQUE,Top drive torque (Prairie Falcon),kft_lbf,R-05,1,0.2%,Good
+R-05.GAS,Total gas at shakers (Prairie Falcon),ppm,R-05,5,0.2%,Good
+R-05.ROP,Rate of penetration (Prairie Falcon),ft/hr,R-05,1,0.2%,Good
+R-05.FLOW_IN,Mud flow in (Prairie Falcon),gpm,R-05,1,0.2%,Good
+R-05.PIT_VOLUME,Active pit volume (Prairie Falcon),bbl,R-05,1,0.5%,Good
+R-06.HOOKLOAD,Hook load (Pampa 1),klbf,R-06,1,0.2%,Good
+R-06.STANDPIPE_PRESSURE,Standpipe pressure (Pampa 1),psi,R-06,1,0.2%,Good
+R-06.TORQUE,Top drive torque (Pampa 1),kft_lbf,R-06,1,0.2%,Good
+R-06.GAS,Total gas at shakers (Pampa 1),ppm,R-06,5,0.2%,Good
+R-06.ROP,Rate of penetration (Pampa 1),ft/hr,R-06,1,0.2%,Good
+R-06.FLOW_IN,Mud flow in (Pampa 1),gpm,R-06,1,0.2%,Good
+R-06.PIT_VOLUME,Active pit volume (Pampa 1),bbl,R-06,1,0.5%,Good
+R-07.HOOKLOAD,Hook load (Pampa 2),klbf,R-07,1,0.2%,Good
+R-07.STANDPIPE_PRESSURE,Standpipe pressure (Pampa 2),psi,R-07,1,0.2%,Good
+R-07.TORQUE,Top drive torque (Pampa 2),kft_lbf,R-07,1,0.2%,Bad quality
+R-07.GAS,Total gas at shakers (Pampa 2),ppm,R-07,5,0.2%,Good
+R-07.ROP,Rate of penetration (Pampa 2),ft/hr,R-07,1,0.2%,Good
+R-07.FLOW_IN,Mud flow in (Pampa 2),gpm,R-07,1,0.2%,Good
+R-07.PIT_VOLUME,Active pit volume (Pampa 2),bbl,R-07,1,0.5%,Good
+R-08.HOOKLOAD,Hook load (Ridgeline 8),klbf,R-08,1,0.2%,Good
+R-08.STANDPIPE_PRESSURE,Standpipe pressure (Ridgeline 8),psi,R-08,1,0.2%,Good
+R-08.TORQUE,Top drive torque (Ridgeline 8),kft_lbf,R-08,1,0.2%,Good
+R-08.GAS,Total gas at shakers (Ridgeline 8),ppm,R-08,5,0.2%,Good
+R-08.ROP,Rate of penetration (Ridgeline 8),ft/hr,R-08,1,0.2%,Good
+R-08.FLOW_IN,Mud flow in (Ridgeline 8),gpm,R-08,1,0.2%,Good
+R-08.PIT_VOLUME,Active pit volume (Ridgeline 8),bbl,R-08,1,0.5%,Good
+R-09.HOOKLOAD,Hook load (Desert Fox),klbf,R-09,1,0.2%,Good
+R-09.STANDPIPE_PRESSURE,Standpipe pressure (Desert Fox),psi,R-09,1,0.2%,Good
+R-09.TORQUE,Top drive torque (Desert Fox),kft_lbf,R-09,1,0.2%,Good
+R-09.GAS,Total gas at shakers (Desert Fox),ppm,R-09,5,0.2%,Good
+R-09.ROP,Rate of penetration (Desert Fox),ft/hr,R-09,1,0.2%,Good
+R-09.FLOW_IN,Mud flow in (Desert Fox),gpm,R-09,1,0.2%,Good
+R-09.PIT_VOLUME,Active pit volume (Desert Fox),bbl,R-09,1,0.5%,Good
+R-10.HOOKLOAD,Hook load (Lone Star),klbf,R-10,1,0.2%,Good
+R-10.STANDPIPE_PRESSURE,Standpipe pressure (Lone Star),psi,R-10,1,0.2%,Good
+R-10.TORQUE,Top drive torque (Lone Star),kft_lbf,R-10,1,0.2%,Good
+R-10.GAS,Total gas at shakers (Lone Star),ppm,R-10,5,0.2%,Good
+R-10.ROP,Rate of penetration (Lone Star),ft/hr,R-10,1,0.2%,Good
+R-10.FLOW_IN,Mud flow in (Lone Star),gpm,R-10,1,0.2%,Good
+R-10.PIT_VOLUME,Active pit volume (Lone Star),bbl,R-10,1,0.5%,Good
+R-11.HOOKLOAD,Hook load (Nordic Wind),klbf,R-11,1,0.2%,Good
+R-11.STANDPIPE_PRESSURE,Standpipe pressure (Nordic Wind),psi,R-11,1,0.2%,Good
+R-11.TORQUE,Top drive torque (Nordic Wind),kft_lbf,R-11,1,0.2%,Good
+R-11.GAS,Total gas at shakers (Nordic Wind),ppm,R-11,5,0.2%,Good
+R-11.ROP,Rate of penetration (Nordic Wind),ft/hr,R-11,1,0.2%,Good
+R-11.FLOW_IN,Mud flow in (Nordic Wind),gpm,R-11,1,0.2%,Good
+R-11.PIT_VOLUME,Active pit volume (Nordic Wind),bbl,R-11,1,0.5%,Good
+R-12.HOOKLOAD,Hook load (Pampa 3),klbf,R-12,1,0.2%,Good
+R-12.STANDPIPE_PRESSURE,Standpipe pressure (Pampa 3),psi,R-12,1,0.2%,Good
+R-12.TORQUE,Top drive torque (Pampa 3),kft_lbf,R-12,1,0.2%,Good
+R-12.GAS,Total gas at shakers (Pampa 3),ppm,R-12,5,0.2%,Good
+R-12.ROP,Rate of penetration (Pampa 3),ft/hr,R-12,1,0.2%,Good
+R-12.FLOW_IN,Mud flow in (Pampa 3),gpm,R-12,1,0.2%,Good
+R-12.PIT_VOLUME,Active pit volume (Pampa 3),bbl,R-12,1,0.5%,Good

@@ -18,12 +18,21 @@ for (const domain of ["drilling", "lending", "sales"]) {
       const entries = systems.flatMap((s) => s.entries);
       for (const t of cat.tables) expect(entries.some((e) => e.kind === "table" && e.name === t), t).toBe(true);
       for (const d of pack.documents) expect(entries.some((e) => e.kind === "document" && e.name === d.title), d.id).toBe(true);
-      for (const s of pack.systems!) expect(systems.find((v) => v.id === s.id)!.entries).toHaveLength(s.items.length);
+      for (const s of pack.systems!) expect(systems.find((v) => v.id === s.id)!.entries.filter((e) => !e.sample)).toHaveLength(s.items.length);
     });
     it("use more than one kind of connector, with a live feed and local files", () => {
       expect(new Set(systems.map((s) => s.connector.type)).size).toBeGreaterThanOrEqual(4);
       expect(systems.some((s) => s.status === "streaming")).toBe(true);
-      expect(systems.at(-1)).toMatchObject({ id: "files", kind: "upload", entries: [] });
+      expect(systems.at(-1)).toMatchObject({ id: "files", kind: "upload" });
+    });
+    it("leave no system empty: every one has several things to open, and every sample file reads", async () => {
+      for (const s of systems) expect(s.entries.length, s.id).toBeGreaterThanOrEqual(2);
+      const uid = await newUser("member");
+      if (domain !== "drilling") await S.saveProfile(uid, { ...(await import("@/lib/engine/intent")).initIntent(pack, []), stage: "summary" });
+      for (const e of systems.flatMap((s) => s.entries).filter((e) => e.sample)) {
+        const p = (await S.sourcePreview(uid, e.uri)) as { text?: string; rows?: unknown[][] };
+        expect(p.text?.length || p.rows?.length, e.uri).toBeGreaterThan(0);
+      }
     });
     it("bucket objects open the table they hold", () => {
       const obj = systems.find((s) => s.kind === "object_store")!.entries[0];
@@ -65,14 +74,16 @@ describe("Files: local uploads", () => {
     expect(((await S.sourcePreview(uid, bin.uri)) as { note: string }).note).toMatch(/can't be previewed/);
 
     const files = (await S.sourcesView(uid)).systems.find((s) => s.id === "files")!;
-    expect(files.entries.map((e) => e.name).sort()).toEqual(["notes.md", "plan.xlsx", "rigs.csv"]);
+    expect(files.entries.filter((e) => !e.sample).map((e) => e.name).sort()).toEqual(["notes.md", "plan.xlsx", "rigs.csv"]);
 
     const other = await newUser("member");
     await expect(S.sourcePreview(other, csv.uri)).rejects.toThrow(/unknown file/);
     await S.deleteUpload(other, csv.id);
-    expect((await S.sourcesView(uid)).systems.find((s) => s.id === "files")!.entries).toHaveLength(3);
+    const mine = async () => (await S.sourcesView(uid)).systems.find((s) => s.id === "files")!.entries.filter((e) => !e.sample);
+    expect(await mine()).toHaveLength(3);
     await S.deleteUpload(uid, csv.id);
-    expect((await S.sourcesView(uid)).systems.find((s) => s.id === "files")!.entries).toHaveLength(2);
+    expect(await mine()).toHaveLength(2);
+    await expect(S.sourcePreview(uid, "source://files/../../domain_pack.yaml")).rejects.toThrow(/unknown file/);
     await expect(S.uploadFile(uid, "big.txt", "text/plain", new Uint8Array(3 * 1024 * 1024))).rejects.toThrow(/up to 2/);
   });
   it("parses quoted and tab-separated text", () => {

@@ -1,0 +1,6 @@
+Questions from Monday's ops review
+
+1. Why does the fleet downtime number differ between the Ops and Finance decks?
+2. Which wells finished longer than planned (AFE days) this quarter?
+3. How much NPT was Contractor-responsible vs Operator-responsible on R-07?
+4. Can we see cost per foot both with and without mobilisation, side by side?

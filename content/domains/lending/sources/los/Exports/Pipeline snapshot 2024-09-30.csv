@@ -1,0 +1,41 @@
+loan_number,officer,branch,product,channel,loan_amount,milestone,days_in_milestone,lock_expires
+NS-24-05300,LO-107 Grace Nguyen,B-01 Denver Central,Conventional 15,Consumer Direct,275000,Clear to Close,8,2024-10-11
+NS-24-05301,LO-107 Grace Nguyen,B-05 Austin,Conventional 30,Consumer Direct,460000,Processing,6,2024-10-25
+NS-24-05302,LO-102 Ben Khan,B-02 Boulder,FHA,Broker,265000,Clear to Close,1,2024-10-22
+NS-24-05303,LO-106 Femi Garcia,B-07 Lakeside,Conventional 30 Fixed,Retail,175000,Docs Out,4,2024-10-25
+NS-24-05304,LO-107 Grace Nguyen,B-05 Austin,VA,Broker,330000,Submitted to UW,3,2024-10-09
+NS-24-05305,LO-104 Dev Ito,B-01 Denver Central,Conventional 30 Fixed,Consumer Direct,460000,Docs Out,17,2024-10-13
+NS-24-05306,LO-105 Elena Patel,B-07 Lakeside,Conventional 30,Retail,105000,Docs Out,4,2024-11-01
+NS-24-05307,LO-105 Elena Patel,B-07 Lakeside,FHA,Retail,155000,Conditional Approval,5,2024-10-30
+NS-24-05308,LO-102 Ben Khan,B-07 Lakeside,VA,Retail,400000,Submitted to UW,16,2024-10-27
+NS-24-05309,LO-107 Grace Nguyen,B-05 Austin,Conventional 30 Fixed,Consumer Direct,355000,Processing,19,2024-10-12
+NS-24-05310,LO-101 Ava Diaz,B-05 Austin,Conventional 30,Broker,315000,Submitted to UW,13,2024-10-15
+NS-24-05311,LO-106 Femi Garcia,B-07 Lakeside,Conventional 30 Fixed,Broker,340000,Conditional Approval,5,2024-11-12
+NS-24-05312,LO-101 Ava Diaz,B-02 Boulder,FHA,Consumer Direct,165000,Conditional Approval,20,2024-10-07
+NS-24-05313,LO-101 Ava Diaz,B-05 Austin,VA,Retail,160000,Conditional Approval,4,2024-11-05
+NS-24-05314,LO-101 Ava Diaz,B-05 Austin,VA,Retail,160000,Submitted to UW,21,2024-11-07
+NS-24-05315,LO-101 Ava Diaz,B-02 Boulder,VA,Retail,440000,Clear to Close,19,2024-11-07
+NS-24-05316,LO-108 Hiro Ellis,B-02 Boulder,FHA,Consumer Direct,220000,Conditional Approval,11,2024-10-31
+NS-24-05317,LO-102 Ben Khan,B-06 Dallas North,Conventional 15,Broker,260000,Started,19,2024-11-10
+NS-24-05318,LO-107 Grace Nguyen,B-07 Lakeside,Jumbo,Broker,210000,Docs Out,16,2024-10-03
+NS-24-05319,LO-107 Grace Nguyen,B-07 Lakeside,Conventional 15,Broker,120000,Clear to Close,5,2024-10-21
+NS-24-05320,LO-105 Elena Patel,B-07 Lakeside,FHA,Consumer Direct,150000,Processing,7,2024-10-15
+NS-24-05321,LO-104 Dev Ito,B-03 Phoenix,Conventional 15,Consumer Direct,195000,Conditional Approval,13,2024-10-14
+NS-24-05322,LO-107 Grace Nguyen,B-02 Boulder,Conventional 15,Consumer Direct,430000,Started,12,2024-11-05
+NS-24-05323,LO-104 Dev Ito,B-05 Austin,Conventional 30,Retail,175000,Started,1,2024-10-24
+NS-24-05324,LO-107 Grace Nguyen,B-01 Denver Central,Conventional 30 Fixed,Broker,475000,Submitted to UW,6,2024-10-16
+NS-24-05325,LO-102 Ben Khan,B-07 Lakeside,Conventional 15,Broker,255000,Docs Out,10,2024-10-14
+NS-24-05326,LO-106 Femi Garcia,B-02 Boulder,Jumbo,Retail,140000,Docs Out,1,2024-10-13
+NS-24-05327,LO-102 Ben Khan,B-01 Denver Central,VA,Consumer Direct,195000,Processing,9,2024-10-27
+NS-24-05328,LO-104 Dev Ito,B-08 Columbus,FHA,Broker,300000,Processing,5,2024-10-11
+NS-24-05329,LO-102 Ben Khan,B-01 Denver Central,Conventional 30,Consumer Direct,300000,Submitted to UW,5,2024-10-04
+NS-24-05330,LO-102 Ben Khan,B-05 Austin,Conventional 15,Retail,375000,Docs Out,19,2024-11-06
+NS-24-05331,LO-108 Hiro Ellis,B-01 Denver Central,VA,Consumer Direct,105000,Clear to Close,1,2024-11-06
+NS-24-05332,LO-106 Femi Garcia,B-07 Lakeside,Conventional 15,Retail,450000,Conditional Approval,0,2024-10-29
+NS-24-05333,LO-106 Femi Garcia,B-03 Phoenix,VA,Broker,135000,Started,1,2024-10-17
+NS-24-05334,LO-101 Ava Diaz,B-03 Phoenix,Conventional 30,Retail,375000,Submitted to UW,13,2024-11-11
+NS-24-05335,LO-101 Ava Diaz,B-05 Austin,Jumbo,Broker,180000,Conditional Approval,5,2024-10-09
+NS-24-05336,LO-105 Elena Patel,B-03 Phoenix,FHA,Broker,340000,Docs Out,13,2024-10-24
+NS-24-05337,LO-108 Hiro Ellis,B-08 Columbus,Conventional 15,Consumer Direct,305000,Started,15,2024-11-02
+NS-24-05338,LO-105 Elena Patel,B-06 Dallas North,Conventional 30,Retail,320000,Docs Out,21,2024-10-20
+NS-24-05339,LO-107 Grace Nguyen,B-08 Columbus,FHA,Consumer Direct,270000,Started,13,2024-10-11

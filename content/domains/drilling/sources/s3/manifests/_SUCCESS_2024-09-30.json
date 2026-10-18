@@ -1,0 +1,15 @@
+{
+  "job": "wellview-nightly-export",
+  "run_id": "2024-09-30T02:00:14Z",
+  "tables": [
+    "daily_reports",
+    "events",
+    "bit_runs"
+  ],
+  "rows": {
+    "daily_reports": 2882,
+    "events": 1703,
+    "bit_runs": 352
+  },
+  "status": "SUCCEEDED"
+}

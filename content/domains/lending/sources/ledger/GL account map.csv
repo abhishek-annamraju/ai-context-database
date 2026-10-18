@@ -1,0 +1,6 @@
+gl_account,name,maps_to
+40100,Gain on sale of loans,fundings.gain_on_sale_usd
+40200,Origination fee income,fundings.fee_income_usd
+60500,Loan origination costs,fundings.orig_cost_usd
+60510,Broker compensation,(not in warehouse)
+60520,Lock extension fees,(not in warehouse)

@@ -1,0 +1,9 @@
+name: bi_metrics
+version: 1.4.0
+profile: ridgeline
+model-paths: [models]
+models:
+  bi_metrics:
+    +materialized: view
+    marts:
+      +materialized: table

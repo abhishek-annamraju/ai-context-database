@@ -1,0 +1,41 @@
+opportunity,account,owner,segment,stage,amount_usd,close_date,next_step
+OPP-24800,ACC-0002 Cobalt Systems,SR-107 Gia Oduya,Enterprise,Proposal,148000,2024-12-24,Legal redlines
+OPP-24801,ACC-0004 Ember Retail,SR-101 Alex Abara,SMB Velocity,Evaluation,204000,2024-12-12,Pricing call
+OPP-24802,ACC-0003 Delta Foods,SR-105 Eve Eze,Mid-Market,Evaluation,177000,2024-11-06,Exec sponsor intro
+OPP-24803,ACC-0002 Cobalt Systems,SR-102 Bri Frey,Mid-Market,Discovery,30000,2024-11-03,POC kickoff
+OPP-24804,ACC-0008 Iris Works,SR-107 Gia Oduya,SMB,Proposal,105000,2024-11-10,Exec sponsor intro
+OPP-24805,ACC-0004 Ember Retail,SR-104 Dani Price,SMB Velocity,Discovery,33000,2024-12-27,Exec sponsor intro
+OPP-24806,ACC-0003 Delta Foods,SR-102 Bri Frey,SMB,Negotiation,62000,2024-11-05,POC kickoff
+OPP-24807,ACC-0005 Fjord Group,SR-105 Eve Eze,Mid-Market,Discovery,97000,2024-11-21,Pricing call
+OPP-24808,ACC-0008 Iris Works,SR-105 Eve Eze,Mid-Market,Evaluation,59000,2024-12-02,Pricing call
+OPP-24809,ACC-0004 Ember Retail,SR-106 Finn Juarez,Enterprise,Proposal,230000,2024-10-14,Legal redlines
+OPP-24810,ACC-0008 Iris Works,SR-105 Eve Eze,SMB Velocity,Proposal,77000,2024-11-05,Legal redlines
+OPP-24811,ACC-0001 Birch Labs,SR-101 Alex Abara,Mid-Market,Proposal,97000,2024-10-14,Pricing call
+OPP-24812,ACC-0002 Cobalt Systems,SR-108 Hal Dahl,SMB Velocity,Proposal,225000,2025-01-19,Pricing call
+OPP-24813,ACC-0008 Iris Works,SR-107 Gia Oduya,Mid-Market,Negotiation,77000,2024-12-10,Pricing call
+OPP-24814,ACC-0005 Fjord Group,SR-101 Alex Abara,Mid-Market,Discovery,31000,2024-12-24,Legal redlines
+OPP-24815,ACC-0001 Birch Labs,SR-108 Hal Dahl,SMB,Proposal,177000,2025-01-07,Exec sponsor intro
+OPP-24816,ACC-0007 Harbor Bank,SR-102 Bri Frey,Enterprise,Discovery,44000,2025-01-15,Legal redlines
+OPP-24817,ACC-0005 Fjord Group,SR-106 Finn Juarez,SMB,Evaluation,192000,2024-11-04,Legal redlines
+OPP-24818,ACC-0005 Fjord Group,SR-101 Alex Abara,Enterprise,Proposal,197000,2024-11-16,POC kickoff
+OPP-24819,ACC-0005 Fjord Group,SR-106 Finn Juarez,SMB,Evaluation,153000,2025-01-03,Legal redlines
+OPP-24820,ACC-0008 Iris Works,SR-104 Dani Price,SMB Velocity,Evaluation,127000,2024-11-13,POC kickoff
+OPP-24821,ACC-0003 Delta Foods,SR-104 Dani Price,SMB Velocity,Evaluation,63000,2025-01-07,Security review
+OPP-24822,ACC-0007 Harbor Bank,SR-102 Bri Frey,SMB Velocity,Negotiation,103000,2024-10-11,Pricing call
+OPP-24823,ACC-0005 Fjord Group,SR-101 Alex Abara,SMB,Negotiation,202000,2024-10-21,Security review
+OPP-24824,ACC-0003 Delta Foods,SR-106 Finn Juarez,Enterprise,Discovery,59000,2024-11-23,Security review
+OPP-24825,ACC-0006 Granite Logistics,SR-105 Eve Eze,SMB,Negotiation,126000,2024-11-14,Security review
+OPP-24826,ACC-0003 Delta Foods,SR-104 Dani Price,Mid-Market,Evaluation,176000,2024-11-12,Exec sponsor intro
+OPP-24827,ACC-0005 Fjord Group,SR-101 Alex Abara,Mid-Market,Negotiation,163000,2024-11-29,Legal redlines
+OPP-24828,ACC-0008 Iris Works,SR-108 Hal Dahl,SMB Velocity,Negotiation,170000,2024-12-13,Security review
+OPP-24829,ACC-0005 Fjord Group,SR-105 Eve Eze,Enterprise,Negotiation,36000,2025-01-23,Security review
+OPP-24830,ACC-0006 Granite Logistics,SR-107 Gia Oduya,SMB,Discovery,180000,2024-11-13,POC kickoff
+OPP-24831,ACC-0003 Delta Foods,SR-108 Hal Dahl,Enterprise,Negotiation,184000,2025-01-22,POC kickoff
+OPP-24832,ACC-0008 Iris Works,SR-108 Hal Dahl,SMB,Evaluation,111000,2024-12-05,Exec sponsor intro
+OPP-24833,ACC-0002 Cobalt Systems,SR-107 Gia Oduya,Mid-Market,Evaluation,196000,2024-12-21,POC kickoff
+OPP-24834,ACC-0004 Ember Retail,SR-108 Hal Dahl,Enterprise,Negotiation,120000,2024-11-13,Pricing call
+OPP-24835,ACC-0003 Delta Foods,SR-104 Dani Price,Enterprise,Discovery,155000,2025-01-07,Exec sponsor intro
+OPP-24836,ACC-0007 Harbor Bank,SR-105 Eve Eze,Enterprise,Negotiation,146000,2024-11-21,Exec sponsor intro
+OPP-24837,ACC-0003 Delta Foods,SR-102 Bri Frey,SMB Velocity,Proposal,163000,2025-01-01,Legal redlines
+OPP-24838,ACC-0008 Iris Works,SR-105 Eve Eze,SMB Velocity,Discovery,234000,2024-10-20,Pricing call
+OPP-24839,ACC-0006 Granite Logistics,SR-104 Dani Price,Enterprise,Proposal,67000,2024-12-19,Pricing call

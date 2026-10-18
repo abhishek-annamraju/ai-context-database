@@ -1,0 +1,19 @@
+{
+  "format": "parquet",
+  "rows": 10307,
+  "columns": [
+    {
+      "name": "app_id",
+      "type": "string"
+    },
+    {
+      "name": "milestone",
+      "type": "string"
+    },
+    {
+      "name": "entered_ts",
+      "type": "timestamp[us]"
+    }
+  ],
+  "partition": "month=2024-09"
+}

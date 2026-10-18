@@ -170,12 +170,13 @@ const SystemPanel = forwardRef<HTMLElement, { system: SystemView; onChanged: () 
                 <li key={e.uri}>
                   <button onClick={() => setSel(e)} aria-current={sel?.uri === e.uri ? "true" : undefined}
                     className={cx("flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left", sel?.uri === e.uri ? "bg-brand-soft ring-1 ring-brand" : "hover:bg-paper")}>
-                    <Icon name={e.kind === "table" ? "table" : e.kind === "document" ? "file" : "folder"} className={cx("mt-0.5 h-4 w-4 shrink-0", t.ink)} />
+                    <Icon name={e.kind === "table" || /\.(csv|tsv|parquet)$/i.test(e.name) ? "table" : /\.(json|ya?ml|sql|las)$/i.test(e.name) ? "code" : e.name.startsWith("#") ? "chat" : "file"} className={cx("mt-0.5 h-4 w-4 shrink-0", t.ink)} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-ink">{e.name}</span>
                       {e.path && e.path !== e.name && <span className="block truncate text-xs text-ink-soft">{e.path}</span>}
                       <span className="block text-xs text-ink-soft">{meta(e)}</span>
                     </span>
+                    {e.uri.startsWith("upload://") && <span className="rounded bg-ok-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase text-ok">yours</span>}
                     {e.live && <span className="rounded bg-tint-amber-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase text-tint-amber-ink">live</span>}
                   </button>
                 </li>
@@ -184,7 +185,7 @@ const SystemPanel = forwardRef<HTMLElement, { system: SystemView; onChanged: () 
           )}
         </div>
         <div className="min-w-0 p-4">
-          {sel ? <EntryPreview key={sel.uri} entry={sel} canDelete={system.kind === "upload"} onDeleted={() => (setSel(null), onChanged())} /> : <p className="text-sm text-ink-soft">Pick something on the left to look inside.</p>}
+          {sel ? <EntryPreview key={sel.uri} entry={sel} canDelete={sel.uri.startsWith("upload://")} onDeleted={() => (setSel(null), onChanged())} /> : <p className="text-sm text-ink-soft">Pick something on the left to look inside.</p>}
         </div>
       </div>
     </section>
