@@ -21,9 +21,11 @@ export function listResources(pack: DomainPack, cat: Catalog): Source[] {
   return out;
 }
 
-export async function readResource(pack: DomainPack, src: Source, limit = 12, schema = "ridgeline"): Promise<{ columns?: string[]; rows?: unknown[][]; text?: string; rowCount?: number }> {
+export async function readResource(pack: DomainPack, src: Source, limit = 12, schema = "ridgeline", latest?: string): Promise<{ columns?: string[]; rows?: unknown[][]; text?: string; rowCount?: number }> {
   if (src.kind === "table") {
-    const rows = await q(`SELECT * FROM ${schema}."${src.table}" LIMIT ${Math.min(100, Math.max(1, limit))}`);
+    // `latest` comes from the domain pack and is checked against the catalogue by the caller.
+    const order = latest ? ` ORDER BY "${latest}" DESC` : "";
+    const rows = await q(`SELECT * FROM ${schema}."${src.table}"${order} LIMIT ${Math.min(100, Math.max(1, limit))}`);
     const [{ n }] = await q<{ n: number }>(`SELECT COUNT(*)::int AS n FROM ${schema}."${src.table}"`);
     const columns = rows.length ? Object.keys(rows[0]) : [];
     return { columns, rows: rows.map((r) => columns.map((c) => r[c])), rowCount: n };

@@ -45,8 +45,8 @@ test("guest walks through all nine steps", async ({ page }) => {
 
   // Step 2
   await page.goto("/steps/sources");
-  await page.getByRole("button", { name: /NPT classification manual/ }).click();
-  await expect(page.getByLabel("Coverage strip")).toBeVisible();
+  await page.getByRole("button", { name: /Engineering shared drive/ }).click();
+  await page.getByRole("list", { name: "Contents of Engineering shared drive" }).getByRole("button", { name: /NPT classification manual/ }).click();
   await expect(page.getByText("Downtime means unplanned breakdown time only", { exact: false })).toBeVisible();
 
   // Step 3
@@ -189,8 +189,9 @@ test("another industry runs on its own data: NorthStar Lending", async ({ page }
   await page.getByRole("button", { name: "Looks good →" }).click();
   await expect(page.getByText(/run on NorthStar Lending/)).toBeVisible();
   await page.getByRole("link", { name: "Continue to data sources →" }).click();
-  await page.getByRole("button", { name: /rate_locks/ }).click();
+  await page.getByRole("button", { name: /Lock desk pricing feed/ }).click();
   await expect(page.getByText("postgres://northstar/rate_locks")).toBeVisible();
+  await expect(page.getByText(/newest first by lock_date/)).toBeVisible();
   await expect(page.locator("aside").getByText("NorthStar Lending")).toBeVisible();
 
   await page.goto("/steps/answer");
@@ -294,4 +295,29 @@ test("Wis appears only on the profile summary and refines it by chat", async ({ 
   await expect(page.getByRole("heading", { name: "Now let's explore your data" })).toBeVisible();
   await page.goto("/steps/sources");
   await expect(page.getByRole("button", { name: /Ask Wis/ })).toHaveCount(0);
+});
+
+test("Step 2 browses systems by connector: tables with rows and columns, live feeds, buckets and local uploads", async ({ page }) => {
+  await guest(page);
+  await page.goto("/steps/sources");
+  await expect(page.getByRole("button", { name: /Rig DCS historian.*OPC UA.*Streaming live/ })).toBeVisible();
+  await expect(page.getByText("coverage")).toHaveCount(0);
+
+  await page.getByRole("button", { name: /WellView drilling reports/ }).click();
+  await expect(page.locator("#system-panel")).toBeFocused();
+  await expect(page.getByRole("heading", { name: "WellView drilling reports" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Columns" }).getByText("npt_hours")).toBeVisible();
+  await expect(page.getByText(/2,882 rows · 9 columns/)).toBeVisible();
+
+  await page.getByRole("button", { name: /Raw landing bucket/ }).click();
+  await page.getByRole("button", { name: /jobs_export\.csv/ }).click();
+  await expect(page.locator("code", { hasText: "s3://ridgeline-landing/finance/jobs_export.csv" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Columns" }).getByText("mobilisation_usd")).toBeVisible();
+
+  await page.getByRole("button", { name: /^Files/ }).click();
+  await page.getByLabel("Upload files").setInputFiles({ name: "handover.csv", mimeType: "text/csv", buffer: Buffer.from("rig,status\nR-01,stuck pipe\n") });
+  await page.getByRole("button", { name: /handover\.csv/ }).click();
+  await expect(page.getByRole("cell", { name: "stuck pipe" })).toBeVisible();
+  await page.getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByText(/Nothing uploaded yet/)).toBeVisible();
 });

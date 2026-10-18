@@ -21,6 +21,23 @@ export interface MessinessConfig {
   freshness?: { table: string; key: string; status_col: string; active_values: string[]; max_age_days: number; last_seen_sql: string }[];
   rename_date_columns?: Record<string, string>;
 }
+export type ConnectorType = "mcp" | "jdbc" | "api" | "opcua" | "webhook" | "oauth" | "iam" | "git" | "upload";
+export type SystemKind = "warehouse" | "app" | "live" | "erp" | "crm" | "drive" | "wiki" | "chat" | "repo" | "object_store" | "upload";
+/** One thing inside a system: a table, a document, or an object that holds one of them. */
+export interface SystemItem { table?: string; doc?: string; path?: string; size?: string; modified?: string; /** Live feeds: the column that orders the newest rows first. */ latest?: string }
+/** A system the data or documents live in, and how it's connected. */
+export interface SourceSystem {
+  id: string;
+  name: string;
+  vendor: string;
+  kind: SystemKind;
+  owner: string;
+  connector: { type: ConnectorType; label: string };
+  status?: "connected" | "streaming";
+  sync?: string;
+  items: SystemItem[];
+}
+
 export interface DomainPack {
   domain: string;
   name: string;
@@ -37,6 +54,7 @@ export interface DomainPack {
   documents: DocMeta[];
   database: string | null;
   messiness?: MessinessConfig;
+  systems?: SourceSystem[];
   ladder?: string[];
   /** Set for the browser: how much source data the domain has (e.g. "6 tables"). */
   tables?: string;

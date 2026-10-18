@@ -178,3 +178,89 @@ messiness:
         SELECT b.well_id AS key, MAX(d.report_date) AS last_seen
         FROM daily_reports d JOIN wellbores b USING (wellbore_id) GROUP BY 1
   rename_date_columns: {wells: spud_date}
+
+# Where the data and documents live, and how each system is connected (Step 2).
+systems:
+  - id: warehouse
+    name: Ridgeline data warehouse
+    vendor: PostgreSQL
+    kind: warehouse
+    owner: Data Platform
+    connector: {type: jdbc, label: Read-only database role}
+    sync: Direct queries
+    items: [{table: wells}, {table: wellbores}, {table: well_locations}, {table: rigs}, {table: jobs}]
+  - id: wellview
+    name: WellView drilling reports
+    vendor: Peloton WellView
+    kind: app
+    owner: Drilling Engineering
+    connector: {type: api, label: REST API}
+    sync: Nightly at 02:00
+    items: [{table: daily_reports}, {table: events}, {table: bit_runs}]
+  - id: dcs
+    name: Rig DCS historian
+    vendor: AVEVA PI System
+    kind: live
+    owner: RTOC
+    connector: {type: opcua, label: OPC UA → PI Web API}
+    status: streaming
+    sync: Live, 1-second scan
+    items: [{table: sensor_readings, latest: snap_ts}]
+  - id: sap
+    name: SAP PM maintenance
+    vendor: SAP S/4HANA
+    kind: erp
+    owner: Maintenance & Reliability
+    connector: {type: api, label: OData service}
+    sync: Hourly
+    items: [{table: maintenance}]
+  - id: gdrive
+    name: Engineering shared drive
+    vendor: Google Drive
+    kind: drive
+    owner: Drilling Engineering
+    connector: {type: mcp, label: Google Drive MCP server}
+    sync: On change
+    items:
+      - {doc: glossary, path: Engineering/Reference/Drilling glossary.md, size: 14 KB, modified: 2024-06-12}
+      - {doc: reporting_standard, path: Engineering/Standards/Daily reporting standard.md, size: 9 KB, modified: 2024-03-04}
+      - {doc: npt_manual, path: Engineering/Standards/NPT classification manual.md, size: 11 KB, modified: 2024-05-21}
+      - {doc: sensor_guide, path: RTOC/Sensor data handling guide.md, size: 8 KB, modified: 2024-07-30}
+      - {doc: well_plans, path: Engineering/Well plans/Well-plan summaries.md, size: 12 KB, modified: 2024-08-15}
+  - id: sharepoint
+    name: Finance & Ops SharePoint
+    vendor: Microsoft SharePoint
+    kind: drive
+    owner: Corporate Finance
+    connector: {type: oauth, label: Microsoft Graph (OAuth)}
+    sync: Every 30 minutes
+    items:
+      - {doc: finance_memo, path: Finance/Memos/Cost per foot - Finance.docx, size: 41 KB, modified: 2024-04-02}
+      - {doc: ops_memo, path: Operations/Memos/Cost per foot - Ops.docx, size: 38 KB, modified: 2024-04-18}
+  - id: slack
+    name: Slack
+    vendor: Slack
+    kind: chat
+    owner: Data Platform
+    connector: {type: mcp, label: Slack MCP server}
+    sync: On new messages
+    items: [{doc: wiki, path: "#drilling-data + wiki export", size: "2,140 messages", modified: 2024-09-28}]
+  - id: github
+    name: BI metrics repo
+    vendor: GitHub
+    kind: repo
+    owner: BI team
+    connector: {type: git, label: GitHub App}
+    sync: On push to main
+    items: [{doc: metrics, path: bi-metrics/metrics.yaml, size: 3 KB, modified: 2024-09-10}]
+  - id: s3
+    name: Raw landing bucket
+    vendor: AWS S3
+    kind: object_store
+    owner: Data Platform
+    connector: {type: iam, label: IAM role (cross-account)}
+    sync: Event notifications
+    items:
+      - {table: daily_reports, path: s3://ridgeline-landing/wellview/daily_reports/2024-09.csv, size: 412 KB, modified: 2024-09-30}
+      - {table: sensor_readings, path: s3://ridgeline-landing/pi/sensor_readings/2024-09.parquet, size: 3.1 MB, modified: 2024-09-30}
+      - {table: jobs, path: s3://ridgeline-landing/finance/jobs_export.csv, size: 38 KB, modified: 2024-09-29}

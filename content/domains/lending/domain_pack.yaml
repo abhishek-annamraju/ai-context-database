@@ -123,3 +123,95 @@ messiness:
       last_seen_sql: >
         SELECT app_id AS key, MAX(entered_ts)::date AS last_seen FROM milestones GROUP BY 1
   rename_date_columns: {applications: app_date}
+
+# Where the data and documents live, and how each system is connected (Step 2).
+systems:
+  - id: los
+    name: Encompass loan origination
+    vendor: ICE Encompass
+    kind: app
+    owner: Mortgage Operations
+    connector: {type: api, label: Encompass Developer Connect API}
+    sync: Every 15 minutes
+    items: [{table: applications}, {table: milestones}]
+  - id: lockdesk
+    name: Lock desk pricing feed
+    vendor: Optimal Blue
+    kind: live
+    owner: Capital Markets
+    connector: {type: webhook, label: Webhook event stream}
+    status: streaming
+    sync: Live, on every lock event
+    items: [{table: rate_locks, latest: lock_date}]
+  - id: ledger
+    name: Funding ledger
+    vendor: Oracle NetSuite
+    kind: erp
+    owner: Corporate Finance
+    connector: {type: api, label: SuiteQL REST}
+    sync: Nightly at 01:00
+    items: [{table: fundings}]
+  - id: crm
+    name: Salesforce CRM
+    vendor: Salesforce
+    kind: crm
+    owner: Retail Lending Leadership
+    connector: {type: mcp, label: Salesforce MCP server}
+    sync: On change
+    items: [{table: branches}, {table: loan_officers}]
+  - id: gdrive
+    name: Operations shared drive
+    vendor: Google Drive
+    kind: drive
+    owner: Mortgage Operations
+    connector: {type: mcp, label: Google Drive MCP server}
+    sync: On change
+    items:
+      - {doc: glossary, path: Operations/Reference/Mortgage glossary.md, size: 13 KB, modified: 2024-05-08}
+      - {doc: reporting_standard, path: Operations/Standards/Pipeline reporting standard.md, size: 9 KB, modified: 2024-02-19}
+      - {doc: data_guide, path: Data Platform/Loan data handling guide.md, size: 8 KB, modified: 2024-07-11}
+      - {doc: branch_plan, path: Retail/Plans/Branch production plan.md, size: 7 KB, modified: 2024-08-01}
+  - id: confluence
+    name: Capital Markets wiki
+    vendor: Confluence
+    kind: wiki
+    owner: Capital Markets
+    connector: {type: mcp, label: Atlassian MCP server}
+    sync: On page update
+    items: [{doc: lock_manual, path: CAPMKT / Lock desk manual, size: 6 pages, modified: 2024-06-27}]
+  - id: sharepoint
+    name: Finance SharePoint
+    vendor: Microsoft SharePoint
+    kind: drive
+    owner: Corporate Finance
+    connector: {type: oauth, label: Microsoft Graph (OAuth)}
+    sync: Every 30 minutes
+    items:
+      - {doc: finance_memo, path: Finance/Memos/Margin - Finance.docx, size: 36 KB, modified: 2024-04-09}
+      - {doc: capmkt_memo, path: Capital Markets/Memos/Margin - Capital Markets.docx, size: 33 KB, modified: 2024-04-23}
+  - id: slack
+    name: Slack
+    vendor: Slack
+    kind: chat
+    owner: Data Platform
+    connector: {type: mcp, label: Slack MCP server}
+    sync: On new messages
+    items: [{doc: wiki, path: "#loan-data + wiki export", size: "1,860 messages", modified: 2024-09-27}]
+  - id: github
+    name: BI metrics repo
+    vendor: GitHub
+    kind: repo
+    owner: BI team
+    connector: {type: git, label: GitHub App}
+    sync: On push to main
+    items: [{doc: metrics, path: bi-metrics/metrics.yaml, size: 3 KB, modified: 2024-09-12}]
+  - id: s3
+    name: Loan data lake
+    vendor: AWS S3
+    kind: object_store
+    owner: Data Platform
+    connector: {type: iam, label: IAM role (cross-account)}
+    sync: Event notifications
+    items:
+      - {table: applications, path: s3://northstar-lake/encompass/applications/2024-09.parquet, size: 1.4 MB, modified: 2024-09-30}
+      - {table: fundings, path: s3://northstar-lake/netsuite/fundings_2024.csv, size: 96 KB, modified: 2024-09-30}

@@ -4,6 +4,7 @@
  * against a real Postgres without HTTP.
  */
 import { one, q } from "./db";
+import { HttpError } from "./auth/session";
 import { listDomains, loadPack, loadQuestions, readDoc, type DomainPack } from "./content";
 import { llmAvailable } from "./ai/claude";
 import { answer, type Answer } from "./engine/answer";
@@ -19,6 +20,7 @@ import { DEFAULT_DOMAIN, hasModule, mod, recognizerFor } from "./domains";
 import { retrieve } from "./engine/retrieve";
 import { route } from "./engine/router";
 import { coverage, defaultTerms, listResources, readResource } from "./engine/sources";
+import { fmtSize, isTextual, previewUpload, resolveTable, systemsFor, tableCounts, type Upload } from "./engine/systems";
 import {
   adjustLinks, bumpCorrections, getMeta, loadFragments, loadLinks, loadMemory, recordUse, saveExtraction, setResolutions, setStrengths,
   textSearch, updateFragment, upsertFragment, upsertLinks, fragmentVersions,
@@ -121,16 +123,49 @@ export async function sourcesView(uid: string) {
   const cat = await loadCatalog(domain);
   const terms = prof?.priority_terms?.length ? prof.priority_terms.filter((t) => pack.key_terms.some((k) => k.term === t) || pack.ambiguous_terms.some((a) => a.term === t)) : defaultTerms(pack);
   const cov = coverage(pack, cat, terms.length ? terms : defaultTerms(pack));
-  return { domain, company: mod(domain).company, terms, fromProfile: !!prof, ...cov };
+  const [counts, uploads] = await Promise.all([tableCounts(cat), listUploads(uid)]);
+  return { domain, company: mod(domain).company, terms, fromProfile: !!prof, ...cov, systems: systemsFor(pack, cat, counts, uploads) };
 }
 
 export async function sourcePreview(uid: string, uri: string) {
+  if (uri.startsWith("upload://")) {
+    const u = await one<Upload>("SELECT id, name, mime, size, content, created_at FROM ctx.uploads WHERE id = $1 AND workspace_id = $2", [Number(uri.slice(9)) || 0, uid]);
+    if (!u) throw new HttpError(404, "unknown file");
+    return { source: { uri, name: u.name, kind: "file" }, mime: u.mime, size: u.size, ...previewUpload(u) };
+  }
   const domain = await domainOf(uid);
   const pack = loadPack(domain);
   const cat = await loadCatalog(domain);
-  const src = listResources(pack, cat).find((s) => s.uri === uri);
-  if (!src) throw new Error("unknown source");
-  return { source: src, ...(await readResource(pack, src, 12, cat.schema)) };
+  const t = resolveTable(pack, cat, uri);
+  const src = t ? listResources(pack, cat).find((s) => s.table === t.table) : listResources(pack, cat).find((s) => s.uri === uri);
+  if (!src) throw new HttpError(404, "unknown source");
+  const schema = src.table ? cat.byTable[src.table].map((c) => ({ name: c.name, type: c.type })) : undefined;
+  return { source: src, schema, latest: t?.latest ?? null, ...(await readResource(pack, src, 25, cat.schema, t?.latest)) };
+}
+
+const MAX_UPLOAD = 2 * 1024 * 1024;
+export const listUploads = (uid: string) =>
+  q<Upload>("SELECT id, name, mime, size, NULL AS content, created_at FROM ctx.uploads WHERE workspace_id = $1 ORDER BY created_at DESC LIMIT 200", [uid]);
+
+/** Step 2 "Files": keep an uploaded file; its text when it's readable, otherwise just the listing. */
+export async function uploadFile(uid: string, name: string, mime: string, bytes: Uint8Array) {
+  if (bytes.byteLength > MAX_UPLOAD) throw new HttpError(413, `Files up to ${fmtSize(MAX_UPLOAD)} for now.`);
+  const clean = name.replace(/[\\/\u0000-\u001f]/g, "_").slice(0, 200) || "file";
+  let content: string | null = null;
+  if (isTextual(clean, mime)) {
+    try {
+      content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      content = null;
+    }
+  }
+  const row = await one<{ id: number }>("INSERT INTO ctx.uploads (workspace_id, name, mime, size, content) VALUES ($1,$2,$3,$4,$5) RETURNING id", [uid, clean, mime || "application/octet-stream", bytes.byteLength, content]);
+  return { id: row!.id, uri: `upload://${row!.id}`, name: clean, previewable: content !== null };
+}
+
+export async function deleteUpload(uid: string, id: number) {
+  await q("DELETE FROM ctx.uploads WHERE id = $1 AND workspace_id = $2", [id, uid]);
+  return { ok: true };
 }
 
 export async function messinessView(uid: string) {

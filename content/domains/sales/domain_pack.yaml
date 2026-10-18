@@ -122,3 +122,95 @@ messiness:
       last_seen_sql: >
         SELECT deal_id AS key, MAX(entered_ts)::date AS last_seen FROM stage_history GROUP BY 1
   rename_date_columns: {deals: created_date}
+
+# Where the data and documents live, and how each system is connected (Step 2).
+systems:
+  - id: crm
+    name: Salesforce CRM
+    vendor: Salesforce
+    kind: crm
+    owner: Revenue Operations
+    connector: {type: mcp, label: Salesforce MCP server}
+    sync: On change
+    items: [{table: accounts}, {table: deals}]
+  - id: cdc
+    name: Pipeline change stream
+    vendor: Salesforce Change Data Capture
+    kind: live
+    owner: Revenue Operations
+    connector: {type: webhook, label: Pub/Sub API event stream}
+    status: streaming
+    sync: Live, on every stage change
+    items: [{table: stage_history, latest: entered_ts}]
+  - id: cpq
+    name: Quote-to-cash
+    vendor: Salesforce CPQ
+    kind: app
+    owner: Deal Desk
+    connector: {type: api, label: CPQ REST API}
+    sync: Every 15 minutes
+    items: [{table: quotes}]
+  - id: hris
+    name: People directory
+    vendor: Workday
+    kind: erp
+    owner: Sales Operations
+    connector: {type: api, label: Workday RaaS report}
+    sync: Daily at 05:00
+    items: [{table: reps}]
+  - id: gdrive
+    name: RevOps shared drive
+    vendor: Google Drive
+    kind: drive
+    owner: Revenue Operations
+    connector: {type: mcp, label: Google Drive MCP server}
+    sync: On change
+    items:
+      - {doc: glossary, path: RevOps/Reference/Sales glossary.md, size: 12 KB, modified: 2024-05-14}
+      - {doc: reporting_standard, path: RevOps/Standards/Sales reporting standard.md, size: 9 KB, modified: 2024-02-26}
+      - {doc: quota_plan, path: RevOps/Plans/FY2025 quota plan.md, size: 7 KB, modified: 2024-08-20}
+      - {doc: data_guide, path: Data Platform/CRM data handling guide.md, size: 8 KB, modified: 2024-07-02}
+  - id: notion
+    name: Deal desk handbook
+    vendor: Notion
+    kind: wiki
+    owner: Deal Desk
+    connector: {type: mcp, label: Notion MCP server}
+    sync: On page update
+    items: [{doc: quote_guide, path: Deal Desk / CPQ quote guide, size: 5 pages, modified: 2024-06-18}]
+  - id: sharepoint
+    name: Finance SharePoint
+    vendor: Microsoft SharePoint
+    kind: drive
+    owner: Corporate Finance
+    connector: {type: oauth, label: Microsoft Graph (OAuth)}
+    sync: Every 30 minutes
+    items:
+      - {doc: finance_memo, path: Finance/Memos/Bookings - Finance.docx, size: 35 KB, modified: 2024-04-04}
+      - {doc: sales_memo, path: Sales Ops/Memos/Bookings - Sales comp.docx, size: 31 KB, modified: 2024-04-16}
+  - id: slack
+    name: Slack
+    vendor: Slack
+    kind: chat
+    owner: Data Platform
+    connector: {type: mcp, label: Slack MCP server}
+    sync: On new messages
+    items: [{doc: wiki, path: "#revops-data + wiki export", size: "1,520 messages", modified: 2024-09-26}]
+  - id: github
+    name: BI metrics repo
+    vendor: GitHub
+    kind: repo
+    owner: BI team
+    connector: {type: git, label: GitHub App}
+    sync: On push to main
+    items: [{doc: metrics, path: bi-metrics/metrics.yaml, size: 3 KB, modified: 2024-09-09}]
+  - id: s3
+    name: Revenue data lake
+    vendor: AWS S3
+    kind: object_store
+    owner: Data Platform
+    connector: {type: iam, label: IAM role (cross-account)}
+    sync: Event notifications
+    items:
+      - {table: deals, path: s3://keyline-lake/salesforce/opportunity/2024-09.parquet, size: 640 KB, modified: 2024-09-30}
+      - {table: quotes, path: s3://keyline-lake/cpq/quotes_2024.csv, size: 210 KB, modified: 2024-09-30}

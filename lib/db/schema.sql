@@ -183,3 +183,15 @@ CREATE TABLE IF NOT EXISTS eval_candidates (
 
 -- One ladder per domain.
 ALTER TABLE ctx.ladder_runs ADD COLUMN IF NOT EXISTS domain text NOT NULL DEFAULT 'drilling';
+
+-- Files people upload in Step 2 ("Files" source). Text is kept when the file is readable.
+CREATE TABLE IF NOT EXISTS ctx.uploads (
+  id bigserial PRIMARY KEY,
+  workspace_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  mime text NOT NULL DEFAULT 'application/octet-stream',
+  size integer NOT NULL,
+  content text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS uploads_workspace ON ctx.uploads (workspace_id, created_at DESC);
