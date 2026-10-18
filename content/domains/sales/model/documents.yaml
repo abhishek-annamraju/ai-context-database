@@ -1,0 +1,1684 @@
+# Industry library: document classes a B2B SaaS sales organisation keeps (extends model.yaml documents).
+# --- Pipeline & forecast ---
+- id: doc.forecast_submission
+  name: Weekly forecast submission
+  description: "Each rep's and manager's weekly call of commit, best case and pipeline for the period, entered in the forecasting tool and rolled up to the CRO."
+  sections: [Period, Commit, Best case, Pipeline, Changes since last week, Key deals]
+  owner_role: sales_leader
+  criticality: critical
+  areas: [pipeline, bookings]
+  freshness_days: 7
+  synonyms: [forecast call sheet, weekly call]
+- id: doc.forecast_methodology
+  name: Forecast methodology
+  description: "RevOps document defining forecast categories, submission cadence, snapshot timing and how the company forecast is built from rep calls."
+  sections: [Forecast categories, Cadence, Roll-up hierarchy, Snapshot rules, Accuracy measurement, Roles]
+  owner_role: revops
+  criticality: high
+  areas: [pipeline]
+  freshness_days: 365
+- id: doc.pipeline_review_pack
+  name: Pipeline review pack
+  description: "The weekly deck or dashboard export used in pipeline reviews: pipeline by stage, created and slipped deals, and top risks per team."
+  sections: [Summary, Pipeline by stage, New this week, Slipped and pushed, Top deals, Risks]
+  owner_role: sales_leader
+  criticality: high
+  areas: [pipeline]
+  freshness_days: 7
+- id: doc.pipeline_coverage_report
+  name: Pipeline coverage report
+  description: "Report of open pipeline against remaining quota per rep, team and region for the current and next quarter, flagging teams below the coverage target."
+  sections: [Coverage target, Coverage by team, Coverage by rep, Next-quarter coverage, Gaps, Actions]
+  owner_role: revops
+  criticality: high
+  areas: [pipeline]
+  freshness_days: 7
+- id: doc.pipeline_snapshot_extract
+  name: Pipeline snapshot extract
+  description: "Point-in-time extract of all open opportunities taken weekly by the data team, used for trend, waterfall and forecast-accuracy analysis."
+  sections: [Snapshot date, Extract logic, Field list, Row counts, Known issues]
+  owner_role: revops
+  criticality: high
+  areas: [pipeline, win_rate]
+  freshness_days: 7
+  synonyms: [opportunity snapshot, historical pipeline table]
+- id: doc.pipeline_waterfall_report
+  name: Pipeline waterfall report
+  description: "Bridge from opening to closing pipeline for a period showing created, won, lost, pulled in, pushed out and amount changes."
+  sections: [Opening pipeline, Created, Won, Lost, Slipped in and out, Amount changes, Closing pipeline]
+  owner_role: revops
+  criticality: medium
+  areas: [pipeline]
+  freshness_days: 30
+- id: doc.slipped_deals_report
+  name: Slipped deals report
+  description: "List of opportunities whose close date moved out of the current period, with push counts and reasons, reviewed in forecast calls."
+  sections: [Deals slipped, Amount, From and to period, Push count, Reason, Owner]
+  owner_role: revops
+  criticality: medium
+  areas: [pipeline]
+  freshness_days: 7
+- id: doc.stale_pipeline_list
+  name: Stale pipeline exception list
+  description: "Open deals with no stage change or activity beyond the allowed window, sent to managers for close-out or justification before coverage is calculated."
+  sections: [Rule applied, Deals flagged, Last stage change, Owner, Manager action, Exceptions granted]
+  owner_role: revops
+  criticality: medium
+  areas: [pipeline]
+  freshness_days: 7
+- id: doc.forecast_accuracy_report
+  name: Forecast accuracy report
+  description: "Quarterly comparison of week-by-week forecast snapshots with actual bookings per manager, used to calibrate the call."
+  sections: [Method, Accuracy by week, Accuracy by manager, Bias, Largest misses, Lessons]
+  owner_role: revops
+  criticality: medium
+  areas: [pipeline, bookings]
+  freshness_days: 90
+- id: doc.deal_inspection_checklist
+  name: Deal inspection checklist
+  description: "Standard questions managers use to test a deal's stage, amount, close date and qualification during reviews."
+  sections: [Qualification, Economic buyer, Paper process, Competition, Close date evidence, Next step]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [pipeline, deals]
+  freshness_days: 365
+- id: doc.deal_review_notes
+  name: Deal review notes
+  description: "Notes captured from a manager or executive review of a specific large opportunity, with risks and agreed actions."
+  sections: [Deal summary, Qualification status, Risks, Asks, Actions, Forecast category decision]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [pipeline, deals]
+  freshness_days: 14
+- id: doc.close_plan
+  name: Close plan
+  description: "Rep-owned plan listing the remaining dated steps, approvals and owners needed to sign a deal by its close date."
+  sections: [Target close date, Remaining steps, Approvals needed, Legal and procurement, Risks, Owners]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [pipeline, deals]
+  freshness_days: 7
+- id: doc.mutual_action_plan
+  name: Mutual action plan
+  description: "Timeline agreed with the buyer listing joint milestones from evaluation to go-live, shared with the customer."
+  sections: [Objectives, Stakeholders, Milestones, Dates, Owners, Success criteria]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [pipeline, deals]
+  freshness_days: 14
+  synonyms: [MAP, joint evaluation plan]
+- id: doc.territory_plan
+  name: Territory plan
+  description: "A rep's plan for their territory: account tiers, whitespace, pipeline targets and quarterly priorities."
+  sections: [Territory definition, Account tiers, Whitespace, Pipeline targets, Quarterly priorities, Support needed]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [pipeline]
+  freshness_days: 90
+- id: doc.territory_assignment_file
+  name: Territory assignment file
+  description: "Master mapping of accounts, geographies and industries to territories and owners for the fiscal year, loaded into the CRM."
+  sections: [Territory list, Assignment rules, Account mapping, Owner mapping, Effective date, Change log]
+  owner_role: revops
+  criticality: high
+  areas: [pipeline, bookings]
+  freshness_days: 90
+- id: doc.rules_of_engagement
+  name: Rules of engagement
+  description: "Policy for account ownership, conflicts between reps, partner involvement and how credit is resolved."
+  sections: [Account ownership, New account claims, Conflicts, Partner involvement, Escalation, Credit outcomes]
+  owner_role: revops
+  criticality: high
+  areas: [pipeline, bookings, deals]
+  freshness_days: 365
+  synonyms: [ROE, account ownership policy]
+- id: doc.capacity_plan
+  name: Sales capacity plan
+  description: "Model of ramped and ramping headcount, productivity and attrition used to check that the bookings plan is achievable."
+  sections: [Headcount, Ramp assumptions, Productivity, Attrition, Capacity vs plan, Hiring needs]
+  owner_role: sales_leader
+  criticality: high
+  areas: [pipeline, bookings]
+  freshness_days: 90
+- id: doc.sales_hiring_plan
+  name: Sales hiring plan
+  description: "Planned quota-carrying and support hires by role, quarter and region, tied to capacity and budget."
+  sections: [Roles, Start dates, Regions, Budget, Ramp impact, Approvals]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [pipeline, bookings]
+  freshness_days: 90
+- id: doc.ramp_schedule
+  name: Rep ramp schedule
+  description: "Table of quota percentages new reps carry by month or quarter of tenure for each role."
+  sections: [Role, Ramp period, Quota by period, Guarantee or draw, Exceptions]
+  owner_role: revops
+  criticality: medium
+  areas: [bookings, pipeline]
+  freshness_days: 365
+- id: doc.sales_playbook
+  name: Sales playbook
+  description: "Guide to the company's sales process: stages, qualification, messaging, plays by segment and required CRM steps."
+  sections: [Sales process, Qualification, Discovery, Plays by segment, Objection handling, CRM requirements]
+  owner_role: sales_leader
+  criticality: high
+  areas: [pipeline, deals, win_rate]
+  freshness_days: 180
+- id: doc.stage_definitions
+  name: Stage definitions and exit criteria
+  description: "Definition of each opportunity stage, its default probability and the buyer-verified exit criteria needed to advance."
+  sections: [Stage list, Definitions, Exit criteria, Default probabilities, Required fields, Examples]
+  owner_role: revops
+  criticality: critical
+  areas: [pipeline, win_rate]
+  freshness_days: 365
+- id: doc.qualification_scorecard
+  name: Qualification scorecard
+  description: "MEDDICC or similar scoring template completed for each qualified opportunity and reviewed in deal inspections."
+  sections: [Metrics, Economic buyer, Decision criteria, Decision process, Pain, Champion, Competition]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [pipeline, win_rate]
+  freshness_days: 14
+  synonyms: [MEDDICC scorecard]
+- id: doc.predictive_forecast_model_doc
+  name: Predictive forecast model documentation
+  description: "Technical description of the statistical forecast model, its inputs, training data, accuracy and limitations."
+  sections: [Purpose, Inputs, Training data, Method, Accuracy, Limitations, Change log]
+  owner_role: revops
+  criticality: medium
+  areas: [pipeline]
+  freshness_days: 180
+- id: doc.pipeline_generation_plan
+  name: Pipeline generation plan
+  description: "Plan of how much pipeline each source (marketing, SDR, AE, partner) must create per quarter to support the bookings target."
+  sections: [Bookings target, Win-rate assumptions, Pipeline required, Targets by source, Timing, Tracking]
+  owner_role: sales_leader
+  criticality: high
+  areas: [pipeline, marketing]
+  freshness_days: 90
+- id: doc.annual_operating_plan_sales
+  name: Annual operating plan (sales section)
+  description: "The sales portion of the company's annual plan: bookings target, headcount, quota deployment and budget."
+  sections: [Bookings target, Segment plan, Headcount, Quota deployment, Budget, Assumptions]
+  owner_role: finance_analyst
+  criticality: critical
+  areas: [bookings, pipeline]
+  freshness_days: 365
+  synonyms: [AOP, sales plan]
+- id: doc.board_sales_update
+  name: Board sales update
+  description: "Quarterly board section on bookings, ARR, pipeline, win rate and key wins and losses."
+  sections: [Bookings vs plan, ARR bridge, Pipeline, Win rate, Key wins, Key losses, Outlook]
+  owner_role: finance_analyst
+  criticality: critical
+  areas: [bookings, pipeline, win_rate]
+  freshness_days: 90
+- id: doc.regional_business_review
+  name: Regional business review
+  description: "Monthly review of a region's bookings, pipeline, forecast and hiring, prepared for the CRO."
+  sections: [Results, Forecast, Pipeline, Hiring, Wins and losses, Asks]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [bookings, pipeline]
+  freshness_days: 30
+- id: doc.sales_kickoff_deck
+  name: Sales kickoff deck
+  description: "Annual SKO presentation covering last year's results, new strategy, territories, comp changes and product launches."
+  sections: [Year in review, Strategy, Org and territories, Comp changes, Product roadmap, Awards]
+  owner_role: sales_leader
+  criticality: low
+  areas: [bookings, pipeline]
+  freshness_days: 365
+  synonyms: [SKO deck]
+- id: doc.go_to_market_plan
+  name: Go-to-market plan
+  description: "Plan defining target segments, channels, pricing, sales motions and coverage model for a product or market."
+  sections: [Target market, Segments, Sales motion, Channels, Pricing, Coverage model, Targets]
+  owner_role: sales_leader
+  criticality: high
+  areas: [pipeline, marketing]
+  freshness_days: 365
+  synonyms: [GTM plan]
+- id: doc.segmentation_model
+  name: Customer segmentation model
+  description: "Definition of segments (SMB, Mid-Market, Enterprise, Strategic) by employee count or revenue, with the data source and assignment rules."
+  sections: [Segment definitions, Thresholds, Data source, Assignment rules, Overrides, Change log]
+  owner_role: revops
+  criticality: high
+  areas: [pipeline, deals, win_rate]
+  freshness_days: 365
+- id: doc.tam_analysis
+  name: TAM analysis
+  description: "Estimate of total, serviceable and obtainable market by segment and region, used for territory design and targets."
+  sections: [Method, Data sources, TAM by segment, SAM, SOM, Assumptions]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [pipeline, marketing]
+  freshness_days: 365
+- id: doc.account_tiering_list
+  name: Account tiering list
+  description: "Ranking of named accounts into tiers by potential and fit, driving coverage, ABM and rep assignment."
+  sections: [Tier criteria, Tier 1 accounts, Tier 2 accounts, Tier 3 accounts, Scoring inputs, Review date]
+  owner_role: revops
+  criticality: medium
+  areas: [pipeline, marketing]
+  freshness_days: 180
+- id: doc.named_account_list
+  name: Named account list
+  description: "The list of specific accounts assigned to each enterprise rep for the fiscal year."
+  sections: [Rep, Accounts, Parent hierarchy, Segment, Effective date, Changes]
+  owner_role: revops
+  criticality: high
+  areas: [pipeline, bookings]
+  freshness_days: 90
+- id: doc.sales_org_hierarchy
+  name: Sales org hierarchy
+  description: "Reporting structure of reps, managers, directors and regions with effective dates, used for roll-ups and comp."
+  sections: [Regions, Teams, Managers, Reps, Effective dates, Open roles]
+  owner_role: revops
+  criticality: high
+  areas: [pipeline, bookings]
+  freshness_days: 30
+- id: doc.commit_tracker
+  name: Commit tracker
+  description: "Running list of deals in commit for the quarter with status of signatures and approvals, maintained by sales managers."
+  sections: [Deal, Amount, Close date, Signature status, Approvals, Risk notes]
+  owner_role: sales_leader
+  criticality: high
+  areas: [pipeline, bookings]
+  freshness_days: 1
+- id: doc.upside_tracker
+  name: Upside tracker
+  description: "List of best-case deals that could be pulled into the quarter, with what it would take to close each."
+  sections: [Deal, Amount, Gap to close, Actions, Owner, Probability]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [pipeline]
+  freshness_days: 7
+- id: doc.linearity_report
+  name: Bookings linearity report
+  description: "Report of bookings by week or month within a quarter compared with linearity targets."
+  sections: [Weekly bookings, Cumulative curve, Target linearity, Variance, Commentary]
+  owner_role: revops
+  criticality: low
+  areas: [pipeline, bookings]
+  freshness_days: 30
+- id: doc.pipeline_hygiene_report
+  name: Pipeline hygiene report
+  description: "Data-quality report on open opportunities: past-due close dates, missing amounts, missing next steps and stage-field mismatches."
+  sections: [Checks run, Past-due close dates, Missing fields, Stage mismatches, By owner, Trend]
+  owner_role: revops
+  criticality: medium
+  areas: [pipeline, deals]
+  freshness_days: 7
+- id: doc.in_quarter_risk_register
+  name: In-quarter deal risk register
+  description: "List of large deals at risk for the current quarter with risk type, mitigation and executive sponsor."
+  sections: [Deal, Amount, Risk type, Mitigation, Exec sponsor, Status]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [pipeline]
+  freshness_days: 7
+- id: doc.fiscal_calendar_table
+  name: Fiscal calendar table
+  description: "Reference table mapping every date to fiscal year, quarter, month and week, used in all reporting."
+  sections: [Fiscal year definition, Quarter boundaries, Month mapping, Week mapping, Holidays]
+  owner_role: finance_analyst
+  criticality: critical
+  areas: [bookings, pipeline]
+  freshness_days: 365
+- id: doc.quarter_end_close_checklist
+  name: Quarter-end sales close checklist
+  description: "Checklist RevOps and Finance follow in the final days of a quarter: cutoffs, signature checks, approvals and booking sign-off."
+  sections: [Timeline, Cutoff times, Signature verification, Approval checks, Booking sign-off, Post-close tasks]
+  owner_role: revops
+  criticality: high
+  areas: [bookings, deals]
+  freshness_days: 90
+- id: doc.executive_pipeline_summary
+  name: Executive pipeline summary
+  description: "One-page weekly summary for the CEO and CFO of forecast, pipeline coverage and top deals."
+  sections: [Forecast, Coverage, Top deals, Changes, Risks]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [pipeline, bookings]
+  freshness_days: 7
+# --- Bookings & quota ---
+- id: doc.bookings_report
+  name: Bookings report
+  description: "Periodic report of booked ARR, services and TCV by rep, team, segment and opportunity type for the fiscal period."
+  sections: [Period, Bookings by team, Bookings by type, New vs expansion, Services, Notes]
+  owner_role: finance_analyst
+  criticality: critical
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.bookings_flash
+  name: Bookings flash report
+  description: "Preliminary bookings figure sent the morning after month or quarter end, before reconciliation is complete."
+  sections: [Preliminary bookings, Versus plan, Largest deals, Open items, Final date]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.bookings_reconciliation
+  name: Bookings reconciliation
+  description: "Finance workpaper reconciling CRM closed-won amounts to signed order forms and the billing system, explaining every difference."
+  sections: [CRM total, Order form total, Billing total, Reconciling items, Adjustments, Sign-off]
+  owner_role: finance_analyst
+  criticality: critical
+  areas: [bookings, deals]
+  freshness_days: 30
+- id: doc.booking_policy
+  name: Bookings policy
+  description: "Corporate finance policy defining what counts as a booking, when it is recognised, and treatment of services, multi-year and ramped deals."
+  sections: [Definition, Booking trigger, Inclusions, Exclusions, Multi-year and ramps, Approvals]
+  owner_role: finance_analyst
+  criticality: critical
+  areas: [bookings]
+  freshness_days: 365
+- id: doc.arr_roll_forward
+  name: ARR roll-forward
+  description: "Bridge from opening to closing ARR for a period through new logo, expansion, contraction and churn."
+  sections: [Opening ARR, New logo, Expansion, Contraction, Churn, Closing ARR, Reconciliation]
+  owner_role: finance_analyst
+  criticality: critical
+  areas: [bookings]
+  freshness_days: 30
+  synonyms: [ARR bridge, ARR waterfall]
+- id: doc.customer_arr_ledger
+  name: Customer ARR ledger
+  description: "Customer-by-customer schedule of active subscription ARR with start and end dates, the source of ARR and retention metrics."
+  sections: [Customer, Products, ARR, Start date, End date, Changes]
+  owner_role: finance_analyst
+  criticality: critical
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.saas_metrics_definitions
+  name: SaaS metrics definitions
+  description: "Finance-owned definitions of ARR, NRR, GRR, CAC payback, magic number and related metrics as reported to the board and investors."
+  sections: [ARR, Retention metrics, Efficiency metrics, Unit economics, Calculation rules, Change log]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [bookings, marketing]
+  freshness_days: 365
+- id: doc.board_metrics_pack
+  name: Board metrics pack
+  description: "Quarterly KPI pack for the board covering ARR, growth, retention, efficiency and cash."
+  sections: [ARR and growth, Retention, Efficiency, Pipeline, Headcount, Cash]
+  owner_role: finance_analyst
+  criticality: critical
+  areas: [bookings, pipeline]
+  freshness_days: 90
+- id: doc.revenue_recognition_policy
+  name: Revenue recognition policy
+  description: "Accounting policy applying ASC 606 or IFRS 15 to subscriptions, services, usage and multi-element contracts."
+  sections: [Scope, Performance obligations, Transaction price, Allocation, Recognition timing, Disclosures]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [bookings]
+  freshness_days: 365
+- id: doc.contract_review_memo
+  name: Contract accounting review memo
+  description: "Revenue accounting memo assessing a non-standard contract's performance obligations and bookings treatment."
+  sections: [Contract summary, Non-standard terms, Performance obligations, Bookings treatment, Revenue treatment, Conclusion]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [bookings, deals]
+  freshness_days: 30
+- id: doc.bookings_certification
+  name: Quarter-end bookings certification
+  description: "Sign-off by sales and finance leaders that quarter bookings are complete, supported by signed contracts and free of side agreements."
+  sections: [Bookings total, Supporting evidence, Side-letter attestation, Exceptions, Signatures]
+  owner_role: finance_analyst
+  criticality: critical
+  areas: [bookings]
+  freshness_days: 90
+- id: doc.rpo_schedule
+  name: RPO schedule
+  description: "Schedule of remaining performance obligations by contract and period, split into current and non-current."
+  sections: [Contract, Total RPO, Current RPO, Non-current RPO, Billing status, Reconciliation]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [bookings]
+  freshness_days: 90
+- id: doc.deferred_revenue_schedule
+  name: Deferred revenue schedule
+  description: "Accounting schedule of billed but unrecognised revenue by contract, amortised month by month."
+  sections: [Contract, Billed amount, Recognised to date, Deferred balance, Amortisation, Reconciliation]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.billing_schedule
+  name: Billing schedule
+  description: "The invoicing plan for a contract: invoice dates, amounts and payment terms derived from the order form."
+  sections: [Contract, Invoice dates, Amounts, Payment terms, Currency, Changes]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [bookings, deals]
+  freshness_days: 30
+- id: doc.invoice
+  name: Customer invoice
+  description: "Bill sent to the customer for subscription or services according to the billing schedule."
+  sections: [Bill to, Invoice number, Line items, Taxes, Total, Payment instructions]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.credit_memo
+  name: Credit memo
+  description: "Document reducing an amount invoiced, issued for billing errors, concessions or cancellations, which may trigger booking reversals."
+  sections: [Original invoice, Reason, Amount credited, Approval, Booking impact]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.renewal_forecast
+  name: Renewal forecast
+  description: "List of contracts up for renewal in coming periods with expected renewal value, uplift, churn risk and owner."
+  sections: [Renewal date, Current ARR, Expected ARR, Uplift, Risk rating, Owner]
+  owner_role: sales_leader
+  criticality: high
+  areas: [bookings, pipeline]
+  freshness_days: 30
+  synonyms: [renewal schedule, renewal pipeline]
+- id: doc.churn_report
+  name: Churn and contraction report
+  description: "Report of customers who churned or contracted in the period, with ARR lost and reason codes."
+  sections: [Churned customers, Contractions, ARR lost, Reasons, Segment view, Prevention actions]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.non_renewal_notice
+  name: Non-renewal notice
+  description: "Written notice from a customer that it will not renew, starting the churn process and any save attempt."
+  sections: [Customer, Contract, Notice date, Effective date, Reason, Acknowledgement]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.retention_cohort_analysis
+  name: Retention cohort analysis
+  description: "NRR and GRR by customer cohort, segment and product, used for board metrics and planning."
+  sections: [Cohort definition, NRR by cohort, GRR by cohort, Segment view, Drivers, Method]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [bookings]
+  freshness_days: 90
+- id: doc.sales_comp_plan
+  name: Sales compensation plan
+  description: "The annual plan document describing OTE, pay mix, commission rates, accelerators, crediting and payment terms for each sales role."
+  sections: [Eligibility, Target incentive, Measures, Rates and accelerators, Crediting rules, Payment timing, Clawbacks]
+  owner_role: sales_leader
+  criticality: critical
+  areas: [bookings]
+  freshness_days: 365
+  synonyms: [comp plan, incentive compensation plan]
+- id: doc.comp_plan_acknowledgement
+  name: Comp plan acknowledgement
+  description: "Signed acceptance by each rep of their compensation plan and quota for the year."
+  sections: [Rep, Plan version, Quota, Signature, Date]
+  owner_role: revops
+  criticality: medium
+  areas: [bookings]
+  freshness_days: 365
+- id: doc.quota_letter
+  name: Quota letter
+  description: "Individual letter to a rep stating their quota, territory, ramp and target incentive for the period."
+  sections: [Rep, Territory, Annual quota, Quarterly split, Ramp, Target incentive]
+  owner_role: sales_leader
+  criticality: high
+  areas: [bookings]
+  freshness_days: 365
+- id: doc.quota_adjustment_request
+  name: Quota adjustment request
+  description: "Request and approval record for changing a rep's quota mid-year due to territory change, leave or a large unforeseen event."
+  sections: [Rep, Reason, Current quota, Proposed quota, Approvals, Effective date]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [bookings]
+  freshness_days: 90
+- id: doc.crediting_rules
+  name: Crediting rules
+  description: "Rules for which reps and overlays receive quota credit on a deal, at what percentage and on which amount."
+  sections: [Primary credit, Overlay credit, Splits, Partner deals, Renewals, Exceptions]
+  owner_role: revops
+  criticality: high
+  areas: [bookings, deals]
+  freshness_days: 365
+- id: doc.split_approval_form
+  name: Opportunity split approval
+  description: "Form documenting a credit split between reps on a single deal and the managers' approval."
+  sections: [Deal, Reps involved, Split percentages, Rationale, Approvals]
+  owner_role: revops
+  criticality: medium
+  areas: [bookings, deals]
+  freshness_days: 30
+- id: doc.commission_statement
+  name: Commission statement
+  description: "Per-rep statement of credited bookings, attainment, commission earned, adjustments and payout for the period."
+  sections: [Credited deals, Attainment, Rates applied, Commission earned, Adjustments, Payout]
+  owner_role: revops
+  criticality: high
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.commission_calculation_workbook
+  name: Commission calculation workbook
+  description: "Sales ops workbook or ICM configuration export used to compute commissions, with audit trail of inputs."
+  sections: [Inputs, Crediting, Rate tables, Calculations, Adjustments, Approvals]
+  owner_role: revops
+  criticality: high
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.commission_dispute
+  name: Commission dispute form
+  description: "Rep request to review a credit or payout, with the resolution decision."
+  sections: [Rep, Deal, Issue, Evidence, Decision, Adjustment]
+  owner_role: revops
+  criticality: low
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.clawback_notice
+  name: Commission clawback notice
+  description: "Notice to a rep that previously paid commission will be recovered due to cancellation or non-payment."
+  sections: [Deal, Original payout, Reason, Amount recovered, Schedule]
+  owner_role: revops
+  criticality: low
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.spiff_announcement
+  name: SPIFF announcement
+  description: "Announcement of a short-term incentive with eligible products, period, payout and rules."
+  sections: [Objective, Eligibility, Period, Payout, Rules, Funding]
+  owner_role: sales_leader
+  criticality: low
+  areas: [bookings]
+  freshness_days: 90
+- id: doc.attainment_report
+  name: Quota attainment report
+  description: "Report of each rep's and team's credited bookings against quota, for the quarter and year to date."
+  sections: [Period, Attainment by rep, Attainment by team, Distribution, Ramp-adjusted view, Notes]
+  owner_role: revops
+  criticality: high
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.rep_scorecard
+  name: Rep scorecard
+  description: "Monthly scorecard of each rep's bookings, attainment, pipeline, win rate, cycle and activity versus targets."
+  sections: [Bookings, Attainment, Pipeline coverage, Win rate, Sales cycle, Activity]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [bookings, pipeline, win_rate]
+  freshness_days: 30
+- id: doc.presidents_club_list
+  name: President's Club qualification list
+  description: "Ranking of reps against annual club criteria, with qualifiers and tie-break rules."
+  sections: [Criteria, Rankings, Qualifiers, Tie-breaks, Approvals]
+  owner_role: sales_leader
+  criticality: low
+  areas: [bookings]
+  freshness_days: 90
+- id: doc.comp_governance_policy
+  name: Compensation governance policy
+  description: "Policy defining who approves plan design, exceptions, windfall deals and disputes."
+  sections: [Governance committee, Plan approval, Exceptions, Windfall deals, Disputes, Audit]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [bookings]
+  freshness_days: 365
+- id: doc.plan_vs_actual_report
+  name: Plan vs actual report
+  description: "Monthly comparison of bookings, ARR and headcount against the operating plan with variance commentary."
+  sections: [Bookings vs plan, ARR vs plan, Headcount vs plan, Variance drivers, Outlook]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [bookings]
+  freshness_days: 30
+- id: doc.productivity_report
+  name: Sales productivity report
+  description: "Bookings per ramped rep by segment and tenure, used in capacity planning and hiring decisions."
+  sections: [Ramped headcount, Bookings per rep, By segment, By tenure, Trend]
+  owner_role: revops
+  criticality: medium
+  areas: [bookings, pipeline]
+  freshness_days: 90
+- id: doc.fx_rate_table
+  name: Bookings FX rate table
+  description: "Fixed plan and monthly exchange rates used to convert non-USD bookings into reporting currency."
+  sections: [Currencies, Plan rates, Monthly rates, Source, Effective dates]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [bookings, deals]
+  freshness_days: 30
+- id: doc.multi_year_deal_policy
+  name: Multi-year and ramped deal policy
+  description: "Finance and comp guidance on how multi-year, prepaid and ramped contracts are booked and credited."
+  sections: [Definitions, ARR treatment, TCV treatment, Comp credit, Approval, Examples]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [bookings, deals]
+  freshness_days: 365
+- id: doc.services_bookings_memo
+  name: Services bookings memo
+  description: "Memo defining how implementation and training fees are booked, reported and credited separately from ARR."
+  sections: [Definition, Booking treatment, Reporting, Comp treatment, Examples]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [bookings]
+  freshness_days: 365
+- id: doc.partner_fee_statement
+  name: Partner referral fee statement
+  description: "Statement of referral fees or margin owed to partners on deals they sourced or resold."
+  sections: [Partner, Deals, Fee rate, Fee amount, Payment status]
+  owner_role: finance_analyst
+  criticality: low
+  areas: [bookings, marketing]
+  freshness_days: 90
+- id: doc.audit_sample_request
+  name: Audit bookings sample request
+  description: "External auditor's request for evidence (order forms, signatures, invoices) on a sample of booked deals."
+  sections: [Sample list, Evidence required, Due date, Responses, Exceptions]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [bookings, deals]
+  freshness_days: 365
+- id: doc.sox_bookings_control
+  name: Bookings control narrative
+  description: "Internal-controls documentation of how deals are approved, booked and reconciled, with control owners and tests."
+  sections: [Process overview, Controls, Owners, Evidence, Testing, Deficiencies]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [bookings, deals]
+  freshness_days: 365
+  synonyms: [SOX narrative]
+- id: doc.sales_budget
+  name: Sales and marketing budget
+  description: "Annual and quarterly budget for sales and marketing headcount, programs, travel and tools."
+  sections: [Headcount cost, Programs, Tools, Travel, Commissions, Variance]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [bookings, marketing]
+  freshness_days: 90
+- id: doc.unit_economics_model
+  name: Unit economics model
+  description: "Model of CAC, LTV, payback and gross margin by segment and channel."
+  sections: [CAC, LTV, Payback, Gross margin, By segment, Assumptions]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [bookings, marketing]
+  freshness_days: 90
+- id: doc.territory_transfer_memo
+  name: Territory transfer memo
+  description: "Record of accounts moving between reps mid-year, including how open pipeline and in-flight bookings are credited."
+  sections: [Accounts moved, From and to rep, Effective date, Open deals, Credit treatment, Approvals]
+  owner_role: revops
+  criticality: medium
+  areas: [bookings, pipeline]
+  freshness_days: 90
+- id: doc.quota_model
+  name: Quota setting model
+  description: "Workbook allocating company target to regions, teams and reps with over-assignment, seasonality and ramp inputs."
+  sections: [Company target, Over-assignment, Regional split, Rep allocation, Seasonality, Ramp]
+  owner_role: revops
+  criticality: high
+  areas: [bookings, pipeline]
+  freshness_days: 365
+# --- Deals & quotes ---
+- id: doc.price_increase_notice
+  name: Renewal price increase notice
+  description: "Letter sent to customers ahead of renewal announcing a list-price change or contractual uplift, within the notice period the contract requires."
+  sections: [Customer, Current pricing, New pricing, Effective date, Contract clause, Contact]
+  owner_role: revops
+  criticality: medium
+  areas: [deals, bookings]
+  freshness_days: 90
+- id: doc.order_form_template
+  name: Order form template
+  description: "Legal-approved template from which CPQ generates customer order forms."
+  sections: [Header, Product table, Terms reference, Payment terms, Signature block]
+  owner_role: revops
+  criticality: high
+  areas: [deals]
+  freshness_days: 365
+- id: doc.msa
+  name: Master subscription agreement
+  description: "Framework contract with the customer setting legal terms (liability, data protection, SLA) under which order forms are placed."
+  sections: [Definitions, Services, Fees and payment, Term and termination, Liability, Confidentiality, Governing law]
+  owner_role: revops
+  criticality: critical
+  areas: [deals]
+  freshness_days: 365
+  synonyms: [MSA, master services agreement]
+- id: doc.statement_of_work
+  name: Statement of work
+  description: "Scoped description of professional services deliverables, timeline and fees attached to a deal."
+  sections: [Scope, Deliverables, Timeline, Assumptions, Fees, Acceptance]
+  owner_role: revops
+  criticality: high
+  areas: [deals, bookings]
+  freshness_days: 90
+  synonyms: [SOW]
+- id: doc.dpa
+  name: Data processing agreement
+  description: "Contract addendum covering how customer personal data is processed, required under GDPR and similar laws."
+  sections: [Processing scope, Sub-processors, Security measures, Transfers, Breach notification, Audit rights]
+  owner_role: revops
+  criticality: high
+  areas: [deals]
+  freshness_days: 365
+  synonyms: [DPA]
+- id: doc.nda
+  name: Mutual non-disclosure agreement
+  description: "Confidentiality agreement signed early in a deal before sharing roadmap, architecture or pricing details."
+  sections: [Parties, Confidential information, Obligations, Term, Exclusions, Signatures]
+  owner_role: revops
+  criticality: low
+  areas: [deals]
+  freshness_days: 365
+  synonyms: [NDA]
+- id: doc.contract_amendment
+  name: Contract amendment
+  description: "Signed change to an existing agreement such as added products, changed terms or extended dates."
+  sections: [Original agreement, Changes, Effective date, Pricing impact, Signatures]
+  owner_role: revops
+  criticality: high
+  areas: [deals, bookings]
+  freshness_days: 30
+- id: doc.renewal_order_form
+  name: Renewal order form
+  description: "Order form renewing a subscription for a new term, with any uplift, expansion or contraction."
+  sections: [Current subscription, Renewal term, Pricing and uplift, Changes, Signatures]
+  owner_role: revops
+  criticality: high
+  areas: [deals, bookings]
+  freshness_days: 30
+- id: doc.termination_notice
+  name: Contract termination notice
+  description: "Formal notice ending a contract under its termination clause, affecting ARR and potentially bookings already counted."
+  sections: [Agreement, Clause invoked, Effective date, Financial impact, Acknowledgement]
+  owner_role: revops
+  criticality: medium
+  areas: [deals, bookings]
+  freshness_days: 30
+- id: doc.purchase_order
+  name: Customer purchase order
+  description: "The customer's internal authorisation to pay, issued after or alongside the order form and referenced on invoices."
+  sections: [PO number, Vendor, Line items, Amount, Billing contact, Terms]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [deals, bookings]
+  freshness_days: 30
+- id: doc.vendor_onboarding_packet
+  name: Vendor onboarding packet
+  description: "Forms the customer's procurement requires to set up the company as a supplier: tax forms, bank details, insurance certificates."
+  sections: [Company details, Tax forms, Bank details, Insurance, Compliance attestations]
+  owner_role: revops
+  criticality: low
+  areas: [deals]
+  freshness_days: 365
+- id: doc.security_questionnaire
+  name: Security questionnaire response
+  description: "Completed customer security and vendor-risk questionnaire, often SIG or CAIQ based, required before contract signature."
+  sections: [Company overview, Access control, Data protection, Incident response, Compliance certifications, Sub-processors]
+  owner_role: revops
+  criticality: high
+  areas: [deals]
+  freshness_days: 180
+- id: doc.rfp_response
+  name: RFP response
+  description: "Formal written answer to a customer's request for proposal, covering requirements, pricing and company information."
+  sections: [Executive summary, Requirements matrix, Technical approach, Pricing, Implementation, References]
+  owner_role: revops
+  criticality: high
+  areas: [deals, win_rate]
+  freshness_days: 30
+  synonyms: [request for proposal response]
+- id: doc.rfi_response
+  name: RFI response
+  description: "Answer to a request for information used by a buyer to shortlist vendors before an RFP."
+  sections: [Company profile, Capabilities, Architecture, Customers, Pricing model]
+  owner_role: revops
+  criticality: medium
+  areas: [deals, win_rate]
+  freshness_days: 30
+- id: doc.proposal
+  name: Commercial proposal
+  description: "Customer-facing proposal summarising the solution, value, pricing options and next steps."
+  sections: [Executive summary, Business objectives, Proposed solution, Pricing options, Implementation, Next steps]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [deals]
+  freshness_days: 30
+- id: doc.business_case
+  name: Business case / ROI analysis
+  description: "Quantified value analysis built with the buyer showing cost savings, risk reduction and payback for the purchase."
+  sections: [Current state, Pain quantification, Benefits, Costs, ROI and payback, Assumptions]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [deals, win_rate]
+  freshness_days: 30
+- id: doc.quote_approval_record
+  name: Quote approval record
+  description: "Audit record in CPQ of who approved a quote's discount and non-standard terms, at what level and when."
+  sections: [Quote, Approval rules triggered, Approvers, Decisions, Timestamps, Comments]
+  owner_role: revops
+  criticality: high
+  areas: [deals]
+  freshness_days: 30
+- id: doc.discount_approval_matrix
+  name: Discount approval matrix
+  description: "Table of approval authority by discount percentage, deal size and term type, enforced in CPQ."
+  sections: [Discount bands, Deal size thresholds, Approvers, Non-standard terms, Escalation, Effective date]
+  owner_role: revops
+  criticality: critical
+  areas: [deals]
+  freshness_days: 365
+  synonyms: [delegation of authority, DOA matrix]
+- id: doc.pricing_policy
+  name: Pricing and discounting policy
+  description: "Policy defining list pricing, permitted discounts, free months, ramps and minimum deal sizes."
+  sections: [List pricing, Discount guidelines, Concessions, Minimums, Multi-year incentives, Exceptions]
+  owner_role: revops
+  criticality: critical
+  areas: [deals]
+  freshness_days: 365
+- id: doc.price_book
+  name: Price book
+  description: "Authoritative list prices by SKU for each currency and channel, maintained in CPQ."
+  sections: [Currency, Products, SKUs, List prices, Effective dates, Change log]
+  owner_role: revops
+  criticality: high
+  areas: [deals]
+  freshness_days: 180
+- id: doc.product_catalog
+  name: Product catalog
+  description: "Description of sellable products, editions, add-ons and their dependencies for sellers and CPQ."
+  sections: [Products, Editions, Add-ons, Dependencies, Pricing metrics, Retired products]
+  owner_role: revops
+  criticality: high
+  areas: [deals]
+  freshness_days: 180
+- id: doc.sku_master
+  name: SKU master
+  description: "Master list of SKUs with product family, billing frequency, revenue type (recurring or one-time) and accounting codes."
+  sections: [SKU, Product family, Billing frequency, Revenue type, GL mapping, Status]
+  owner_role: revops
+  criticality: high
+  areas: [deals, bookings]
+  freshness_days: 90
+- id: doc.bundling_rules
+  name: Product bundling and configuration rules
+  description: "CPQ rules for valid product combinations, required add-ons and quantity constraints."
+  sections: [Bundles, Required options, Exclusions, Quantity rules, Validation messages]
+  owner_role: revops
+  criticality: medium
+  areas: [deals]
+  freshness_days: 180
+- id: doc.cpq_admin_guide
+  name: CPQ configuration guide
+  description: "Administrator documentation of price rules, product rules, approval chains and document templates in the CPQ system."
+  sections: [Price rules, Product rules, Approval chains, Templates, Integrations, Change log]
+  owner_role: revops
+  criticality: medium
+  areas: [deals]
+  freshness_days: 180
+- id: doc.deal_desk_request
+  name: Deal desk request
+  description: "Submission from a rep asking deal desk to review non-standard pricing, terms or structure, with the decision recorded."
+  sections: [Deal summary, Request, Justification, Financial impact, Decision, Conditions]
+  owner_role: revops
+  criticality: high
+  areas: [deals]
+  freshness_days: 14
+- id: doc.deal_desk_playbook
+  name: Deal desk playbook
+  description: "Guidance for deal desk analysts on standard structures, give-gets, approval routing and SLAs."
+  sections: [Scope, Standard structures, Give-gets, Routing, SLAs, Escalation]
+  owner_role: revops
+  criticality: medium
+  areas: [deals]
+  freshness_days: 365
+- id: doc.non_standard_terms_log
+  name: Non-standard terms register
+  description: "Register of contracts containing non-standard clauses such as termination for convenience, MFN or custom SLAs, with approvals."
+  sections: [Customer, Clause, Deviation, Approver, Financial impact, Expiry]
+  owner_role: revops
+  criticality: high
+  areas: [deals, bookings]
+  freshness_days: 30
+- id: doc.redline_tracker
+  name: Legal redline tracker
+  description: "Tracker of open contract negotiations with redline status, open issues and legal owner per deal."
+  sections: [Deal, Agreement, Open issues, Status, Legal owner, Target date]
+  owner_role: revops
+  criticality: medium
+  areas: [deals, pipeline]
+  freshness_days: 7
+- id: doc.contract_repository_record
+  name: Contract repository record
+  description: "Metadata record in the contract management system linking signed agreements to account, dates and key terms."
+  sections: [Account, Agreement type, Effective date, End date, Key terms, File link]
+  owner_role: revops
+  criticality: high
+  areas: [deals, bookings]
+  freshness_days: 30
+- id: doc.esignature_certificate
+  name: E-signature certificate of completion
+  description: "Audit certificate from the e-signature platform with signer identities, IP addresses and completion timestamps."
+  sections: [Envelope, Signers, Timestamps, Authentication, Document hash]
+  owner_role: revops
+  criticality: high
+  areas: [deals, bookings]
+  freshness_days: 30
+- id: doc.payment_terms_exception
+  name: Payment terms exception request
+  description: "Request to approve non-standard billing frequency or payment terms, reviewed by finance."
+  sections: [Deal, Requested terms, Standard terms, Cash impact, Approval]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [deals, bookings]
+  freshness_days: 30
+- id: doc.credit_check
+  name: Customer credit check
+  description: "Finance assessment of a new customer's creditworthiness before approving large deals or extended terms."
+  sections: [Customer, Credit score, Financials, Recommended limit, Decision]
+  owner_role: finance_analyst
+  criticality: low
+  areas: [deals]
+  freshness_days: 365
+- id: doc.deal_structure_memo
+  name: Deal structure memo
+  description: "Explanation of a complex deal's structure (ramps, credits, options) and its bookings, revenue and comp treatment, for approval."
+  sections: [Deal overview, Structure, Bookings impact, Revenue impact, Comp impact, Approvals]
+  owner_role: revops
+  criticality: medium
+  areas: [deals, bookings]
+  freshness_days: 30
+- id: doc.booking_checklist
+  name: Order booking checklist
+  description: "Checklist finance or order management completes before marking an order booked: signatures, pricing match, PO, entity and tax."
+  sections: [Signatures, Pricing match, Customer entity, PO, Tax, Booking approval]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [deals, bookings]
+  freshness_days: 90
+- id: doc.opportunity_closing_checklist
+  name: Opportunity closing checklist
+  description: "Required CRM fields and attachments a rep must complete before moving a deal to Closed Won."
+  sections: [Required fields, Primary quote, Signed order form, Contact roles, Competitor, Handoff]
+  owner_role: revops
+  criticality: medium
+  areas: [deals, win_rate]
+  freshness_days: 365
+- id: doc.sales_to_cs_handoff
+  name: Sales-to-customer-success handoff
+  description: "Document transferring context on a won deal to implementation and customer success: goals, stakeholders, commitments."
+  sections: [Customer goals, Stakeholders, Commitments made, Products, Timeline, Risks]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [deals]
+  freshness_days: 30
+- id: doc.stakeholder_map
+  name: Stakeholder map
+  description: "Org chart of the buying committee showing roles, influence, sentiment and relationships to the seller."
+  sections: [Stakeholders, Roles, Influence, Sentiment, Relationships, Gaps]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [deals, pipeline]
+  freshness_days: 30
+  synonyms: [org chart, power map]
+- id: doc.discovery_notes
+  name: Discovery call notes
+  description: "Structured notes from discovery meetings capturing pain, current state, requirements and decision process."
+  sections: [Attendees, Current state, Pain, Requirements, Decision process, Next steps]
+  owner_role: sales_leader
+  criticality: low
+  areas: [deals, pipeline]
+  freshness_days: 30
+- id: doc.call_transcript
+  name: Call recording transcript
+  description: "Transcript from conversation-intelligence software of sales calls, used for coaching and deal inspection."
+  sections: [Participants, Transcript, Topics, Competitor mentions, Action items]
+  owner_role: sales_leader
+  criticality: low
+  areas: [deals, win_rate]
+  freshness_days: 30
+- id: doc.poc_plan
+  name: Proof-of-concept plan
+  description: "Agreed scope, success criteria, timeline and resources for a technical evaluation."
+  sections: [Objectives, Success criteria, Scope, Timeline, Resources, Exit decision]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [deals, win_rate]
+  freshness_days: 30
+- id: doc.poc_results_report
+  name: Proof-of-concept results report
+  description: "Results of a POC against each success criterion with the customer's sign-off."
+  sections: [Summary, Criteria results, Issues, Customer feedback, Recommendation, Sign-off]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [deals, win_rate]
+  freshness_days: 30
+- id: doc.competitive_battlecard
+  name: Competitive battlecard
+  description: "Seller-facing summary of a competitor's strengths, weaknesses, traps and landmines, and how to win against them."
+  sections: [Competitor overview, Strengths, Weaknesses, How to win, Objection responses, Proof points]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [deals, win_rate]
+  freshness_days: 90
+- id: doc.objection_handling_guide
+  name: Objection handling guide
+  description: "Common buyer objections on price, security, timing and competition with recommended responses."
+  sections: [Price, Security, Timing, Competition, Product gaps, Escalation]
+  owner_role: sales_leader
+  criticality: low
+  areas: [deals, win_rate]
+  freshness_days: 180
+- id: doc.demo_script
+  name: Demo script
+  description: "Standard demonstration flow by persona and use case, with talk tracks and environment setup."
+  sections: [Audience, Use cases, Flow, Talk track, Environment, Follow-ups]
+  owner_role: sales_leader
+  criticality: low
+  areas: [deals, win_rate]
+  freshness_days: 180
+- id: doc.customer_reference_list
+  name: Customer reference list
+  description: "Customers willing to speak to prospects, by industry, product and use case, with usage limits."
+  sections: [Customer, Industry, Use case, Contact, Availability, Last used]
+  owner_role: marketing
+  criticality: low
+  areas: [deals, marketing]
+  freshness_days: 90
+- id: doc.reference_request
+  name: Reference request
+  description: "Rep request to engage a reference customer for a specific deal, approved by customer marketing."
+  sections: [Deal, Prospect profile, Reference requested, Purpose, Approval]
+  owner_role: marketing
+  criticality: low
+  areas: [deals]
+  freshness_days: 30
+- id: doc.deal_registration_form
+  name: Partner deal registration
+  description: "Partner submission registering an opportunity for protection and margin, with approval status."
+  sections: [Partner, End customer, Opportunity details, Expected value, Approval, Expiry]
+  owner_role: revops
+  criticality: medium
+  areas: [deals, marketing]
+  freshness_days: 90
+- id: doc.reseller_agreement
+  name: Reseller agreement
+  description: "Contract with a channel partner setting discounts, territories, registration rules and obligations."
+  sections: [Appointment, Territory, Discounts, Deal registration, Obligations, Term]
+  owner_role: revops
+  criticality: high
+  areas: [deals, bookings]
+  freshness_days: 365
+- id: doc.marketplace_private_offer
+  name: Marketplace private offer
+  description: "Custom-priced offer issued through a cloud marketplace, with marketplace fees and term, used for channel bookings."
+  sections: [Buyer account, Products, Pricing, Term, Marketplace fee, Acceptance]
+  owner_role: revops
+  criticality: medium
+  areas: [deals, bookings]
+  freshness_days: 30
+- id: doc.partner_price_list
+  name: Partner price list
+  description: "Channel price list showing partner buy prices and discount tiers by partner level."
+  sections: [Partner tiers, Discounts, Products, Buy prices, Effective date]
+  owner_role: revops
+  criticality: medium
+  areas: [deals]
+  freshness_days: 180
+# --- Marketing attribution ---
+- id: doc.marketing_plan
+  name: Annual marketing plan
+  description: "Marketing's yearly plan of pipeline targets, programs, channel mix and budget aligned to the sales plan."
+  sections: [Goals, Pipeline targets, Programs, Channel mix, Budget, Measurement]
+  owner_role: marketing
+  criticality: high
+  areas: [marketing, pipeline]
+  freshness_days: 365
+- id: doc.campaign_brief
+  name: Campaign brief
+  description: "Plan for a single marketing campaign: audience, offer, channels, budget, targets and tracking setup."
+  sections: [Objective, Audience, Offer, Channels, Budget, Targets, Tracking]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing]
+  freshness_days: 90
+- id: doc.campaign_performance_report
+  name: Campaign performance report
+  description: "Results of a campaign: spend, responses, MQLs, opportunities, pipeline and bookings attributed."
+  sections: [Spend, Responses, MQLs, Opportunities, Pipeline, Bookings, Learnings]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing]
+  freshness_days: 30
+- id: doc.attribution_model_spec
+  name: Attribution model specification
+  description: "Definition of the attribution models in use, touch eligibility, weights, lookback windows and data sources."
+  sections: [Models, Touch definitions, Weights, Lookback window, Data sources, Limitations]
+  owner_role: marketing
+  criticality: high
+  areas: [marketing]
+  freshness_days: 365
+- id: doc.attribution_report
+  name: Pipeline attribution report
+  description: "Pipeline and bookings credited to channels and campaigns under first-touch, last-touch and multi-touch models."
+  sections: [Period, Sourced pipeline, Influenced pipeline, By channel, By campaign, Unattributed]
+  owner_role: marketing
+  criticality: high
+  areas: [marketing, pipeline]
+  freshness_days: 30
+- id: doc.lead_source_mapping
+  name: Lead source mapping table
+  description: "Mapping of raw source values, UTM parameters and campaign types to standard lead source and channel categories."
+  sections: [Raw values, Standard source, Channel, Sub-channel, Default rules, Change log]
+  owner_role: marketing
+  criticality: high
+  areas: [marketing]
+  freshness_days: 90
+- id: doc.lead_scoring_model
+  name: Lead scoring model
+  description: "Documentation of fit and engagement scoring rules, point values, decay and the MQL threshold."
+  sections: [Fit criteria, Engagement criteria, Point values, Decay, MQL threshold, Validation]
+  owner_role: marketing
+  criticality: high
+  areas: [marketing, win_rate]
+  freshness_days: 180
+- id: doc.lead_routing_rules
+  name: Lead routing rules
+  description: "Rules that assign leads to SDRs, AEs or partners by territory, segment and account match, with SLAs."
+  sections: [Matching logic, Territory rules, Round robin, Exceptions, SLAs, Change log]
+  owner_role: marketing
+  criticality: high
+  areas: [marketing, pipeline]
+  freshness_days: 90
+- id: doc.lead_lifecycle_definitions
+  name: Lead lifecycle stage definitions
+  description: "Definitions of lead statuses and lifecycle stages from Subscriber to MQL, SAL, SQL and Opportunity, with entry and exit rules."
+  sections: [Stages, Definitions, Entry criteria, Exit criteria, Recycling, Ownership]
+  owner_role: marketing
+  criticality: high
+  areas: [marketing, win_rate]
+  freshness_days: 365
+- id: doc.marketing_sales_sla
+  name: Marketing-sales SLA
+  description: "Agreement on MQL volumes marketing delivers and the follow-up time and disposition rules sales commits to."
+  sections: [MQL definition, Volume commitments, Follow-up SLA, Disposition rules, Reporting, Review cadence]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing, win_rate]
+  freshness_days: 365
+- id: doc.utm_naming_convention
+  name: UTM naming convention
+  description: "Standard values and casing for utm_source, utm_medium and utm_campaign used across all marketing links."
+  sections: [Parameters, Allowed values, Casing rules, Examples, URL builder, Governance]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing]
+  freshness_days: 365
+- id: doc.campaign_naming_convention
+  name: Campaign naming convention
+  description: "Rules for naming and typing CRM campaigns so they roll up correctly in attribution reports."
+  sections: [Naming pattern, Campaign types, Member statuses, Hierarchy, Examples]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing]
+  freshness_days: 365
+- id: doc.marketing_budget_tracker
+  name: Marketing budget tracker
+  description: "Planned versus actual marketing program spend by channel and campaign, used for CPL and CAC."
+  sections: [Planned spend, Actual spend, By channel, By campaign, Variance, Accruals]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing]
+  freshness_days: 30
+- id: doc.event_plan
+  name: Event plan
+  description: "Plan for a conference, field event or dinner: goals, target accounts, staffing, budget and follow-up."
+  sections: [Objectives, Target accounts, Logistics, Staffing, Budget, Follow-up plan]
+  owner_role: marketing
+  criticality: low
+  areas: [marketing]
+  freshness_days: 90
+- id: doc.event_lead_list
+  name: Event lead list upload
+  description: "Attendee or badge-scan file loaded into the CRM after an event, with campaign and member status mapping."
+  sections: [Event, Attendees, Status mapping, Consent, Upload results, Errors]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing]
+  freshness_days: 30
+- id: doc.webinar_report
+  name: Webinar registration and attendance report
+  description: "Registrations, attendance and engagement for a webinar, synced to campaign members."
+  sections: [Registrations, Attendance, Engagement, Questions, Follow-up]
+  owner_role: marketing
+  criticality: low
+  areas: [marketing]
+  freshness_days: 30
+- id: doc.list_import_file
+  name: Purchased list import
+  description: "Third-party contact list loaded for outbound or campaigns, with source, consent basis and dedupe results."
+  sections: [Vendor, Records, Consent basis, Dedupe results, Lead source assigned, Errors]
+  owner_role: marketing
+  criticality: low
+  areas: [marketing]
+  freshness_days: 90
+- id: doc.persona_guide
+  name: Buyer persona guide
+  description: "Profiles of key buyer personas with goals, pains, objections and messaging."
+  sections: [Persona overview, Goals, Pains, Objections, Messaging, Channels]
+  owner_role: marketing
+  criticality: low
+  areas: [marketing]
+  freshness_days: 365
+- id: doc.icp_definition
+  name: Ideal customer profile definition
+  description: "Firmographic and technographic criteria defining the ideal customer, used for scoring, targeting and territory design."
+  sections: [Firmographics, Technographics, Pain indicators, Exclusions, Scoring, Validation]
+  owner_role: marketing
+  criticality: high
+  areas: [marketing, pipeline]
+  freshness_days: 365
+- id: doc.messaging_framework
+  name: Messaging framework
+  description: "Approved positioning statements, value propositions and proof points by segment and persona."
+  sections: [Positioning, Value propositions, Proof points, By persona, By segment, Boilerplate]
+  owner_role: marketing
+  criticality: low
+  areas: [marketing, deals]
+  freshness_days: 365
+- id: doc.abm_target_list
+  name: ABM target account list
+  description: "Accounts selected for account-based programs with tier, engagement score, intent and assigned rep."
+  sections: [Accounts, Tier, Engagement score, Intent topics, Rep, Program]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing, pipeline]
+  freshness_days: 90
+- id: doc.intent_data_report
+  name: Intent data report
+  description: "Weekly report of accounts surging on relevant research topics from first- and third-party intent sources."
+  sections: [Topics, Surging accounts, Score changes, Assigned owner, Actions]
+  owner_role: marketing
+  criticality: low
+  areas: [marketing]
+  freshness_days: 7
+- id: doc.funnel_report
+  name: Marketing funnel report
+  description: "Volumes and conversion rates from inquiry to MQL, SQL, SQO and won, by channel and segment."
+  sections: [Volumes, Conversion rates, By channel, By segment, Velocity, Trend]
+  owner_role: marketing
+  criticality: high
+  areas: [marketing, win_rate]
+  freshness_days: 30
+  synonyms: [demand waterfall report]
+- id: doc.pipeline_contribution_report
+  name: Pipeline contribution report
+  description: "Share of pipeline and bookings sourced by marketing, SDR, AE and partner, against targets."
+  sections: [Targets, Pipeline by source, Bookings by source, Trend, Unattributed, Commentary]
+  owner_role: marketing
+  criticality: high
+  areas: [marketing, pipeline, bookings]
+  freshness_days: 30
+- id: doc.channel_mix_analysis
+  name: Channel mix analysis
+  description: "Analysis of spend, pipeline and cost per opportunity across marketing channels to guide budget allocation."
+  sections: [Spend by channel, Pipeline by channel, Cost per opportunity, ROI, Recommendations]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing]
+  freshness_days: 90
+- id: doc.paid_media_report
+  name: Paid media report
+  description: "Performance of paid search, social and display: impressions, clicks, cost, conversions and attributed pipeline."
+  sections: [Spend, Impressions and clicks, Conversions, Cost per lead, Attributed pipeline]
+  owner_role: marketing
+  criticality: low
+  areas: [marketing]
+  freshness_days: 7
+- id: doc.marketing_data_dictionary
+  name: Marketing data dictionary
+  description: "Definitions of marketing automation and CRM fields, statuses and picklists used in reporting."
+  sections: [Lead fields, Contact fields, Campaign fields, Picklists, Sync rules]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing]
+  freshness_days: 180
+- id: doc.consent_records
+  name: Marketing consent records
+  description: "Records of opt-in and opt-out status, lawful basis and timestamps required by GDPR, CAN-SPAM and CASL."
+  sections: [Contact, Consent status, Lawful basis, Source, Timestamp, Withdrawals]
+  owner_role: marketing
+  criticality: high
+  areas: [marketing]
+  freshness_days: 1
+- id: doc.data_enrichment_spec
+  name: Data enrichment specification
+  description: "Which enrichment vendors populate firmographic and contact fields, precedence rules and refresh frequency."
+  sections: [Vendors, Fields enriched, Precedence, Refresh cadence, Overrides, Costs]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing, deals]
+  freshness_days: 180
+- id: doc.self_reported_attribution_taxonomy
+  name: Self-reported attribution taxonomy
+  description: "Categories used to normalise free-text 'how did you hear about us' answers into channels."
+  sections: [Categories, Keyword rules, Examples, Unmapped handling, Review cadence]
+  owner_role: marketing
+  criticality: low
+  areas: [marketing]
+  freshness_days: 180
+- id: doc.partner_marketing_plan
+  name: Partner marketing plan
+  description: "Joint marketing activities with partners, co-funded programs and partner-sourced pipeline targets."
+  sections: [Partners, Joint programs, Funding, Pipeline targets, Tracking]
+  owner_role: marketing
+  criticality: low
+  areas: [marketing]
+  freshness_days: 180
+- id: doc.mdf_claim
+  name: MDF claim
+  description: "Partner claim for market development funds with proof of execution and results."
+  sections: [Partner, Activity, Proof of execution, Results, Amount claimed, Approval]
+  owner_role: marketing
+  criticality: low
+  areas: [marketing]
+  freshness_days: 90
+- id: doc.case_study
+  name: Customer case study
+  description: "Published customer story describing the challenge, solution and quantified results, used in sales and marketing."
+  sections: [Customer, Challenge, Solution, Results, Quote, Approval]
+  owner_role: marketing
+  criticality: low
+  areas: [marketing, deals]
+  freshness_days: 365
+- id: doc.nps_survey_results
+  name: NPS survey results
+  description: "Results of the customer Net Promoter Score survey with promoter, passive and detractor breakdown and verbatims."
+  sections: [Response rate, NPS score, By segment, Verbatims, Detractor follow-up, Trend]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing]
+  freshness_days: 180
+- id: doc.sdr_playbook
+  name: SDR playbook
+  description: "Guide for sales development reps on qualification criteria, outreach sequences, handoff rules and SLAs."
+  sections: [Role, Qualification criteria, Sequences, Handoff rules, SLAs, Metrics]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing, pipeline]
+  freshness_days: 180
+- id: doc.outbound_sequence
+  name: Outbound sequence template
+  description: "Multi-step email, phone and social cadence used by BDRs for a persona or campaign."
+  sections: [Audience, Steps, Timing, Templates, Exit criteria, Results]
+  owner_role: marketing
+  criticality: low
+  areas: [marketing]
+  freshness_days: 90
+- id: doc.sdr_activity_report
+  name: SDR activity and meetings report
+  description: "Daily and weekly report of SDR activities, meetings booked, meetings held and SQOs generated."
+  sections: [Activities, Meetings booked, Meetings held, SQOs, Conversion, By rep]
+  owner_role: marketing
+  criticality: medium
+  areas: [marketing, win_rate]
+  freshness_days: 7
+- id: doc.cac_report
+  name: CAC and payback report
+  description: "Quarterly calculation of customer acquisition cost and payback by segment and channel."
+  sections: [S&M spend, New customers, CAC, Gross margin, Payback, Trend]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [marketing, bookings]
+  freshness_days: 90
+# --- Win rate & conversion ---
+- id: doc.win_loss_report
+  name: Win/loss analysis report
+  description: "Quarterly synthesis of win and loss drivers from CRM data and buyer interviews, with recommendations."
+  sections: [Method, Win rate summary, Top win drivers, Top loss drivers, Competitive findings, Recommendations]
+  owner_role: revops
+  criticality: high
+  areas: [win_rate]
+  freshness_days: 90
+- id: doc.win_loss_interview_guide
+  name: Win/loss interview guide
+  description: "Question script for structured interviews with buyers after a decision."
+  sections: [Introduction, Evaluation process, Decision criteria, Vendor comparison, Pricing, Closing]
+  owner_role: revops
+  criticality: low
+  areas: [win_rate]
+  freshness_days: 365
+- id: doc.win_loss_interview_notes
+  name: Win/loss interview transcript
+  description: "Notes or transcript from a buyer interview after a won or lost decision."
+  sections: [Deal, Interviewee, Decision factors, Competitors, Quotes, Takeaways]
+  owner_role: revops
+  criticality: low
+  areas: [win_rate]
+  freshness_days: 90
+- id: doc.loss_reason_taxonomy
+  name: Loss reason taxonomy
+  description: "Controlled list of closed-lost and disqualification reasons with definitions and examples, enforced as a CRM picklist."
+  sections: [Reason categories, Definitions, Sub-reasons, Disqualification vs loss, Examples, Change log]
+  owner_role: revops
+  criticality: medium
+  areas: [win_rate]
+  freshness_days: 365
+- id: doc.competitive_intelligence_report
+  name: Competitive intelligence report
+  description: "Periodic summary of competitor product, pricing and win-rate trends drawn from deals and market sources."
+  sections: [Competitor updates, Pricing moves, Win rate by competitor, Field feedback, Implications]
+  owner_role: revops
+  criticality: medium
+  areas: [win_rate, deals]
+  freshness_days: 90
+- id: doc.stage_conversion_analysis
+  name: Stage conversion analysis
+  description: "Analysis of stage-to-stage conversion and days in stage from stage history, by segment and team."
+  sections: [Method, Conversion by stage, Days in stage, By segment, By team, Bottlenecks]
+  owner_role: revops
+  criticality: medium
+  areas: [win_rate, pipeline]
+  freshness_days: 90
+- id: doc.sales_cycle_analysis
+  name: Sales cycle analysis
+  description: "Distribution of days from created to close for won and lost deals by segment, size and source."
+  sections: [Method, Median cycle, By segment, By deal size, By source, Trend]
+  owner_role: revops
+  criticality: medium
+  areas: [win_rate]
+  freshness_days: 90
+- id: doc.win_rate_dashboard_spec
+  name: Win rate dashboard specification
+  description: "Specification of the win-rate dashboard: definitions, denominator, filters, exclusions and data sources."
+  sections: [Definition, Denominator, Exclusions, Filters, Data sources, Owners]
+  owner_role: revops
+  criticality: medium
+  areas: [win_rate]
+  freshness_days: 180
+- id: doc.cohort_conversion_workbook
+  name: Cohort conversion workbook
+  description: "Workbook tracking conversion and win rates for opportunity cohorts by created quarter until they mature."
+  sections: [Cohorts, Won, Lost, Still open, Cumulative win rate, Notes]
+  owner_role: revops
+  criticality: low
+  areas: [win_rate]
+  freshness_days: 30
+- id: doc.sales_velocity_report
+  name: Sales velocity report
+  description: "Report combining opportunity count, average deal size, win rate and cycle length into velocity per team."
+  sections: [Opportunities, Average deal size, Win rate, Cycle length, Velocity, Trend]
+  owner_role: revops
+  criticality: low
+  areas: [win_rate, pipeline]
+  freshness_days: 30
+- id: doc.deal_post_mortem
+  name: Deal post-mortem
+  description: "Review of a significant won or lost deal documenting what happened and lessons for the team."
+  sections: [Deal summary, Timeline, What worked, What failed, Lessons, Actions]
+  owner_role: sales_leader
+  criticality: low
+  areas: [win_rate, deals]
+  freshness_days: 90
+- id: doc.closed_lost_review
+  name: Closed-lost review log
+  description: "Manager review of deals closed lost, validating loss reasons and competitor fields."
+  sections: [Deal, Loss reason, Competitor, Manager validation, Correction, Follow-up date]
+  owner_role: sales_leader
+  criticality: low
+  areas: [win_rate]
+  freshness_days: 30
+- id: doc.enablement_curriculum
+  name: Sales enablement curriculum
+  description: "Training program for sellers covering product, methodology, tools and certifications."
+  sections: [Modules, Audience, Certifications, Schedule, Assessments, Owners]
+  owner_role: sales_leader
+  criticality: low
+  areas: [win_rate]
+  freshness_days: 180
+- id: doc.rep_onboarding_plan
+  name: Rep onboarding plan
+  description: "30-60-90 day plan for new sellers with training, shadowing, certifications and early pipeline goals."
+  sections: [Week one, First 30 days, 60 days, 90 days, Certifications, Ramp goals]
+  owner_role: sales_leader
+  criticality: low
+  areas: [win_rate, pipeline]
+  freshness_days: 180
+- id: doc.call_coaching_scorecard
+  name: Call coaching scorecard
+  description: "Manager scorecard for reviewing recorded calls against discovery, demo and negotiation skills."
+  sections: [Call, Discovery, Value articulation, Objection handling, Next step, Coaching notes]
+  owner_role: sales_leader
+  criticality: low
+  areas: [win_rate]
+  freshness_days: 30
+- id: doc.sales_process_map
+  name: Sales process map
+  description: "Diagram of the end-to-end process from lead to cash with handoffs, systems and owners."
+  sections: [Stages, Handoffs, Systems, Owners, SLAs, Exceptions]
+  owner_role: revops
+  criticality: medium
+  areas: [win_rate, pipeline, deals]
+  freshness_days: 365
+- id: doc.conversion_benchmark_study
+  name: Conversion benchmark study
+  description: "Comparison of internal funnel and win-rate metrics with industry benchmarks for similar SaaS companies."
+  sections: [Benchmark sources, Metrics compared, Internal results, Gaps, Caveats]
+  owner_role: revops
+  criticality: low
+  areas: [win_rate, marketing]
+  freshness_days: 365
+- id: doc.territory_performance_review
+  name: Territory performance review
+  description: "Comparison of territories on pipeline, win rate, bookings and penetration to rebalance coverage."
+  sections: [Territories, Pipeline, Win rate, Bookings, Penetration, Recommendations]
+  owner_role: sales_leader
+  criticality: medium
+  areas: [win_rate, pipeline, bookings]
+  freshness_days: 180
+# --- RevOps systems & data ---
+- id: doc.crm_data_guide
+  name: CRM data handling guide
+  description: "Data platform guide to CRM tables, keys, known duplicates, unit quirks and how to query deals correctly."
+  sections: [Tables, Keys, Known issues, Units, Deduplication, Query patterns]
+  owner_role: revops
+  criticality: high
+  areas: [deals, pipeline, win_rate]
+  freshness_days: 180
+- id: doc.crm_field_dictionary
+  name: CRM field dictionary
+  description: "Definitions, data types, picklist values and owners for every opportunity, account and quote field."
+  sections: [Object, Field, Definition, Type, Picklist values, Owner]
+  owner_role: revops
+  criticality: high
+  areas: [deals, pipeline]
+  freshness_days: 180
+- id: doc.crm_user_guide
+  name: CRM user guide
+  description: "Instructions for sellers on creating and updating opportunities, contact roles, quotes and forecasts."
+  sections: [Creating opportunities, Updating stages, Contact roles, Quotes, Forecasting, FAQ]
+  owner_role: revops
+  criticality: medium
+  areas: [deals, pipeline]
+  freshness_days: 180
+- id: doc.crm_change_request
+  name: CRM change request
+  description: "Request to add or change CRM fields, picklists, validation rules or automation, with impact assessment and approval."
+  sections: [Request, Business reason, Impact on reports, Design, Approval, Release]
+  owner_role: revops
+  criticality: low
+  areas: [deals, pipeline]
+  freshness_days: 30
+- id: doc.crm_release_notes
+  name: CRM release notes
+  description: "Notes describing changes deployed to CRM and CPQ, including field and process changes affecting reporting."
+  sections: [Release date, Changes, Impacted reports, Data migration, Known issues]
+  owner_role: revops
+  criticality: low
+  areas: [deals, pipeline]
+  freshness_days: 30
+- id: doc.data_quality_scorecard
+  name: CRM data quality scorecard
+  description: "Monthly scorecard of field completeness, duplicate rates, invalid values and stale records by team."
+  sections: [Completeness, Duplicates, Invalid values, Stale records, By team, Trend]
+  owner_role: revops
+  criticality: medium
+  areas: [deals, pipeline, marketing]
+  freshness_days: 30
+- id: doc.duplicate_merge_log
+  name: Duplicate merge log
+  description: "Log of merged duplicate accounts, contacts and opportunities with surviving record IDs."
+  sections: [Object, Merged records, Surviving record, Reason, Merged by, Date]
+  owner_role: revops
+  criticality: low
+  areas: [deals]
+  freshness_days: 30
+- id: doc.metrics_catalogue
+  name: Metrics catalogue
+  description: "Version-controlled definitions of sales metrics with formulas, filters and source tables, used by the BI team."
+  sections: [Metric name, Definition, Formula, Filters, Source tables, Owner]
+  owner_role: revops
+  criticality: high
+  areas: [bookings, pipeline, win_rate, deals, marketing]
+  freshness_days: 90
+  synonyms: [metrics YAML, semantic layer definitions]
+- id: doc.sales_glossary
+  name: Sales glossary
+  description: "Plain-language definitions of sales terms such as deal, win rate, sales cycle and source used across reports."
+  sections: [Pipeline terms, Bookings terms, Deal terms, Marketing terms, Conversion terms]
+  owner_role: revops
+  criticality: high
+  areas: [pipeline, bookings, deals, marketing, win_rate]
+  freshness_days: 365
+- id: doc.data_lineage_doc
+  name: Revenue data lineage
+  description: "Documentation of how CRM, CPQ, billing and marketing data flow into the warehouse and reports."
+  sections: [Source systems, Pipelines, Transformations, Target tables, Refresh schedule, Owners]
+  owner_role: revops
+  criticality: medium
+  areas: [bookings, deals, marketing]
+  freshness_days: 180
+- id: doc.bi_report_spec
+  name: BI report specification
+  description: "Requirements for a sales report or dashboard: audience, metrics, filters, refresh and acceptance tests."
+  sections: [Audience, Metrics, Filters, Refresh, Data sources, Acceptance tests]
+  owner_role: revops
+  criticality: low
+  areas: [pipeline, bookings, win_rate]
+  freshness_days: 180
+- id: doc.revenue_data_model
+  name: Revenue analytics data model
+  description: "Warehouse model of accounts, opportunities, stage history, quotes, bookings and ARR with grain and keys per table."
+  sections: [Entities, Grain, Keys, Relationships, Slowly changing dimensions, Known gaps]
+  owner_role: revops
+  criticality: medium
+  areas: [deals, bookings, pipeline]
+  freshness_days: 180

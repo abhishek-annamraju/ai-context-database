@@ -1,0 +1,1552 @@
+# Industry library: B2B sales terminology (extends model.yaml concepts).
+# --- Pipeline & forecast ---
+- id: term.pipeline_coverage
+  name: Pipeline Coverage
+  definition: "Open pipeline amount for a period divided by the remaining quota or target for that period; shows whether there is enough pipeline to hit the number."
+  synonyms: [coverage ratio, pipe coverage, coverage]
+  example: "The Enterprise team has $12.6M of open pipeline closing this quarter against $4.2M of remaining quota, so coverage is 3.0x."
+  misunderstanding: "Coverage is computed against remaining quota, not full-period quota; using full quota late in the quarter overstates the gap."
+  topic: pipeline
+- id: term.weighted_pipeline
+  name: Weighted Pipeline
+  definition: "The sum of each open deal's amount multiplied by its stage probability, used as a rough statistical expectation of pipeline value."
+  synonyms: [probability-weighted pipeline, factored pipeline, expected pipeline]
+  example: "A $200K deal in Proposal (40%) contributes $80K to weighted pipeline."
+  misunderstanding: "Weighted pipeline is not a forecast; stage probabilities are averages and say nothing about whether a specific deal will close this quarter."
+  topic: pipeline
+- id: term.stage_probability
+  name: Stage Probability
+  definition: "The default likelihood of closing attached to each pipeline stage, usually derived from historical stage-to-won conversion."
+  synonyms: [stage percentage, default probability, win probability]
+  example: "Discovery carries 10%, Evaluation 20%, Proposal 40% and Negotiation 70% in the CRM stage picklist."
+  misunderstanding: "Reps often overwrite the probability per deal; reports that mix default and manual probabilities are not comparable."
+  topic: pipeline
+- id: term.forecast_category
+  name: Forecast Category
+  definition: "A rep-assigned judgement of how likely a deal is to close in the period (Pipeline, Best Case, Commit, Closed, Omitted), independent of stage."
+  synonyms: [forecast bucket, forecast status]
+  example: "The deal sits in Negotiation but the rep keeps it in Best Case because legal review has not started."
+  misunderstanding: "Forecast category and stage are separate fields; a late stage does not automatically mean Commit."
+  topic: pipeline
+- id: term.commit
+  name: Commit
+  definition: "The forecast category for deals a rep or manager is confident will close in the period and is accountable for delivering."
+  synonyms: [committed forecast, commit number, call]
+  example: "Maria's commit for Q3 is $1.15M across six deals she expects to sign by 31 October."
+  misunderstanding: "Commit is a personal accountability call, not the sum of all late-stage deals."
+  topic: pipeline
+- id: term.best_case
+  name: Best Case
+  definition: "The forecast category for deals that could close in the period if things go well, sitting above commit but below the full pipeline."
+  synonyms: [upside, stretch case]
+  example: "Commit is $3.2M and best case is $4.0M, so the team has $0.8M of upside in play."
+  misunderstanding: "Best case is often reported as cumulative (commit plus upside); check whether a figure includes commit before adding them."
+  topic: pipeline
+- id: term.omitted
+  name: Omitted
+  definition: "The forecast category for open deals the rep explicitly excludes from the current period's forecast even though they remain open."
+  synonyms: [omit, excluded from forecast]
+  example: "The $90K renewal expansion was moved to Omitted after the buyer froze budgets until next fiscal year."
+  misunderstanding: "Omitted deals are still open pipeline for coverage unless the reporting standard says otherwise."
+  topic: pipeline
+- id: term.forecast_call
+  name: Forecast Call
+  definition: "The number a sales manager or leader submits for the period, combining rep commits with their own judgement."
+  synonyms: [the call, forecast submission, manager call]
+  example: "The VP's forecast call for Q2 was $9.8M against a roll-up of $10.4M after she haircut two risky deals."
+  misunderstanding: "The call is not the arithmetic roll-up of rep forecasts; managers adjust up or down."
+  topic: pipeline
+- id: term.forecast_roll_up
+  name: Forecast Roll-Up
+  definition: "The aggregation of forecast submissions from reps through managers to the region and company level."
+  synonyms: [roll-up, forecast hierarchy, rollup]
+  example: "The Monday roll-up shows the EMEA region at $6.1M commit, up $0.4M week over week."
+  misunderstanding: "A roll-up can double count when overlay reps also forecast the same deals."
+  topic: pipeline
+- id: term.forecast_accuracy
+  name: Forecast Accuracy
+  definition: "How close the forecast submitted at a point in the period was to the actual bookings at period end, usually expressed as a percentage."
+  synonyms: [forecast error, call accuracy]
+  example: "Week 3 commit of $5.0M versus actual bookings of $4.7M gives 94% forecast accuracy."
+  misunderstanding: "Accuracy must be measured at a fixed snapshot (e.g. week 3); comparing the last-day forecast to actuals is meaningless."
+  topic: pipeline
+- id: term.pipeline_generation
+  name: Pipeline Generation
+  definition: "The total amount of new qualified opportunities created in a period, by any source."
+  synonyms: [pipegen, pipeline creation, new pipeline]
+  example: "Q1 pipeline generation was $18M, 62% of it from marketing and SDR outbound."
+  misunderstanding: "Pipeline generation counts deals by created date, not by expected close date."
+  topic: pipeline
+- id: term.pipeline_velocity
+  name: Pipeline Velocity
+  definition: "How quickly pipeline turns into revenue, commonly number of deals times average deal size times win rate divided by sales cycle length."
+  synonyms: [sales velocity, deal velocity]
+  example: "With 120 opportunities, a $40K average deal, 25% win rate and 90-day cycle, velocity is about $13.3K per day."
+  misunderstanding: "Velocity can rise simply because win rate is calculated over a narrower denominator; check definitions before comparing."
+  topic: pipeline
+- id: term.slipped_deal
+  name: Slipped Deal
+  definition: "A deal whose expected close date was moved out of the period it was forecast to close in."
+  synonyms: [slip, pushed deal, slippage]
+  example: "Eight deals worth $1.3M slipped from Q2 to Q3 when procurement reviews ran long."
+  misunderstanding: "A slipped deal is still open; it is not lost and should not be counted in loss reasons."
+  topic: pipeline
+- id: term.push_count
+  name: Push Count
+  definition: "The number of times a deal's close date has been moved later, a common risk signal in deal inspection."
+  synonyms: [close date pushes, push history]
+  example: "The Contoso expansion has a push count of 4, so the manager pulled it out of commit."
+  misunderstanding: "Moving the close date earlier is not a push and should not increment the counter."
+  topic: pipeline
+- id: term.stale_deal
+  name: Stale Deal
+  definition: "An open deal with no stage change or activity for longer than the allowed window, treated as not real pipeline."
+  synonyms: [aged deal, zombie deal, dead pipeline]
+  example: "The reporting standard drops deals with no stage change in 90 days from open pipeline; 41 deals were stale on 30 September."
+  misunderstanding: "Stale is measured from the last stage change or activity, not from the created date."
+  topic: pipeline
+- id: term.pipeline_hygiene
+  name: Pipeline Hygiene
+  definition: "The discipline of keeping open opportunities accurate: valid close dates, current stages, real amounts and next steps."
+  synonyms: [CRM hygiene, pipeline cleanup, data hygiene]
+  example: "Before the forecast call, RevOps flagged 27 deals with close dates in the past as a hygiene issue."
+  misunderstanding: "Hygiene is not just deleting old deals; closing them as lost with a reason keeps win-rate history intact."
+  topic: pipeline
+- id: term.exit_criteria
+  name: Exit Criteria
+  definition: "The verifiable conditions a deal must meet before it may advance from one stage to the next."
+  synonyms: [stage gates, stage criteria, verifiable outcomes]
+  example: "To leave Evaluation, the deal needs a confirmed economic buyer and a completed technical validation."
+  misunderstanding: "Exit criteria describe buyer actions, not seller activities such as 'sent deck'."
+  topic: pipeline
+- id: term.meddicc
+  name: MEDDICC
+  definition: "A qualification framework covering Metrics, Economic buyer, Decision criteria, Decision process, Identify pain, Champion and Competition."
+  synonyms: [MEDDIC, MEDDPICC]
+  abbreviations: [MEDDICC]
+  example: "The deal review found no identified economic buyer, so the MEDDICC score was 4 of 7 and the deal stayed in Evaluation."
+  misunderstanding: "MEDDPICC adds Paper process; teams using different variants score deals differently."
+  topic: pipeline
+- id: term.bant
+  name: BANT
+  definition: "A lead and opportunity qualification checklist: Budget, Authority, Need and Timeline."
+  synonyms: [BANT qualification]
+  abbreviations: [BANT]
+  example: "The SDR passed the lead once BANT was confirmed: $150K budget, CFO sponsor, SSO pain, Q4 timeline."
+  misunderstanding: "BANT is mostly a top-of-funnel screen; it is too thin to qualify a complex enterprise deal."
+  topic: pipeline
+- id: term.qualified_pipeline
+  name: Qualified Pipeline
+  definition: "Open opportunities that have passed the qualification stage gate, excluding early prospecting records."
+  synonyms: [stage 2+ pipeline, qualified opportunities]
+  example: "Total open pipeline is $30M but qualified pipeline (Evaluation and later) is $21M."
+  misunderstanding: "Coverage targets usually assume qualified pipeline; including Discovery inflates coverage."
+  topic: pipeline
+- id: term.pipeline_waterfall
+  name: Pipeline Waterfall
+  definition: "A bridge showing how pipeline for a period moved from a starting snapshot to an ending snapshot through created, won, lost, slipped in, slipped out and amount changes."
+  synonyms: [pipeline bridge, pipeline walk, pipeline movement]
+  example: "The Q3 waterfall started at $14M, added $5M created and $1M pulled in, and lost $3M to closed lost and $2M to slippage."
+  misunderstanding: "A waterfall needs consistent snapshot dates; mixing live CRM data with a snapshot breaks the bridge."
+  topic: pipeline
+- id: term.pipeline_snapshot
+  name: Pipeline Snapshot
+  definition: "A frozen copy of open opportunities taken at a fixed time, used to measure pipeline trends and forecast accuracy."
+  synonyms: [historical pipeline, snapshot table, point-in-time pipeline]
+  example: "The week-1 snapshot of Q3 held 312 open deals totalling $16.4M."
+  misunderstanding: "Live CRM tables cannot tell you what pipeline looked like last month; you need snapshots or field history."
+  topic: pipeline
+- id: term.close_plan
+  name: Close Plan
+  definition: "A dated list of remaining steps, owners and approvals needed to sign a specific deal."
+  synonyms: [closing plan, path to close]
+  example: "The close plan lists security review by 4 Sept, redlines by 11 Sept and CFO signature by 20 Sept."
+  misunderstanding: "A close plan is internal to the seller; a mutual action plan is agreed with the buyer."
+  topic: pipeline
+- id: term.mutual_action_plan
+  name: Mutual Action Plan
+  definition: "A shared timeline of buyer and seller tasks agreed with the customer to reach a decision and signature."
+  synonyms: [MAP, mutual close plan, joint evaluation plan]
+  abbreviations: [MAP]
+  example: "The buyer co-signed a mutual action plan with eight milestones ending in a 30 June go-live."
+  misunderstanding: "MAP here is not minimum advertised price; context matters in pricing conversations."
+  topic: pipeline
+- id: term.next_step
+  name: Next Step
+  definition: "The single concrete, dated action that moves a deal forward, recorded on the opportunity."
+  synonyms: [next action, next steps field]
+  example: "Next step: technical deep-dive with the IAM team on 12 March."
+  misunderstanding: "'Follow up' is not a next step; it has no owner, date or buyer commitment."
+  topic: pipeline
+- id: term.deal_inspection
+  name: Deal Inspection
+  definition: "A structured manager review of individual opportunities to test stage, amount, close date and qualification."
+  synonyms: [deal review, opportunity review, pipeline scrub]
+  example: "Weekly deal inspection covers every opportunity over $100K closing in the next 60 days."
+  misunderstanding: "Inspection is about evidence, not rep confidence; a confident rep with no economic buyer is a risk."
+  topic: pipeline
+- id: term.in_quarter_pipeline
+  name: In-Quarter Pipeline
+  definition: "Open pipeline with an expected close date inside the current fiscal quarter."
+  synonyms: [current-quarter pipeline, CQ pipeline]
+  example: "In-quarter pipeline is $8.2M with five weeks left in Q3."
+  misunderstanding: "Fiscal quarter boundaries apply; with a February fiscal start, 'this quarter' in September is Q3 (Aug-Oct)."
+  topic: pipeline
+- id: term.next_quarter_pipeline
+  name: Next-Quarter Pipeline
+  definition: "Open pipeline with an expected close date in the following fiscal quarter, used to judge whether the next period is set up."
+  synonyms: [NQ pipeline, out-quarter pipeline, future pipeline]
+  example: "Next-quarter pipeline is only 1.8x the Q4 target, so marketing is running an extra campaign."
+  misunderstanding: "Next-quarter pipeline grows during the current quarter as slipped deals land in it; it is not all new creation."
+  topic: pipeline
+- id: term.pipeline_aging
+  name: Pipeline Aging
+  definition: "The distribution of open opportunities by how long they have been open or sat in their current stage."
+  synonyms: [deal age, opportunity aging]
+  example: "Pipeline aging shows 22% of Proposal-stage deals have been there longer than 60 days."
+  misunderstanding: "Age since created and age in current stage answer different questions; label which one is shown."
+  topic: pipeline
+- id: term.territory
+  name: Territory
+  definition: "A defined set of accounts, geographies or industries assigned to a rep or team, which determines who owns the opportunities."
+  synonyms: [patch, book of business, sales territory]
+  example: "Territory DACH-ENT-02 covers 140 named enterprise accounts in Germany, Austria and Switzerland."
+  misunderstanding: "Territory changes mid-year re-assign accounts but historical bookings should stay with the rep who closed them."
+  topic: pipeline
+- id: term.territory_planning
+  name: Territory Planning
+  definition: "The annual process of carving accounts into balanced territories based on potential, workload and capacity."
+  synonyms: [territory carving, territory design]
+  example: "FY2025 territory planning rebalanced Mid-Market so each rep has about $4M of addressable whitespace."
+  misunderstanding: "Balanced territories mean balanced opportunity, not equal account counts."
+  topic: pipeline
+- id: term.sales_capacity
+  name: Sales Capacity
+  definition: "The bookings the sales team can be expected to produce in a period given headcount, ramp status and productivity per ramped rep."
+  synonyms: [capacity model, capacity plan, productive capacity]
+  example: "With 40 ramped and 12 ramping reps at $900K productivity, FY capacity is about $41M."
+  misunderstanding: "Capacity uses ramp-adjusted headcount, not total headcount."
+  topic: pipeline
+- id: term.ramp_time
+  name: Ramp Time
+  definition: "The time a newly hired rep needs to reach full productivity, during which quota is typically reduced."
+  synonyms: [ramp period, ramp-up]
+  example: "Enterprise AEs have a six-month ramp with quota at 0%, 25%, 50% and 75% of full in the first four quarters."
+  misunderstanding: "A ramping rep's attainment should be measured against the ramped quota, not the full annual quota."
+  topic: pipeline
+- id: term.ramped_rep
+  name: Ramped Rep
+  definition: "A quota-carrying rep who has completed ramp and carries a full quota."
+  synonyms: [fully ramped rep, productive rep, ramped headcount]
+  example: "Productivity is measured per ramped rep: $11M bookings over 12 ramped reps is about $917K each."
+  misunderstanding: "Counting ramping reps in productivity denominators understates per-rep output."
+  topic: pipeline
+- id: term.sandbagging
+  name: Sandbagging
+  definition: "Deliberately under-forecasting or delaying deals to beat expectations or shift bookings into a better commission period."
+  synonyms: [sandbag, holding back deals]
+  example: "The rep kept a signed-ready $120K deal out of commit until the first week of the new quarter to start Q4 ahead."
+  misunderstanding: "Conservative forecasting backed by evidence is not sandbagging; hiding known signed deals is."
+  topic: pipeline
+- id: term.happy_ears
+  name: Happy Ears
+  definition: "Sales slang for a rep over-believing positive buyer signals and forecasting a deal more optimistically than evidence supports."
+  synonyms: [rabbit ears, optimistic forecasting]
+  example: "The buyer said 'we love it' on one call and the rep moved the deal to Commit; the manager called it happy ears."
+  misunderstanding: "Enthusiasm from a user is not commitment from the economic buyer."
+  topic: pipeline
+- id: term.linearity
+  name: Bookings Linearity
+  definition: "How evenly bookings land across the weeks or months of a quarter, as opposed to concentrating at the end."
+  synonyms: [linearity, quarter linearity, deal timing]
+  example: "Only 18% of Q2 bookings closed in month one and 61% in month three, showing poor linearity."
+  misunderstanding: "Linearity is measured by close date of won deals, not by created date."
+  topic: pipeline
+- id: term.pipeline_review
+  name: Pipeline Review
+  definition: "A recurring meeting where managers and reps walk through open pipeline by stage, close date and risk."
+  synonyms: [pipe review, forecast meeting]
+  example: "The Tuesday pipeline review covers new opportunities, stage moves and anything slipping out of the quarter."
+  misunderstanding: "A pipeline review looks across the whole funnel, while a forecast call focuses on what closes this period."
+  topic: pipeline
+- id: term.ai_forecast
+  name: Predictive Forecast
+  definition: "A forecast produced by a statistical or machine-learning model from historical deal outcomes and activity signals, used alongside the human call."
+  synonyms: [AI forecast, machine forecast, model forecast]
+  example: "The predictive forecast projected $4.4M for Q3 against a manager call of $4.9M."
+  misunderstanding: "A model forecast is only as good as stage and close-date hygiene; bad CRM data produces confident nonsense."
+  topic: pipeline
+- id: term.close_date
+  name: Expected Close Date
+  definition: "The date an open opportunity is expected to be signed; for closed deals it becomes the date the deal was won or lost."
+  synonyms: [close date, expected close, target close]
+  example: "The deal's expected close date is 31 July, so it counts in Q2 under a February fiscal start."
+  misunderstanding: "For won deals the close date may differ from contract start date or booking date used by finance."
+  topic: pipeline
+- id: term.forecast_period
+  name: Forecast Period
+  definition: "The time window a forecast covers, usually the current fiscal month, quarter or year."
+  synonyms: [forecast window, forecast horizon]
+  example: "The Q3 forecast period runs 1 August to 31 October."
+  misunderstanding: "A deal outside the forecast period still counts as open pipeline, just not in this period's forecast."
+  topic: pipeline
+- id: term.pipeline_target
+  name: Pipeline Target
+  definition: "The amount of new pipeline a team or source must create in a period to support future bookings at expected win rates."
+  synonyms: [pipegen target, pipeline goal, creation target]
+  example: "To book $5M at a 25% win rate, the team needs a $20M pipeline target created two quarters earlier."
+  misunderstanding: "Pipeline targets lead bookings by the sales cycle; setting them for the same quarter is too late."
+  topic: pipeline
+- id: term.whitespace
+  name: Whitespace
+  definition: "Products or business units within an existing account that have not yet bought, representing expansion potential."
+  synonyms: [white space, expansion potential, untapped opportunity]
+  example: "Acme uses SSO in two of nine subsidiaries, leaving whitespace of seven business units."
+  misunderstanding: "Whitespace is potential, not pipeline; it becomes pipeline only when an opportunity is created."
+  topic: pipeline
+- id: term.tam
+  name: Total Addressable Market
+  definition: "The total annual revenue opportunity if every target customer bought the product, used for territory and capacity planning."
+  synonyms: [addressable market, market size]
+  abbreviations: [TAM, SAM, SOM]
+  example: "The Mid-Market TAM is estimated at 18,000 companies with $1.1B of identity spend."
+  misunderstanding: "TAM, SAM and SOM are different: serviceable and obtainable markets are subsets of TAM."
+  topic: pipeline
+# --- Bookings & quota ---
+- id: term.arr
+  name: Annual Recurring Revenue
+  definition: "The annualised value of active recurring subscription contracts, excluding one-time fees such as implementation services."
+  synonyms: [annual run rate of subscriptions, recurring revenue]
+  abbreviations: [ARR]
+  example: "A three-year contract at $36K per year adds $36K of ARR, not $108K."
+  misunderstanding: "ARR is not GAAP revenue and is not the same as annual run-rate revenue that includes usage or services."
+  topic: bookings
+- id: term.mrr
+  name: Monthly Recurring Revenue
+  definition: "The monthly value of active recurring subscriptions; ARR divided by twelve for annual contracts."
+  synonyms: [monthly recurring revenue, monthly run rate]
+  abbreviations: [MRR]
+  example: "A $60K annual contract contributes $5K of MRR."
+  misunderstanding: "MRR for annual prepaid contracts is a normalisation; cash is collected upfront, not monthly."
+  topic: bookings
+- id: term.acv
+  name: Annual Contract Value
+  definition: "The average annual value of a contract's recurring portion, total subscription value divided by contract years."
+  synonyms: [annualised contract value, contract ACV]
+  abbreviations: [ACV]
+  example: "A three-year deal ramping $80K, $100K, $120K has an ACV of $100K."
+  misunderstanding: "Some companies include first-year services in ACV; ACV and ARR differ for ramped contracts."
+  topic: bookings
+- id: term.tcv
+  name: Total Contract Value
+  definition: "The full value of a contract over its entire term, including recurring and one-time fees."
+  synonyms: [total contract value, lifetime contract value]
+  abbreviations: [TCV]
+  example: "Three years at $100K plus $25K implementation gives a TCV of $325K."
+  misunderstanding: "TCV overstates annual performance; quota is usually measured on ARR or ACV, not TCV."
+  topic: bookings
+- id: term.new_arr
+  name: New ARR
+  definition: "ARR added in a period from new logos and from expansions of existing customers, before churn and contraction."
+  synonyms: [gross new ARR, new bookings ARR]
+  example: "Q2 new ARR was $3.4M: $2.1M new logo and $1.3M expansion."
+  misunderstanding: "Some teams use 'new ARR' for new logo only; confirm whether expansion is included."
+  topic: bookings
+- id: term.net_new_arr
+  name: Net New ARR
+  definition: "New ARR plus expansion minus churned and contracted ARR in a period; the change in the ARR balance."
+  synonyms: [NNARR, net ARR added, net bookings]
+  abbreviations: [NNARR]
+  example: "New ARR of $3.4M less $0.6M churn and $0.2M contraction gives $2.6M net new ARR."
+  misunderstanding: "Net new ARR is not bookings; renewals at flat price add zero net new ARR."
+  topic: bookings
+- id: term.expansion_arr
+  name: Expansion ARR
+  definition: "Incremental ARR from existing customers through upsell, cross-sell, added seats or price increases."
+  synonyms: [upsell ARR, expansion bookings, add-on ARR]
+  example: "Globex added 500 seats at $60 per year, booking $30K of expansion ARR."
+  misunderstanding: "An expansion signed at renewal is only the uplift above the prior ARR, not the full renewed value."
+  topic: bookings
+- id: term.churned_arr
+  name: Churned ARR
+  definition: "ARR lost when a customer does not renew or terminates all subscriptions."
+  synonyms: [lost ARR, logo churn ARR, cancellation ARR]
+  example: "Initech's non-renewal on 30 June removed $48K of churned ARR."
+  misunderstanding: "Churn is booked when the contract ends, not when the customer gives notice."
+  topic: bookings
+- id: term.contraction_arr
+  name: Contraction ARR
+  definition: "ARR lost from customers who stay but reduce seats, products or price."
+  synonyms: [downsell, downgrade ARR, contraction]
+  example: "The customer renewed but cut seats from 2,000 to 1,500, a contraction of $30K ARR."
+  misunderstanding: "Contraction is not churn; the logo is retained."
+  topic: bookings
+- id: term.renewal
+  name: Renewal
+  definition: "The extension of an expiring subscription contract for a further term, usually tracked as its own opportunity type."
+  synonyms: [renewal deal, contract renewal]
+  example: "The $120K renewal for Umbrella Corp is due 1 November with a 5% uplift."
+  misunderstanding: "Flat renewals usually do not count toward new-business quota or new ARR."
+  topic: bookings
+- id: term.renewal_rate
+  name: Renewal Rate
+  definition: "The share of ARR (or contracts) up for renewal in a period that actually renewed."
+  synonyms: [renewal ratio, renewal %]
+  example: "$4.0M was up for renewal in Q3 and $3.6M renewed, a 90% dollar renewal rate."
+  misunderstanding: "Renewal rate uses only contracts up for renewal as the denominator, unlike gross retention which uses the whole base."
+  topic: bookings
+- id: term.gross_revenue_retention
+  name: Gross Revenue Retention
+  definition: "Starting ARR from a cohort minus churn and contraction, divided by starting ARR, capped at 100% because expansion is excluded."
+  synonyms: [gross dollar retention, GDR]
+  abbreviations: [GRR, GDR]
+  example: "Starting ARR $20M, churn $1.2M, contraction $0.4M gives GRR of 92%."
+  misunderstanding: "GRR can never exceed 100%; a figure above that has expansion mixed in."
+  topic: bookings
+- id: term.net_revenue_retention
+  name: Net Revenue Retention
+  definition: "Starting ARR from a cohort plus expansion minus churn and contraction, divided by starting ARR, over twelve months."
+  synonyms: [net dollar retention, NDR]
+  abbreviations: [NRR, NDR]
+  example: "Starting $20M, expansion $4M, churn and contraction $1.6M gives NRR of 112%."
+  misunderstanding: "NRR excludes new logos acquired during the period."
+  topic: bookings
+- id: term.booking_date
+  name: Booking Date
+  definition: "The date on which a deal is recognised as booked, usually the date the order form is fully signed and accepted by finance."
+  synonyms: [booked date, order date]
+  example: "The customer signed on 31 July at 23:40 local time, so finance set the booking date to 31 July, inside Q2."
+  misunderstanding: "The CRM close date can be edited by reps; finance bookings use the signature date."
+  topic: bookings
+- id: term.booking_cutoff
+  name: Booking Cutoff
+  definition: "The deadline after which signed orders are booked into the next period, set by finance for quarter and year end."
+  synonyms: [quarter-end cutoff, cut-off time]
+  example: "Q2 booking cutoff is 31 July 11:59 pm Pacific; orders countersigned after that move to Q3."
+  misunderstanding: "Cutoff is often in headquarters time, not the customer's or rep's time zone."
+  topic: bookings
+- id: term.billings
+  name: Billings
+  definition: "The amount invoiced to customers in a period, regardless of when revenue is recognised."
+  synonyms: [invoiced amount, invoicing]
+  example: "An annual prepaid $120K contract signed in Q2 produces $120K of billings in Q2."
+  misunderstanding: "Billings are not bookings; multi-year deals billed annually book once but bill each year."
+  topic: bookings
+- id: term.revenue_recognition
+  name: Revenue Recognition
+  definition: "The accounting rules that determine when contract value becomes reported revenue, typically ratably over the subscription term."
+  synonyms: [rev rec, recognized revenue]
+  abbreviations: [ASC 606, IFRS 15]
+  example: "A $120K annual subscription starting 1 August is recognised at $10K per month."
+  misunderstanding: "Signing a deal creates bookings, not revenue; revenue follows delivery of service."
+  topic: bookings
+- id: term.deferred_revenue
+  name: Deferred Revenue
+  definition: "Amounts billed or collected for which the service has not yet been delivered, held as a liability until recognised."
+  synonyms: [unearned revenue, contract liability]
+  example: "After billing $120K upfront on 1 August, deferred revenue is $110K at 31 August."
+  misunderstanding: "Deferred revenue reflects billing, so unbilled future years of a contract are not in it."
+  topic: bookings
+- id: term.rpo
+  name: Remaining Performance Obligations
+  definition: "Total contracted revenue not yet recognised, including both deferred revenue and unbilled contracted amounts."
+  synonyms: [contracted backlog, remaining performance obligation]
+  abbreviations: [RPO, cRPO]
+  example: "A three-year $300K deal one year in leaves $200K of RPO, of which $100K is current RPO."
+  misunderstanding: "RPO includes unbilled contract value, unlike deferred revenue."
+  topic: bookings
+- id: term.carr
+  name: Contracted ARR
+  definition: "ARR from signed contracts including those whose subscription has not yet started, as opposed to live ARR."
+  synonyms: [committed ARR, signed ARR]
+  abbreviations: [CARR]
+  example: "A deal signed 15 July with a 1 September start adds to CARR in July and to live ARR in September."
+  misunderstanding: "Board ARR figures may be CARR or live ARR; mixing them shifts growth between quarters."
+  topic: bookings
+- id: term.services_bookings
+  name: Services Bookings
+  definition: "The one-time, non-recurring portion of a deal such as implementation, training or consulting."
+  synonyms: [professional services, PS bookings, one-time fees]
+  example: "The deal included $250K ARR and $40K of implementation services."
+  misunderstanding: "Finance bookings may exclude services while comp bookings include them; check which definition a report uses."
+  topic: bookings
+- id: term.multi_year_deal
+  name: Multi-Year Deal
+  definition: "A contract committing the customer for more than one year, often with annual billing and sometimes price ramps."
+  synonyms: [multi-year contract, MYC]
+  example: "The three-year deal books $150K ARR, with $450K TCV."
+  misunderstanding: "Multi-year deals should not be credited as three years of ARR in one period."
+  topic: bookings
+- id: term.ramped_deal
+  name: Ramped Deal
+  definition: "A multi-year contract whose annual price steps up over the term, for example as more users are rolled out."
+  synonyms: [ramp deal, step-up contract, ramp schedule]
+  example: "Year 1 $60K, year 2 $90K, year 3 $120K; ARR at signing is $60K with $60K future ramp."
+  misunderstanding: "Booking the final-year value as ARR at signature overstates ARR; most policies book year-one ARR."
+  topic: bookings
+- id: term.quota_retirement
+  name: Quota Retirement
+  definition: "The amount credited against a rep's quota from a booked deal, which may differ from the deal's ARR under comp rules."
+  synonyms: [quota credit, quota relief, retired amount]
+  example: "The $200K ARR deal retired $180K of quota because the 10% partner fee is excluded."
+  misunderstanding: "Quota retirement is a comp concept and does not have to match finance bookings."
+  topic: bookings
+- id: term.ote
+  name: On-Target Earnings
+  definition: "A rep's total expected annual pay at 100% quota attainment, base salary plus target variable compensation."
+  synonyms: [OTE, target earnings, total target compensation]
+  abbreviations: [OTE]
+  example: "An Enterprise AE has $300K OTE on a 50/50 split: $150K base and $150K variable."
+  misunderstanding: "OTE is not a cap; accelerators can push actual earnings above it."
+  topic: bookings
+- id: term.pay_mix
+  name: Pay Mix
+  definition: "The ratio of base salary to variable pay within on-target earnings."
+  synonyms: [base/variable split, comp mix]
+  example: "SDRs run a 70/30 pay mix while Enterprise AEs run 50/50."
+  misunderstanding: "Pay mix affects risk, not total pay; OTE stays the same."
+  topic: bookings
+- id: term.commission_rate
+  name: Commission Rate
+  definition: "The percentage of credited bookings paid as variable compensation, often target variable divided by quota."
+  synonyms: [base commission rate, BCR, commission percentage]
+  abbreviations: [BCR]
+  example: "$150K target variable on a $1.0M quota gives a 15% base commission rate."
+  misunderstanding: "The rate applies to credited bookings, which may exclude services or multi-year value."
+  topic: bookings
+- id: term.accelerator
+  name: Accelerator
+  definition: "A higher commission rate paid on bookings above 100% attainment to reward over-performance."
+  synonyms: [kicker, overachievement rate]
+  example: "Bookings above quota pay 1.5x the base rate, rising to 2x above 150% attainment."
+  misunderstanding: "Accelerators usually apply only to the portion above the threshold, not retroactively to all bookings."
+  topic: bookings
+- id: term.decelerator
+  name: Decelerator
+  definition: "A reduced commission rate applied to bookings below a threshold of attainment."
+  synonyms: [deceleration, below-threshold rate]
+  example: "Below 50% attainment, commissions are paid at half the base rate."
+  misunderstanding: "A decelerator is different from a threshold below which nothing is paid."
+  topic: bookings
+- id: term.clawback
+  name: Clawback
+  definition: "Recovery of commission already paid when a booked deal is cancelled, not paid by the customer, or churns within a defined window."
+  synonyms: [commission clawback, chargeback]
+  example: "The customer cancelled in month two, so the $12K commission was clawed back from the next payroll."
+  misunderstanding: "Clawbacks follow the comp plan's window; churn after that window does not trigger one."
+  topic: bookings
+- id: term.spiff
+  name: SPIFF
+  definition: "A short-term incentive paid on top of the comp plan to drive a specific behaviour, such as selling a new product."
+  synonyms: [sales incentive, bonus incentive]
+  abbreviations: [SPIFF, SPIF]
+  example: "Q3 has a $1,000 SPIFF for every deal that includes the new Governance add-on."
+  misunderstanding: "SPIFFs are not part of OTE and do not retire quota."
+  topic: bookings
+- id: term.split_credit
+  name: Split Credit
+  definition: "Division of a deal's quota credit between two or more reps, for example across territories or with an overlay specialist."
+  synonyms: [opportunity split, credit split, deal split]
+  example: "The global deal is split 60/40 between the US account owner and the UK rep who ran the subsidiary."
+  misunderstanding: "Splits for comp can total more than 100% (double credit) while finance bookings count the deal once."
+  topic: bookings
+- id: term.overlay_rep
+  name: Overlay Rep
+  definition: "A specialist seller who supports core account executives on certain products or verticals and receives quota credit on the same deals."
+  synonyms: [specialist, overlay seller, solutions specialist]
+  example: "The Governance overlay rep carries a $2M quota credited from deals owned by six AEs."
+  misunderstanding: "Summing overlay and core quota credit double counts company bookings."
+  topic: bookings
+- id: term.quota_setting
+  name: Quota Setting
+  definition: "The process of allocating the company bookings target to regions, teams and reps, usually with an over-assignment buffer."
+  synonyms: [quota allocation, quota deployment]
+  example: "A $50M company target was deployed as $57.5M of rep quota, a 15% over-assignment."
+  misunderstanding: "Sum of rep quotas is intentionally higher than the company plan."
+  topic: bookings
+- id: term.over_assignment
+  name: Quota Over-Assignment
+  definition: "The deliberate excess of total rep quota over the company target, a buffer against attrition and under-performance."
+  synonyms: [over-allocation, quota buffer, quota cushion]
+  example: "Sales leadership assigned 115% of the plan to reps so the company plan is safe if 80% of reps attain."
+  misunderstanding: "If every rep hits 100%, the company lands well above plan, which increases commission expense."
+  topic: bookings
+- id: term.quota_attainment_distribution
+  name: Attainment Distribution
+  definition: "The spread of reps across attainment bands, used to judge whether quotas are set fairly."
+  synonyms: [attainment curve, rep attainment bands]
+  example: "In FY2024, 58% of ramped reps attained 100% or more, 25% between 70% and 99%, and 17% below 70%."
+  misunderstanding: "Average attainment hides concentration; one rep at 300% can mask many under target."
+  topic: bookings
+- id: term.fiscal_year
+  name: Fiscal Year
+  definition: "The twelve-month period a company uses for financial reporting and quota, which may not match the calendar year."
+  synonyms: [FY, financial year]
+  abbreviations: [FY]
+  example: "FY2025 runs 1 February 2024 to 31 January 2025, named after the calendar year in which it ends."
+  misunderstanding: "Fiscal year naming conventions vary; FY2025 may end in January 2025 or start in 2025."
+  topic: bookings
+- id: term.four_four_five_calendar
+  name: 4-4-5 Calendar
+  definition: "A fiscal calendar in which each quarter has two four-week months and one five-week month, so periods end on the same weekday."
+  synonyms: [4-4-5, 52-53 week calendar, retail calendar]
+  example: "Under 4-4-5, Q1 ends on Saturday 3 May rather than on 30 April."
+  misunderstanding: "Months under 4-4-5 do not align with calendar months, so monthly bookings comparisons need the fiscal calendar table."
+  topic: bookings
+- id: term.plan_vs_actual
+  name: Plan vs Actual
+  definition: "A comparison of actual bookings or other results against the approved plan for the same period."
+  synonyms: [actual vs plan, variance to plan, budget vs actual]
+  example: "Q2 bookings were $9.1M against a $9.5M plan, a variance of -4%."
+  misunderstanding: "Plan is the company target, not the sum of rep quotas."
+  topic: bookings
+- id: term.true_up
+  name: True-Up
+  definition: "A retroactive charge or credit when actual usage or seat count exceeds or falls below the contracted amount."
+  synonyms: [true up, overage true-up, annual true-up]
+  example: "At the anniversary, the customer had 2,300 active users against 2,000 licensed, generating an $18K true-up."
+  misunderstanding: "Whether true-ups count as bookings or ARR depends on policy; many treat them as one-time."
+  topic: bookings
+- id: term.co_term
+  name: Co-Terming
+  definition: "Aligning the end date of an add-on purchase with the customer's existing subscription so all products renew together."
+  synonyms: [co-term, coterminous add-on]
+  example: "The add-on bought in month 5 of a 12-month term is prorated to 7 months and co-termed to the main renewal."
+  misunderstanding: "The prorated price of a co-termed add-on is not its ARR; ARR is the full annualised value."
+  topic: bookings
+- id: term.early_renewal
+  name: Early Renewal
+  definition: "A renewal signed before the current contract's end date, often with expansion or a new multi-year term."
+  synonyms: [pull-forward renewal, early extend]
+  example: "The customer renewed four months early to lock in a three-year price."
+  misunderstanding: "Early renewals pull renewal bookings into earlier periods and distort renewal-rate timing."
+  topic: bookings
+- id: term.logo_churn
+  name: Logo Churn
+  definition: "The number or share of customers who stop doing business with the company in a period, regardless of ARR size."
+  synonyms: [customer churn, account churn]
+  example: "Twelve of 400 customers churned in Q3, a logo churn rate of 3%."
+  misunderstanding: "Logo churn and dollar churn can move in opposite directions when small customers leave."
+  topic: bookings
+- id: term.magic_number
+  name: SaaS Magic Number
+  definition: "Annualised net new recurring revenue in a quarter divided by prior-quarter sales and marketing expense, a measure of go-to-market efficiency."
+  synonyms: [magic number, sales efficiency ratio]
+  example: "Net new ARR of $2.6M divided by $3.2M prior-quarter S&M spend gives a magic number of 0.81."
+  misunderstanding: "Definitions differ between revenue-based and ARR-based versions; values above 0.75 are typically considered efficient."
+  topic: bookings
+# --- Deals & quotes ---
+- id: term.deal_amount
+  name: deal amount
+  definition: "The monetary value recorded on an opportunity, normally the annual recurring subscription value (ARR) the deal is expected to add, in the reporting currency."
+  synonyms: [amount, opportunity amount, deal value, deal size]
+  example: "The rep entered a deal amount of 85 meaning $85K; the units policy converts it to $85,000."
+  misunderstanding: "Deal amount may be entered in thousands by some regions and may include or exclude services, so check units and composition before summing."
+  topic: deals
+- id: term.segment
+  name: segment
+  definition: "A grouping of customers by size, usually employee count or revenue band, such as SMB, Mid-Market and Enterprise, that drives team assignment and pricing."
+  synonyms: [customer segment, market segment, SMB, mid-market, enterprise]
+  example: "Accounts with 1,000-9,999 employees are Enterprise; under 200 are SMB."
+  misunderstanding: "Deal segment, account segment and rep team can disagree; reports must state which one they group by."
+  topic: deals
+- id: term.opportunity
+  name: Opportunity
+  definition: "A CRM record representing a potential sale to an account, with an owner, stage, amount and expected close date."
+  synonyms: [deal, oppty, opp]
+  example: "Opportunity D-01735 is a $120K new-logo deal with Acme in Proposal stage."
+  misunderstanding: "One account can have many opportunities; counting accounts is not counting deals."
+  topic: deals
+- id: term.opportunity_type
+  name: Opportunity Type
+  definition: "The classification of a deal by commercial motion: New Logo, Expansion (upsell or cross-sell), or Renewal."
+  synonyms: [deal type, business type]
+  example: "The Q2 report filters to opportunity type New Logo, excluding 140 renewals."
+  misunderstanding: "Mislabelled expansions recorded as New Logo inflate new-customer acquisition numbers."
+  topic: deals
+- id: term.new_logo
+  name: New Logo
+  definition: "A deal with a customer that has never purchased before, or that has no active contract under the company's definition."
+  synonyms: [new customer, net new logo, new business]
+  example: "Initech signed its first contract in August, counted as one new logo worth $72K ARR."
+  misunderstanding: "A former customer returning after churn may or may not count as a new logo; the policy must define a lookback."
+  topic: deals
+- id: term.upsell
+  name: Upsell
+  definition: "Selling more of the same product to an existing customer, such as added seats or a higher edition."
+  synonyms: [upgrade, add-on seats]
+  example: "Upgrading 800 users from Standard to Premium was a $24K upsell."
+  misunderstanding: "Upsell and cross-sell are both expansion but are often reported separately."
+  topic: deals
+- id: term.cross_sell
+  name: Cross-Sell
+  definition: "Selling a different product line to an existing customer."
+  synonyms: [cross sell, attach]
+  example: "Acme already uses SSO and bought Lifecycle Management as a $40K cross-sell."
+  misunderstanding: "A cross-sell to a new subsidiary may be classified as new logo under some account hierarchies."
+  topic: deals
+- id: term.account
+  name: Account
+  definition: "A company record in the CRM representing a customer, prospect or partner, to which contacts and opportunities belong."
+  synonyms: [company, customer record, org]
+  example: "Account ACC-0007 Globex has 14 contacts and 6 opportunities."
+  misunderstanding: "Accounts are not customers until they have an active contract."
+  topic: deals
+- id: term.account_hierarchy
+  name: Account Hierarchy
+  definition: "The parent-child structure linking subsidiaries and business units to an ultimate parent account."
+  synonyms: [parent-child accounts, corporate hierarchy, ultimate parent]
+  example: "Globex Europe and Globex Japan roll up to the ultimate parent Globex Holdings."
+  misunderstanding: "Counting customers at child level and at parent level gives different logo counts."
+  topic: deals
+- id: term.contact_role
+  name: Opportunity Contact Role
+  definition: "The link between a contact and an opportunity with their function in the decision, such as decision maker, influencer or evaluator."
+  synonyms: [contact role, OCR, buying role]
+  example: "The opportunity lists the CISO as Economic Buyer and two IAM engineers as Technical Evaluators."
+  misunderstanding: "Contact roles drive multi-touch attribution; deals with no contact roles cannot be attributed to campaigns."
+  topic: deals
+- id: term.economic_buyer
+  name: Economic Buyer
+  definition: "The person with authority to approve the spend and sign, or to have it signed, for the deal."
+  synonyms: [EB, budget holder, decision maker]
+  example: "The economic buyer is the CFO, who approves any software purchase above $100K."
+  misunderstanding: "The most engaged contact is often not the economic buyer."
+  topic: deals
+- id: term.champion
+  name: Champion
+  definition: "An internal advocate at the customer who has influence, wants the deal to happen, and actively sells on the seller's behalf."
+  synonyms: [internal advocate, sponsor, coach]
+  example: "The IAM director is the champion; she arranged the meeting with the CISO and shared the evaluation criteria."
+  misunderstanding: "A friendly contact without influence or personal stake is a coach, not a champion."
+  topic: deals
+- id: term.buying_committee
+  name: Buying Committee
+  definition: "The group of stakeholders at the customer who influence or approve a purchase."
+  synonyms: [buying group, decision-making unit, DMU]
+  abbreviations: [DMU]
+  example: "The buying committee includes IT security, procurement, legal and the HR systems owner, seven people in all."
+  misunderstanding: "Engaging one person does not mean the committee agrees."
+  topic: deals
+- id: term.procurement
+  name: Procurement
+  definition: "The customer's purchasing function that negotiates commercial terms, vendor onboarding and purchase orders."
+  synonyms: [purchasing, sourcing, vendor management]
+  example: "Procurement asked for a 12% discount and net-60 payment terms before issuing the PO."
+  misunderstanding: "Procurement approval is a stage of the paper process, not evidence that the business has chosen you."
+  topic: deals
+- id: term.paper_process
+  name: Paper Process
+  definition: "The customer's steps from verbal yes to signed contract: legal review, security review, procurement and signature."
+  synonyms: [contracting process, legal process]
+  example: "The paper process at this bank takes 6-8 weeks including a vendor risk assessment."
+  misunderstanding: "Ignoring paper process is the most common reason late-stage deals slip at quarter end."
+  topic: deals
+- id: term.redlines
+  name: Redlines
+  definition: "Proposed changes to contract language marked up by either party during legal negotiation."
+  synonyms: [markups, contract redlines]
+  example: "The customer's redlines changed the liability cap from 12 months of fees to 24 months."
+  misunderstanding: "Redlines on non-standard terms usually require legal and deal desk approval before the deal can close."
+  topic: deals
+- id: term.msa
+  name: Master Services Agreement
+  definition: "The framework contract setting general legal terms between the company and the customer, under which order forms are signed."
+  synonyms: [master subscription agreement, framework agreement]
+  abbreviations: [MSA]
+  example: "With the MSA signed last year, the new add-on only needs a two-page order form."
+  misunderstanding: "An MSA alone is not a booking; bookings come from signed order forms with value."
+  topic: deals
+- id: term.order_form
+  name: Order Form
+  definition: "The signed document listing products, quantities, prices, term and start date that creates a binding purchase."
+  synonyms: [order, OF, purchase agreement]
+  example: "The order form shows 2,000 users at $60 per year for 36 months starting 1 September."
+  misunderstanding: "A countersigned order form, not a PO, is usually the booking trigger."
+  topic: deals
+- id: term.purchase_order
+  name: Purchase Order
+  definition: "The customer's internal authorisation document committing payment for a purchase."
+  synonyms: [PO, purchase requisition]
+  abbreviations: [PO]
+  example: "The customer issued PO 4500098812 for $72,000 a week after signing the order form."
+  misunderstanding: "Some companies require a PO before booking; others book on signature and chase the PO later."
+  topic: deals
+- id: term.cpq
+  name: Configure Price Quote
+  definition: "Software that configures valid product bundles, applies pricing and discount rules, and generates quotes and order forms."
+  synonyms: [quote tool, quoting system]
+  abbreviations: [CPQ]
+  example: "The rep built the quote in CPQ; the 22% discount triggered regional VP approval."
+  misunderstanding: "CPQ quote totals and CRM opportunity amounts can disagree; the primary quote should drive the amount."
+  topic: deals
+- id: term.primary_quote
+  name: Primary Quote
+  definition: "The one quote on an opportunity flagged as current, whose lines sync to the opportunity products and amount."
+  synonyms: [synced quote, current quote flag]
+  example: "Quote Q-00412 v3 is primary; v1 and v2 are kept for history but ignored in reporting."
+  misunderstanding: "Summing all quotes on a deal multiplies its value; only the primary or latest accepted version counts."
+  topic: deals
+- id: term.quote_line
+  name: Quote Line
+  definition: "One product entry on a quote with quantity, list price, discount and net price."
+  synonyms: [line item, quote line item]
+  example: "Line 2 is 2,000 users of Premium SSO at $5.00 list less 20%, net $4.00 per user per month."
+  misunderstanding: "Line-level and header-level discounts both exist; the effective discount must combine them."
+  topic: deals
+- id: term.list_price
+  name: List Price
+  definition: "The standard published price of a product before any discount, taken from the price book."
+  synonyms: [rack rate, sticker price, MSRP]
+  example: "List price for Premium is $8 per user per month."
+  misunderstanding: "List price differs by currency and region; comparisons need the price book used."
+  topic: deals
+- id: term.net_price
+  name: Net Price
+  definition: "The price the customer actually pays after all discounts, used for bookings and revenue."
+  synonyms: [customer price, sell price, net amount]
+  example: "The net price after a 15% discount on $96K list is $81.6K."
+  misunderstanding: "Net price on a superseded quote version is not what the customer signed."
+  topic: deals
+- id: term.discount
+  name: Discount
+  definition: "The reduction from list price granted to a customer, expressed as a percentage or amount."
+  synonyms: [price reduction, concession, markdown]
+  example: "The quote carries a 25% discount, which exceeds the 20% AE limit and needs deal desk approval."
+  misunderstanding: "Average discount should be weighted by list value, not a simple mean of percentages across quotes."
+  topic: deals
+- id: term.discount_approval_matrix
+  name: Discount Approval Matrix
+  definition: "A table defining who must approve a quote at each discount level, deal size or non-standard term."
+  synonyms: [approval matrix, delegation of authority, DOA]
+  example: "Up to 15% the AE approves, 15-30% the regional VP, above 30% the CRO and CFO."
+  misunderstanding: "Approval thresholds usually apply to total effective discount, including free months and ramp concessions."
+  topic: deals
+- id: term.deal_desk
+  name: Deal Desk
+  definition: "The cross-functional team that reviews and approves non-standard pricing, terms and deal structures."
+  synonyms: [deal review board, commercial desk]
+  example: "Deal desk restructured the request into a two-year ramp instead of a 35% discount."
+  misunderstanding: "Deal desk is not only a blocker; it also designs creative structures that protect price."
+  topic: deals
+- id: term.non_standard_terms
+  name: Non-Standard Terms
+  definition: "Contract terms that differ from the company's standard template, such as custom SLAs, termination for convenience or uncapped liability."
+  synonyms: [special terms, custom terms, non-standard clauses]
+  example: "The customer requested termination for convenience after year one, a non-standard term needing finance approval."
+  misunderstanding: "Some non-standard terms, like termination for convenience, change how much of a deal counts as bookings."
+  topic: deals
+- id: term.payment_terms
+  name: Payment Terms
+  definition: "The agreed schedule and timing of customer payments, such as annual in advance, net 30."
+  synonyms: [billing terms, invoicing terms]
+  example: "Standard payment terms are annual in advance, net 30; quarterly billing requires approval."
+  misunderstanding: "Payment terms affect cash, not ARR."
+  topic: deals
+- id: term.price_book
+  name: Price Book
+  definition: "The authoritative list of products and their list prices for a currency, region or channel."
+  synonyms: [pricebook, rate card, price list]
+  example: "The EUR price book lists Premium at EUR 7.50 per user per month."
+  misunderstanding: "Using the wrong price book makes discount percentages look artificially high or low."
+  topic: deals
+- id: term.sku
+  name: SKU
+  definition: "A stock-keeping unit; the unique product code for an orderable item in the price book."
+  synonyms: [product code, part number]
+  abbreviations: [SKU]
+  example: "SKU KL-SSO-PREM-U is Premium SSO per user per month."
+  misunderstanding: "One commercial product may have several SKUs for different billing frequencies."
+  topic: deals
+- id: term.quote_expiration
+  name: Quote Expiration
+  definition: "The date after which a quote's prices and terms are no longer valid."
+  synonyms: [valid until, quote expiry]
+  example: "Quote Q-00510 expires on 30 April; after that the customer needs a re-issued quote."
+  misunderstanding: "An expired quote that the customer signs is still subject to re-approval."
+  topic: deals
+- id: term.awaiting_signature
+  name: Awaiting Signature
+  definition: "The quote status after the quote is sent for e-signature but before the customer has signed it."
+  synonyms: [out for signature, sent for signature, pending signature]
+  example: "Eleven quotes worth $1.4M are awaiting signature with nine days left in the quarter."
+  misunderstanding: "Awaiting signature does not mean accepted; only signed quotes count toward bookings."
+  topic: deals
+- id: term.e_signature
+  name: E-Signature
+  definition: "Electronic execution of an order form or contract through a signing platform, with an auditable timestamp."
+  synonyms: [electronic signature, eSign, DocuSign]
+  example: "The envelope was completed at 21:14 UTC on 31 July, inside the booking cutoff."
+  misunderstanding: "The signing timestamp, not the date the rep marks the deal won, determines the booking period."
+  topic: deals
+- id: term.per_seat_pricing
+  name: Per-Seat Pricing
+  definition: "A pricing model charging a fixed price per named or active user for a period."
+  synonyms: [per-user pricing, seat-based pricing, licence pricing]
+  example: "2,000 seats at $5 per user per month is $120K ARR."
+  misunderstanding: "Named and concurrent user licences count seats differently."
+  topic: deals
+- id: term.usage_based_pricing
+  name: Usage-Based Pricing
+  definition: "A pricing model where charges depend on consumption, such as authentications, API calls or active users per month."
+  synonyms: [consumption pricing, pay-as-you-go, metered pricing]
+  abbreviations: [UBP]
+  example: "The customer commits to 10M authentications per year with overage at $0.002 each."
+  misunderstanding: "Only committed minimums are typically counted as ARR; overage is variable."
+  topic: deals
+- id: term.minimum_commit
+  name: Minimum Commitment
+  definition: "The contracted minimum spend or volume a customer pays for regardless of actual usage."
+  synonyms: [committed spend, minimum commit, floor]
+  example: "The order form sets a $200K annual minimum commitment drawn down by usage."
+  misunderstanding: "Bookings are usually measured on the commitment, not projected usage."
+  topic: deals
+- id: term.price_uplift
+  name: Price Uplift
+  definition: "A contractual annual increase in price applied at renewal or each contract year."
+  synonyms: [escalator, price escalator, annual increase]
+  example: "The contract includes a 5% annual uplift at each renewal."
+  misunderstanding: "Uplift on renewal counts as expansion ARR under most definitions."
+  topic: deals
+- id: term.contract_term
+  name: Contract Term
+  definition: "The length of the subscription commitment, usually in months, from start date to end date."
+  synonyms: [subscription term, term length, duration]
+  example: "The deal has a 36-month contract term starting 1 September 2024."
+  misunderstanding: "Term drives TCV, not ARR."
+  topic: deals
+- id: term.auto_renewal
+  name: Auto-Renewal
+  definition: "A contract clause that renews the subscription automatically for a further term unless either party gives notice."
+  synonyms: [evergreen clause, automatic renewal]
+  example: "The order form auto-renews for 12 months unless notice is given 60 days before the end date."
+  misunderstanding: "An auto-renewal still needs a renewal opportunity to track ARR and price uplifts."
+  topic: deals
+- id: term.deal_registration
+  name: Deal Registration
+  definition: "A partner program process where a reseller registers an opportunity to secure protection and extra margin."
+  synonyms: [deal reg, partner registration]
+  example: "The reseller registered the Acme opportunity on 3 March, gaining 10 points of extra margin."
+  misunderstanding: "A registered deal is not automatically partner-sourced; the partner may have found it after sales did."
+  topic: deals
+- id: term.channel_deal
+  name: Channel Deal
+  definition: "A deal sold through a reseller, distributor or marketplace instead of directly to the end customer."
+  synonyms: [indirect deal, partner deal, resale]
+  example: "The AWS Marketplace private offer for $180K is booked as a channel deal net of the marketplace fee."
+  misunderstanding: "Channel deals may be booked at net price to the partner, not end-customer price."
+  topic: deals
+- id: term.duplicate_opportunity
+  name: Duplicate Opportunity
+  definition: "Two or more CRM records representing the same real deal, created by mistake or by a sync load."
+  synonyms: [duplicate deal, dupe]
+  example: "The nightly load inserted D-01735 twice, doubling its $120K amount in the pipeline report."
+  misunderstanding: "Duplicates inflate both pipeline and deal counts and can create false losses when one copy is closed lost."
+  topic: deals
+# --- Marketing attribution ---
+- id: term.lead_source
+  name: Lead Source
+  definition: "The origin that first brought a lead or opportunity to the company, such as Marketing, Sales outbound or Partner."
+  synonyms: [source, original source, opportunity source]
+  example: "D-02210 has lead source Marketing because it came from a webinar registration."
+  misunderstanding: "Lead source is a single first-origin label, not a full attribution model."
+  topic: marketing
+- id: term.marketing_sourced
+  name: Marketing-Sourced Pipeline
+  definition: "Opportunities whose original source is a marketing program, such as inbound demo requests, events or paid campaigns."
+  synonyms: [marketing sourced, marketing-generated pipeline]
+  example: "$7.4M of the $18M Q1 pipeline was marketing-sourced."
+  misunderstanding: "Sourced and influenced are different; a deal can be sales-sourced and still marketing-influenced."
+  topic: marketing
+- id: term.marketing_influenced
+  name: Marketing-Influenced Pipeline
+  definition: "Opportunities where at least one contact engaged with a marketing touch before close, regardless of original source."
+  synonyms: [influenced pipeline, marketing touched]
+  example: "82% of won deals were marketing-influenced because a buyer attended a webinar or event."
+  misunderstanding: "Influenced pipeline overlaps across channels and cannot be summed to total pipeline."
+  topic: marketing
+- id: term.unattributed
+  name: Unattributed
+  definition: "Opportunities or leads with no recorded source or campaign, so they cannot be assigned to any channel."
+  synonyms: [no source, unknown source, null source]
+  example: "Since May, 61 deals were created with a blank source field and appear as Unattributed."
+  misunderstanding: "Unattributed is a data gap, not a channel; it should not be silently defaulted to Sales."
+  topic: marketing
+- id: term.mql
+  name: Marketing Qualified Lead
+  definition: "A lead whose fit and engagement score crosses the threshold for handoff from marketing to sales development."
+  synonyms: [MQL, marketing qualified]
+  abbreviations: [MQL]
+  example: "A director at a 2,000-employee company who downloaded two guides reached 65 points and became an MQL."
+  misunderstanding: "An MQL is not a sales opportunity; most MQLs never become pipeline."
+  topic: marketing
+- id: term.sal
+  name: Sales Accepted Lead
+  definition: "An MQL that sales development has reviewed and agreed to work."
+  synonyms: [SAL, accepted lead]
+  abbreviations: [SAL]
+  example: "Of 1,200 MQLs in Q2, 980 were accepted by SDRs as SALs."
+  misunderstanding: "Acceptance means the lead will be worked, not that it is qualified."
+  topic: marketing
+- id: term.sql
+  name: Sales Qualified Lead
+  definition: "A lead that sales has qualified as having genuine need and fit, ready for an opportunity or first meeting with an account executive."
+  synonyms: [SQL, sales qualified]
+  abbreviations: [SQL]
+  example: "After a discovery call confirmed budget and timeline, the SDR converted the lead to an SQL."
+  misunderstanding: "SQL here is not the database query language."
+  topic: marketing
+- id: term.sqo
+  name: Sales Qualified Opportunity
+  definition: "An opportunity accepted by an account executive as qualified, usually the point at which pipeline is counted."
+  synonyms: [SQO, stage 1 opportunity, qualified opp]
+  abbreviations: [SQO]
+  example: "Marketing's Q3 goal is 320 SQOs worth $14M."
+  misunderstanding: "Companies define SQO at different stages; benchmarks across companies are rarely comparable."
+  topic: marketing
+- id: term.mqa
+  name: Marketing Qualified Account
+  definition: "An account whose combined engagement and intent across contacts crosses a threshold, used in account-based marketing."
+  synonyms: [MQA, qualified account]
+  abbreviations: [MQA]
+  example: "Globex became an MQA when four contacts engaged and intent data spiked on 'SSO migration'."
+  misunderstanding: "MQAs count accounts, not people; MQA and MQL volumes are not comparable."
+  topic: marketing
+- id: term.lead_scoring
+  name: Lead Scoring
+  definition: "A method of assigning points to leads based on demographic fit and behavioural engagement to prioritise follow-up."
+  synonyms: [scoring model, lead score]
+  example: "Visiting the pricing page adds 15 points; a student email domain subtracts 50."
+  misunderstanding: "Scores decay over time; an old high score does not mean current interest."
+  topic: marketing
+- id: term.first_touch_attribution
+  name: First-Touch Attribution
+  definition: "An attribution model giving 100% of the opportunity credit to the first recorded marketing interaction."
+  synonyms: [first touch, first-click attribution]
+  example: "Under first-touch, the $90K deal is credited fully to the 2023 paid search ad that brought the first visitor."
+  misunderstanding: "First-touch ignores everything that happened after discovery, under-crediting late-stage programs."
+  topic: marketing
+- id: term.last_touch_attribution
+  name: Last-Touch Attribution
+  definition: "An attribution model giving all credit to the final marketing interaction before opportunity creation or close."
+  synonyms: [last touch, last-click attribution]
+  example: "Under last-touch, the deal is credited to the demo request form submitted the day before the opportunity was created."
+  misunderstanding: "Last-touch over-credits bottom-of-funnel channels like branded search."
+  topic: marketing
+- id: term.multi_touch_attribution
+  name: Multi-Touch Attribution
+  definition: "Attribution models that split opportunity credit across several touches using fixed weights or data-driven methods."
+  synonyms: [MTA, fractional attribution]
+  abbreviations: [MTA]
+  example: "Across 6 touches, the linear model gives each campaign one-sixth of the $120K deal."
+  misunderstanding: "Different models redistribute credit but do not prove causation."
+  topic: marketing
+- id: term.linear_attribution
+  name: Linear Attribution
+  definition: "A multi-touch model that gives equal credit to every recorded touch."
+  synonyms: [even-weight attribution, equal-credit model]
+  example: "A $100K deal with four touches credits $25K to each campaign."
+  misunderstanding: "Linear models reward channels that create many low-value touches."
+  topic: marketing
+- id: term.w_shaped_attribution
+  name: W-Shaped Attribution
+  definition: "A multi-touch model giving heavy credit (often 30% each) to first touch, lead creation and opportunity creation, with the rest spread across other touches."
+  synonyms: [W-shaped model]
+  example: "With W-shaped weights, the event that created the opportunity gets $30K of a $100K deal."
+  misunderstanding: "U-shaped credits only first touch and lead creation; W-shaped adds opportunity creation."
+  topic: marketing
+- id: term.time_decay_attribution
+  name: Time-Decay Attribution
+  definition: "A multi-touch model in which touches closer to conversion receive more credit, decaying with a set half-life."
+  synonyms: [decay model, recency-weighted attribution]
+  example: "With a 7-day half-life, a webinar three weeks before creation receives one-eighth the weight of yesterday's demo request."
+  misunderstanding: "Time-decay under-credits early awareness programs in long enterprise cycles."
+  topic: marketing
+- id: term.self_reported_attribution
+  name: Self-Reported Attribution
+  definition: "Attribution collected by asking buyers directly how they heard about the company, typically in a form field."
+  synonyms: [how did you hear about us, HDYHAU, declared source]
+  example: "34% of demo requests named a podcast in the free-text field though no tracked touch recorded it."
+  misunderstanding: "Self-reported data captures dark social channels but is unstructured and needs normalising."
+  topic: marketing
+- id: term.attribution_window
+  name: Attribution Window
+  definition: "The lookback period before opportunity creation or close within which touches are eligible for credit."
+  synonyms: [lookback window, attribution lookback]
+  example: "Only touches within 180 days before opportunity creation receive credit."
+  misunderstanding: "A short window systematically under-credits programs in long enterprise cycles."
+  topic: marketing
+- id: term.campaign
+  name: Campaign
+  definition: "A CRM record representing a marketing program, such as a webinar, event or paid channel, to which leads and contacts are associated as members."
+  synonyms: [marketing campaign, program]
+  example: "Campaign 'FY25 Q2 Identity Summit London' has 410 members and influenced $2.2M of pipeline."
+  misunderstanding: "Campaign membership alone is not engagement; a responded status is needed for credit."
+  topic: marketing
+- id: term.campaign_member_status
+  name: Campaign Member Status
+  definition: "The state of a lead or contact within a campaign, such as Sent, Registered, Attended or Responded."
+  synonyms: [member status, campaign response]
+  example: "Only members with status Attended count as touches for the event."
+  misunderstanding: "Inconsistent status values across campaigns break attribution reports."
+  topic: marketing
+- id: term.utm_parameters
+  name: UTM Parameters
+  definition: "Tags appended to URLs (utm_source, utm_medium, utm_campaign, utm_term, utm_content) that record where web traffic came from."
+  synonyms: [UTM tags, UTM codes, tracking parameters]
+  abbreviations: [UTM]
+  example: "utm_source=linkedin&utm_medium=paid_social&utm_campaign=fy25_sso_migration"
+  misunderstanding: "Inconsistent casing such as LinkedIn vs linkedin splits a channel into two in reports."
+  topic: marketing
+- id: term.abm
+  name: Account-Based Marketing
+  definition: "A strategy that targets a defined list of high-value accounts with coordinated, personalised marketing and sales programs."
+  synonyms: [ABM, account-based marketing, target account program]
+  abbreviations: [ABM]
+  example: "The ABM program targets 150 Tier 1 accounts with custom content and executive dinners."
+  misunderstanding: "ABM success is measured by account engagement and pipeline, not by lead volume."
+  topic: marketing
+- id: term.intent_data
+  name: Intent Data
+  definition: "Signals that an organisation is researching a topic, gathered from first-party web behaviour or third-party content networks."
+  synonyms: [buyer intent, intent signals]
+  example: "Intent data showed a 3x surge in 'passwordless authentication' research at Initech last week."
+  misunderstanding: "Intent indicates research activity, not readiness to buy from you."
+  topic: marketing
+- id: term.icp
+  name: Ideal Customer Profile
+  definition: "The firmographic and technographic description of companies most likely to buy, succeed and expand."
+  synonyms: [ICP, target profile]
+  abbreviations: [ICP]
+  example: "ICP: 500-5,000 employees, regulated industry, Microsoft 365 user, no incumbent workforce IAM."
+  misunderstanding: "ICP describes companies; buyer personas describe individuals."
+  topic: marketing
+- id: term.buyer_persona
+  name: Buyer Persona
+  definition: "A profile of a typical individual in the buying committee, with role, goals and objections, used to tailor messaging."
+  synonyms: [persona, buyer profile]
+  example: "The 'Security Sam' persona is a CISO worried about audit findings and breach risk."
+  misunderstanding: "Personas are messaging tools, not data fields; contact titles still need mapping to them."
+  topic: marketing
+- id: term.firmographics
+  name: Firmographics
+  definition: "Descriptive company attributes such as industry, employee count, revenue and location used for segmentation and scoring."
+  synonyms: [company attributes, firmographic data]
+  example: "Firmographics place the account in Financial Services, 4,200 employees, $1.1B revenue."
+  misunderstanding: "Firmographic data from enrichment vendors can conflict; one source must be authoritative for segment."
+  topic: marketing
+- id: term.technographics
+  name: Technographics
+  definition: "Data on the technologies a company uses, such as cloud providers, identity platforms or HR systems."
+  synonyms: [tech stack data, installed base data]
+  example: "Technographics show the prospect uses Okta and Workday, signalling a displacement opportunity."
+  misunderstanding: "Technographic data is inferred and often stale."
+  topic: marketing
+- id: term.cac
+  name: Customer Acquisition Cost
+  definition: "Total sales and marketing spend to acquire new customers in a period divided by the number of new customers won."
+  synonyms: [CAC, acquisition cost, cost per customer]
+  abbreviations: [CAC]
+  example: "$4.8M of Q2 sales and marketing spend and 60 new logos gives a CAC of $80K."
+  misunderstanding: "Blended CAC includes expansion effort; new-logo CAC should allocate only new-business costs."
+  topic: marketing
+- id: term.cac_payback
+  name: CAC Payback Period
+  definition: "Months of gross-margin-adjusted recurring revenue needed to recover the cost of acquiring a customer."
+  synonyms: [payback period, months to recover CAC]
+  example: "CAC of $80K with $4K monthly gross profit per customer gives a 20-month payback."
+  misunderstanding: "Payback must use gross margin, not revenue, or it looks shorter than it is."
+  topic: marketing
+- id: term.ltv
+  name: Customer Lifetime Value
+  definition: "The expected gross profit from a customer over its relationship, commonly ARR times gross margin divided by churn rate."
+  synonyms: [LTV, CLV, lifetime value]
+  abbreviations: [LTV, CLV]
+  example: "$50K ARR at 80% margin and 10% annual churn gives an LTV of $400K."
+  misunderstanding: "LTV is a model estimate sensitive to churn assumptions, not an observed number."
+  topic: marketing
+- id: term.ltv_cac_ratio
+  name: LTV to CAC Ratio
+  definition: "Customer lifetime value divided by customer acquisition cost, a measure of unit economics."
+  synonyms: [LTV:CAC, LTV/CAC]
+  example: "LTV of $400K and CAC of $80K gives an LTV:CAC ratio of 5.0."
+  misunderstanding: "A very high ratio can mean under-investment in growth rather than excellence."
+  topic: marketing
+- id: term.cost_per_lead
+  name: Cost Per Lead
+  definition: "Marketing program spend divided by the number of leads generated by that program."
+  synonyms: [CPL, lead cost]
+  abbreviations: [CPL]
+  example: "A $30K content syndication program delivered 600 leads at $50 CPL."
+  misunderstanding: "Cheap leads often convert poorly; cost per SQO is a better efficiency measure."
+  topic: marketing
+- id: term.speed_to_lead
+  name: Speed to Lead
+  definition: "The time between an inbound lead's form submission and the first sales contact attempt."
+  synonyms: [lead response time, time to first touch]
+  example: "Median speed to lead for demo requests is 11 minutes during business hours."
+  misunderstanding: "Averages are skewed by weekend leads; use the median and business-hour clocks."
+  topic: marketing
+- id: term.lead_routing
+  name: Lead Routing
+  definition: "Rules that assign incoming leads to the right SDR, AE or queue based on territory, segment and account ownership."
+  synonyms: [lead assignment, round robin]
+  example: "Leads from existing customer domains route to the account owner; net-new leads round-robin across SDRs."
+  misunderstanding: "Routing errors show up as slow speed to lead, not as lost leads."
+  topic: marketing
+- id: term.sdr
+  name: Sales Development Representative
+  definition: "A rep who qualifies inbound leads and books meetings for account executives, without carrying a closing quota."
+  synonyms: [SDR, inbound SDR, lead qualifier]
+  abbreviations: [SDR]
+  example: "Each SDR is targeted on 12 SQOs per month."
+  misunderstanding: "SDR-created opportunities may be labelled marketing- or sales-sourced depending on whether the lead was inbound."
+  topic: marketing
+- id: term.bdr
+  name: Business Development Representative
+  definition: "A rep who prospects outbound into target accounts to generate new meetings and opportunities."
+  synonyms: [BDR, outbound SDR, prospector]
+  abbreviations: [BDR]
+  example: "BDRs sourced $3.1M of Q2 pipeline from cold outreach to Tier 2 accounts."
+  misunderstanding: "Some companies use SDR and BDR interchangeably; check the team's definitions."
+  topic: marketing
+- id: term.inbound_lead
+  name: Inbound Lead
+  definition: "A lead generated when the prospect initiates contact, for example through a demo request, trial signup or content download."
+  synonyms: [inbound, hand-raiser, inbound inquiry]
+  example: "The pricing-page demo request is an inbound lead routed to the Mid-Market SDR queue."
+  misunderstanding: "Inbound is a direction of first contact, not a guarantee of marketing source if sales was already working the account."
+  topic: marketing
+- id: term.outbound_prospecting
+  name: Outbound Prospecting
+  definition: "Seller-initiated outreach by email, phone or social to prospects who have not yet engaged."
+  synonyms: [outbound, cold outreach, prospecting]
+  example: "The BDR sequence of 8 touches over 21 days yielded a 3% meeting rate."
+  misunderstanding: "Outbound-sourced deals still receive marketing touches that may show as influenced."
+  topic: marketing
+- id: term.demand_generation
+  name: Demand Generation
+  definition: "Marketing activity aimed at creating awareness and interest that converts into qualified pipeline."
+  synonyms: [demand gen, pipeline marketing]
+  example: "The demand generation team owns a $14M marketing-sourced pipeline target for FY2025."
+  misunderstanding: "Demand generation is measured on pipeline and bookings, not on lead counts alone."
+  topic: marketing
+- id: term.lead_nurture
+  name: Lead Nurture
+  definition: "Automated, staged communication to leads not yet ready for sales, aimed at building interest until they qualify."
+  synonyms: [nurture track, drip campaign, nurturing]
+  example: "Leads recycled by SDRs enter a six-email nurture track over 60 days."
+  misunderstanding: "Nurture emails are touches; counting each send as influence inflates attribution."
+  topic: marketing
+- id: term.lead_recycling
+  name: Lead Recycling
+  definition: "Returning a lead that is not ready to buy from sales back to marketing for nurture, with a reason code."
+  synonyms: [recycled lead, return to nurture]
+  example: "The SDR recycled the lead with reason 'Timing - next fiscal year'."
+  misunderstanding: "Recycled leads re-qualifying as MQLs should not be double counted as new MQLs in volume reports."
+  topic: marketing
+- id: term.partner_sourced
+  name: Partner-Sourced
+  definition: "Opportunities originated by a reseller, referral partner, systems integrator or marketplace."
+  synonyms: [partner sourced, channel-sourced, referral]
+  example: "Partner-sourced pipeline was $2.4M in Q2, mostly from two systems integrators."
+  misunderstanding: "Partner-sourced is an origin; partner-influenced deals were found by sales and helped by a partner."
+  topic: marketing
+- id: term.nps
+  name: NPS
+  definition: "Net Promoter Score: the percentage of customers scoring 9-10 (promoters) minus those scoring 0-6 (detractors) on likelihood to recommend."
+  synonyms: [net promoter score, net promoter]
+  abbreviations: [NPS]
+  example: "Of 400 responses, 220 promoters and 60 detractors gives an NPS of +40."
+  misunderstanding: "NPS ranges from -100 to +100 and is not a percentage; it is survey data that is often not stored in the CRM."
+  topic: marketing
+# --- Win rate & conversion ---
+- id: term.closed_lost
+  name: Closed Lost
+  definition: "The terminal stage for a deal the customer did not buy, recorded with a loss reason and close date."
+  synonyms: [lost, lost deal, closed-lost]
+  example: "D-01902 moved to Closed Lost on 14 June with reason 'Lost to competitor - Okta'."
+  misunderstanding: "Deals cleaned up as duplicates or disqualified should not be marked Closed Lost, or they distort win rate."
+  topic: win_rate
+- id: term.closed_deal
+  name: Closed Deal
+  definition: "Any deal that has reached a terminal outcome, either Closed Won or Closed Lost."
+  synonyms: [closed opportunity, decided deal]
+  example: "In Q2 the team closed 80 deals: 22 won and 58 lost."
+  misunderstanding: "'Closed' alone is ambiguous in conversation; executives often mean closed won."
+  topic: win_rate
+- id: term.loss_reason
+  name: Loss Reason
+  definition: "The categorised explanation recorded when a deal is closed lost, such as Price, Competitor, No Decision or Product Gap."
+  synonyms: [closed lost reason, reason lost]
+  example: "Loss reason 'Product gap - no on-prem connector' accounted for 14% of Q2 losses."
+  misunderstanding: "Reps' self-reported loss reasons skew toward price; win/loss interviews often find otherwise."
+  topic: win_rate
+- id: term.no_decision
+  name: No Decision
+  definition: "A loss where the customer chose not to buy from anyone and kept the status quo."
+  synonyms: [status quo loss, lost to no decision, no-decision]
+  example: "40% of Enterprise losses were no decision after budgets were frozen."
+  misunderstanding: "No decision is a loss for win-rate purposes even though no competitor won."
+  topic: win_rate
+- id: term.disqualified
+  name: Disqualified
+  definition: "An opportunity closed because it was never a real buying opportunity, such as bad fit or duplicate, as distinct from a competitive loss."
+  synonyms: [DQ, unqualified, closed - disqualified]
+  example: "Six Discovery-stage deals were disqualified because the companies had under 50 employees."
+  misunderstanding: "Including disqualified deals in losses depresses win rate; many standards exclude them."
+  topic: win_rate
+- id: term.competitive_win_rate
+  name: Competitive Win Rate
+  definition: "The win rate on deals where a named competitor was involved, often reported per competitor."
+  synonyms: [head-to-head win rate, win rate vs competitor]
+  example: "Against Competitor A the win rate is 38% on 52 closed deals; against Competitor B it is 21%."
+  misunderstanding: "Competitor fields are often blank; low fill rates make competitive win rates unreliable."
+  topic: win_rate
+- id: term.count_based_win_rate
+  name: Count-Based Win Rate
+  definition: "Win rate calculated on the number of deals: deals won divided by deals closed."
+  synonyms: [unit win rate, deal-count win rate]
+  example: "22 won of 80 closed gives a 27.5% count-based win rate."
+  misunderstanding: "Count-based rates are dominated by small deals."
+  topic: win_rate
+- id: term.value_based_win_rate
+  name: Value-Based Win Rate
+  definition: "Win rate calculated on deal amount: amount won divided by amount closed."
+  synonyms: [dollar win rate, amount-weighted win rate]
+  example: "$2.2M won of $9.0M closed gives a 24% value-based win rate."
+  misunderstanding: "A few large losses can swing value-based win rate sharply."
+  topic: win_rate
+- id: term.cohort_win_rate
+  name: Cohort Win Rate
+  definition: "Win rate for opportunities grouped by the period they were created, measured after they have had time to close."
+  synonyms: [created-cohort win rate, vintage win rate]
+  example: "Of deals created in Q1, 31% have been won, 52% lost and 17% are still open."
+  misunderstanding: "Recent cohorts look artificially poor or good because many deals are still open."
+  topic: win_rate
+- id: term.stage_conversion_rate
+  name: Stage Conversion Rate
+  definition: "The share of opportunities entering a stage that later advance to the next stage or to won."
+  synonyms: [stage-to-stage conversion, step conversion]
+  example: "62% of deals entering Proposal reach Negotiation; 70% of Negotiation deals are won."
+  misunderstanding: "Deals that skip stages break simple conversion math; use stage history, not current stage."
+  topic: win_rate
+- id: term.funnel_conversion
+  name: Funnel Conversion
+  definition: "The progression rates from lead to MQL, SQL, opportunity and won across the full revenue funnel."
+  synonyms: [funnel metrics, waterfall conversion, demand waterfall]
+  example: "1,000 MQLs became 300 SQLs, 120 opportunities and 30 wins: a 3% MQL-to-win rate."
+  misunderstanding: "Funnel stages happen in different periods; conversions must be cohort-based to be accurate."
+  topic: win_rate
+- id: term.lead_to_opportunity_rate
+  name: Lead-to-Opportunity Rate
+  definition: "The share of leads or MQLs that convert into a qualified opportunity."
+  synonyms: [MQL to SQO rate, lead conversion rate]
+  example: "Webinar MQLs convert to opportunity at 9%; demo requests at 38%."
+  misunderstanding: "Conversion should be measured within a fixed window, such as 90 days after MQL."
+  topic: win_rate
+- id: term.win_loss_analysis
+  name: Win/Loss Analysis
+  definition: "A structured review, often with buyer interviews, of why deals were won or lost, used to improve product, pricing and sales execution."
+  synonyms: [win-loss review, deal post-mortem]
+  example: "The Q2 win/loss analysis interviewed 18 buyers and found security review delays drove 5 losses."
+  misunderstanding: "Analysing only lost deals hides what actually wins deals."
+  topic: win_rate
+- id: term.average_deal_size
+  name: Average Deal Size
+  definition: "Total amount of won deals in a period divided by the number of won deals."
+  synonyms: [ADS, average selling price, ASP]
+  abbreviations: [ADS, ASP]
+  example: "$2.2M won across 22 deals gives an average deal size of $100K."
+  misunderstanding: "Averages over open pipeline differ from averages over won deals; state the population."
+  topic: win_rate
+- id: term.days_in_stage
+  name: Days in Stage
+  definition: "The number of days a deal spent, or has spent so far, in a particular pipeline stage."
+  synonyms: [stage duration, time in stage, stage age]
+  example: "Won Enterprise deals spent a median 21 days in Negotiation."
+  misunderstanding: "Deals that re-enter a stage need their days summed, not taken from the last entry only."
+  topic: win_rate
+- id: term.stage_regression
+  name: Stage Regression
+  definition: "A deal moving backward to an earlier pipeline stage after new information emerges."
+  synonyms: [stage moved back, backward stage move]
+  example: "The deal regressed from Negotiation to Evaluation when a new CISO restarted the technical review."
+  misunderstanding: "Stage regressions break funnel reports that assume deals only move forward."
+  topic: win_rate
+- id: term.stage_skipping
+  name: Stage Skipping
+  definition: "A deal advancing past one or more intermediate stages without recording them, often when a deal is entered late."
+  synonyms: [skipped stage, stage jump]
+  example: "A partner deal was created directly in Negotiation, skipping Discovery, Evaluation and Proposal."
+  misunderstanding: "Skipped stages inflate later-stage conversion rates."
+  topic: win_rate
+- id: term.reopened_deal
+  name: Reopened Deal
+  definition: "A deal moved from a closed stage back to an open stage, for example when a lost opportunity revives."
+  synonyms: [reopened opportunity, revived deal]
+  example: "D-01450 was closed lost in March and reopened in July when the competitor's rollout failed."
+  misunderstanding: "Reopening rewrites outcomes in live data; snapshots are needed to keep historical win rates stable."
+  topic: win_rate
+- id: term.stage_history
+  name: Stage History
+  definition: "The audit trail of every stage an opportunity entered, with timestamps, used to compute conversion, days in stage and stage of loss."
+  synonyms: [opportunity history, stage change log, field history]
+  example: "Stage history shows D-02001 entered Evaluation on 2 April, Proposal on 9 May and Closed Won on 18 June."
+  misunderstanding: "The current stage field alone cannot reproduce funnel conversion; stage history is required."
+  topic: win_rate
+- id: term.competitor
+  name: Competitor
+  definition: "A rival vendor the customer is evaluating, recorded on the opportunity to analyse competitive outcomes."
+  synonyms: [competition, rival vendor, primary competitor]
+  example: "The primary competitor on D-01902 was Okta; the secondary was Microsoft Entra."
+  misunderstanding: "Recording only the winner on lost deals makes it impossible to compute competitive presence."
+  topic: win_rate
+- id: term.displacement
+  name: Competitive Displacement
+  definition: "Winning a customer away from an incumbent vendor, replacing an existing solution."
+  synonyms: [rip and replace, takeout, incumbent replacement]
+  example: "The deal displaced a legacy on-prem IAM product with 6 months left on its contract."
+  misunderstanding: "Displacement deals often have longer cycles and lower win rates than greenfield deals."
+  topic: win_rate
+- id: term.greenfield
+  name: Greenfield Opportunity
+  definition: "A deal where the customer has no existing solution for the problem."
+  synonyms: [greenfield, net-new category buyer]
+  example: "Greenfield SMB deals win at 35% versus 18% for displacements."
+  misunderstanding: "Greenfield refers to the customer's install base, not to whether they are a new logo."
+  topic: win_rate
+- id: term.proof_of_concept
+  name: Proof of Concept
+  definition: "A scoped technical evaluation in the customer's environment to prove the product meets agreed success criteria."
+  synonyms: [POC, pilot, technical validation, trial]
+  abbreviations: [POC, POV]
+  example: "The 30-day POC succeeded on all 5 criteria, and deals with a successful POC win 64% of the time."
+  misunderstanding: "A POC without written success criteria rarely leads to a decision."
+  topic: win_rate
+- id: term.demo_to_win_rate
+  name: Demo-to-Win Rate
+  definition: "The share of opportunities that received a product demonstration and were later won."
+  synonyms: [demo conversion, demo win rate]
+  example: "Of 140 opportunities with a demo in Q1, 35 were won: a 25% demo-to-win rate."
+  misunderstanding: "Demo dates need to be logged consistently, or the denominator is unreliable."
+  topic: win_rate
+- id: term.proposal_to_win_rate
+  name: Proposal-to-Win Rate
+  definition: "The share of opportunities that reached Proposal stage and were eventually won."
+  synonyms: [late-stage win rate, proposal win rate]
+  example: "Proposal-to-win rate is 45% for Mid-Market and 33% for Enterprise."
+  misunderstanding: "Late-stage win rates are much higher than overall win rates; they cannot be swapped in planning."
+  topic: win_rate
+- id: term.funnel_leakage
+  name: Funnel Leakage
+  definition: "Leads or opportunities that drop out of the funnel without a recorded disposition, such as never worked or never closed."
+  synonyms: [leakage, lost in funnel, unworked leads]
+  example: "18% of Q2 MQLs had no activity logged within 30 days, counted as funnel leakage."
+  misunderstanding: "Leakage is a process gap, not a buyer decision; it should be measured separately from losses."
+  topic: win_rate
+- id: term.conversion_lag
+  name: Conversion Lag
+  definition: "The typical time between one funnel stage and the next, used to align cohorts and set pipeline targets."
+  synonyms: [stage lag, funnel lag]
+  example: "MQL-to-SQO lag is 18 days and SQO-to-won lag is 95 days for Enterprise."
+  misunderstanding: "Ignoring lag makes current-quarter conversion look worse than it is."
+  topic: win_rate
+- id: term.sales_efficiency
+  name: Sales Efficiency
+  definition: "The new ARR generated per dollar of sales and marketing spend over a period."
+  synonyms: [go-to-market efficiency, S&M efficiency]
+  example: "$12M of new ARR on $15M of S&M spend is a sales efficiency of 0.8."
+  misunderstanding: "Sales efficiency and magic number are related but use different numerators and timing."
+  topic: win_rate
+- id: term.activity_metrics
+  name: Activity Metrics
+  definition: "Counts of seller activities such as calls, emails, meetings and demos, used as leading indicators of pipeline and wins."
+  synonyms: [activities, sales activity KPIs]
+  example: "SDRs average 60 dials and 12 conversations a day."
+  misunderstanding: "Activity volume correlates weakly with wins unless measured by quality outcomes like meetings held."
+  topic: win_rate
+- id: term.meeting_held
+  name: Meeting Held
+  definition: "A first meeting between a qualified prospect and a sales rep that actually took place, as distinct from one only scheduled."
+  synonyms: [first meeting, meeting completed, held meeting]
+  example: "Of 90 meetings booked, 72 were held, a 20% no-show rate."
+  misunderstanding: "SDR comp usually pays on meetings held, not meetings booked."
+  topic: win_rate
+- id: term.win_rate_denominator
+  name: Win Rate Denominator
+  definition: "The set of deals in the bottom half of the win-rate ratio, which can be closed deals only or all deals created."
+  synonyms: [denominator, base for win rate]
+  example: "22 won with 80 closed gives 27.5%, but with 140 created (including 60 open) it gives 15.7%."
+  misunderstanding: "Comparing win rates across teams is meaningless unless both use the same denominator."
+  topic: win_rate
+- id: term.survivorship_bias
+  name: Survivorship Bias
+  definition: "Distortion when analysis only includes deals that reached a later stage or still exist, ignoring those that dropped out or were deleted."
+  synonyms: [survivor bias]
+  example: "Average cycle of won deals ignores long-running losses, making the process look faster than it is."
+  misunderstanding: "Deleting old deals instead of closing them lost creates survivorship bias in win rates."
+  topic: win_rate
+- id: term.fast_win
+  name: Fast Win
+  definition: "A deal won much faster than the typical cycle, often due to urgent need, an existing relationship or a renewal-linked purchase."
+  synonyms: [quick win, bluebird]
+  example: "The 9-day $60K win came from a compliance deadline at an existing customer, a classic bluebird."
+  misunderstanding: "Fast wins skew average cycle downward; use median cycle times."
+  topic: win_rate
+- id: term.loss_analysis_by_stage
+  name: Stage of Loss
+  definition: "The pipeline stage a deal was in when it was closed lost, showing where in the process deals fail."
+  synonyms: [loss stage, lost at stage]
+  example: "Most competitive losses happen in Evaluation; most no-decision losses happen in Negotiation."
+  misunderstanding: "The stage of loss must come from stage history; the current stage of a lost deal is just Closed Lost."
+  topic: win_rate
+- id: term.win_rate_by_source
+  name: Win Rate by Source
+  definition: "Win rate split by opportunity source, such as Marketing, Sales outbound or Partner."
+  synonyms: [source win rate, channel win rate]
+  example: "Partner-sourced deals win at 41%, marketing-sourced at 28%, outbound at 19%."
+  misunderstanding: "Differences in deal size and segment often explain source win-rate gaps."
+  topic: win_rate
+- id: term.win_rate_by_segment
+  name: Win Rate by Segment
+  definition: "Win rate split by customer segment such as SMB, Mid-Market and Enterprise."
+  synonyms: [segment win rate]
+  example: "SMB wins 32% of closed deals in 30 days; Enterprise wins 22% in 140 days."
+  misunderstanding: "Segment on the deal, the account and the rep team can disagree; pick one."
+  topic: win_rate
+- id: term.new_logo_win_rate
+  name: New Logo Win Rate
+  definition: "Win rate calculated only on New Logo opportunities, excluding expansions and renewals."
+  synonyms: [new business win rate, net-new win rate]
+  example: "New logo win rate is 21% versus 58% for expansion opportunities."
+  misunderstanding: "Including renewals, which win at 85-95%, flatters overall win rate."
+  topic: win_rate
+- id: term.opportunity_created_date
+  name: Opportunity Created Date
+  definition: "The timestamp when an opportunity record was created in the CRM, the start point for cycle time and pipeline generation."
+  synonyms: [created date, create date, opportunity open date]
+  example: "D-02210 was created on 2 February 2024, the first day of FY2025."
+  misunderstanding: "Data migrations and re-created deals can reset created dates to the load date."
+  topic: win_rate
+- id: term.closed_won_date
+  name: Closed Won Date
+  definition: "The date a deal moved into Closed Won, used for counting wins in a period."
+  synonyms: [won date, win date]
+  example: "Fifteen deals have a closed won date in fiscal Q2 (May-July 2024)."
+  misunderstanding: "The date the stage changed and the close date field can differ when reps backdate deals."
+  topic: win_rate
+- id: term.disposition
+  name: Lead Disposition
+  definition: "The final status assigned to a lead when sales stops working it, such as Converted, Recycled, Disqualified or Unresponsive."
+  synonyms: [lead outcome, lead status reason]
+  example: "Of 980 SALs, 300 converted, 420 recycled and 260 were disqualified."
+  misunderstanding: "Leads left with no disposition hide in the funnel and distort conversion rates."
+  topic: win_rate
+- id: term.deal_velocity_by_stage
+  name: Stage Velocity
+  definition: "The average speed at which deals move through each stage, used to spot bottlenecks in the sales process."
+  synonyms: [stage velocity, stage throughput]
+  example: "Stage velocity shows Proposal taking 34 days on average, double the Evaluation stage."
+  misunderstanding: "Stage velocity should be measured on deals that exited the stage, not deals still sitting in it."
+  topic: win_rate
