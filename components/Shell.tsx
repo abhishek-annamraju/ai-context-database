@@ -8,7 +8,6 @@ import { useApp, type Me } from "@/lib/client/store";
 import { cx, Progress } from "./ui";
 import { FeedbackWidget } from "./FeedbackWidget";
 import { PAGE_ACTIONS_ID } from "./PageActions";
-import { Wis } from "./Wis";
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -113,7 +112,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </header>
         <main className="mx-auto w-full min-w-0 max-w-[1600px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pt-8 2xl:px-12">{children}</main>
       </div>
-      <Wis />
     </div>
   );
 }

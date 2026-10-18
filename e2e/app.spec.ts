@@ -6,7 +6,7 @@ async function guest(page: Page) {
   await expect(page.getByRole("heading", { name: "What industry do you work in?" })).toBeVisible();
 }
 
-async function discover(page: Page) {
+async function discover(page: Page, { save = true } = {}) {
   await page.goto("/steps/intent");
   await page.getByRole("button", { name: /Energy & Operations/ }).click();
   await expect(page.getByRole("heading", { name: "Which parts of the business do you work with?" })).toBeVisible();
@@ -30,6 +30,7 @@ async function discover(page: Page) {
   }
   await expect(learned).toBeVisible();
   await expect(page.getByText(/downtime = only unplanned breakdowns/i)).toBeVisible();
+  if (!save) return;
   await page.getByRole("button", { name: "Looks good →" }).click();
   await expect(page.getByRole("heading", { name: "Now let's explore your data" })).toBeVisible();
 }
@@ -270,21 +271,27 @@ test("Continue and Feedback sit in the sticky top bar, in view without scrolling
   await expect(next).toBeInViewport();
 });
 
-test("Wis chats with a face that follows the conversation", async ({ page }) => {
+test("Wis appears only on the profile summary and refines it by chat", async ({ page }) => {
   await guest(page);
-  await page.getByRole("button", { name: "Ask Wis" }).click();
+  await expect(page.getByRole("button", { name: /Ask Wis/ })).toHaveCount(0);
+  await discover(page, { save: false });
+  const ask = page.getByRole("button", { name: /Ask Wis to refine it further/ });
+  await ask.click();
   const chat = page.getByRole("dialog", { name: "Chat with Wis" });
-  await expect(chat).toBeVisible();
   await expect(page.getByLabel("Message Wis")).toBeFocused();
   const log = chat.getByRole("log");
-  await page.getByLabel("Message Wis").fill("tell me a joke");
+  await page.getByLabel("Message Wis").fill("Add question: Which rigs had the most stuck pipe last quarter?");
   await page.keyboard.press("Enter");
-  await expect(log.getByText("Wis, laughing:")).toBeAttached();
-  await page.getByLabel("Message Wis").fill("How many hours of downtime did the fleet have in total?");
+  await expect(log.getByText(/Wis, (encouraging|celebrating):/)).toBeAttached();
+  await expect(page.getByRole("listitem").filter({ hasText: /^Which rigs had the most stuck pipe last quarter\?$/ })).toBeVisible();
+  await page.getByLabel("Message Wis").fill("add role: Drilling superintendent");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(log.getByText("Wis, investigating:")).toBeAttached();
-  await expect(log.getByText(/Wis, (found something|uncertain|concerned|skeptical):/)).toBeAttached();
+  await expect(page.getByRole("checkbox", { name: "Drilling superintendent" })).toBeChecked();
   await page.keyboard.press("Escape");
   await expect(chat).toBeHidden();
-  await expect(page.getByRole("button", { name: "Ask Wis" })).toBeFocused();
+  await expect(ask).toBeFocused();
+  await page.getByRole("button", { name: "Looks good →" }).click();
+  await expect(page.getByRole("heading", { name: "Now let's explore your data" })).toBeVisible();
+  await page.goto("/steps/sources");
+  await expect(page.getByRole("button", { name: /Ask Wis/ })).toHaveCount(0);
 });

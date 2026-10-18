@@ -63,3 +63,64 @@ describe("Wis chat service", () => {
     expect(hi.messages[0].text).toContain("Ridgeline Energy");
   });
 });
+
+describe("Wis refines the Step 1 profile", async () => {
+  const { loadPack } = await import("@/lib/content");
+  const I = await import("@/lib/engine/intent");
+  const { applyActions, refineOffline, refineSuggestions } = await import("@/lib/wisRefine");
+  const { wisRefine } = await import("@/lib/wisAgent");
+  const pack = loadPack("drilling");
+  let st = I.setSubdomains(pack, I.initIntent(pack, []), ["drilling_performance"]);
+  st = I.leaveOpen(st, "downtime");
+  const run = (text: string, s = st) => {
+    const r = refineOffline(text, pack, s)!;
+    return { ...r, ...applyActions(pack, s, r.actions) };
+  };
+
+  it("adds and removes questions", () => {
+    const a = run("Add question: Which rigs had the most stuck pipe last quarter?");
+    expect(a.done).toHaveLength(1);
+    expect(I.confirmedQuestions(pack, a.state).map((q) => q.text)).toContain("Which rigs had the most stuck pipe last quarter?");
+    const b = run("remove the stuck pipe question", a.state);
+    expect(b.actions[0].type).toBe("remove_question");
+    expect(I.confirmedQuestions(pack, b.state)).toHaveLength(0);
+  });
+  it("adds and drops focus areas", () => {
+    const a = run("Add area: Maintenance & downtime");
+    expect(a.state.subdomains).toEqual(["drilling_performance", "maintenance_downtime"]);
+    expect(run("drop drilling performance", a.state).state.subdomains).toEqual(["maintenance_downtime"]);
+  });
+  it("pins what a term means, and asks when it can't tell", () => {
+    const a = run("Downtime means only unplanned breakdowns");
+    expect(a.state.pinned.downtime).toBe("unplanned_only");
+    expect(a.state.unresolved).toEqual([]);
+    expect(run("downtime should include planned maintenance and waiting").state.pinned.downtime).toBe("all_npt");
+    const ask = refineOffline("what is downtime here?", pack, st)!;
+    expect(ask.actions).toEqual([]);
+    expect(ask.emotion).toBe("considering");
+    expect(ask.suggestions.length).toBeGreaterThan(1);
+  });
+  it("adds a role and reviews what's missing", () => {
+    const a = run("add role: Drilling superintendent");
+    expect(I.acceptedPersonas(pack, a.state).map((p) => p.name)).toContain("Drilling superintendent");
+    const r = refineOffline("what's missing?", pack, st)!;
+    expect(r.emotion).toBe("analyzing");
+    expect(r.suggestions).toEqual(refineSuggestions(pack, st));
+    expect(r.suggestions[0]).toMatch(/^Downtime means/);
+  });
+  it("skips edits that don't fit the pack", () => {
+    const r = applyActions(pack, st, [{ type: "pin", term: "downtime", option: "nope" }, { type: "add_area", id: "nope" }, { type: "remove_question", text: "not there" }]);
+    expect(r.done).toEqual([]);
+    expect(r.state).toBe(st);
+  });
+  it("the service returns the edit and a matching face; data questions become an offer to add them", async () => {
+    const uid = await newUser("member");
+    const r = await wisRefine(uid, [{ role: "user", text: "Downtime means only unplanned breakdowns" }], st);
+    expect(r.actions).toEqual([{ type: "pin", term: "downtime", option: "unplanned_only" }]);
+    expect(r.messages[0].emotion).toBe("understanding");
+    expect(r.messages[0].text).toContain("✓ Set downtime");
+    const q = await wisRefine(uid, [{ role: "user", text: "How many wells are drilling right now?" }], st);
+    expect(q.actions).toEqual([]);
+    expect(q.suggestions[0]).toBe("Add question: How many wells are drilling right now?");
+  });
+});

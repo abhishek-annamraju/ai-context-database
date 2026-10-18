@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { IntentMap } from "@/components/IntentMap";
 import { PageActions } from "@/components/PageActions";
+import { Wis } from "@/components/Wis";
 import Image from "next/image";
 import { VoiceButton } from "@/components/VoiceButton";
 import { Button, cx, ErrorNote, Spinner } from "@/components/ui";
@@ -440,6 +441,14 @@ function Summary({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
     const acc = I.acceptedPersonas(pack, st).map((p) => p.id);
     return acc.length ? acc : suggested.slice(0, 2).map((p) => p.id);
   });
+  const accepted = I.acceptedPersonas(pack, st).map((p) => p.id).join(",");
+  const seen = useRef(new Set(accepted.split(",").filter(Boolean)));
+  useEffect(() => {
+    // A role Wis added arrives already accepted: tick it.
+    const fresh = accepted.split(",").filter((id) => id && !seen.current.has(id));
+    for (const id of fresh) seen.current.add(id);
+    if (fresh.length) setKeep((k) => [...new Set([...k, ...fresh])]);
+  }, [accepted]);
   const [extra, setExtra] = useState("");
   const [map, setMap] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -499,6 +508,7 @@ function Summary({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
         </div>
         <button onClick={() => setMap((m) => !m)} aria-expanded={map} className="min-h-[44px] self-start rounded-xl px-1 text-sm font-semibold text-white underline-offset-4 hover:underline">{map ? "Hide the map" : "See it as a map"}</button>
         {map && <div className="rounded-2xl border border-paper-line bg-white p-2"><IntentMap {...I.intentMap(pack, st)} /></div>}
+        <Wis refine={{ pack, st, onChange: (s) => set({ intent: s }) }} />
       </div>
       </div>
       <div className="mt-3"><ErrorNote error={error} /></div>

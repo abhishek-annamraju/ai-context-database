@@ -5,6 +5,7 @@
  * and keeps this as the fallback.
  */
 import { STEPS } from "./steps";
+import type { RefineAction } from "./wisRefine";
 
 export const EMOTIONS = [
   "neutral", "happy", "excited", "curious", "thinking", "confused", "understanding", "surprised",
@@ -20,7 +21,7 @@ export const isEmotion = (e: unknown): e is Emotion => typeof e === "string" && 
 
 export interface WisTable { columns: string[]; rows: unknown[][]; more: number }
 export interface WisMessage { role: "user" | "wis"; text: string; emotion?: Emotion; table?: WisTable; link?: { href: string; label: string } }
-export interface WisReply { messages: WisMessage[]; suggestions: string[] }
+export interface WisReply { messages: WisMessage[]; suggestions: string[]; actions?: RefineAction[] }
 
 export interface WisContext {
   page: string;
