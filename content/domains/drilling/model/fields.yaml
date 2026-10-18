@@ -1,0 +1,1934 @@
+# Drilling industry library: data dictionary of standard fields.
+- id: field.rig_id
+  name: rig_id
+  type: id
+  entity: entity.rig
+  description: "Identifier of the drilling rig, as assigned in the rig register."
+  example: "R-07"
+  alternatives: [{name: rig_code}, {name: rig_no}]
+- id: field.rig_name
+  name: rig_name
+  type: text
+  entity: entity.rig
+  description: "Contractor's commercial name of the rig."
+  example: "Ensign 773"
+  alternatives: [{name: rig_description}]
+- id: field.rig_type
+  name: rig_type
+  type: category
+  entity: entity.rig
+  description: "Rig class, used to group day rates, water-depth capability and benchmarks."
+  example: "Jack-up"
+  allowed_values: ["Land", "Jack-up", "Semi-submersible", "Drillship", "Platform", "Tender-assist", "Barge"]
+  alternatives: [{name: rig_class}]
+- id: field.rig_contractor_name
+  name: rig_contractor_name
+  type: text
+  entity: entity.rig
+  description: "The drilling contractor that owns and crews the rig."
+  example: "Nabors Drilling"
+  alternatives: [{name: contractor}, {name: drilling_contractor}]
+- id: field.rated_hookload_klb
+  name: rated_hookload_klb
+  type: number
+  unit: "klbf"
+  entity: entity.rig
+  description: "Maximum static hookload the derrick and hoisting system are rated for."
+  example: "1000"
+  alternatives: [{name: hook_load_capacity}, {name: max_hookload}]
+- id: field.drawworks_power_hp
+  name: drawworks_power_hp
+  type: number
+  unit: "hp"
+  entity: entity.rig
+  description: "Rated input power of the drawworks; the usual headline size of a land rig."
+  example: "2000"
+  alternatives: [{name: rig_hp}, {name: horsepower}]
+- id: field.max_water_depth_ft
+  name: max_water_depth_ft
+  type: number
+  unit: "ft"
+  entity: entity.rig
+  description: "Maximum water depth the rig can operate in (offshore rigs only)."
+  example: "400"
+  alternatives: [{name: water_depth_rating}]
+- id: field.operating_day_rate_usd
+  name: operating_day_rate_usd
+  type: currency
+  unit: "USD/day"
+  entity: entity.rig_contract
+  description: "Contracted daily rate while the rig is operating normally."
+  example: "32500"
+  alternatives: [{name: day_rate}, {name: operating_rate}]
+- id: field.standby_rate_usd
+  name: standby_rate_usd
+  type: currency
+  unit: "USD/day"
+  entity: entity.rig_contract
+  description: "Daily rate while the rig is on standby with crew, typically 85\u201395 percent of operating rate."
+  example: "29250"
+  alternatives: [{name: standby_day_rate}]
+- id: field.repair_rate_usd
+  name: repair_rate_usd
+  type: currency
+  unit: "USD/day"
+  entity: entity.rig_contract
+  description: "Daily rate payable while the rig is under repair beyond the breakdown allowance, often zero."
+  example: "0"
+  alternatives: [{name: breakdown_rate}, {name: zero_rate}]
+- id: field.moving_rate_usd
+  name: moving_rate_usd
+  type: currency
+  unit: "USD/day"
+  entity: entity.rig_contract
+  description: "Daily rate applied during rig moves between locations."
+  example: "27000"
+  alternatives: [{name: move_rate}]
+- id: field.breakdown_allowance_h
+  name: breakdown_allowance_h
+  type: number
+  unit: "h/month"
+  entity: entity.rig_contract
+  description: "Monthly hours of contractor equipment repair still paid at operating or repair rate before zero rate applies."
+  example: "24"
+  alternatives: [{name: repair_allowance}]
+- id: field.contract_start_date
+  name: contract_start_date
+  type: date
+  entity: entity.rig_contract
+  description: "Date the rig contract term begins (normally at acceptance)."
+  example: "2024-01-15"
+  alternatives: [{name: commencement_date}]
+- id: field.contract_end_date
+  name: contract_end_date
+  type: date
+  entity: entity.rig_contract
+  description: "End of the firm term, excluding unexercised options."
+  example: "2025-01-14"
+  alternatives: [{name: firm_term_end}]
+- id: field.contract_type
+  name: contract_type
+  type: category
+  entity: entity.rig_contract
+  description: "Commercial basis of the rig contract, which decides who bears time and cost risk."
+  example: "Daywork"
+  allowed_values: ["Daywork", "Footage", "Turnkey", "Lump sum"]
+- id: field.well_id
+  name: well_id
+  type: id
+  entity: entity.well
+  description: "Identifier of the well, unique across fields."
+  example: "W-012"
+  alternatives: [{name: well_code}, {name: well_no}]
+- id: field.well_name
+  name: well_name
+  type: text
+  entity: entity.well
+  description: "Legal or common name of the well as filed with the regulator."
+  example: "Eagle North 12H"
+  alternatives: [{name: well_label}, {name: lease_well_name}]
+- id: field.api_well_number
+  name: api_well_number
+  type: text
+  entity: entity.well
+  description: "Regulatory unique well identifier (API 14-digit in the US, UWI elsewhere)."
+  example: "42-317-41234-00-00"
+  alternatives: [{name: api_number}, {name: uwi}, {name: uwi_number}]
+- id: field.field_name
+  name: field_name
+  type: text
+  entity: entity.field
+  description: "Name of the oil or gas field the well belongs to."
+  example: "Eagle North"
+  alternatives: [{name: field}, {name: asset_name}]
+- id: field.country
+  name: country
+  type: category
+  entity: entity.well
+  description: "Country in which the well is located, for regulatory and cost roll-ups."
+  example: "Norway"
+  alternatives: [{name: country_name}, {name: country_code}]
+- id: field.onshore_offshore
+  name: onshore_offshore
+  type: category
+  entity: entity.well
+  description: "Whether the well is drilled on land or offshore."
+  example: "Offshore"
+  allowed_values: ["Onshore", "Offshore"]
+  alternatives: [{name: location_type}, {name: land_marine}]
+- id: field.water_depth_ft
+  name: water_depth_ft
+  type: number
+  unit: "ft"
+  entity: entity.well
+  description: "Water depth at the well location from mean sea level to seabed."
+  example: "312"
+  alternatives: [{name: wd}, {name: water_depth}]
+- id: field.surface_latitude
+  name: surface_latitude
+  type: number
+  unit: "deg"
+  entity: entity.well
+  description: "Surface-hole latitude in decimal degrees (WGS84 unless the datum field says otherwise)."
+  example: "31.84572"
+  alternatives: [{name: lat}, {name: surface_lat}]
+- id: field.surface_longitude
+  name: surface_longitude
+  type: number
+  unit: "deg"
+  entity: entity.well
+  description: "Surface-hole longitude in decimal degrees."
+  example: "-102.36611"
+  alternatives: [{name: lon}, {name: surface_lon}]
+- id: field.well_type
+  name: well_type
+  type: category
+  entity: entity.well
+  description: "Purpose of the well, which drives planning standards and cost classification."
+  example: "Development"
+  allowed_values: ["Exploration", "Appraisal", "Development", "Injector", "Disposal", "Relief"]
+  alternatives: [{name: well_purpose}]
+- id: field.well_profile
+  name: well_profile
+  type: category
+  entity: entity.well
+  description: "Trajectory shape of the main bore."
+  example: "Horizontal"
+  allowed_values: ["Vertical", "Directional", "Horizontal", "Multilateral", "S-shaped"]
+  alternatives: [{name: trajectory_type}]
+- id: field.spud_date
+  name: spud_date
+  type: date
+  entity: entity.well
+  description: "Date drilling started below the conductor; start of days on well."
+  example: "2024-02-03"
+  alternatives: [{name: spud}, {name: spud_dt}]
+- id: field.rig_release_date
+  name: rig_release_date
+  type: date
+  entity: entity.well
+  description: "Date the rig was released from the well."
+  example: "2024-03-01"
+  alternatives: [{name: release_date}, {name: rr_date}]
+- id: field.kb_elevation_ft
+  name: kb_elevation_ft
+  type: number
+  unit: "ft"
+  entity: entity.depth_reference
+  description: "Height of the rotary Kelly bushing above ground level or mean sea level; the depth datum for MD and TVD."
+  example: "28.5"
+  alternatives: [{name: rkb_elevation}, {name: kelly_bushing}]
+- id: field.depth_datum
+  name: depth_datum
+  type: category
+  entity: entity.depth_reference
+  description: "Reference datum used for reported depths."
+  example: "RKB"
+  allowed_values: ["RKB", "DF", "GL", "MSL"]
+  alternatives: [{name: datum}]
+- id: field.operator_working_interest_pct
+  name: operator_working_interest_pct
+  type: percent
+  unit: "%"
+  entity: entity.working_interest
+  description: "Percentage of well cost borne by the partner holding this interest."
+  example: "62.5"
+  alternatives: [{name: wi_pct}, {name: working_interest}]
+- id: field.wellbore_id
+  name: wellbore_id
+  type: id
+  entity: entity.wellbore
+  description: "Identifier of the main bore or sidetrack."
+  example: "W-012-ST1"
+  alternatives: [{name: wellbore_code}, {name: bore_id}]
+- id: field.wellbore_type
+  name: wellbore_type
+  type: category
+  entity: entity.wellbore
+  description: "Kind of wellbore; sidetracks and bypasses carry a parent wellbore and kickoff depth."
+  example: "Sidetrack"
+  allowed_values: ["Main bore", "Sidetrack", "Lateral", "Pilot hole", "Bypass"]
+  alternatives: [{name: bore_type}]
+- id: field.parent_wellbore_id
+  name: parent_wellbore_id
+  type: id
+  entity: entity.wellbore
+  description: "The wellbore a sidetrack or lateral departs from; null for a main bore."
+  example: "W-012-MB"
+  alternatives: [{name: parent_bore}]
+- id: field.kickoff_md_ft
+  name: kickoff_md_ft
+  type: number
+  unit: "ft"
+  entity: entity.kickoff_point
+  description: "Measured depth of the kickoff point; sidetrack footage may be measured from here."
+  example: "8420"
+  alternatives: [{name: kop_md}, {name: kickoff_depth}]
+- id: field.true_vertical_depth_ft
+  name: true_vertical_depth_ft
+  type: number
+  unit: "ft"
+  entity: entity.wellbore
+  description: "True vertical depth below the depth datum, computed from surveys by minimum curvature."
+  example: "9875"
+  alternatives: [{name: tvd}, {name: tvd_ft}]
+- id: field.total_depth_md_ft
+  name: total_depth_md_ft
+  type: number
+  unit: "ft"
+  entity: entity.wellbore
+  description: "Final measured depth reached by the wellbore."
+  example: "18650"
+  alternatives: [{name: td_md}, {name: final_md}]
+- id: field.total_depth_tvd_ft
+  name: total_depth_tvd_ft
+  type: number
+  unit: "ft"
+  entity: entity.wellbore
+  description: "True vertical depth at total depth."
+  example: "9910"
+  alternatives: [{name: td_tvd}]
+- id: field.planned_days
+  name: planned_days
+  type: number
+  unit: "days"
+  entity: entity.wellbore
+  description: "Planned days from spud to rig release for the wellbore per the drilling program (may differ from AFE days)."
+  example: "24.5"
+  alternatives: [{name: plan_days}, {name: p50_days}]
+- id: field.td_date
+  name: td_date
+  type: date
+  entity: entity.td_event
+  description: "Date total depth was reached."
+  example: "2024-02-26"
+  alternatives: [{name: date_td_reached}]
+- id: field.lateral_length_ft
+  name: lateral_length_ft
+  type: number
+  unit: "ft"
+  entity: entity.lateral
+  description: "Measured length of the lateral from landing point to TD."
+  example: "10250"
+  alternatives: [{name: lat_length}, {name: perforatable_length}]
+- id: field.in_zone_pct
+  name: in_zone_pct
+  type: percent
+  unit: "%"
+  entity: entity.lateral
+  description: "Share of lateral footage drilled inside the geological target window."
+  example: "94.2"
+  alternatives: [{name: in_target_pct}]
+- id: field.bit_run_number
+  name: bit_run_number
+  type: integer
+  entity: entity.bit_run
+  description: "Sequence number of the bit run within the wellbore."
+  example: "3"
+  alternatives: [{name: run_no}, {name: bit_no}]
+- id: field.depth_in_md_ft
+  name: depth_in_md_ft
+  type: number
+  unit: "ft"
+  entity: entity.bit_run
+  description: "Measured depth at which the bit started drilling on this run."
+  example: "6200"
+  alternatives: [{name: md_in}, {name: depth_in}]
+- id: field.depth_out_md_ft
+  name: depth_out_md_ft
+  type: number
+  unit: "ft"
+  entity: entity.bit_run
+  description: "Measured depth at which the bit was pulled."
+  example: "10450"
+  alternatives: [{name: md_out}, {name: depth_out}]
+- id: field.run_footage_ft
+  name: run_footage_ft
+  type: number
+  unit: "ft"
+  entity: entity.bit_run
+  description: "Footage drilled on the run (depth out minus depth in)."
+  example: "4250"
+  alternatives: [{name: footage}, {name: feet_drilled}]
+- id: field.on_bottom_hours
+  name: on_bottom_hours
+  type: number
+  unit: "h"
+  entity: entity.bit_run
+  description: "Hours the bit spent on bottom drilling during the run; the denominator of on-bottom ROP."
+  example: "52.5"
+  alternatives: [{name: hours_on_bottom}, {name: bit_hours}]
+- id: field.rop_ft_per_h
+  name: rop_ft_per_h
+  type: number
+  unit: "ft/h"
+  entity: entity.bit_run
+  description: "Rate of penetration for the run, footage divided by on-bottom hours."
+  example: "81"
+  alternatives: [{name: rop}, {name: rate_of_penetration}]
+- id: field.reason_pulled
+  name: reason_pulled
+  type: category
+  entity: entity.bit_run
+  description: "IADC reason pulled code (e.g. TD total depth, PR penetration rate, HR hours, DTF downhole tool failure, CP core point)."
+  example: "TD"
+  allowed_values: ["TD", "PR", "HR", "BHA", "DMF", "CP", "DTF", "TQ", "LOG", "FM"]
+  alternatives: [{name: pull_reason}, {name: rpo}]
+- id: field.dull_grade
+  name: dull_grade
+  type: text
+  entity: entity.bit_run
+  description: "Eight-field IADC dull grading (inner, outer, dull char, location, bearing, gauge, other, reason pulled)."
+  example: "1-2-WT-S-X-I-CT-TD"
+  alternatives: [{name: iadc_dull}, {name: dull_code}]
+- id: field.bit_size_in
+  name: bit_size_in
+  type: number
+  unit: "in"
+  entity: entity.drill_bit
+  description: "Nominal bit diameter."
+  example: "8.75"
+  alternatives: [{name: hole_size}, {name: bit_diameter}]
+- id: field.bit_type
+  name: bit_type
+  type: category
+  entity: entity.drill_bit
+  description: "Bit design class."
+  example: "PDC"
+  allowed_values: ["PDC", "Roller cone", "Hybrid", "Impregnated", "Coring"]
+  alternatives: [{name: bit_class}]
+- id: field.iadc_bit_code
+  name: iadc_bit_code
+  type: text
+  entity: entity.drill_bit
+  description: "IADC classification code for fixed-cutter or roller-cone bits."
+  example: "M323"
+  alternatives: [{name: iadc_code}]
+- id: field.bit_manufacturer
+  name: bit_manufacturer
+  type: text
+  entity: entity.drill_bit
+  description: "Manufacturer of the bit."
+  example: "Baker Hughes"
+  alternatives: [{name: bit_vendor}, {name: make}]
+- id: field.bit_serial_number
+  name: bit_serial_number
+  type: text
+  entity: entity.drill_bit
+  description: "Manufacturer serial number, used to follow reruns."
+  example: "7J4821"
+  alternatives: [{name: serial_no}, {name: bit_sn}]
+- id: field.total_flow_area_in2
+  name: total_flow_area_in2
+  type: number
+  unit: "in2"
+  entity: entity.drill_bit
+  description: "Total flow area of the bit nozzles, which with flow rate sets bit hydraulic horsepower."
+  example: "0.902"
+  alternatives: [{name: tfa}, {name: nozzle_area}]
+- id: field.bha_number
+  name: bha_number
+  type: integer
+  entity: entity.bha
+  description: "Sequence number of the BHA within the wellbore."
+  example: "5"
+  alternatives: [{name: bha_no}, {name: assembly_no}]
+- id: field.bha_length_ft
+  name: bha_length_ft
+  type: number
+  unit: "ft"
+  entity: entity.bha
+  description: "Total length of the bottom hole assembly."
+  example: "742.6"
+  alternatives: [{name: assembly_length}]
+- id: field.bha_purpose
+  name: bha_purpose
+  type: category
+  entity: entity.bha
+  description: "Purpose of the assembly."
+  example: "Lateral"
+  allowed_values: ["Vertical", "Curve", "Lateral", "Tangent", "Clean-out", "Reaming", "Fishing", "Coring"]
+  alternatives: [{name: assembly_purpose}]
+- id: field.motor_bend_deg
+  name: motor_bend_deg
+  type: number
+  unit: "deg"
+  entity: entity.mud_motor
+  description: "Bent-housing angle of a steerable mud motor."
+  example: "1.5"
+  alternatives: [{name: bent_housing}, {name: bend_setting}]
+- id: field.motor_rev_per_gal
+  name: motor_rev_per_gal
+  type: number
+  unit: "rev/gal"
+  entity: entity.mud_motor
+  description: "Motor output revolutions per gallon of flow; bit RPM = surface RPM + flow \u00d7 rev/gal."
+  example: "0.28"
+  alternatives: [{name: rpg}, {name: motor_speed_ratio}]
+- id: field.component_od_in
+  name: component_od_in
+  type: number
+  unit: "in"
+  entity: entity.bha_component
+  description: "Outside diameter of a string or BHA component."
+  example: "6.75"
+  alternatives: [{name: od}, {name: outer_diameter}]
+- id: field.component_id_in
+  name: component_id_in
+  type: number
+  unit: "in"
+  entity: entity.bha_component
+  description: "Inside diameter of a string or BHA component."
+  example: "2.8125"
+  alternatives: [{name: inner_diameter}]
+- id: field.component_length_ft
+  name: component_length_ft
+  type: number
+  unit: "ft"
+  entity: entity.bha_component
+  description: "Measured length of a component."
+  example: "30.92"
+  alternatives: [{name: length}]
+- id: field.distance_from_bit_ft
+  name: distance_from_bit_ft
+  type: number
+  unit: "ft"
+  entity: entity.bha_component
+  description: "Distance from bit face to the component or its sensor; for MWD this is the survey offset."
+  example: "64.3"
+  alternatives: [{name: bit_to_sensor}, {name: offset_from_bit}]
+- id: field.drill_pipe_size_in
+  name: drill_pipe_size_in
+  type: number
+  unit: "in"
+  entity: entity.drill_string
+  description: "Nominal outside diameter of the drill pipe."
+  example: "5"
+  alternatives: [{name: dp_od}, {name: pipe_size}]
+- id: field.drill_pipe_grade
+  name: drill_pipe_grade
+  type: category
+  entity: entity.drill_string
+  description: "API steel grade of the drill pipe."
+  example: "S-135"
+  allowed_values: ["E-75", "X-95", "G-105", "S-135", "V-150"]
+  alternatives: [{name: dp_grade}]
+- id: field.rotating_hours_cum
+  name: rotating_hours_cum
+  type: number
+  unit: "h"
+  entity: entity.drill_string
+  description: "Cumulative rotating hours, used to trigger fatigue inspections."
+  example: "1842"
+  alternatives: [{name: cumulative_rotating_hours}]
+- id: field.weight_on_bit_klb
+  name: weight_on_bit_klb
+  type: number
+  unit: "klbf"
+  entity: entity.bit_run
+  description: "Average weight on bit applied during the run."
+  example: "28"
+  alternatives: [{name: wob}, {name: wob_avg}]
+- id: field.surface_rpm
+  name: surface_rpm
+  type: number
+  unit: "rpm"
+  entity: entity.bit_run
+  description: "Average surface rotary speed of the string."
+  example: "120"
+  alternatives: [{name: rpm}, {name: rotary_speed}]
+- id: field.flow_rate_gpm
+  name: flow_rate_gpm
+  type: number
+  unit: "gal/min"
+  entity: entity.bit_run
+  description: "Average circulating flow rate."
+  example: "600"
+  alternatives: [{name: flow_in}, {name: pump_rate}, {name: gpm}]
+- id: field.hole_size_in
+  name: hole_size_in
+  type: number
+  unit: "in"
+  entity: entity.hole_section
+  description: "Nominal hole diameter of the section."
+  example: "12.25"
+  alternatives: [{name: section_size}, {name: hole_diameter}]
+- id: field.section_top_md_ft
+  name: section_top_md_ft
+  type: number
+  unit: "ft"
+  entity: entity.hole_section
+  description: "Measured depth at the top of the section (previous casing shoe)."
+  example: "2100"
+  alternatives: [{name: section_start_md}]
+- id: field.section_bottom_md_ft
+  name: section_bottom_md_ft
+  type: number
+  unit: "ft"
+  entity: entity.hole_section
+  description: "Measured depth at the bottom of the section (casing point)."
+  example: "8400"
+  alternatives: [{name: section_td}, {name: section_end_md}]
+- id: field.section_planned_days
+  name: section_planned_days
+  type: number
+  unit: "days"
+  entity: entity.hole_section
+  description: "Planned days for the section from drill-out to casing cemented."
+  example: "6.5"
+  alternatives: [{name: phase_plan_days}]
+- id: field.section_actual_days
+  name: section_actual_days
+  type: number
+  unit: "days"
+  entity: entity.hole_section
+  description: "Actual days for the section from drill-out to casing cemented."
+  example: "7.25"
+  alternatives: [{name: phase_actual_days}]
+- id: field.casing_od_in
+  name: casing_od_in
+  type: number
+  unit: "in"
+  entity: entity.casing_string
+  description: "Outside diameter of the casing."
+  example: "9.625"
+  alternatives: [{name: casing_size}, {name: csg_od}]
+- id: field.casing_weight_ppf
+  name: casing_weight_ppf
+  type: number
+  unit: "lb/ft"
+  entity: entity.casing_string
+  description: "Nominal weight per foot of the casing."
+  example: "40"
+  alternatives: [{name: nominal_weight}, {name: ppf}]
+- id: field.casing_grade
+  name: casing_grade
+  type: category
+  entity: entity.casing_string
+  description: "API steel grade of the casing."
+  example: "L-80"
+  allowed_values: ["J-55", "K-55", "N-80", "L-80", "C-95", "P-110", "Q-125"]
+  alternatives: [{name: steel_grade}]
+- id: field.casing_connection
+  name: casing_connection
+  type: text
+  entity: entity.casing_string
+  description: "Thread or premium connection type (BTC, LTC, premium proprietary)."
+  example: "BTC"
+  alternatives: [{name: thread_type}, {name: connection_type}]
+- id: field.shoe_depth_md_ft
+  name: shoe_depth_md_ft
+  type: number
+  unit: "ft"
+  entity: entity.casing_shoe
+  description: "Measured depth of the casing shoe."
+  example: "8390"
+  alternatives: [{name: setting_depth}, {name: shoe_md}]
+- id: field.shoe_depth_tvd_ft
+  name: shoe_depth_tvd_ft
+  type: number
+  unit: "ft"
+  entity: entity.casing_shoe
+  description: "True vertical depth of the casing shoe, used for FIT/LOT equivalent mud weight."
+  example: "8105"
+  alternatives: [{name: shoe_tvd}]
+- id: field.casing_role
+  name: casing_role
+  type: category
+  entity: entity.casing_string
+  description: "Function of the casing string in the well design."
+  example: "Intermediate"
+  allowed_values: ["Conductor", "Surface", "Intermediate", "Production", "Liner", "Tieback"]
+  alternatives: [{name: casing_type}]
+- id: field.liner_top_md_ft
+  name: liner_top_md_ft
+  type: number
+  unit: "ft"
+  entity: entity.liner
+  description: "Measured depth of the liner hanger (top of liner)."
+  example: "7950"
+  alternatives: [{name: tol}, {name: top_of_liner}]
+- id: field.cement_slurry_volume_bbl
+  name: cement_slurry_volume_bbl
+  type: number
+  unit: "bbl"
+  entity: entity.cement_job
+  description: "Total cement slurry volume pumped (lead plus tail)."
+  example: "385"
+  alternatives: [{name: slurry_volume}]
+- id: field.slurry_density_ppg
+  name: slurry_density_ppg
+  type: number
+  unit: "ppg"
+  entity: entity.cement_job
+  description: "Density of the tail slurry."
+  example: "15.8"
+  alternatives: [{name: cement_density}]
+- id: field.planned_toc_md_ft
+  name: planned_toc_md_ft
+  type: number
+  unit: "ft"
+  entity: entity.cement_job
+  description: "Planned top of cement."
+  example: "5500"
+  alternatives: [{name: toc_plan}, {name: top_of_cement}]
+- id: field.cement_returns_to_surface
+  name: cement_returns_to_surface
+  type: boolean
+  entity: entity.cement_job
+  description: "Whether cement was observed returning at surface."
+  example: "true"
+  alternatives: [{name: cement_to_surface}]
+- id: field.bump_plug
+  name: bump_plug
+  type: boolean
+  entity: entity.cement_job
+  description: "Whether the top plug bumped at calculated displacement, confirming displacement."
+  example: "true"
+  alternatives: [{name: plug_bumped}]
+- id: field.survey_md_ft
+  name: survey_md_ft
+  type: number
+  unit: "ft"
+  entity: entity.survey_station
+  description: "Measured depth of the survey station (sensor depth, not bit depth)."
+  example: "9120"
+  alternatives: [{name: station_md}, {name: md}]
+- id: field.inclination_deg
+  name: inclination_deg
+  type: number
+  unit: "deg"
+  entity: entity.survey_station
+  description: "Angle of the wellbore from vertical at the station."
+  example: "88.7"
+  alternatives: [{name: inc}, {name: incl}]
+- id: field.azimuth_deg
+  name: azimuth_deg
+  type: number
+  unit: "deg"
+  entity: entity.survey_station
+  description: "Direction of the wellbore in the horizontal plane, referenced to grid or true north."
+  example: "179.4"
+  alternatives: [{name: azi}, {name: azm}]
+- id: field.azimuth_reference
+  name: azimuth_reference
+  type: category
+  entity: entity.survey_station
+  description: "North reference of the azimuth; mixing references shifts the plotted path."
+  example: "Grid"
+  allowed_values: ["True", "Grid", "Magnetic"]
+  alternatives: [{name: north_reference}]
+- id: field.dogleg_severity_deg_100ft
+  name: dogleg_severity_deg_100ft
+  type: number
+  unit: "deg/100ft"
+  entity: entity.survey_station
+  description: "Rate of change of wellbore direction between stations, normalised per 100 ft."
+  example: "3.2"
+  alternatives: [{name: dls}, {name: dogleg}]
+- id: field.northing_ft
+  name: northing_ft
+  type: number
+  unit: "ft"
+  entity: entity.survey_station
+  description: "North-south displacement from the surface location."
+  example: "-9840.2"
+  alternatives: [{name: ns}, {name: north_offset}]
+- id: field.easting_ft
+  name: easting_ft
+  type: number
+  unit: "ft"
+  entity: entity.survey_station
+  description: "East-west displacement from the surface location."
+  example: "312.7"
+  alternatives: [{name: ew}, {name: east_offset}]
+- id: field.vertical_section_ft
+  name: vertical_section_ft
+  type: number
+  unit: "ft"
+  entity: entity.survey_station
+  description: "Horizontal displacement projected onto the plan's vertical-section azimuth."
+  example: "9845.1"
+  alternatives: [{name: vs}]
+- id: field.survey_tool_type
+  name: survey_tool_type
+  type: category
+  entity: entity.survey_tool_run
+  description: "Survey tool and correction model (ISCWSA error model) used over an interval."
+  example: "MWD+IFR1"
+  allowed_values: ["MWD", "MWD+IFR1", "MWD+IFR2", "Gyro-MWD", "Gyro-NS", "EMS"]
+  alternatives: [{name: tool_code}]
+- id: field.distance_to_plan_ft
+  name: distance_to_plan_ft
+  type: number
+  unit: "ft"
+  entity: entity.survey_station
+  description: "3D distance from the actual survey to the nearest point on the active plan."
+  example: "14.6"
+  alternatives: [{name: dist_to_plan}, {name: center_to_center}]
+- id: field.plan_revision
+  name: plan_revision
+  type: integer
+  entity: entity.directional_plan
+  description: "Revision number of the directional plan; only the latest approved revision is active."
+  example: "3"
+  alternatives: [{name: rev}, {name: revision_no}]
+- id: field.separation_factor
+  name: separation_factor
+  type: number
+  entity: entity.anti_collision_scan
+  description: "Minimum ratio of centre-to-centre distance to combined position uncertainty against an offset well."
+  example: "1.8"
+  alternatives: [{name: sf}, {name: oss}]
+- id: field.formation_top_md_ft
+  name: formation_top_md_ft
+  type: number
+  unit: "ft"
+  entity: entity.formation_top
+  description: "Measured depth of the formation top."
+  example: "9310"
+  alternatives: [{name: top_md}, {name: pick_md}]
+- id: field.formation_top_source
+  name: formation_top_source
+  type: category
+  entity: entity.formation_top
+  description: "Whether the top is the pre-drill prognosis or a picked/revised value."
+  example: "Picked"
+  allowed_values: ["Prognosed", "Picked", "Revised"]
+  alternatives: [{name: pick_type}]
+- id: field.formation_name
+  name: formation_name
+  type: text
+  entity: entity.formation
+  description: "Stratigraphic name of the formation."
+  example: "Wolfcamp A"
+  alternatives: [{name: fm_name}, {name: zone}]
+- id: field.pore_pressure_ppg
+  name: pore_pressure_ppg
+  type: number
+  unit: "ppg"
+  entity: entity.mud_weight_window
+  description: "Pore pressure gradient expressed as equivalent mud weight."
+  example: "10.4"
+  alternatives: [{name: pp}, {name: pore_pressure_emw}]
+- id: field.fracture_gradient_ppg
+  name: fracture_gradient_ppg
+  type: number
+  unit: "ppg"
+  entity: entity.mud_weight_window
+  description: "Fracture gradient expressed as equivalent mud weight."
+  example: "14.2"
+  alternatives: [{name: fg}, {name: frac_gradient}]
+- id: field.mud_weight_ppg
+  name: mud_weight_ppg
+  type: number
+  unit: "ppg"
+  entity: entity.mud_check
+  description: "Drilling fluid density measured at the flowline or suction pit."
+  example: "11.2"
+  alternatives: [{name: mw}, {name: mud_density}, {name: mud_weight}]
+- id: field.funnel_viscosity_s_qt
+  name: funnel_viscosity_s_qt
+  type: number
+  unit: "s/qt"
+  entity: entity.mud_check
+  description: "Marsh funnel viscosity in seconds per quart."
+  example: "48"
+  alternatives: [{name: fv}, {name: marsh_funnel}]
+- id: field.plastic_viscosity_cp
+  name: plastic_viscosity_cp
+  type: number
+  unit: "cP"
+  entity: entity.mud_check
+  description: "Plastic viscosity from the rheometer (600 minus 300 rpm reading)."
+  example: "22"
+  alternatives: [{name: pv}]
+- id: field.yield_point_lbf_100ft2
+  name: yield_point_lbf_100ft2
+  type: number
+  unit: "lbf/100ft2"
+  entity: entity.mud_check
+  description: "Yield point from the rheometer (300 rpm reading minus PV)."
+  example: "14"
+  alternatives: [{name: yp}]
+- id: field.gel_strength_10s_10m
+  name: gel_strength_10s_10m
+  type: text
+  unit: "lbf/100ft2"
+  entity: entity.mud_check
+  description: "Ten-second and ten-minute gel strengths."
+  example: "6/14"
+  alternatives: [{name: gels}]
+- id: field.fluid_loss_ml_30min
+  name: fluid_loss_ml_30min
+  type: number
+  unit: "mL/30min"
+  entity: entity.mud_check
+  description: "API or HTHP filtrate loss."
+  example: "4.2"
+  alternatives: [{name: api_filtrate}, {name: hthp_fluid_loss}]
+- id: field.oil_water_ratio
+  name: oil_water_ratio
+  type: text
+  entity: entity.mud_check
+  description: "Oil (or synthetic) to water ratio of a non-aqueous mud."
+  example: "80/20"
+  alternatives: [{name: owr}, {name: swr}]
+- id: field.chlorides_mg_l
+  name: chlorides_mg_l
+  type: number
+  unit: "mg/L"
+  entity: entity.mud_check
+  description: "Chloride concentration of the mud filtrate or water phase."
+  example: "42000"
+  alternatives: [{name: cl}, {name: chloride}]
+- id: field.low_gravity_solids_pct
+  name: low_gravity_solids_pct
+  type: percent
+  unit: "%"
+  entity: entity.mud_check
+  description: "Volume percent of low-gravity drilled solids, the main target of solids control."
+  example: "5.8"
+  alternatives: [{name: lgs}]
+- id: field.mud_type
+  name: mud_type
+  type: category
+  entity: entity.drilling_fluid_system
+  description: "Base type of the drilling fluid."
+  example: "OBM"
+  allowed_values: ["WBM", "OBM", "SBM", "Brine", "Air/Foam"]
+  alternatives: [{name: fluid_type}, {name: mud_system}]
+- id: field.ecd_ppg
+  name: ecd_ppg
+  type: number
+  unit: "ppg"
+  entity: entity.pressure_while_drilling_reading
+  description: "Equivalent circulating density measured downhole or modelled at a depth."
+  example: "12.1"
+  alternatives: [{name: ecd}, {name: downhole_ecd}]
+- id: field.mud_volume_lost_bbl
+  name: mud_volume_lost_bbl
+  type: number
+  unit: "bbl"
+  entity: entity.lost_circulation_event
+  description: "Volume of mud lost to the formation during the event."
+  example: "350"
+  alternatives: [{name: losses_bbl}, {name: volume_lost}]
+- id: field.loss_rate_bbl_h
+  name: loss_rate_bbl_h
+  type: number
+  unit: "bbl/h"
+  entity: entity.lost_circulation_event
+  description: "Peak or average loss rate; drives severity classification."
+  example: "45"
+  alternatives: [{name: loss_rate}]
+- id: field.loss_severity
+  name: loss_severity
+  type: category
+  entity: entity.lost_circulation_event
+  description: "Severity class of the losses."
+  example: "Partial"
+  allowed_values: ["Seepage", "Partial", "Severe", "Total"]
+  alternatives: [{name: loss_class}]
+- id: field.report_number
+  name: report_number
+  type: integer
+  entity: entity.daily_drilling_report
+  description: "Sequential report number since spud for the well."
+  example: "18"
+  alternatives: [{name: ddr_no}, {name: report_no}]
+- id: field.md_at_report_time_ft
+  name: md_at_report_time_ft
+  type: number
+  unit: "ft"
+  entity: entity.daily_drilling_report
+  description: "Measured depth at report time (end of report day)."
+  example: "12480"
+  alternatives: [{name: md_end}, {name: depth_0600}]
+- id: field.md_previous_report_ft
+  name: md_previous_report_ft
+  type: number
+  unit: "ft"
+  entity: entity.daily_drilling_report
+  description: "Measured depth at the previous report time."
+  example: "11360"
+  alternatives: [{name: md_start}, {name: previous_depth}]
+- id: field.daily_footage_ft
+  name: daily_footage_ft
+  type: number
+  unit: "ft"
+  entity: entity.daily_drilling_report
+  description: "Feet drilled in the report day."
+  example: "1120"
+  alternatives: [{name: progress}, {name: footage_24h}]
+- id: field.days_from_spud
+  name: days_from_spud
+  type: number
+  unit: "days"
+  entity: entity.daily_drilling_report
+  description: "Elapsed days since spud at report time."
+  example: "17.5"
+  alternatives: [{name: dfs}, {name: days_since_spud}]
+- id: field.operations_summary
+  name: operations_summary
+  type: text
+  entity: entity.daily_drilling_report
+  description: "Free-text 24-hour summary of operations."
+  example: "Drilled 8-1/2in lateral from 11,360 ft to 12,480 ft; no losses."
+  alternatives: [{name: ops_summary}, {name: 24h_summary}]
+- id: field.forward_plan
+  name: forward_plan
+  type: text
+  entity: entity.daily_drilling_report
+  description: "Planned operations for the next 24 hours."
+  example: "Continue drilling lateral to TD at 18,650 ft."
+  alternatives: [{name: next_24h}, {name: planned_operations}]
+- id: field.report_status
+  name: report_status
+  type: category
+  entity: entity.daily_drilling_report
+  description: "Workflow status; amended reports supersede earlier versions for the same rig and date."
+  example: "Approved"
+  allowed_values: ["Draft", "Submitted", "Approved", "Amended"]
+  alternatives: [{name: ddr_status}]
+- id: field.personnel_on_board
+  name: personnel_on_board
+  type: integer
+  unit: "persons"
+  entity: entity.pob_manifest
+  description: "Number of people on the installation or location at report time."
+  example: "112"
+  alternatives: [{name: pob}, {name: headcount}]
+- id: field.start_time
+  name: start_time
+  type: timestamp
+  entity: entity.time_log_entry
+  description: "Start of the time-log activity."
+  example: "2024-03-15T06:00:00"
+  alternatives: [{name: from_time}, {name: time_from}]
+- id: field.end_time
+  name: end_time
+  type: timestamp
+  entity: entity.time_log_entry
+  description: "End of the time-log activity."
+  example: "2024-03-15T09:30:00"
+  alternatives: [{name: to_time}, {name: time_to}]
+- id: field.duration_h
+  name: duration_h
+  type: number
+  unit: "h"
+  entity: entity.time_log_entry
+  description: "Duration of the activity; lines in a report day should sum to 24."
+  example: "3.5"
+  alternatives: [{name: hours}, {name: duration_hr}]
+- id: field.activity_code
+  name: activity_code
+  type: category
+  entity: entity.time_log_entry
+  description: "Activity code from the operator or IADC code list."
+  example: "DRL-01"
+  alternatives: [{name: op_code}, {name: iadc_code}]
+- id: field.time_classification
+  name: time_classification
+  type: category
+  entity: entity.time_log_entry
+  description: "Whether the line is productive time, NPT or planned non-drilling time."
+  example: "NPT"
+  allowed_values: ["Productive", "NPT", "Planned non-productive", "ILT"]
+  alternatives: [{name: time_class}, {name: p_npt}]
+- id: field.operation_phase
+  name: operation_phase
+  type: category
+  entity: entity.time_log_entry
+  description: "Phase the time is booked to."
+  example: "Intermediate"
+  allowed_values: ["Mobilisation", "Pre-spud", "Surface", "Intermediate", "Production", "Completion", "P&A", "Demobilisation"]
+  alternatives: [{name: phase}]
+- id: field.activity_description
+  name: activity_description
+  type: text
+  entity: entity.time_log_entry
+  description: "Free-text description of the activity."
+  example: "Circulate bottoms up and flow check; well static."
+  alternatives: [{name: comments}, {name: remarks}]
+- id: field.rig_state
+  name: rig_state
+  type: category
+  entity: entity.rig_activity_state
+  description: "Automatically detected rig state from sensor data."
+  example: "Rotary drilling"
+  allowed_values: ["Rotary drilling", "Slide drilling", "Reaming", "Tripping in", "Tripping out", "In slips", "Circulating", "Out of hole"]
+  alternatives: [{name: auto_rig_state}]
+- id: field.slips_to_slips_min
+  name: slips_to_slips_min
+  type: number
+  unit: "min"
+  entity: entity.connection_event
+  description: "Time from setting slips to pulling slips during a connection."
+  example: "2.8"
+  alternatives: [{name: s2s}, {name: connection_time}]
+- id: field.weight_to_weight_min
+  name: weight_to_weight_min
+  type: number
+  unit: "min"
+  entity: entity.connection_event
+  description: "Time from coming off bottom to back on bottom drilling around a connection."
+  example: "6.1"
+  alternatives: [{name: w2w}]
+- id: field.tripping_speed_ft_h
+  name: tripping_speed_ft_h
+  type: number
+  unit: "ft/h"
+  entity: entity.trip
+  description: "Average tripping speed excluding stoppages."
+  example: "1450"
+  alternatives: [{name: trip_speed}, {name: stands_per_hour}]
+- id: field.trip_reason
+  name: trip_reason
+  type: category
+  entity: entity.trip
+  description: "Why the trip was made."
+  example: "Bit change"
+  allowed_values: ["Bit change", "BHA change", "Wiper trip", "Casing point", "Tool failure", "Fishing", "Logging"]
+  alternatives: [{name: reason_for_trip}]
+- id: field.slide_footage_ft
+  name: slide_footage_ft
+  type: number
+  unit: "ft"
+  entity: entity.sliding_interval
+  description: "Footage drilled while sliding."
+  example: "45"
+  alternatives: [{name: slide_ft}]
+- id: field.toolface_deg
+  name: toolface_deg
+  type: number
+  unit: "deg"
+  entity: entity.sliding_interval
+  description: "Target toolface orientation during the slide (gravity or magnetic)."
+  example: "15"
+  alternatives: [{name: tf}, {name: gtf}, {name: mtf}]
+- id: field.npt_event_id
+  name: npt_event_id
+  type: id
+  entity: entity.npt_event
+  description: "Identifier of the NPT event."
+  example: "NPT-004217"
+  alternatives: [{name: event_id}, {name: trouble_id}]
+- id: field.npt_start_time
+  name: npt_start_time
+  type: timestamp
+  entity: entity.npt_event
+  description: "When the lost time began; may be before the report day it is booked in."
+  example: "2024-03-14T22:15:00"
+  alternatives: [{name: event_start}, {name: from_time}]
+- id: field.npt_end_time
+  name: npt_end_time
+  type: timestamp
+  entity: entity.npt_event
+  description: "When normal operations resumed."
+  example: "2024-03-15T04:45:00"
+  alternatives: [{name: event_end}, {name: to_time}]
+- id: field.npt_subcategory
+  name: npt_subcategory
+  type: category
+  entity: entity.npt_event
+  description: "Second-level NPT code under the category (e.g. Equipment Failure / Top drive)."
+  example: "Top drive"
+  alternatives: [{name: sub_category}, {name: npt_detail}]
+- id: field.npt_root_cause
+  name: npt_root_cause
+  type: text
+  entity: entity.npt_event
+  description: "Stated root cause of the event."
+  example: "IBOP actuator seal failure; seal past service life."
+  alternatives: [{name: root_cause}, {name: cause}]
+- id: field.npt_cost_usd
+  name: npt_cost_usd
+  type: currency
+  unit: "USD"
+  entity: entity.npt_event
+  description: "Estimated cost of the lost time (spread rate \u00d7 hours plus extra services and materials)."
+  example: "48600"
+  alternatives: [{name: npt_cost}, {name: trouble_cost}]
+- id: field.is_downtime
+  name: is_downtime
+  type: boolean
+  entity: entity.npt_event
+  description: "Whether the event's category counts as downtime under the team's downtime definition."
+  example: "true"
+  alternatives: [{name: downtime_flag}]
+- id: field.npt_review_status
+  name: npt_review_status
+  type: category
+  entity: entity.npt_event
+  description: "Status of classification and responsibility review with the contractor."
+  example: "Under Review"
+  allowed_values: ["Logged", "Classified", "Under Review", "Agreed", "Disputed"]
+  alternatives: [{name: review_status}]
+- id: field.event_depth_md_ft
+  name: event_depth_md_ft
+  type: number
+  unit: "ft"
+  entity: entity.npt_event
+  description: "Bit or hole depth when the event occurred."
+  example: "10220"
+  alternatives: [{name: depth_of_event}]
+- id: field.failure_mode_code
+  name: failure_mode_code
+  type: category
+  entity: entity.equipment_failure
+  description: "Coded failure mode for the equipment class."
+  example: "FMD-MPUMP-04"
+  alternatives: [{name: failure_code}]
+- id: field.operating_hours_at_failure
+  name: operating_hours_at_failure
+  type: number
+  unit: "h"
+  entity: entity.equipment_failure
+  description: "Running hours of the equipment since last overhaul when it failed."
+  example: "3120"
+  alternatives: [{name: hours_since_overhaul}, {name: run_hours}]
+- id: field.repair_duration_h
+  name: repair_duration_h
+  type: number
+  unit: "h"
+  entity: entity.equipment_failure
+  description: "Time from failure to equipment back in service."
+  example: "6.5"
+  alternatives: [{name: time_to_repair}, {name: ttr}]
+- id: field.equipment_tag
+  name: equipment_tag
+  type: id
+  entity: entity.rig_equipment
+  description: "Tag of the rig equipment item in the maintenance system."
+  example: "R-07-MP2"
+  alternatives: [{name: asset_tag}, {name: functional_location}]
+- id: field.equipment_class_code
+  name: equipment_class_code
+  type: category
+  entity: entity.rig_equipment
+  description: "Equipment class the item belongs to."
+  example: "EQC-MPUMP"
+  alternatives: [{name: asset_class}]
+- id: field.equipment_running_hours
+  name: equipment_running_hours
+  type: number
+  unit: "h"
+  entity: entity.rig_equipment
+  description: "Cumulative running hours from the hour meter."
+  example: "14820"
+  alternatives: [{name: hour_meter}, {name: running_hours}]
+- id: field.criticality_rank
+  name: criticality_rank
+  type: category
+  entity: entity.rig_equipment
+  description: "Equipment criticality ranking; A items stop operations or affect well control when they fail."
+  example: "A"
+  allowed_values: ["A", "B", "C"]
+  alternatives: [{name: criticality}]
+- id: field.work_order_type
+  name: work_order_type
+  type: category
+  entity: entity.work_order
+  description: "Kind of maintenance work."
+  example: "Corrective"
+  allowed_values: ["Preventive", "Corrective", "Predictive", "Inspection", "Modification"]
+  alternatives: [{name: wo_type}, {name: maintenance_type}]
+- id: field.work_order_status
+  name: work_order_status
+  type: category
+  entity: entity.work_order
+  description: "Workflow status of the work order."
+  example: "Completed"
+  allowed_values: ["Open", "Planned", "In progress", "Waiting parts", "Completed", "Cancelled"]
+  alternatives: [{name: wo_status}]
+- id: field.maintenance_cost_usd
+  name: maintenance_cost_usd
+  type: currency
+  unit: "USD"
+  entity: entity.work_order
+  description: "Labour, parts and service cost charged to the work order."
+  example: "12850"
+  alternatives: [{name: wo_cost}, {name: repair_cost}]
+- id: field.pm_interval_h
+  name: pm_interval_h
+  type: number
+  unit: "h"
+  entity: entity.maintenance_task
+  description: "Running-hour interval at which the preventive task falls due."
+  example: "500"
+  alternatives: [{name: service_interval}]
+- id: field.pm_compliance_due_date
+  name: pm_compliance_due_date
+  type: date
+  entity: entity.maintenance_task
+  description: "Next calendar due date of the preventive task."
+  example: "2024-04-02"
+  alternatives: [{name: next_due_date}]
+- id: field.ton_miles_since_cut
+  name: ton_miles_since_cut
+  type: number
+  unit: "ton-mi"
+  entity: entity.drilling_line
+  description: "Accumulated drilling-line work since the last slip and cut."
+  example: "1840"
+  alternatives: [{name: ton_miles}]
+- id: field.stuck_mechanism
+  name: stuck_mechanism
+  type: category
+  entity: entity.stuck_pipe_incident
+  description: "Mechanism of sticking."
+  example: "Differential"
+  allowed_values: ["Differential", "Pack-off/Bridge", "Wellbore geometry", "Key seat", "Undergauge hole"]
+  alternatives: [{name: sticking_mechanism}]
+- id: field.time_to_free_h
+  name: time_to_free_h
+  type: number
+  unit: "h"
+  entity: entity.stuck_pipe_incident
+  description: "Hours from sticking to pipe free (or to decision to back off)."
+  example: "14"
+  alternatives: [{name: hours_stuck}]
+- id: field.stuck_outcome
+  name: stuck_outcome
+  type: category
+  entity: entity.stuck_pipe_incident
+  description: "How the incident ended."
+  example: "Freed"
+  allowed_values: ["Freed", "Backed off and fished", "Sidetracked", "Abandoned"]
+  alternatives: [{name: outcome}]
+- id: field.weather_parameter
+  name: weather_parameter
+  type: category
+  entity: entity.weather_event
+  description: "Weather variable that exceeded operating limits."
+  example: "Wind"
+  allowed_values: ["Wind", "Wave height", "Heave", "Lightning", "Fog", "Ice", "Temperature"]
+  alternatives: [{name: wow_cause}]
+- id: field.significant_wave_height_m
+  name: significant_wave_height_m
+  type: number
+  unit: "m"
+  entity: entity.weather_forecast
+  description: "Forecast or observed significant wave height."
+  example: "3.4"
+  alternatives: [{name: hs}, {name: wave_height}]
+- id: field.wind_speed_kn
+  name: wind_speed_kn
+  type: number
+  unit: "kn"
+  entity: entity.weather_forecast
+  description: "Forecast or observed mean wind speed at reference height."
+  example: "38"
+  alternatives: [{name: wind_speed}]
+- id: field.move_distance_mi
+  name: move_distance_mi
+  type: number
+  unit: "mi"
+  entity: entity.rig_move
+  description: "Distance between the old and new location."
+  example: "42"
+  alternatives: [{name: distance}, {name: move_miles}]
+- id: field.move_start_time
+  name: move_start_time
+  type: timestamp
+  entity: entity.rig_move
+  description: "Start of rig-down on the previous location."
+  example: "2024-03-01T06:00:00"
+  alternatives: [{name: rig_down_start}]
+- id: field.move_end_time
+  name: move_end_time
+  type: timestamp
+  entity: entity.rig_move
+  description: "Rig accepted on the new location."
+  example: "2024-03-05T18:00:00"
+  alternatives: [{name: rig_up_complete}, {name: acceptance_time}]
+- id: field.move_type
+  name: move_type
+  type: category
+  entity: entity.rig_move
+  description: "How the rig was moved."
+  example: "Truck move"
+  allowed_values: ["Truck move", "Walk", "Skid", "Wet tow", "Dry tow", "Heavy lift"]
+  alternatives: [{name: mob_type}]
+- id: field.operating_days
+  name: operating_days
+  type: number
+  unit: "days"
+  entity: entity.rig_utilisation_period
+  description: "Days in the period at operating rate."
+  example: "27.5"
+  alternatives: [{name: days_operating}]
+- id: field.idle_days
+  name: idle_days
+  type: number
+  unit: "days"
+  entity: entity.rig_utilisation_period
+  description: "Days the rig was idle or stacked without contract work."
+  example: "0"
+  alternatives: [{name: stacked_days}]
+- id: field.channel_mnemonic
+  name: channel_mnemonic
+  type: text
+  entity: entity.sensor_channel
+  description: "Standard mnemonic of the channel (HKLA, SPPA, TQA, RPMA, GASA, TVA)."
+  example: "SPPA"
+  alternatives: [{name: mnemonic}, {name: tag}]
+- id: field.channel_unit
+  name: channel_unit
+  type: text
+  entity: entity.sensor_channel
+  description: "Unit of measure of the channel values."
+  example: "psi"
+  alternatives: [{name: uom}, {name: unit}]
+- id: field.sample_interval_s
+  name: sample_interval_s
+  type: number
+  unit: "s"
+  entity: entity.sensor_channel
+  description: "Interval between samples at the source."
+  example: "1"
+  alternatives: [{name: sample_rate}, {name: frequency}]
+- id: field.hookload_klb
+  name: hookload_klb
+  type: number
+  unit: "klbf"
+  entity: entity.sensor_snapshot
+  description: "Load measured at the hook, from the deadline anchor load cell."
+  example: "284.5"
+  alternatives: [{name: hkla}, {name: hook_load}]
+- id: field.standpipe_pressure_psi
+  name: standpipe_pressure_psi
+  type: number
+  unit: "psi"
+  entity: entity.sensor_snapshot
+  description: "Pump pressure measured at the standpipe."
+  example: "3450"
+  alternatives: [{name: sppa}, {name: spp}]
+- id: field.surface_torque_kft_lbf
+  name: surface_torque_kft_lbf
+  type: number
+  unit: "kft\u00b7lbf"
+  entity: entity.sensor_snapshot
+  description: "Rotary torque at the top drive."
+  example: "18.2"
+  alternatives: [{name: tqa}, {name: torque}]
+- id: field.block_position_ft
+  name: block_position_ft
+  type: number
+  unit: "ft"
+  entity: entity.sensor_snapshot
+  description: "Height of the travelling block, from the drawworks encoder."
+  example: "64.3"
+  alternatives: [{name: bpos}, {name: block_height}]
+- id: field.bit_depth_ft
+  name: bit_depth_ft
+  type: number
+  unit: "ft"
+  entity: entity.sensor_snapshot
+  description: "Current measured depth of the bit."
+  example: "12475"
+  alternatives: [{name: dbtm}, {name: bit_md}]
+- id: field.hole_depth_ft
+  name: hole_depth_ft
+  type: number
+  unit: "ft"
+  entity: entity.sensor_snapshot
+  description: "Current deepest measured depth of the hole."
+  example: "12480"
+  alternatives: [{name: dmea}, {name: hole_md}]
+- id: field.flow_out_pct
+  name: flow_out_pct
+  type: percent
+  unit: "%"
+  entity: entity.sensor_snapshot
+  description: "Return flow indication from the flowline paddle or meter."
+  example: "42"
+  alternatives: [{name: mfop}, {name: flow_paddle}]
+- id: field.pit_volume_bbl
+  name: pit_volume_bbl
+  type: number
+  unit: "bbl"
+  entity: entity.pit_volume_reading
+  description: "Total active pit volume."
+  example: "612"
+  alternatives: [{name: tva}, {name: active_volume}]
+- id: field.pit_gain_bbl
+  name: pit_gain_bbl
+  type: number
+  unit: "bbl"
+  entity: entity.pit_volume_reading
+  description: "Change in active volume over the detection window; positive values indicate a possible influx."
+  example: "4.5"
+  alternatives: [{name: gain}, {name: pvt_change}]
+- id: field.total_gas_units
+  name: total_gas_units
+  type: number
+  unit: "units"
+  entity: entity.gas_reading
+  description: "Total hydrocarbon gas at the gas trap, in gas units or percent methane equivalent."
+  example: "145"
+  alternatives: [{name: gasa}, {name: tg}]
+- id: field.h2s_ppm
+  name: h2s_ppm
+  type: number
+  unit: "ppm"
+  entity: entity.gas_reading
+  description: "Hydrogen sulphide concentration measured at the detector."
+  example: "0"
+  alternatives: [{name: h2s}]
+- id: field.data_quality_flag
+  name: data_quality_flag
+  type: category
+  entity: entity.sensor_snapshot
+  description: "Quality status of the value; Bad and Missing values are excluded from latest-good logic."
+  example: "Good"
+  allowed_values: ["Good", "Suspect", "Bad", "Missing", "Resent"]
+  alternatives: [{name: quality}, {name: qc_flag}]
+- id: field.snapshot_key
+  name: snapshot_key
+  type: integer
+  entity: entity.sensor_snapshot
+  description: "Monotonic key that breaks ties between snapshots with the same timestamp (resends)."
+  example: "1048233"
+  alternatives: [{name: snap_key}, {name: sequence_no}]
+- id: field.alarm_level
+  name: alarm_level
+  type: category
+  entity: entity.alarm_definition
+  description: "Level of the alarm limit."
+  example: "H"
+  allowed_values: ["HH", "H", "L", "LL"]
+  alternatives: [{name: alarm_priority}]
+- id: field.alarm_limit_value
+  name: alarm_limit_value
+  type: number
+  entity: entity.alarm_definition
+  description: "Threshold value in the channel's unit."
+  example: "200"
+  alternatives: [{name: threshold}, {name: setpoint}]
+- id: field.alarm_delay_s
+  name: alarm_delay_s
+  type: integer
+  unit: "s"
+  entity: entity.alarm_definition
+  description: "Time the value must stay beyond the limit before the alarm raises."
+  example: "10"
+  alternatives: [{name: debounce}]
+- id: field.alarm_raised_time
+  name: alarm_raised_time
+  type: timestamp
+  entity: entity.alarm_event
+  description: "When the alarm first raised."
+  example: "2024-03-15T03:12:44"
+  alternatives: [{name: raised_at}]
+- id: field.alarm_cleared_time
+  name: alarm_cleared_time
+  type: timestamp
+  entity: entity.alarm_event
+  description: "When the value returned within limits."
+  example: "2024-03-15T03:20:10"
+  alternatives: [{name: cleared_at}]
+- id: field.alarm_acknowledged_by
+  name: alarm_acknowledged_by
+  type: text
+  entity: entity.alarm_event
+  description: "User who acknowledged the alarm in the RTOC."
+  example: "rtoc.jsmith"
+  alternatives: [{name: ack_user}]
+- id: field.alarm_disposition
+  name: alarm_disposition
+  type: category
+  entity: entity.alarm_event
+  description: "Analyst's classification of the alarm after review."
+  example: "Real event"
+  allowed_values: ["Real event", "Sensor fault", "Nuisance", "Test"]
+  alternatives: [{name: disposition}]
+- id: field.feed_latency_s
+  name: feed_latency_s
+  type: number
+  unit: "s"
+  entity: entity.data_feed
+  description: "Delay between rig timestamp and arrival at the RTOC."
+  example: "4.2"
+  alternatives: [{name: latency}]
+- id: field.gap_duration_min
+  name: gap_duration_min
+  type: number
+  unit: "min"
+  entity: entity.data_gap
+  description: "Length of the data gap."
+  example: "37"
+  alternatives: [{name: outage_minutes}]
+- id: field.calibration_due_date
+  name: calibration_due_date
+  type: date
+  entity: entity.sensor
+  description: "Date the sensor's next calibration is due."
+  example: "2024-09-30"
+  alternatives: [{name: next_calibration}]
+- id: field.as_found_error_pct
+  name: as_found_error_pct
+  type: percent
+  unit: "%"
+  entity: entity.calibration_record
+  description: "Deviation of the sensor from the reference before adjustment."
+  example: "1.8"
+  alternatives: [{name: as_found_deviation}]
+- id: field.shock_level
+  name: shock_level
+  type: category
+  entity: entity.drilling_dynamics_event
+  description: "MWD-reported lateral shock severity level."
+  example: "2"
+  allowed_values: ["0", "1", "2", "3"]
+  alternatives: [{name: shock_risk}]
+- id: field.stick_slip_index
+  name: stick_slip_index
+  type: number
+  entity: entity.drilling_dynamics_event
+  description: "Ratio of downhole RPM variation to mean RPM; above about 0.5 is harmful."
+  example: "0.65"
+  alternatives: [{name: ssi}, {name: stick_slip_severity}]
+- id: field.circulating_temperature_degf
+  name: circulating_temperature_degf
+  type: number
+  unit: "degF"
+  entity: entity.mwd_tool
+  description: "Maximum circulating temperature recorded by the tool, checked against its rating."
+  example: "285"
+  alternatives: [{name: bhct}, {name: tool_temperature}]
+- id: field.mwd_circulating_hours
+  name: mwd_circulating_hours
+  type: number
+  unit: "h"
+  entity: entity.equipment_run_history
+  description: "Pumping hours accumulated by the tool on the run."
+  example: "142.5"
+  alternatives: [{name: circ_hours}]
+- id: field.afe_number
+  name: afe_number
+  type: id
+  entity: entity.afe
+  description: "Identifier of the authorization for expenditure."
+  example: "AFE-2024-0117"
+  alternatives: [{name: afe_no}, {name: afe_id}]
+- id: field.afe_amount_usd
+  name: afe_amount_usd
+  type: currency
+  unit: "USD"
+  entity: entity.afe
+  description: "Total approved gross AFE value including contingency."
+  example: "7850000"
+  alternatives: [{name: afe_total}, {name: approved_budget}]
+- id: field.afe_approval_date
+  name: afe_approval_date
+  type: date
+  entity: entity.afe
+  description: "Date the AFE received final approval."
+  example: "2024-01-08"
+  alternatives: [{name: approved_date}]
+- id: field.afe_status
+  name: afe_status
+  type: category
+  entity: entity.afe
+  description: "Lifecycle status of the AFE."
+  example: "Approved"
+  allowed_values: ["Draft", "Submitted", "Approved", "Supplemented", "Closed"]
+  alternatives: [{name: status}]
+- id: field.contingency_pct
+  name: contingency_pct
+  type: percent
+  unit: "%"
+  entity: entity.afe
+  description: "Contingency included in the AFE as a percentage of base estimate."
+  example: "10"
+  alternatives: [{name: contingency}]
+- id: field.cost_class
+  name: cost_class
+  type: category
+  entity: entity.afe_line_item
+  description: "Whether the cost is intangible drilling cost (services, rig time) or tangible (casing, wellhead), which drives tax treatment."
+  example: "Intangible"
+  allowed_values: ["Intangible", "Tangible"]
+  alternatives: [{name: idc_tdc}, {name: capex_class}]
+- id: field.budget_amount_usd
+  name: budget_amount_usd
+  type: currency
+  unit: "USD"
+  entity: entity.afe_line_item
+  description: "Budgeted amount on the AFE line."
+  example: "1250000"
+  alternatives: [{name: line_budget}]
+- id: field.daily_cost_usd
+  name: daily_cost_usd
+  type: currency
+  unit: "USD"
+  entity: entity.daily_cost_entry
+  description: "Field-estimated cost incurred in the report day."
+  example: "84250"
+  alternatives: [{name: daily_cost}, {name: field_estimate}]
+- id: field.cumulative_cost_usd
+  name: cumulative_cost_usd
+  type: currency
+  unit: "USD"
+  entity: entity.daily_drilling_report
+  description: "Field-estimated well cost to date at report time."
+  example: "3420500"
+  alternatives: [{name: cum_cost}, {name: cost_to_date}]
+- id: field.spread_rate_usd_day
+  name: spread_rate_usd_day
+  type: currency
+  unit: "USD/day"
+  entity: entity.daily_drilling_report
+  description: "Time-dependent daily cost of rig plus services on location, used to price NPT."
+  example: "118000"
+  alternatives: [{name: spread_cost}, {name: daily_spread}]
+- id: field.invoice_amount_usd
+  name: invoice_amount_usd
+  type: currency
+  unit: "USD"
+  entity: entity.invoice
+  description: "Gross invoice amount before tax."
+  example: "975000"
+  alternatives: [{name: invoice_total}, {name: gross_amount}]
+- id: field.invoice_date
+  name: invoice_date
+  type: date
+  entity: entity.invoice
+  description: "Date on the vendor invoice."
+  example: "2024-04-05"
+  alternatives: [{name: inv_date}]
+- id: field.service_period_start
+  name: service_period_start
+  type: date
+  entity: entity.invoice
+  description: "First day of the service period invoiced."
+  example: "2024-03-01"
+  alternatives: [{name: period_from}]
+- id: field.invoice_status
+  name: invoice_status
+  type: category
+  entity: entity.invoice
+  description: "Accounts-payable status of the invoice."
+  example: "Approved"
+  allowed_values: ["Received", "Matched", "Disputed", "Approved", "Paid"]
+  alternatives: [{name: ap_status}]
+- id: field.po_value_usd
+  name: po_value_usd
+  type: currency
+  unit: "USD"
+  entity: entity.purchase_order
+  description: "Committed value of the purchase order."
+  example: "450000"
+  alternatives: [{name: commitment_value}]
+- id: field.vendor_name
+  name: vendor_name
+  type: text
+  entity: entity.vendor
+  description: "Legal name of the vendor."
+  example: "Halliburton"
+  alternatives: [{name: supplier_name}, {name: company}]
+- id: field.service_line
+  name: service_line
+  type: category
+  entity: entity.vendor
+  description: "Main service line the vendor supplies."
+  example: "Cementing"
+  allowed_values: ["Drilling contractor", "Directional", "Mud", "Cementing", "Wireline", "Mud logging", "Casing running", "Fishing", "Rentals", "Logistics"]
+  alternatives: [{name: service_type}]
+- id: field.accrual_amount_usd
+  name: accrual_amount_usd
+  type: currency
+  unit: "USD"
+  entity: entity.cost_accrual
+  description: "Amount accrued at month end for work done but not yet invoiced."
+  example: "212400"
+  alternatives: [{name: accrued_cost}]
+- id: field.fx_rate_to_usd
+  name: fx_rate_to_usd
+  type: number
+  entity: entity.invoice
+  description: "Rate used to convert a non-USD invoice into USD for well cost reporting."
+  example: "0.0936"
+  alternatives: [{name: exchange_rate}]
+- id: field.partner_net_cost_usd
+  name: partner_net_cost_usd
+  type: currency
+  unit: "USD"
+  entity: entity.jib_statement
+  description: "Partner's net share of gross cost for the period."
+  example: "1284375"
+  alternatives: [{name: net_cost}, {name: partner_share}]
+- id: field.final_well_cost_usd
+  name: final_well_cost_usd
+  type: currency
+  unit: "USD"
+  entity: entity.well_cost_closeout
+  description: "Final actual gross well cost after close-out."
+  example: "8122400"
+  alternatives: [{name: fwc}, {name: actual_cost}]
+- id: field.afe_variance_usd
+  name: afe_variance_usd
+  type: currency
+  unit: "USD"
+  entity: entity.well_cost_closeout
+  description: "Final well cost minus AFE amount; positive means overrun."
+  example: "272400"
+  alternatives: [{name: variance}, {name: over_under}]
+- id: field.incident_date
+  name: incident_date
+  type: timestamp
+  entity: entity.hse_incident
+  description: "Date and time the incident occurred."
+  example: "2024-03-11T14:20:00"
+  alternatives: [{name: event_datetime}]
+- id: field.incident_type
+  name: incident_type
+  type: category
+  entity: entity.hse_incident
+  description: "Type of HSE event."
+  example: "Injury"
+  allowed_values: ["Injury", "Illness", "Environmental", "Asset damage", "Well control", "Dropped object", "Fire", "Security"]
+  alternatives: [{name: event_type}]
+- id: field.actual_severity
+  name: actual_severity
+  type: category
+  entity: entity.hse_incident
+  description: "Actual consequence severity on the company risk matrix."
+  example: "2"
+  allowed_values: ["1", "2", "3", "4", "5"]
+  alternatives: [{name: severity}]
+- id: field.potential_severity
+  name: potential_severity
+  type: category
+  entity: entity.hse_incident
+  description: "Worst credible consequence; 4 and 5 mark high-potential incidents."
+  example: "4"
+  allowed_values: ["1", "2", "3", "4", "5"]
+  alternatives: [{name: hipo_rating}]
+- id: field.injury_classification
+  name: injury_classification
+  type: category
+  entity: entity.injury_case
+  description: "IOGP/OSHA case class (first aid, medical treatment, restricted work, lost time, fatality)."
+  example: "RWC"
+  allowed_values: ["FAC", "MTC", "RWC", "LTI", "FAT"]
+  alternatives: [{name: case_class}, {name: recordable_type}]
+- id: field.days_away
+  name: days_away
+  type: integer
+  unit: "days"
+  entity: entity.injury_case
+  description: "Days away from work following a lost-time injury."
+  example: "3"
+  alternatives: [{name: lost_days}]
+- id: field.pit_gain_at_shut_in_bbl
+  name: pit_gain_at_shut_in_bbl
+  type: number
+  unit: "bbl"
+  entity: entity.well_control_event
+  description: "Pit gain observed by the time the well was shut in."
+  example: "12"
+  alternatives: [{name: kick_volume}, {name: influx_volume}]
+- id: field.sidpp_psi
+  name: sidpp_psi
+  type: number
+  unit: "psi"
+  entity: entity.well_control_event
+  description: "Shut-in drill pipe pressure, used to compute kill mud weight."
+  example: "420"
+  alternatives: [{name: shut_in_dp_pressure}]
+- id: field.sicp_psi
+  name: sicp_psi
+  type: number
+  unit: "psi"
+  entity: entity.well_control_event
+  description: "Shut-in casing pressure."
+  example: "610"
+  alternatives: [{name: shut_in_casing_pressure}]
+- id: field.kill_mud_weight_ppg
+  name: kill_mud_weight_ppg
+  type: number
+  unit: "ppg"
+  entity: entity.well_control_event
+  description: "Mud weight required to balance formation pressure after the kick."
+  example: "12.0"
+  alternatives: [{name: kmw}]
+- id: field.bop_test_pressure_psi
+  name: bop_test_pressure_psi
+  type: number
+  unit: "psi"
+  entity: entity.bop_test
+  description: "High test pressure applied to rams and valves."
+  example: "10000"
+  alternatives: [{name: high_test_pressure}]
+- id: field.bop_test_result
+  name: bop_test_result
+  type: category
+  entity: entity.bop_test
+  description: "Outcome of the BOP test."
+  example: "Pass"
+  allowed_values: ["Pass", "Fail", "Partial"]
+  alternatives: [{name: test_result}]
+- id: field.next_bop_test_due
+  name: next_bop_test_due
+  type: date
+  entity: entity.bop_test
+  description: "Date by which the next BOP pressure test must be completed."
+  example: "2024-03-29"
+  alternatives: [{name: bop_due_date}]
+- id: field.fit_emw_ppg
+  name: fit_emw_ppg
+  type: number
+  unit: "ppg"
+  entity: entity.formation_integrity_test
+  description: "Equivalent mud weight achieved in the FIT or leak-off pressure from the LOT."
+  example: "14.5"
+  alternatives: [{name: lot_emw}, {name: fit_result}]
+- id: field.kick_tolerance_bbl
+  name: kick_tolerance_bbl
+  type: number
+  unit: "bbl"
+  entity: entity.kick_tolerance_calc
+  description: "Maximum influx volume that can be safely shut in and circulated out."
+  example: "50"
+  alternatives: [{name: kt_volume}]
+- id: field.drill_response_time_s
+  name: drill_response_time_s
+  type: integer
+  unit: "s"
+  entity: entity.well_control_drill
+  description: "Seconds from drill initiation to the crew's secured position."
+  example: "75"
+  alternatives: [{name: drill_time}]
+- id: field.permit_type
+  name: permit_type
+  type: category
+  entity: entity.permit_to_work
+  description: "Category of the work permit."
+  example: "Hot work"
+  allowed_values: ["Hot work", "Cold work", "Confined space", "Work at height", "Electrical isolation", "Lifting"]
+  alternatives: [{name: ptw_type}]
+- id: field.certificate_expiry_date
+  name: certificate_expiry_date
+  type: date
+  entity: entity.training_certificate
+  description: "Date the person's certificate expires."
+  example: "2025-11-30"
+  alternatives: [{name: expiry_date}]
+- id: field.corrective_action_due_date
+  name: corrective_action_due_date
+  type: date
+  entity: entity.corrective_action
+  description: "Date by which the corrective action must be closed."
+  example: "2024-04-15"
+  alternatives: [{name: action_due}]
+- id: field.spill_volume_bbl
+  name: spill_volume_bbl
+  type: number
+  unit: "bbl"
+  entity: entity.spill_release
+  description: "Volume released to the environment."
+  example: "2.5"
+  alternatives: [{name: release_volume}]

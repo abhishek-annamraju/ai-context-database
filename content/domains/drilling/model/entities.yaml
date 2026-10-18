@@ -1,0 +1,1696 @@
+# Drilling industry library: entities the business tracks and identifies.
+- id: entity.bit_run
+  name: "Bit run"
+  description: "One continuous run of a drill bit in a wellbore from the trip in to the trip out; carries depth in/out, hours on bottom and the IADC dull grade."
+  id_pattern: "W-\\d{3}-(MB|ST\\d)-BR\\d{2}"
+  example: "W-012-MB-BR03"
+  relations: [{kind: part_of, to: entity.wellbore}, {kind: related_to, to: entity.drill_bit}, {kind: related_to, to: entity.bha}]
+  synonyms: ["bit run", "run"]
+  topic: drilling_performance
+- id: entity.drill_bit
+  name: "Drill bit"
+  description: "A serialised PDC, roller-cone or hybrid bit tracked across runs and reruns, with size, IADC code and manufacturer."
+  id_pattern: "BIT-[A-Z0-9]{6,10}"
+  example: "BIT-7J4821"
+  relations: [{kind: related_to, to: entity.bit_run}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["bit", "PDC bit", "roller cone bit"]
+  topic: drilling_performance
+- id: entity.bha
+  name: "Bottom hole assembly"
+  description: "The numbered configuration of bit, motor or RSS, MWD/LWD, stabilisers, collars and jars run below the drill pipe for one or more bit runs."
+  id_pattern: "W-\\d{3}-(MB|ST\\d)-BHA\\d{2}"
+  example: "W-012-MB-BHA05"
+  relations: [{kind: part_of, to: entity.wellbore}, {kind: related_to, to: entity.bit_run}]
+  synonyms: ["BHA", "assembly"]
+  topic: drilling_performance
+- id: entity.bha_component
+  name: "BHA component"
+  description: "A single serialised item in a BHA (stabiliser, drill collar, HWDP, jar, crossover, float sub) with length, OD, ID and position from bit."
+  id_pattern: "TL-\\d{6}"
+  example: "TL-104382"
+  relations: [{kind: part_of, to: entity.bha}, {kind: related_to, to: entity.rental_tool}]
+  synonyms: ["downhole tool", "string component"]
+  topic: drilling_performance
+- id: entity.drill_string
+  name: "Drill string"
+  description: "The drill pipe, heavy-weight pipe and BHA assembled on a rig for a section, with grade, size and cumulative rotating hours for fatigue tracking."
+  id_pattern: "DS-R-\\d{2}-\\d{2}"
+  example: "DS-R-07-02"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.bha}]
+  synonyms: ["string", "drill pipe string"]
+  topic: drilling_performance
+- id: entity.hole_section
+  name: "Hole section"
+  description: "A drilled interval of one nominal bit size (e.g. 17-1/2 in, 12-1/4 in, 8-1/2 in) between two casing points; the unit used for plan vs actual by phase."
+  id_pattern: "W-\\d{3}-(MB|ST\\d)-\\d{1,2}(\\.\\d{1,3})?IN"
+  example: "W-012-MB-12.25IN"
+  relations: [{kind: part_of, to: entity.wellbore}, {kind: related_to, to: entity.casing_string}]
+  synonyms: ["section", "hole size", "interval"]
+  topic: drilling_performance
+- id: entity.casing_string
+  name: "Casing string"
+  description: "A string of steel casing run and cemented from surface to a setting depth, with OD, weight, grade, connection and shoe depth."
+  id_pattern: "W-\\d{3}-(MB|ST\\d)-CSG\\d{2}"
+  example: "W-012-MB-CSG02"
+  relations: [{kind: part_of, to: entity.wellbore}, {kind: related_to, to: entity.hole_section}, {kind: related_to, to: entity.cement_job}]
+  synonyms: ["casing", "string", "conductor", "surface casing", "intermediate casing", "production casing"]
+  topic: drilling_performance
+- id: entity.liner
+  name: "Liner"
+  description: "A casing string hung from a liner hanger inside the previous casing rather than from the wellhead, with top-of-liner and shoe depths."
+  id_pattern: "W-\\d{3}-(MB|ST\\d)-LNR\\d{2}"
+  example: "W-012-ST1-LNR01"
+  relations: [{kind: part_of, to: entity.wellbore}, {kind: related_to, to: entity.casing_string}]
+  synonyms: ["drilling liner", "production liner"]
+  topic: drilling_performance
+- id: entity.cement_job
+  name: "Cement job"
+  description: "A primary or remedial cementing operation with slurry design, volumes pumped, displacement, returns and the planned top of cement."
+  id_pattern: "CJ-\\d{5}"
+  example: "CJ-20431"
+  relations: [{kind: related_to, to: entity.casing_string}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["cementing", "primary cement job", "squeeze"]
+  topic: drilling_performance
+- id: entity.formation
+  name: "Formation"
+  description: "A named stratigraphic unit (e.g. Wolfcamp A, Brent, Mancos) used to tag drilled intervals, bit runs and offset performance."
+  id_pattern: "FM-[A-Z][A-Z0-9]{1,19}"
+  example: "FM-WOLFCAMPA"
+  relations: [{kind: related_to, to: entity.field}]
+  synonyms: ["geological formation", "zone", "horizon"]
+  topic: drilling_performance
+- id: entity.formation_top
+  name: "Formation top"
+  description: "The prognosed or picked MD/TVD at which a wellbore enters a formation; used for casing point selection and geosteering."
+  id_pattern: "W-\\d{3}-(MB|ST\\d)-FT\\d{2}"
+  example: "W-012-MB-FT04"
+  relations: [{kind: part_of, to: entity.wellbore}, {kind: related_to, to: entity.formation}]
+  synonyms: ["pick", "geological top", "marker"]
+  topic: drilling_performance
+- id: entity.geological_target
+  name: "Geological target"
+  description: "A subsurface target with coordinates, TVD and tolerance (radius or box) that the well trajectory must hit."
+  id_pattern: "TGT-\\d{3}-[A-Z]"
+  example: "TGT-012-A"
+  relations: [{kind: related_to, to: entity.wellbore}, {kind: related_to, to: entity.formation}]
+  synonyms: ["target", "landing point", "target box"]
+  topic: drilling_performance
+- id: entity.survey_station
+  name: "Directional survey station"
+  description: "A single directional measurement (MD, inclination, azimuth) from which TVD, northing, easting and dogleg severity are computed by minimum curvature."
+  id_pattern: "W-\\d{3}-(MB|ST\\d)-SV\\d{4}"
+  example: "W-012-MB-SV0143"
+  relations: [{kind: part_of, to: entity.wellbore}, {kind: related_to, to: entity.survey_tool_run}]
+  synonyms: ["survey", "survey point", "station"]
+  topic: drilling_performance
+- id: entity.survey_tool_run
+  name: "Survey program"
+  description: "The interval-by-interval list of survey tools (MWD, gyro, multi-shot) and their error models used to define the wellbore position uncertainty."
+  id_pattern: "SP-\\d{3}-\\d{2}"
+  example: "SP-012-03"
+  relations: [{kind: part_of, to: entity.wellbore}]
+  synonyms: ["survey program", "survey tool code", "ISCWSA tool"]
+  topic: drilling_performance
+- id: entity.directional_plan
+  name: "Directional plan"
+  description: "A revision of the planned well trajectory with build/turn rates, kickoff points and anti-collision results against offset wells."
+  id_pattern: "PLN-\\d{3}-(MB|ST\\d)-R\\d{1,2}"
+  example: "PLN-012-MB-R3"
+  relations: [{kind: part_of, to: entity.wellbore}, {kind: related_to, to: entity.geological_target}]
+  synonyms: ["well path", "trajectory", "plan revision", "proposal"]
+  topic: drilling_performance
+- id: entity.kickoff_point
+  name: "Kickoff point"
+  description: "The MD at which the wellbore departs from vertical or from a parent bore; sidetrack footage is measured from here when the team chooses."
+  id_pattern: "KOP-\\d{3}-(MB|ST\\d)"
+  example: "KOP-012-ST1"
+  relations: [{kind: part_of, to: entity.wellbore}]
+  synonyms: ["KOP", "kickoff depth", "sidetrack point"]
+  topic: drilling_performance
+- id: entity.drilling_program
+  name: "Drilling program"
+  description: "The approved, versioned operational plan for a well covering sections, casing, mud, bits, BHAs, contingencies and time-depth curve."
+  id_pattern: "DP-W-\\d{3}-V\\d{1,2}"
+  example: "DP-W-012-V2"
+  relations: [{kind: part_of, to: entity.well}, {kind: related_to, to: entity.directional_plan}]
+  synonyms: ["well program", "drilling procedure"]
+  topic: drilling_performance
+- id: entity.time_depth_plan
+  name: "Time-depth curve"
+  description: "The planned (P10/P50/P90) or actual curve of measured depth against days since spud, used to track ahead/behind schedule."
+  id_pattern: "TDC-\\d{3}-(MB|ST\\d)-(P10|P50|P90|ACT)"
+  example: "TDC-012-MB-P50"
+  relations: [{kind: part_of, to: entity.wellbore}, {kind: related_to, to: entity.drilling_program}]
+  synonyms: ["days vs depth", "time vs depth", "drilling curve"]
+  topic: drilling_performance
+- id: entity.daily_drilling_report
+  name: "Daily drilling report record"
+  description: "The record of one rig's report day: depths at report time, 24-hour summary, activity breakdown, costs and personnel; one per rig per report date after deduplication."
+  id_pattern: "DDR-R-\\d{2}-\\d{8}"
+  example: "DDR-R-07-20240315"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.wellbore}]
+  synonyms: ["DDR", "morning report", "daily report"]
+  topic: drilling_performance
+- id: entity.time_log_entry
+  name: "Time log entry"
+  description: "One timed line of a daily report (from/to time, duration, phase, activity code, depth, description) and the basis for productive vs NPT hours."
+  id_pattern: "DDR-R-\\d{2}-\\d{8}-\\d{2}"
+  example: "DDR-R-07-20240315-04"
+  relations: [{kind: part_of, to: entity.daily_drilling_report}, {kind: related_to, to: entity.activity_code}]
+  synonyms: ["time breakdown line", "operations line", "activity line"]
+  topic: drilling_performance
+- id: entity.activity_code
+  name: "Activity code"
+  description: "A standard code classifying rig activity (drill, trip, circulate, run casing, cement, BOP test) per the IADC or operator code list."
+  id_pattern: "[A-Z]{2,4}-\\d{2}"
+  example: "DRL-01"
+  relations: [{kind: related_to, to: entity.time_log_entry}]
+  synonyms: ["operation code", "IADC code", "ops code"]
+  topic: drilling_performance
+- id: entity.operation_phase
+  name: "Operation phase"
+  description: "A high-level grouping of time (mobilisation, pre-spud, surface, intermediate, production, completion, P&A, demobilisation) for time and cost roll-ups."
+  id_pattern: "PH-(MOB|PRE|SUR|INT|PRD|CMP|PA|DEM)"
+  example: "PH-INT"
+  relations: [{kind: related_to, to: entity.hole_section}]
+  synonyms: ["phase", "well phase"]
+  topic: drilling_performance
+- id: entity.tour_sheet
+  name: "IADC tour sheet"
+  description: "The drilling contractor's signed record of each 12-hour tour, used to reconcile rig time, crew and day-rate billing."
+  id_pattern: "TS-R-\\d{2}-\\d{8}-(D|N)"
+  example: "TS-R-07-20240315-D"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.daily_drilling_report}]
+  synonyms: ["tour report", "IADC daily drilling report", "driller's report"]
+  topic: drilling_performance
+- id: entity.rig_crew
+  name: "Rig crew"
+  description: "A rotating crew (driller, assistant driller, derrickhand, floorhands) assigned to a rig on a hitch schedule."
+  id_pattern: "CRW-R-\\d{2}-[A-D]"
+  example: "CRW-R-07-B"
+  relations: [{kind: related_to, to: entity.rig}]
+  synonyms: ["crew", "tour crew", "hitch"]
+  topic: drilling_performance
+- id: entity.mud_check
+  name: "Mud check"
+  description: "A timed measurement of drilling-fluid properties (density, funnel viscosity, PV, YP, gels, filtrate, solids, chlorides) by the mud engineer."
+  id_pattern: "MC-W-\\d{3}-\\d{8}-\\d{2}"
+  example: "MC-W-012-20240315-02"
+  relations: [{kind: related_to, to: entity.wellbore}, {kind: related_to, to: entity.drilling_fluid_system}]
+  synonyms: ["mud report", "mud properties", "fluid check"]
+  topic: drilling_performance
+- id: entity.drilling_fluid_system
+  name: "Drilling fluid system"
+  description: "A named mud formulation (water-based, oil-based or synthetic) with its target properties per hole section."
+  id_pattern: "DF-(WBM|OBM|SBM)-\\d{3}"
+  example: "DF-OBM-014"
+  relations: [{kind: related_to, to: entity.hole_section}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["mud system", "mud type", "fluid formulation"]
+  topic: drilling_performance
+- id: entity.mud_pit
+  name: "Mud pit"
+  description: "A surface tank in the rig's active or reserve system, monitored for volume to detect gains (kicks) and losses."
+  id_pattern: "R-\\d{2}-PIT\\d{1,2}"
+  example: "R-07-PIT3"
+  relations: [{kind: part_of, to: entity.rig}]
+  synonyms: ["tank", "active pit", "reserve pit"]
+  topic: equipment_sensors
+- id: entity.drill_pipe_stand
+  name: "Drill pipe stand"
+  description: "Two to four joints of drill pipe racked in the derrick as one unit; tracked in the pipe tally for depth correlation and connection counting."
+  id_pattern: "STD-R-\\d{2}-\\d{3}"
+  example: "STD-R-07-118"
+  relations: [{kind: part_of, to: entity.drill_string}]
+  synonyms: ["stand", "triple", "double"]
+  topic: drilling_performance
+- id: entity.connection_event
+  name: "Connection"
+  description: "The act of adding a stand or joint while drilling; slips-to-slips and weight-to-weight times are tracked as invisible lost time."
+  id_pattern: "CN-W-\\d{3}-\\d{5}"
+  example: "CN-W-012-00412"
+  relations: [{kind: related_to, to: entity.wellbore}, {kind: related_to, to: entity.drill_pipe_stand}]
+  synonyms: ["connection", "slips-to-slips"]
+  topic: drilling_performance
+- id: entity.trip
+  name: "Trip"
+  description: "A run of the drill string out of or into the hole (bit change, BHA change, wiper trip), with tripping speed in ft/h or stands/h."
+  id_pattern: "TR-W-\\d{3}-\\d{3}"
+  example: "TR-W-012-014"
+  relations: [{kind: related_to, to: entity.wellbore}, {kind: related_to, to: entity.bit_run}]
+  synonyms: ["tripping", "round trip", "POOH", "RIH"]
+  topic: drilling_performance
+- id: entity.offset_well
+  name: "Offset well"
+  description: "A previously drilled nearby well used for planning, risk identification, benchmarking and anti-collision checks."
+  id_pattern: "OW-[A-Z0-9-]{3,20}"
+  example: "OW-EN-07-H"
+  relations: [{kind: related_to, to: entity.well}, {kind: related_to, to: entity.field}]
+  synonyms: ["offset", "analogue well", "nearby well"]
+  topic: drilling_performance
+- id: entity.well_pad
+  name: "Well pad"
+  description: "A surface location hosting several wells drilled in sequence by a walking or skidding rig (batch drilling)."
+  id_pattern: "PAD-[A-Z]{2,4}-\\d{2}"
+  example: "PAD-EN-04"
+  relations: [{kind: related_to, to: entity.field}]
+  synonyms: ["pad", "multi-well pad", "drill site"]
+  topic: drilling_performance
+- id: entity.slot
+  name: "Slot"
+  description: "A specific conductor position on an offshore platform, subsea template or onshore pad from which a well is spudded."
+  id_pattern: "SLT-[A-Z0-9]{2,6}-\\d{2}"
+  example: "SLT-ENA-12"
+  relations: [{kind: related_to, to: entity.well_pad}, {kind: related_to, to: entity.well}]
+  synonyms: ["conductor slot", "template slot"]
+  topic: drilling_performance
+- id: entity.license_block
+  name: "License block"
+  description: "The legal area granted by a regulator or mineral owner in which wells may be drilled; carries working-interest partners and obligations."
+  id_pattern: "BLK-[A-Z0-9/-]{2,12}"
+  example: "BLK-EN-15/3"
+  relations: [{kind: related_to, to: entity.field}, {kind: related_to, to: entity.jv_partner}]
+  synonyms: ["block", "lease", "concession", "license"]
+  topic: well_costs
+- id: entity.basin
+  name: "Basin"
+  description: "A sedimentary basin grouping fields, used for regional benchmarking of ROP, days per 10,000 ft and cost per foot."
+  id_pattern: "BSN-[A-Z]{3,10}"
+  example: "BSN-PERMIAN"
+  synonyms: ["sedimentary basin", "play area"]
+  topic: drilling_performance
+- id: entity.reservoir
+  name: "Reservoir"
+  description: "A hydrocarbon-bearing unit within a field with pore pressure, temperature and fluid data that drive mud weight and casing design."
+  id_pattern: "RES-[A-Z0-9]{2,6}-\\d{2}"
+  example: "RES-EN-02"
+  relations: [{kind: part_of, to: entity.field}, {kind: related_to, to: entity.formation}]
+  synonyms: ["pay zone", "reservoir unit"]
+  topic: drilling_performance
+- id: entity.completion
+  name: "Completion"
+  description: "The equipment and operations (tubing, packers, perforations, frac stages) that make a drilled wellbore ready to produce or inject."
+  id_pattern: "CMP-\\d{3}-(MB|ST\\d)"
+  example: "CMP-012-MB"
+  relations: [{kind: part_of, to: entity.wellbore}]
+  synonyms: ["well completion", "completion string"]
+  topic: drilling_performance
+- id: entity.core_run
+  name: "Coring run"
+  description: "A run of a core barrel cutting a continuous rock sample, recorded with cored interval, recovered length and recovery percentage."
+  id_pattern: "W-\\d{3}-(MB|ST\\d)-CR\\d{2}"
+  example: "W-012-MB-CR01"
+  relations: [{kind: part_of, to: entity.wellbore}]
+  synonyms: ["core", "core barrel run"]
+  topic: drilling_performance
+- id: entity.wireline_logging_run
+  name: "Wireline logging run"
+  description: "An electric-line run of logging tools (gamma ray, resistivity, density-neutron, sonic) over an interval, with logged depths and tool string."
+  id_pattern: "W-\\d{3}-(MB|ST\\d)-WL\\d{2}"
+  example: "W-012-MB-WL02"
+  relations: [{kind: part_of, to: entity.wellbore}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["logging run", "open-hole log", "e-log"]
+  topic: drilling_performance
+- id: entity.well_test
+  name: "Well test"
+  description: "A drill stem or production test measuring reservoir pressure and flow, scheduled as part of the drilling program on exploration wells."
+  id_pattern: "WT-\\d{3}-\\d{2}"
+  example: "WT-012-01"
+  relations: [{kind: related_to, to: entity.wellbore}]
+  synonyms: ["DST", "drill stem test", "flow test"]
+  topic: drilling_performance
+- id: entity.geosteering_decision
+  name: "Geosteering decision"
+  description: "A logged decision to adjust the planned inclination/TVD of a lateral based on real-time gamma or resistivity, with the reason and new target."
+  id_pattern: "GS-\\d{3}-\\d{4}"
+  example: "GS-012-0037"
+  relations: [{kind: related_to, to: entity.wellbore}, {kind: related_to, to: entity.geological_target}]
+  synonyms: ["steering call", "geosteer"]
+  topic: drilling_performance
+- id: entity.rig_contract
+  name: "Rig contract"
+  description: "The daywork, footage or turnkey contract under which a rig is hired, defining operating, standby, repair and moving rates plus term and options."
+  id_pattern: "RC-\\d{4}-\\d{3}"
+  example: "RC-2024-017"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.contractor}]
+  synonyms: ["drilling contract", "IADC daywork contract"]
+  topic: well_costs
+- id: entity.rig_type
+  name: "Rig type"
+  description: "The rig class (land, jack-up, semi-submersible, drillship, platform, tender-assist, barge) that drives day rate, water depth limit and benchmarking group."
+  id_pattern: "RT-(LAND|JU|SEMI|DS|PLAT|TB|BARGE)"
+  example: "RT-JU"
+  relations: [{kind: related_to, to: entity.rig}]
+  synonyms: ["rig class", "rig category"]
+  topic: drilling_performance
+- id: entity.rig_move
+  name: "Rig move"
+  description: "A move of a rig between locations (truck move, wet tow, walk, skid) from release on the old well to rig-up acceptance on the next; cost may sit inside or outside cost per foot."
+  id_pattern: "MOB-R-\\d{2}-\\d{3}"
+  example: "MOB-R-07-021"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.well}]
+  synonyms: ["mobilisation", "mobilization", "rig move", "demob", "skid"]
+  topic: maintenance_downtime
+- id: entity.rig_acceptance
+  name: "Rig acceptance test"
+  description: "The documented acceptance of a rig at contract start or after a move, after which operating rate applies; open punch-list items are tracked."
+  id_pattern: "RA-R-\\d{2}-\\d{4}"
+  example: "RA-R-07-2024"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.rig_contract}]
+  synonyms: ["acceptance", "rig inspection", "commissioning"]
+  topic: maintenance_downtime
+- id: entity.npt_event
+  name: "NPT event"
+  description: "A logged period of non-productive time with start/end, duration, category, root cause, responsible party and cost impact; may span report days."
+  id_pattern: "NPT-\\d{6}"
+  example: "NPT-004217"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.wellbore}, {kind: related_to, to: entity.npt_code}, {kind: related_to, to: entity.contractor}]
+  synonyms: ["lost time event", "non-productive time", "trouble time", "downtime event"]
+  topic: maintenance_downtime
+- id: entity.npt_code
+  name: "NPT category code"
+  description: "A hierarchical category from the NPT manual (e.g. Equipment Failure / Top Drive, Stuck Pipe, Well Control, Waiting on Weather) that decides whether time counts as downtime."
+  id_pattern: "NPT-[A-Z]{2,4}(-[A-Z0-9]{2,4})?"
+  example: "NPT-EQ-TD"
+  relations: [{kind: related_to, to: entity.npt_event}]
+  synonyms: ["NPT category", "trouble code", "lost-time code"]
+  topic: maintenance_downtime
+- id: entity.invisible_lost_time
+  name: "Invisible lost time item"
+  description: "Productive time that ran slower than the benchmark or technical limit (slow connections, slow tripping), quantified per activity even though it is not NPT."
+  id_pattern: "ILT-\\d{6}"
+  example: "ILT-001844"
+  relations: [{kind: related_to, to: entity.connection_event}, {kind: related_to, to: entity.trip}]
+  synonyms: ["ILT", "hidden lost time", "technical limit gap"]
+  topic: maintenance_downtime
+- id: entity.equipment_failure
+  name: "Equipment failure report"
+  description: "A record of a surface or downhole equipment failure with failure mode, operating hours at failure, repair actions and associated NPT."
+  id_pattern: "EFR-\\d{5}"
+  example: "EFR-01932"
+  relations: [{kind: related_to, to: entity.rig_equipment}, {kind: related_to, to: entity.npt_event}]
+  synonyms: ["failure report", "breakdown report"]
+  topic: maintenance_downtime
+- id: entity.downhole_tool_failure
+  name: "Downhole tool failure"
+  description: "A failure of an MWD, LWD, RSS, motor or other downhole tool, with failure mode, hours, circulating temperature, shock level and vendor root-cause."
+  id_pattern: "DTF-\\d{5}"
+  example: "DTF-00418"
+  relations: [{kind: related_to, to: entity.bha_component}, {kind: related_to, to: entity.bit_run}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["DTF", "tool failure", "MWD failure"]
+  topic: maintenance_downtime
+- id: entity.root_cause_analysis
+  name: "Root cause analysis"
+  description: "A formal investigation of a significant NPT or HSE event identifying immediate and root causes and corrective actions."
+  id_pattern: "RCA-\\d{4}-\\d{3}"
+  example: "RCA-2024-041"
+  relations: [{kind: related_to, to: entity.npt_event}, {kind: related_to, to: entity.hse_incident}]
+  synonyms: ["RCA", "investigation", "5 whys", "TapRooT"]
+  topic: maintenance_downtime
+- id: entity.work_order
+  name: "Maintenance work order"
+  description: "A CMMS work order to inspect, repair or service a piece of rig equipment, with planned/actual hours, parts and cost."
+  id_pattern: "WO-\\d{7}"
+  example: "WO-1048233"
+  relations: [{kind: related_to, to: entity.rig_equipment}, {kind: related_to, to: entity.maintenance_task}]
+  synonyms: ["WO", "job card", "maintenance order"]
+  topic: maintenance_downtime
+- id: entity.maintenance_task
+  name: "Preventive maintenance task"
+  description: "A recurring maintenance task defined by interval (operating hours, calendar days or tonne-miles) for an equipment class."
+  id_pattern: "PM-[A-Z]{2,4}-\\d{4}"
+  example: "PM-TD-0250"
+  relations: [{kind: related_to, to: entity.rig_equipment}]
+  synonyms: ["PM", "planned maintenance", "service interval"]
+  topic: maintenance_downtime
+- id: entity.maintenance_window
+  name: "Maintenance window"
+  description: "A planned period, often during a rig move or between wells, reserved for major maintenance; whether it counts as NPT is a contract and team decision."
+  id_pattern: "MW-R-\\d{2}-\\d{3}"
+  example: "MW-R-07-009"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.rig_move}]
+  synonyms: ["planned maintenance window", "yard period", "shipyard stay"]
+  topic: maintenance_downtime
+- id: entity.spare_part
+  name: "Spare part"
+  description: "A catalogued spare part for rig equipment, with critical-spare flag, minimum stock and lead time."
+  id_pattern: "SP-\\d{8}"
+  example: "SP-30018422"
+  relations: [{kind: related_to, to: entity.rig_equipment}, {kind: related_to, to: entity.inventory_item}]
+  synonyms: ["part", "material number", "SKU"]
+  topic: maintenance_downtime
+- id: entity.material_request
+  name: "Material request"
+  description: "A rig request for materials or spares; long open requests are a common cause of Waiting on Materials NPT."
+  id_pattern: "MR-\\d{7}"
+  example: "MR-2204417"
+  relations: [{kind: related_to, to: entity.purchase_order}, {kind: related_to, to: entity.spare_part}]
+  synonyms: ["MR", "requisition", "material requisition"]
+  topic: maintenance_downtime
+- id: entity.equipment_certificate
+  name: "Equipment certificate"
+  description: "A certificate of inspection or recertification (e.g. Category IV, API load test, NDT) with issue and expiry dates for a piece of equipment."
+  id_pattern: "CERT-[A-Z]{2,4}-\\d{6}"
+  example: "CERT-BOP-004221"
+  relations: [{kind: related_to, to: entity.rig_equipment}]
+  synonyms: ["certification", "CAT IV certificate", "load test certificate"]
+  topic: safety_compliance
+- id: entity.stuck_pipe_incident
+  name: "Stuck pipe incident"
+  description: "An event where the string cannot be freed by normal means, classified by mechanism (differential, pack-off/bridge, wellbore geometry) with depth, time to free and outcome."
+  id_pattern: "SPI-\\d{5}"
+  example: "SPI-00217"
+  relations: [{kind: related_to, to: entity.npt_event}, {kind: related_to, to: entity.wellbore}]
+  synonyms: ["stuck pipe", "differential sticking", "pack-off"]
+  topic: maintenance_downtime
+- id: entity.fishing_job
+  name: "Fishing job"
+  description: "An operation to recover lost or stuck equipment (the fish) from the hole with overshots, spears, jars or mills; may end in a sidetrack."
+  id_pattern: "FSH-\\d{5}"
+  example: "FSH-00094"
+  relations: [{kind: related_to, to: entity.stuck_pipe_incident}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["fishing", "fish recovery"]
+  topic: maintenance_downtime
+- id: entity.lost_circulation_event
+  name: "Lost circulation event"
+  description: "An event in which drilling fluid is lost to the formation, classified by severity (seepage, partial, total) with depth, loss rate and LCM treatment."
+  id_pattern: "LC-\\d{5}"
+  example: "LC-00733"
+  relations: [{kind: related_to, to: entity.wellbore}, {kind: related_to, to: entity.npt_event}]
+  synonyms: ["losses", "lost returns", "thief zone"]
+  topic: maintenance_downtime
+- id: entity.wellbore_instability_event
+  name: "Wellbore instability event"
+  description: "A hole-condition problem (tight spots, overpull, cavings, washouts) logged with depth and formation; often a precursor to stuck pipe."
+  id_pattern: "WBI-\\d{5}"
+  example: "WBI-00145"
+  relations: [{kind: related_to, to: entity.wellbore}, {kind: related_to, to: entity.formation}]
+  synonyms: ["hole problems", "tight hole", "cavings", "washout"]
+  topic: maintenance_downtime
+- id: entity.weather_event
+  name: "Waiting on weather event"
+  description: "A period in which operations stopped because wind, waves, heave, lightning or temperature exceeded operating limits."
+  id_pattern: "WOW-\\d{5}"
+  example: "WOW-00381"
+  relations: [{kind: related_to, to: entity.npt_event}, {kind: related_to, to: entity.weather_forecast}]
+  synonyms: ["WOW", "weather downtime", "weather standby"]
+  topic: maintenance_downtime
+- id: entity.weather_forecast
+  name: "Weather forecast"
+  description: "A site-specific forecast of wind, significant wave height and period used to plan weather-sensitive operations such as casing runs and rig moves."
+  id_pattern: "WX-[A-Z0-9]{2,8}-\\d{10}"
+  example: "WX-ENA-2024031506"
+  relations: [{kind: related_to, to: entity.rig}]
+  synonyms: ["metocean forecast", "weather window"]
+  topic: maintenance_downtime
+- id: entity.lessons_learned
+  name: "Lesson learned"
+  description: "A captured learning from an event or well, with recommendation, applicability and status; reviewed in well planning."
+  id_pattern: "LL-\\d{4}-\\d{4}"
+  example: "LL-2024-0112"
+  relations: [{kind: related_to, to: entity.npt_event}, {kind: related_to, to: entity.well}]
+  synonyms: ["lesson", "after action review", "learning"]
+  topic: maintenance_downtime
+- id: entity.contract_downtime_claim
+  name: "Downtime rate claim"
+  description: "A claim to bill contractor equipment downtime at repair or zero rate under the rig contract's breakdown allowance terms."
+  id_pattern: "DTC-R-\\d{2}-\\d{4}"
+  example: "DTC-R-07-0031"
+  relations: [{kind: related_to, to: entity.rig_contract}, {kind: related_to, to: entity.npt_event}]
+  synonyms: ["zero rate claim", "repair rate claim", "breakdown allowance"]
+  topic: well_costs
+- id: entity.remedial_cement_job
+  name: "Remedial cement job"
+  description: "A cement squeeze or plug placed to repair a primary cement job, isolate losses or set a kickoff plug; usually booked as NPT or trouble cost."
+  id_pattern: "RCJ-\\d{5}"
+  example: "RCJ-00062"
+  relations: [{kind: related_to, to: entity.cement_job}, {kind: related_to, to: entity.wellbore}]
+  synonyms: ["squeeze job", "cement squeeze", "plug"]
+  topic: maintenance_downtime
+- id: entity.equipment_run_history
+  name: "Equipment run history"
+  description: "The cumulative usage of a serialised downhole tool across runs (circulating hours, rotating hours, max temperature) used for inspection intervals."
+  id_pattern: "RH-TL-\\d{6}-\\d{3}"
+  example: "RH-TL-104382-012"
+  relations: [{kind: part_of, to: entity.bha_component}, {kind: related_to, to: entity.bit_run}]
+  synonyms: ["run log", "tool history", "usage record"]
+  topic: maintenance_downtime
+- id: entity.rig_equipment
+  name: "Rig equipment item"
+  description: "A tagged item of rig equipment (top drive, drawworks, mud pump, BOP) in the maintenance system, with make, model, serial and running hours."
+  id_pattern: "R-\\d{2}-[A-Z]{2,4}\\d{0,2}"
+  example: "R-07-TD1"
+  relations: [{kind: part_of, to: entity.rig}]
+  synonyms: ["asset", "equipment tag", "functional location"]
+  topic: equipment_sensors
+- id: entity.top_drive
+  name: "Top drive"
+  description: "The motor assembly in the derrick that rotates the drill string and is a leading source of equipment-failure NPT; rated by torque and hookload capacity."
+  id_pattern: "R-\\d{2}-TD\\d"
+  example: "R-07-TD1"
+  relations: [{kind: part_of, to: entity.rig}]
+  synonyms: ["TDS", "top drive system"]
+  topic: equipment_sensors
+- id: entity.drawworks
+  name: "Drawworks"
+  description: "The rig's hoisting winch that spools the drilling line to raise and lower the travelling block; its encoder gives block position and hence bit depth."
+  id_pattern: "R-\\d{2}-DW\\d"
+  example: "R-07-DW1"
+  relations: [{kind: part_of, to: entity.rig}]
+  synonyms: ["hoist", "winch"]
+  topic: equipment_sensors
+- id: entity.mud_pump
+  name: "Mud pump"
+  description: "A triplex or quintuplex pump circulating drilling fluid; tracked for stroke rate, liner size, efficiency and fluid-end consumables."
+  id_pattern: "R-\\d{2}-MP\\d"
+  example: "R-07-MP2"
+  relations: [{kind: part_of, to: entity.rig}]
+  synonyms: ["triplex pump", "slush pump"]
+  topic: equipment_sensors
+- id: entity.bop_stack
+  name: "BOP stack"
+  description: "The assembly of annular and ram preventers on the wellhead that seals the well in a well-control event; subject to periodic pressure and function testing."
+  id_pattern: "R-\\d{2}-BOP\\d"
+  example: "R-07-BOP1"
+  relations: [{kind: part_of, to: entity.rig}, {kind: related_to, to: entity.bop_test}]
+  synonyms: ["blowout preventer", "BOP", "stack"]
+  topic: safety_compliance
+- id: entity.choke_manifold
+  name: "Choke manifold"
+  description: "The valves and adjustable chokes used to control backpressure while circulating out a kick."
+  id_pattern: "R-\\d{2}-CM\\d"
+  example: "R-07-CM1"
+  relations: [{kind: part_of, to: entity.rig}, {kind: related_to, to: entity.bop_stack}]
+  synonyms: ["choke", "kill manifold"]
+  topic: safety_compliance
+- id: entity.shale_shaker
+  name: "Shale shaker"
+  description: "A vibrating screen that removes drilled cuttings from returning mud; screen mesh and failures are tracked."
+  id_pattern: "R-\\d{2}-SS\\d"
+  example: "R-07-SS3"
+  relations: [{kind: part_of, to: entity.rig}, {kind: related_to, to: entity.solids_control_unit}]
+  synonyms: ["shaker", "primary solids control"]
+  topic: equipment_sensors
+- id: entity.solids_control_unit
+  name: "Solids control unit"
+  description: "A centrifuge, desander, desilter, degasser or mud cleaner in the solids control system."
+  id_pattern: "R-\\d{2}-(CF|DS|DG|MC)\\d"
+  example: "R-07-CF1"
+  relations: [{kind: part_of, to: entity.rig}]
+  synonyms: ["centrifuge", "desander", "desilter", "degasser"]
+  topic: equipment_sensors
+- id: entity.bop_control_unit
+  name: "BOP control unit"
+  description: "The hydraulic accumulator unit that stores fluid to close BOP functions; its drawdown and precharge are tested."
+  id_pattern: "R-\\d{2}-ACC\\d"
+  example: "R-07-ACC1"
+  relations: [{kind: part_of, to: entity.rig}, {kind: related_to, to: entity.bop_stack}]
+  synonyms: ["accumulator", "Koomey unit", "closing unit"]
+  topic: safety_compliance
+- id: entity.power_generator
+  name: "Power generator"
+  description: "A diesel or gas engine-generator set supplying rig power; tracked for running hours, load and fuel consumption."
+  id_pattern: "R-\\d{2}-GEN\\d"
+  example: "R-07-GEN3"
+  relations: [{kind: part_of, to: entity.rig}]
+  synonyms: ["genset", "engine", "diesel generator"]
+  topic: equipment_sensors
+- id: entity.pipe_handling_system
+  name: "Pipe handling system"
+  description: "Mechanised equipment (iron roughneck, pipe racker, catwalk machine) that moves and makes up tubulars; its cycle times drive connection performance."
+  id_pattern: "R-\\d{2}-(IR|PH|CAT)\\d"
+  example: "R-07-IR1"
+  relations: [{kind: part_of, to: entity.rig}]
+  synonyms: ["iron roughneck", "pipe handler", "catwalk"]
+  topic: equipment_sensors
+- id: entity.drilling_line
+  name: "Drilling line"
+  description: "The wire rope reeved through crown and travelling blocks; ton-miles are accumulated to schedule slip-and-cut programs."
+  id_pattern: "R-\\d{2}-DL\\d{2}"
+  example: "R-07-DL04"
+  relations: [{kind: part_of, to: entity.rig}, {kind: related_to, to: entity.drawworks}]
+  synonyms: ["wire rope", "block line"]
+  topic: equipment_sensors
+- id: entity.wellhead
+  name: "Wellhead"
+  description: "The pressure-containing equipment at surface that suspends casing strings and provides the BOP interface; rated by working pressure."
+  id_pattern: "WH-\\d{3}"
+  example: "WH-012"
+  relations: [{kind: part_of, to: entity.well}]
+  synonyms: ["casing head", "tubing head", "spool"]
+  topic: safety_compliance
+- id: entity.sensor
+  name: "Sensor"
+  description: "A physical rig-site instrument (pressure transducer, load cell, encoder, gas detector) with make, range, location and calibration due date."
+  id_pattern: "SNS-R-\\d{2}-\\d{4}"
+  example: "SNS-R-07-0112"
+  relations: [{kind: part_of, to: entity.rig}, {kind: related_to, to: entity.sensor_channel}]
+  synonyms: ["transducer", "instrument", "gauge"]
+  topic: equipment_sensors
+- id: entity.sensor_channel
+  name: "Sensor channel"
+  description: "A named data stream (e.g. HKLA hookload, SPPA standpipe pressure, TQA torque, GASA total gas) with unit and sample rate, typically following WITSML or contractor mnemonics."
+  id_pattern: "[A-Z]{2,8}(_[A-Z0-9]{1,6})?"
+  example: "SPPA"
+  relations: [{kind: related_to, to: entity.sensor}, {kind: related_to, to: entity.sensor_snapshot}]
+  synonyms: ["tag", "mnemonic", "curve", "channel"]
+  topic: equipment_sensors
+- id: entity.sensor_snapshot
+  name: "Sensor snapshot"
+  description: "A time-stamped set of channel values for a wellbore; resends can share a timestamp, so the snapshot key breaks ties when picking the latest reading."
+  id_pattern: "SNP-W-\\d{3}-(MB|ST\\d)-\\d{14}"
+  example: "SNP-W-012-MB-20240315061500"
+  relations: [{kind: related_to, to: entity.wellbore}, {kind: related_to, to: entity.sensor_channel}]
+  synonyms: ["reading", "snapshot", "sample"]
+  topic: equipment_sensors
+- id: entity.alarm_definition
+  name: "Alarm definition"
+  description: "A configured limit on a channel (high-high, high, low, low-low) with value, deadband, delay and priority, owned by the RTOC."
+  id_pattern: "ALD-[A-Z]{2,8}-(HH|H|L|LL)"
+  example: "ALD-GASA-H"
+  relations: [{kind: related_to, to: entity.sensor_channel}]
+  synonyms: ["alarm threshold", "alarm limit", "setpoint"]
+  topic: equipment_sensors
+- id: entity.alarm_event
+  name: "Alarm event"
+  description: "An occurrence of a channel crossing an alarm limit, with raise time, clear time, peak value, acknowledging user and disposition."
+  id_pattern: "ALM-\\d{8}"
+  example: "ALM-00412873"
+  relations: [{kind: related_to, to: entity.alarm_definition}, {kind: related_to, to: entity.wellbore}]
+  synonyms: ["alarm", "alert", "excursion"]
+  topic: equipment_sensors
+- id: entity.edr_system
+  name: "Electronic drilling recorder"
+  description: "The rig's data acquisition system that collects surface sensor channels, computes depth and bit-on-bottom states and serves data to the RTOC."
+  id_pattern: "EDR-R-\\d{2}"
+  example: "EDR-R-07"
+  relations: [{kind: part_of, to: entity.rig}, {kind: related_to, to: entity.sensor}]
+  synonyms: ["EDR", "rig data acquisition", "RigSense", "drilling instrumentation"]
+  topic: equipment_sensors
+- id: entity.mud_logging_unit
+  name: "Mud logging unit"
+  description: "The third-party unit providing gas detection, lag-depth cuttings descriptions and an independent sensor set."
+  id_pattern: "MLU-\\d{3}"
+  example: "MLU-044"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["mud logger", "surface logging unit", "gas logging unit"]
+  topic: equipment_sensors
+- id: entity.gas_detector
+  name: "Gas detector"
+  description: "A fixed or portable sensor for H2S, methane (LEL) or total gas at the bell nipple, shakers or living quarters, wired to alarms."
+  id_pattern: "GD-R-\\d{2}-\\d{2}"
+  example: "GD-R-07-05"
+  relations: [{kind: part_of, to: entity.rig}]
+  synonyms: ["H2S detector", "LEL detector", "gas head"]
+  topic: safety_compliance
+- id: entity.witsml_log
+  name: "WITSML log"
+  description: "A WITSML time- or depth-indexed log object identified by a UID, holding curves for one wellbore from the EDR, MWD or mud logger."
+  id_pattern: "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+  example: "3f2b9c1e-7a41-4d2e-9b10-5c8e2f6a7d90"
+  relations: [{kind: related_to, to: entity.wellbore}, {kind: related_to, to: entity.sensor_channel}]
+  synonyms: ["log object", "time log", "depth log"]
+  topic: equipment_sensors
+- id: entity.data_feed
+  name: "Real-time data feed"
+  description: "A configured stream from a rig source (EDR, MWD, mud logger) to the RTOC, monitored for latency and gaps."
+  id_pattern: "FEED-R-\\d{2}-[A-Z]{2,6}"
+  example: "FEED-R-07-MWD"
+  relations: [{kind: related_to, to: entity.edr_system}, {kind: related_to, to: entity.witsml_log}]
+  synonyms: ["data stream", "real-time feed", "WITS feed"]
+  topic: equipment_sensors
+- id: entity.data_gap
+  name: "Data gap"
+  description: "A period during which a real-time feed delivered no or invalid data, with start, end and cause (satellite, EDR restart, sensor fault)."
+  id_pattern: "GAP-\\d{7}"
+  example: "GAP-0018834"
+  relations: [{kind: related_to, to: entity.data_feed}]
+  synonyms: ["data outage", "missing data", "feed drop"]
+  topic: equipment_sensors
+- id: entity.calibration_record
+  name: "Calibration record"
+  description: "A record of calibrating or verifying a sensor against a reference (dead-weight tester, load cell), with as-found/as-left values."
+  id_pattern: "CAL-SNS-R-\\d{2}-\\d{4}-\\d{6}"
+  example: "CAL-SNS-R-07-0112-202403"
+  relations: [{kind: related_to, to: entity.sensor}]
+  synonyms: ["calibration", "sensor check", "zeroing"]
+  topic: equipment_sensors
+- id: entity.mwd_tool
+  name: "MWD tool"
+  description: "A downhole tool that measures inclination, azimuth, toolface, shock and vibration and transmits them to surface by mud pulse or EM telemetry."
+  id_pattern: "MWD-[A-Z0-9]{5,8}"
+  example: "MWD-4G1180"
+  relations: [{kind: related_to, to: entity.bha}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["measurement while drilling", "directional tool", "pulser"]
+  topic: equipment_sensors
+- id: entity.lwd_tool
+  name: "LWD tool"
+  description: "A downhole tool measuring formation properties (gamma ray, resistivity, density, neutron, sonic) while drilling, used for geosteering and evaluation."
+  id_pattern: "LWD-[A-Z0-9]{5,8}"
+  example: "LWD-GR2209"
+  relations: [{kind: related_to, to: entity.bha}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["logging while drilling", "formation evaluation tool"]
+  topic: equipment_sensors
+- id: entity.rotary_steerable_tool
+  name: "Rotary steerable system"
+  description: "A downhole tool that steers the bit while the string rotates continuously, tracked for steering ratio, hours and failures."
+  id_pattern: "RSS-[A-Z0-9]{5,8}"
+  example: "RSS-PD4471"
+  relations: [{kind: related_to, to: entity.bha}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["RSS", "push-the-bit", "point-the-bit"]
+  topic: equipment_sensors
+- id: entity.mud_motor
+  name: "Mud motor"
+  description: "A positive-displacement motor converting mud flow into bit rotation, with bend setting, lobe configuration, rev/gal and differential pressure limit."
+  id_pattern: "MTR-[A-Z0-9]{5,8}"
+  example: "MTR-675B031"
+  relations: [{kind: related_to, to: entity.bha}]
+  synonyms: ["positive displacement motor", "PDM", "downhole motor"]
+  topic: equipment_sensors
+- id: entity.drilling_jar
+  name: "Drilling jar"
+  description: "A tool placed in the BHA to deliver impact to free stuck pipe; tracked for jarring hours and number of hits."
+  id_pattern: "JAR-[A-Z0-9]{5,8}"
+  example: "JAR-HJ65022"
+  relations: [{kind: related_to, to: entity.bha}]
+  synonyms: ["jar", "hydraulic jar", "accelerator"]
+  topic: equipment_sensors
+- id: entity.downhole_memory_data
+  name: "Downhole memory dataset"
+  description: "High-frequency data recorded in a downhole tool's memory and downloaded after the run, used for vibration and drilling dynamics analysis."
+  id_pattern: "MEM-[A-Z0-9]{5,8}-\\d{3}"
+  example: "MEM-4G1180-007"
+  relations: [{kind: related_to, to: entity.mwd_tool}, {kind: related_to, to: entity.bit_run}]
+  synonyms: ["memory dump", "recorded mode data"]
+  topic: equipment_sensors
+- id: entity.flow_meter
+  name: "Flow meter"
+  description: "A flow-in or flow-out measurement device; flow differential is a primary kick and loss indicator."
+  id_pattern: "R-\\d{2}-FM\\d"
+  example: "R-07-FM1"
+  relations: [{kind: part_of, to: entity.rig}]
+  synonyms: ["flow out sensor", "Coriolis meter", "paddle"]
+  topic: equipment_sensors
+- id: entity.trip_tank
+  name: "Trip tank"
+  description: "A small calibrated tank used to monitor hole fill and displacement while tripping, so swabbing or losses can be detected."
+  id_pattern: "R-\\d{2}-TT\\d"
+  example: "R-07-TT1"
+  relations: [{kind: part_of, to: entity.rig}]
+  synonyms: ["trip tank", "TT"]
+  topic: safety_compliance
+- id: entity.standpipe_manifold
+  name: "Standpipe manifold"
+  description: "The high-pressure manifold connecting mud pumps to the standpipe, where standpipe pressure is measured."
+  id_pattern: "R-\\d{2}-SPM\\d"
+  example: "R-07-SPM1"
+  relations: [{kind: part_of, to: entity.rig}, {kind: related_to, to: entity.mud_pump}]
+  synonyms: ["standpipe", "SPP manifold"]
+  topic: equipment_sensors
+- id: entity.rtoc_watch
+  name: "RTOC monitoring shift"
+  description: "A remote operations centre shift covering a set of rigs, with the analyst on watch, alerts raised and handover notes."
+  id_pattern: "RTOC-\\d{8}-(D|N)"
+  example: "RTOC-20240315-D"
+  relations: [{kind: related_to, to: entity.alarm_event}]
+  synonyms: ["watch", "monitoring session", "RTOC shift"]
+  topic: equipment_sensors
+- id: entity.drilling_dynamics_event
+  name: "Drilling dynamics event"
+  description: "A detected episode of harmful vibration (stick-slip, lateral shock, whirl, bit bounce) with severity level and the parameter change made."
+  id_pattern: "DYN-\\d{7}"
+  example: "DYN-0042113"
+  relations: [{kind: related_to, to: entity.bit_run}, {kind: related_to, to: entity.mwd_tool}]
+  synonyms: ["vibration event", "stick-slip", "whirl", "shock"]
+  topic: equipment_sensors
+- id: entity.depth_reference
+  name: "Depth reference datum"
+  description: "The elevation datum (rotary Kelly bushing, drill floor, ground level, mean sea level) to which a well's depths are referenced; mixing datums corrupts depth comparisons."
+  id_pattern: "DRF-\\d{3}-(RKB|DF|GL|MSL)"
+  example: "DRF-012-RKB"
+  relations: [{kind: related_to, to: entity.well}]
+  synonyms: ["datum", "RKB", "KB elevation", "rotary table"]
+  topic: equipment_sensors
+- id: entity.pressure_test_chart
+  name: "Pressure test chart"
+  description: "The recorded pressure-versus-time chart or digital file proving a pressure test held for the required duration."
+  id_pattern: "PTC-\\d{6}"
+  example: "PTC-018342"
+  relations: [{kind: related_to, to: entity.bop_test}, {kind: related_to, to: entity.casing_pressure_test}]
+  synonyms: ["chart recorder", "test chart"]
+  topic: safety_compliance
+- id: entity.afe
+  name: "Authorization for expenditure"
+  description: "The approved budget for drilling and completing a well, with estimated days, cost by phase and partner approvals; the reference for plan vs actual."
+  id_pattern: "AFE-\\d{4}-\\d{4}"
+  example: "AFE-2024-0117"
+  relations: [{kind: related_to, to: entity.well}, {kind: related_to, to: entity.license_block}]
+  synonyms: ["AFE", "well budget", "authorisation for expenditure"]
+  topic: well_costs
+- id: entity.afe_line_item
+  name: "AFE line item"
+  description: "One budgeted line of an AFE (rig day rate, mud, bits, cementing, logging) by cost code, intangible/tangible class and phase."
+  id_pattern: "AFE-\\d{4}-\\d{4}-\\d{3}"
+  example: "AFE-2024-0117-012"
+  relations: [{kind: part_of, to: entity.afe}, {kind: related_to, to: entity.cost_code}]
+  synonyms: ["budget line", "AFE line"]
+  topic: well_costs
+- id: entity.afe_supplement
+  name: "AFE supplement"
+  description: "An additional authorisation raised when forecast cost exceeds the AFE by more than the approval tolerance, typically 10 percent."
+  id_pattern: "AFE-\\d{4}-\\d{4}-S\\d"
+  example: "AFE-2024-0117-S1"
+  relations: [{kind: part_of, to: entity.afe}]
+  synonyms: ["supplemental AFE", "AFE revision", "overrun approval"]
+  topic: well_costs
+- id: entity.cost_code
+  name: "Cost code"
+  description: "An accounting code classifying well cost (e.g. intangible drilling cost, tangible casing, rig rate, mobilisation) used for budgeting and capitalisation."
+  id_pattern: "\\d{4}\\.\\d{2}"
+  example: "8310.05"
+  relations: [{kind: related_to, to: entity.afe_line_item}]
+  synonyms: ["account code", "cost element", "GL account"]
+  topic: well_costs
+- id: entity.wbs_element
+  name: "WBS element"
+  description: "The work-breakdown-structure element in the ERP to which well costs are charged, usually one per well with children per phase."
+  id_pattern: "WBS-[A-Z0-9]{2,6}-\\d{3}(\\.\\d{2}){0,2}"
+  example: "WBS-EN-012.02"
+  relations: [{kind: related_to, to: entity.afe}, {kind: related_to, to: entity.well}]
+  synonyms: ["cost object", "project code", "WBS"]
+  topic: well_costs
+- id: entity.purchase_order
+  name: "Purchase order"
+  description: "A commitment to a vendor for goods or services on a well, with value, cost object and delivery dates; open PO value counts toward committed cost."
+  id_pattern: "PO-\\d{8}"
+  example: "PO-45012238"
+  relations: [{kind: related_to, to: entity.vendor}, {kind: related_to, to: entity.service_contract}]
+  synonyms: ["PO", "call-off"]
+  topic: well_costs
+- id: entity.field_ticket
+  name: "Field ticket"
+  description: "The vendor's signed record of services or materials delivered on location; approved tickets drive accruals before invoices arrive."
+  id_pattern: "FT-[A-Z0-9]{3,6}-\\d{6}"
+  example: "FT-HAL-204118"
+  relations: [{kind: related_to, to: entity.vendor}, {kind: related_to, to: entity.daily_drilling_report}]
+  synonyms: ["service ticket", "delivery ticket", "job ticket"]
+  topic: well_costs
+- id: entity.invoice
+  name: "Vendor invoice"
+  description: "A vendor bill for rig days, services or materials, matched to PO and field tickets before posting to the well's cost object."
+  id_pattern: "INV-[A-Z0-9]{3,6}-\\d{6,8}"
+  example: "INV-NBR-0014422"
+  relations: [{kind: related_to, to: entity.vendor}, {kind: related_to, to: entity.purchase_order}]
+  synonyms: ["invoice", "bill"]
+  topic: well_costs
+- id: entity.invoice_line
+  name: "Invoice line"
+  description: "One charged line of an invoice (operating days at rate, standby hours, consumables) with quantity, unit rate and cost code."
+  id_pattern: "INV-[A-Z0-9]{3,6}-\\d{6,8}-\\d{3}"
+  example: "INV-NBR-0014422-004"
+  relations: [{kind: part_of, to: entity.invoice}, {kind: related_to, to: entity.cost_code}]
+  synonyms: ["invoice item", "billing line"]
+  topic: well_costs
+- id: entity.day_rate_schedule
+  name: "Day rate schedule"
+  description: "The contract's rate table: operating, standby with/without crew, repair, force majeure and moving rates plus escalation dates."
+  id_pattern: "RC-\\d{4}-\\d{3}-RS\\d{2}"
+  example: "RC-2024-017-RS01"
+  relations: [{kind: part_of, to: entity.rig_contract}]
+  synonyms: ["rate sheet", "rate schedule", "day rate"]
+  topic: well_costs
+- id: entity.service_contract
+  name: "Service contract"
+  description: "A framework contract with a service company (cementing, directional, mud, wireline) setting prices, liability and KPIs."
+  id_pattern: "SC-\\d{4}-\\d{4}"
+  example: "SC-2023-0412"
+  relations: [{kind: related_to, to: entity.vendor}]
+  synonyms: ["MSA", "master service agreement", "call-off contract"]
+  topic: well_costs
+- id: entity.vendor
+  name: "Vendor"
+  description: "A company in the vendor master that supplies goods or services to wells; may also be the drilling contractor responsible for NPT."
+  id_pattern: "V\\d{6}"
+  example: "V100482"
+  relations: [{kind: related_to, to: entity.contractor}]
+  synonyms: ["supplier", "service company", "third party"]
+  topic: well_costs
+- id: entity.cost_accrual
+  name: "Cost accrual"
+  description: "A month-end estimate of cost incurred but not yet invoiced, built from DDR field estimates and approved tickets, reversed when invoices post."
+  id_pattern: "ACR-\\d{6}-\\d{4}"
+  example: "ACR-202403-0217"
+  relations: [{kind: related_to, to: entity.wbs_element}, {kind: related_to, to: entity.field_ticket}]
+  synonyms: ["accrual", "estimated cost", "work-in-progress cost"]
+  topic: well_costs
+- id: entity.daily_cost_entry
+  name: "Daily cost entry"
+  description: "A daily field cost estimate line on the drilling report (rig rate, services, consumables) summed into cumulative well cost."
+  id_pattern: "DCE-R-\\d{2}-\\d{8}-\\d{2}"
+  example: "DCE-R-07-20240315-03"
+  relations: [{kind: part_of, to: entity.daily_drilling_report}, {kind: related_to, to: entity.cost_code}]
+  synonyms: ["field estimate", "daily cost line", "DCR line"]
+  topic: well_costs
+- id: entity.jv_partner
+  name: "Joint venture partner"
+  description: "A non-operating partner holding a working interest in a block or well who approves AFEs and is billed their share."
+  id_pattern: "JVP-\\d{4}"
+  example: "JVP-0031"
+  relations: [{kind: related_to, to: entity.license_block}]
+  synonyms: ["partner", "non-operator", "co-venturer"]
+  topic: well_costs
+- id: entity.working_interest
+  name: "Working interest"
+  description: "A partner's percentage share of costs for a well, used to split gross well cost into net cost per partner."
+  id_pattern: "WI-\\d{3}-JVP-\\d{4}"
+  example: "WI-012-JVP-0031"
+  relations: [{kind: related_to, to: entity.well}, {kind: related_to, to: entity.jv_partner}]
+  synonyms: ["WI", "participating interest", "equity share"]
+  topic: well_costs
+- id: entity.jib_statement
+  name: "Joint interest billing statement"
+  description: "The monthly statement billing each partner their working-interest share of actual well costs by AFE."
+  id_pattern: "JIB-\\d{6}-JVP-\\d{4}"
+  example: "JIB-202403-JVP-0031"
+  relations: [{kind: related_to, to: entity.jv_partner}, {kind: related_to, to: entity.afe}]
+  synonyms: ["JIB", "partner bill"]
+  topic: well_costs
+- id: entity.cash_call
+  name: "Cash call"
+  description: "A request for partners to advance their share of forecast spend ahead of drilling."
+  id_pattern: "CC-\\d{6}-JVP-\\d{4}"
+  example: "CC-202404-JVP-0031"
+  relations: [{kind: related_to, to: entity.jv_partner}, {kind: related_to, to: entity.afe}]
+  synonyms: ["cash advance", "partner advance"]
+  topic: well_costs
+- id: entity.cost_estimate
+  name: "Cost estimate"
+  description: "A deterministic or probabilistic cost and time estimate for a well used to set AFE value and contingency."
+  id_pattern: "EST-\\d{3}-(P10|P50|P90|DET)-V\\d{1,2}"
+  example: "EST-012-P50-V3"
+  relations: [{kind: related_to, to: entity.afe}, {kind: related_to, to: entity.drilling_program}]
+  synonyms: ["well cost estimate", "probabilistic estimate"]
+  topic: well_costs
+- id: entity.capital_budget
+  name: "Capital budget line"
+  description: "An annual capital budget allocation for a drilling campaign or asset against which AFEs are approved."
+  id_pattern: "CB-\\d{4}-[A-Z]{2,4}-\\d{3}"
+  example: "CB-2024-ENA-004"
+  relations: [{kind: related_to, to: entity.afe}]
+  synonyms: ["drilling budget", "capex line", "annual budget"]
+  topic: well_costs
+- id: entity.drilling_campaign
+  name: "Drilling campaign"
+  description: "A planned sequence of wells drilled by one or more rigs in an area and period, with shared mobilisation and learning-curve targets."
+  id_pattern: "CMPGN-\\d{4}-[A-Z0-9]{2,6}"
+  example: "CMPGN-2024-ENA"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.capital_budget}]
+  synonyms: ["program", "campaign", "batch"]
+  topic: drilling_performance
+- id: entity.change_order
+  name: "Change order"
+  description: "A formal change to scope, price or term of a service or rig contract."
+  id_pattern: "VO-SC-\\d{4}-\\d{4}-\\d{2}"
+  example: "VO-SC-2023-0412-03"
+  relations: [{kind: related_to, to: entity.service_contract}]
+  synonyms: ["variation order", "contract amendment"]
+  topic: well_costs
+- id: entity.tubular_inventory
+  name: "Tubular inventory item"
+  description: "Oil country tubular goods held in a yard by size, weight, grade and connection, charged to wells as tangible cost when run."
+  id_pattern: "TUB-\\d{1,2}(\\.\\d{1,3})?-[A-Z0-9]{2,6}-\\d{4}"
+  example: "TUB-9.625-L80-0021"
+  relations: [{kind: related_to, to: entity.casing_string}, {kind: related_to, to: entity.inventory_item}]
+  synonyms: ["OCTG", "casing stock", "pipe yard stock"]
+  topic: well_costs
+- id: entity.pipe_tally
+  name: "Pipe tally"
+  description: "The joint-by-joint list of measured lengths for a casing or tubing run, used to place the shoe at the planned depth."
+  id_pattern: "TAL-\\d{3}-(MB|ST\\d)-CSG\\d{2}"
+  example: "TAL-012-MB-CSG02"
+  relations: [{kind: related_to, to: entity.casing_string}, {kind: related_to, to: entity.tubular_inventory}]
+  synonyms: ["casing tally", "running tally"]
+  topic: drilling_performance
+- id: entity.inventory_item
+  name: "Inventory item"
+  description: "A stocked material (barite, cement, LCM, chemicals, fuel) consumed on wells and charged at moving average cost."
+  id_pattern: "MAT-\\d{8}"
+  example: "MAT-10022871"
+  relations: [{kind: related_to, to: entity.vendor}]
+  synonyms: ["material", "stock item", "warehouse item"]
+  topic: well_costs
+- id: entity.material_transfer
+  name: "Material transfer"
+  description: "A movement of materials between wells, rigs or the warehouse, with valuation; transfers must reverse cost on the source well."
+  id_pattern: "MT-\\d{7}"
+  example: "MT-0041283"
+  relations: [{kind: related_to, to: entity.inventory_item}, {kind: related_to, to: entity.well}]
+  synonyms: ["transfer note", "MTN", "back-load"]
+  topic: well_costs
+- id: entity.bulk_delivery
+  name: "Bulk delivery"
+  description: "A delivery of bulk material (barite, bentonite, cement) to the rig, recorded in sacks or tonnes against stock."
+  id_pattern: "BLK-DLV-\\d{6}"
+  example: "BLK-DLV-018233"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.inventory_item}]
+  synonyms: ["bulk ticket", "barite delivery", "cement delivery"]
+  topic: well_costs
+- id: entity.fuel_delivery
+  name: "Fuel delivery"
+  description: "A diesel delivery to the rig, often operator-supplied and charged to the well, with volume and price."
+  id_pattern: "FUEL-R-\\d{2}-\\d{6}"
+  example: "FUEL-R-07-004412"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.power_generator}]
+  synonyms: ["diesel ticket", "fuel ticket"]
+  topic: well_costs
+- id: entity.rental_tool
+  name: "Rental tool"
+  description: "A tool rented by day from a third party (jars, reamers, fishing tools) with on-hire and off-hire dates and lost-in-hole charges."
+  id_pattern: "RNT-[A-Z0-9]{3,6}-\\d{5}"
+  example: "RNT-WFD-10422"
+  relations: [{kind: related_to, to: entity.vendor}]
+  synonyms: ["rental equipment", "third-party rental"]
+  topic: well_costs
+- id: entity.lost_in_hole_charge
+  name: "Lost-in-hole charge"
+  description: "A charge from a vendor for equipment lost or damaged beyond repair in the hole, priced per the contract's LIH schedule."
+  id_pattern: "LIH-\\d{5}"
+  example: "LIH-00118"
+  relations: [{kind: related_to, to: entity.rental_tool}, {kind: related_to, to: entity.fishing_job}]
+  synonyms: ["LIH", "lost-in-hole", "damaged beyond repair"]
+  topic: well_costs
+- id: entity.standby_charge
+  name: "Standby charge"
+  description: "Time billed at standby rate while the rig waits on operator, weather or materials, separate from operating rate."
+  id_pattern: "SBY-R-\\d{2}-\\d{6}"
+  example: "SBY-R-07-000318"
+  relations: [{kind: related_to, to: entity.rig_contract}, {kind: related_to, to: entity.npt_event}]
+  synonyms: ["standby rate", "waiting rate"]
+  topic: well_costs
+- id: entity.performance_incentive
+  name: "Performance incentive"
+  description: "A contract bonus or penalty tied to KPIs such as days vs plan, NPT percentage or HSE performance."
+  id_pattern: "PI-RC-\\d{4}-\\d{3}-\\d{2}"
+  example: "PI-RC-2024-017-02"
+  relations: [{kind: related_to, to: entity.rig_contract}]
+  synonyms: ["bonus", "KPI bonus", "penalty", "malus"]
+  topic: well_costs
+- id: entity.well_cost_closeout
+  name: "Well cost close-out"
+  description: "The final reconciliation of actual cost against AFE after all invoices are received, with variance explanations by line."
+  id_pattern: "WCC-\\d{3}-\\d{4}"
+  example: "WCC-012-2024"
+  relations: [{kind: related_to, to: entity.afe}, {kind: related_to, to: entity.well}]
+  synonyms: ["AFE close-out", "final well cost", "FWC"]
+  topic: well_costs
+- id: entity.cost_allocation
+  name: "Cost allocation"
+  description: "The split of shared costs (mobilisation, pad construction, campaign services) across wells by an allocation key such as days or wells."
+  id_pattern: "ALC-\\d{6}-\\d{3}"
+  example: "ALC-202403-021"
+  relations: [{kind: related_to, to: entity.rig_move}, {kind: related_to, to: entity.well_pad}]
+  synonyms: ["shared cost split", "allocation key"]
+  topic: well_costs
+- id: entity.cost_benchmark
+  name: "Cost benchmark"
+  description: "A peer-group reference value (cost per foot, days per 10,000 ft) for a well type and basin, from internal history or a benchmarking service."
+  id_pattern: "BMK-[A-Z]{3,10}-\\d{4}-[A-Z0-9]{2,8}"
+  example: "BMK-PERMIAN-2024-HZ10K"
+  relations: [{kind: related_to, to: entity.basin}]
+  synonyms: ["benchmark", "peer comparison", "Rushmore"]
+  topic: well_costs
+- id: entity.site_construction
+  name: "Site construction job"
+  description: "The civil works to build a pad or location (road, cellar, conductor, pits), costed before spud and often allocated to several wells."
+  id_pattern: "SITE-PAD-[A-Z]{2,4}-\\d{2}"
+  example: "SITE-PAD-EN-04"
+  relations: [{kind: related_to, to: entity.well_pad}]
+  synonyms: ["location build", "pad construction", "civil works"]
+  topic: well_costs
+- id: entity.hse_incident
+  name: "HSE incident"
+  description: "An unplanned event causing or able to cause injury, illness, environmental damage or asset loss, classified by type, actual and potential severity."
+  id_pattern: "INC-\\d{4}-\\d{5}"
+  example: "INC-2024-00213"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.well}]
+  synonyms: ["incident", "accident", "HSE event"]
+  topic: safety_compliance
+- id: entity.near_miss
+  name: "Near miss"
+  description: "An event that could have caused harm but did not; reported and trended as a leading indicator."
+  id_pattern: "NM-\\d{4}-\\d{5}"
+  example: "NM-2024-01822"
+  relations: [{kind: related_to, to: entity.hse_incident}, {kind: related_to, to: entity.rig}]
+  synonyms: ["near hit", "close call"]
+  topic: safety_compliance
+- id: entity.injury_case
+  name: "Injury case"
+  description: "The person-level record of an injury classified per IOGP/OSHA (first aid, medical treatment, restricted work, lost time, fatality)."
+  id_pattern: "INJ-\\d{4}-\\d{4}"
+  example: "INJ-2024-0017"
+  relations: [{kind: part_of, to: entity.hse_incident}]
+  synonyms: ["recordable", "LTI", "first aid case", "medical treatment case"]
+  topic: safety_compliance
+- id: entity.well_control_event
+  name: "Well control event"
+  description: "A kick or influx detected and shut in, recorded with pit gain, SIDPP, SICP, kill method, kill mud weight and time to regain control."
+  id_pattern: "WCE-\\d{4}-\\d{4}"
+  example: "WCE-2024-0009"
+  relations: [{kind: related_to, to: entity.wellbore}, {kind: related_to, to: entity.npt_event}]
+  synonyms: ["kick", "influx", "well control incident"]
+  topic: safety_compliance
+- id: entity.well_control_drill
+  name: "Well control drill"
+  description: "A practised response (pit drill, trip drill, choke drill, stripping drill) timed from alarm to crew secured, required at set frequencies."
+  id_pattern: "WCD-R-\\d{2}-\\d{6}"
+  example: "WCD-R-07-000412"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.rig_crew}]
+  synonyms: ["pit drill", "trip drill", "choke drill", "BOP drill"]
+  topic: safety_compliance
+- id: entity.bop_test
+  name: "BOP test"
+  description: "A low- and high-pressure test or function test of BOP components, required at installation, after repairs and at regulatory intervals (commonly 14 or 21 days)."
+  id_pattern: "BT-R-\\d{2}-\\d{6}"
+  example: "BT-R-07-000088"
+  relations: [{kind: related_to, to: entity.bop_stack}, {kind: related_to, to: entity.pressure_test_chart}]
+  synonyms: ["BOP pressure test", "function test"]
+  topic: safety_compliance
+- id: entity.casing_pressure_test
+  name: "Casing pressure test"
+  description: "A pressure test of a cemented casing string to its design test pressure for a held duration before drilling out."
+  id_pattern: "CPT-W-\\d{3}-CSG\\d{2}"
+  example: "CPT-W-012-CSG02"
+  relations: [{kind: related_to, to: entity.casing_string}, {kind: related_to, to: entity.pressure_test_chart}]
+  synonyms: ["casing test", "shoe test"]
+  topic: safety_compliance
+- id: entity.formation_integrity_test
+  name: "Formation integrity test"
+  description: "A test below a casing shoe to a target equivalent mud weight (FIT) or to leak-off (LOT) that sets the kick tolerance and maximum mud weight for the next section."
+  id_pattern: "(FIT|LOT|XLOT)-W-\\d{3}-(MB|ST\\d)-\\d{2}"
+  example: "LOT-W-012-MB-02"
+  relations: [{kind: related_to, to: entity.casing_string}, {kind: related_to, to: entity.hole_section}]
+  synonyms: ["FIT", "LOT", "leak-off test", "shoe test"]
+  topic: safety_compliance
+- id: entity.kick_tolerance_calc
+  name: "Kick tolerance calculation"
+  description: "The calculated maximum influx volume that can be shut in and circulated out without fracturing the weakest point, per section and mud weight."
+  id_pattern: "KT-W-\\d{3}-(MB|ST\\d)-\\d{2}"
+  example: "KT-W-012-MB-03"
+  relations: [{kind: related_to, to: entity.formation_integrity_test}, {kind: related_to, to: entity.hole_section}]
+  synonyms: ["kick tolerance", "KT"]
+  topic: safety_compliance
+- id: entity.permit_to_work
+  name: "Permit to work"
+  description: "An authorisation for hazardous work (hot work, confined space, work at height, electrical isolation) with isolations, gas tests and sign-offs."
+  id_pattern: "PTW-R-\\d{2}-\\d{6}"
+  example: "PTW-R-07-004218"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.job_safety_analysis}]
+  synonyms: ["PTW", "work permit", "hot work permit"]
+  topic: safety_compliance
+- id: entity.job_safety_analysis
+  name: "Job safety analysis"
+  description: "A step-by-step hazard analysis of a task with controls, reviewed at the toolbox talk before work starts."
+  id_pattern: "JSA-R-\\d{2}-\\d{6}"
+  example: "JSA-R-07-001933"
+  relations: [{kind: related_to, to: entity.permit_to_work}]
+  synonyms: ["JSA", "JHA", "job hazard analysis", "task risk assessment"]
+  topic: safety_compliance
+- id: entity.toolbox_talk
+  name: "Toolbox talk"
+  description: "A short pre-task or pre-tour safety meeting with attendees and topics, recorded per crew."
+  id_pattern: "TBT-R-\\d{2}-\\d{8}-\\d{2}"
+  example: "TBT-R-07-20240315-01"
+  relations: [{kind: related_to, to: entity.rig_crew}, {kind: related_to, to: entity.job_safety_analysis}]
+  synonyms: ["pre-job meeting", "tailgate meeting", "pre-tour meeting"]
+  topic: safety_compliance
+- id: entity.safety_observation
+  name: "Safety observation"
+  description: "A card recording a safe or unsafe act or condition observed on site, used as a leading indicator."
+  id_pattern: "OBS-\\d{4}-\\d{6}"
+  example: "OBS-2024-014283"
+  relations: [{kind: related_to, to: entity.rig}]
+  synonyms: ["observation card", "STOP card", "behaviour observation"]
+  topic: safety_compliance
+- id: entity.stop_work_event
+  name: "Stop work event"
+  description: "A use of stop work authority halting an operation over a safety concern, with reason, duration and resolution."
+  id_pattern: "SWA-\\d{4}-\\d{4}"
+  example: "SWA-2024-0144"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.npt_event}]
+  synonyms: ["stop work authority", "time out for safety"]
+  topic: safety_compliance
+- id: entity.emergency_response_plan
+  name: "Emergency response plan"
+  description: "The site plan for responding to blowout, H2S release, fire, man overboard or medevac, bridged between operator and contractor."
+  id_pattern: "ERP-[A-Z0-9]{2,8}-V\\d{1,2}"
+  example: "ERP-ENA-V4"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.field}]
+  synonyms: ["ERP", "emergency plan", "bridging document"]
+  topic: safety_compliance
+- id: entity.h2s_event
+  name: "H2S event"
+  description: "A detection of hydrogen sulphide above 10 ppm (or the site threshold) with peak concentration, location and response."
+  id_pattern: "H2S-\\d{4}-\\d{4}"
+  example: "H2S-2024-0003"
+  relations: [{kind: related_to, to: entity.gas_detector}, {kind: related_to, to: entity.hse_incident}]
+  synonyms: ["sour gas release", "hydrogen sulphide alarm"]
+  topic: safety_compliance
+- id: entity.spill_release
+  name: "Spill or release"
+  description: "An unplanned release of mud, oil, chemicals or gas to the environment, with volume, substance and reportability to the regulator."
+  id_pattern: "SPL-\\d{4}-\\d{4}"
+  example: "SPL-2024-0021"
+  relations: [{kind: part_of, to: entity.hse_incident}]
+  synonyms: ["spill", "loss of containment", "LOPC"]
+  topic: safety_compliance
+- id: entity.waste_manifest
+  name: "Waste manifest"
+  description: "The chain-of-custody record for drilling waste (cuttings, spent mud, chemicals) shipped for disposal or treatment."
+  id_pattern: "WM-\\d{8}"
+  example: "WM-20240315"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["waste transfer note", "cuttings manifest"]
+  topic: safety_compliance
+- id: entity.drilling_permit
+  name: "Drilling permit"
+  description: "The regulator's approval to drill a well, with permit conditions, approved casing program and expiry."
+  id_pattern: "APD-[A-Z]{2}-\\d{4}-\\d{5}"
+  example: "APD-TX-2024-01842"
+  relations: [{kind: related_to, to: entity.well}]
+  synonyms: ["APD", "application for permit to drill", "well consent"]
+  topic: safety_compliance
+- id: entity.regulatory_notification
+  name: "Regulatory notification"
+  description: "A submission to the regulator (spud notice, change of plan, sidetrack, incident or P&A notice) with submission and acknowledgement dates."
+  id_pattern: "RN-\\d{4}-\\d{5}"
+  example: "RN-2024-00411"
+  relations: [{kind: related_to, to: entity.drilling_permit}, {kind: related_to, to: entity.well}]
+  synonyms: ["sundry notice", "regulator notice", "well notification"]
+  topic: safety_compliance
+- id: entity.regulatory_inspection
+  name: "Regulatory inspection"
+  description: "An inspection by a regulator, recording findings, incidents of non-compliance and required corrective actions."
+  id_pattern: "RI-\\d{4}-\\d{4}"
+  example: "RI-2024-0062"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.drilling_permit}]
+  synonyms: ["BSEE inspection", "regulator visit", "INC"]
+  topic: safety_compliance
+- id: entity.hse_audit
+  name: "HSE audit"
+  description: "A planned internal or third-party audit of rig or contractor systems against a standard, with scored findings."
+  id_pattern: "AUD-\\d{4}-\\d{3}"
+  example: "AUD-2024-018"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.contractor}]
+  synonyms: ["audit", "rig audit", "SEMS audit"]
+  topic: safety_compliance
+- id: entity.corrective_action
+  name: "Corrective action"
+  description: "An action assigned from an investigation, audit or inspection with owner, due date and verification of closure."
+  id_pattern: "CA-\\d{4}-\\d{5}"
+  example: "CA-2024-00417"
+  relations: [{kind: related_to, to: entity.root_cause_analysis}, {kind: related_to, to: entity.hse_audit}]
+  synonyms: ["CAPA", "action item", "remedial action"]
+  topic: safety_compliance
+- id: entity.management_of_change
+  name: "Management of change"
+  description: "A controlled change to an approved program, procedure, equipment or organisation, with risk assessment and approvals before implementation."
+  id_pattern: "MOC-\\d{4}-\\d{4}"
+  example: "MOC-2024-0088"
+  relations: [{kind: related_to, to: entity.drilling_program}]
+  synonyms: ["MOC", "change request"]
+  topic: safety_compliance
+- id: entity.deviation_waiver
+  name: "Deviation or waiver"
+  description: "An approved, time-limited departure from a standard or regulation (e.g. extended BOP test interval) with compensating measures."
+  id_pattern: "DEV-\\d{4}-\\d{4}"
+  example: "DEV-2024-0031"
+  relations: [{kind: related_to, to: entity.management_of_change}, {kind: related_to, to: entity.drilling_program}]
+  synonyms: ["dispensation", "exemption", "variance"]
+  topic: safety_compliance
+- id: entity.personnel_record
+  name: "Personnel record"
+  description: "A worker on site (operator or contractor) with role, employer, competencies and certifications."
+  id_pattern: "EMP-\\d{6}"
+  example: "EMP-104382"
+  relations: [{kind: related_to, to: entity.rig_crew}, {kind: related_to, to: entity.contractor}]
+  synonyms: ["worker", "crew member", "employee"]
+  topic: safety_compliance
+- id: entity.training_certificate
+  name: "Training certificate"
+  description: "A certificate held by a person (well control, offshore survival, H2S, rigging) with level and expiry date."
+  id_pattern: "TRN-[A-Z]{2,6}-\\d{6}"
+  example: "TRN-IWCF-104382"
+  relations: [{kind: related_to, to: entity.personnel_record}]
+  synonyms: ["IWCF certificate", "IADC WellSharp", "BOSIET", "competency card"]
+  topic: safety_compliance
+- id: entity.pob_manifest
+  name: "POB manifest"
+  description: "The daily list of personnel on the installation or location, used for muster, lifeboat allocation and headcount on the DDR."
+  id_pattern: "POB-R-\\d{2}-\\d{8}"
+  example: "POB-R-07-20240315"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.personnel_record}]
+  synonyms: ["persons on board", "POB list", "muster list"]
+  topic: safety_compliance
+- id: entity.well_barrier_element
+  name: "Well barrier element"
+  description: "A component of a primary or secondary well barrier envelope (mud column, casing, cement, BOP, wellhead) with acceptance criteria per NORSOK D-010 or API."
+  id_pattern: "WBE-W-\\d{3}-\\d{2}"
+  example: "WBE-W-012-03"
+  relations: [{kind: related_to, to: entity.well}, {kind: related_to, to: entity.casing_string}]
+  synonyms: ["barrier", "barrier element", "WBE"]
+  topic: safety_compliance
+- id: entity.well_integrity_test
+  name: "Well integrity test"
+  description: "A test verifying a well barrier element, such as a positive pressure test or a negative (inflow) test."
+  id_pattern: "WIT-W-\\d{3}-\\d{3}"
+  example: "WIT-W-012-004"
+  relations: [{kind: related_to, to: entity.well_barrier_element}]
+  synonyms: ["barrier verification", "inflow test", "negative test"]
+  topic: safety_compliance
+- id: entity.plug_and_abandonment
+  name: "Plug and abandonment"
+  description: "The permanent abandonment of a well with cement plugs and barrier verification to regulatory standard."
+  id_pattern: "PA-W-\\d{3}"
+  example: "PA-W-012"
+  relations: [{kind: related_to, to: entity.well}, {kind: related_to, to: entity.well_barrier_element}]
+  synonyms: ["P&A", "abandonment", "decommissioning"]
+  topic: safety_compliance
+- id: entity.dropped_object
+  name: "Dropped object"
+  description: "An object falling from height, classified by mass and fall height using the DROPS calculator into a potential consequence category."
+  id_pattern: "DRP-\\d{4}-\\d{4}"
+  example: "DRP-2024-0012"
+  relations: [{kind: part_of, to: entity.hse_incident}]
+  synonyms: ["DROPS", "dropped object event"]
+  topic: safety_compliance
+- id: entity.simops_plan
+  name: "SIMOPS plan"
+  description: "A plan and matrix defining which operations may run concurrently on a pad or platform (drilling next to producing wells, frac, wireline)."
+  id_pattern: "SIM-[A-Z0-9]{2,8}-\\d{3}"
+  example: "SIM-ENA-004"
+  relations: [{kind: related_to, to: entity.well_pad}, {kind: related_to, to: entity.rig}]
+  synonyms: ["simultaneous operations", "SIMOPS matrix"]
+  topic: safety_compliance
+- id: entity.radioactive_source
+  name: "Radioactive source"
+  description: "A sealed radioactive source (e.g. Am-Be, Cs-137) used in density or neutron logging, tracked for custody, storage and lost-in-hole procedures."
+  id_pattern: "RAS-[A-Z0-9]{6,10}"
+  example: "RAS-AMBE0211"
+  relations: [{kind: related_to, to: entity.lwd_tool}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["nuclear source", "logging source"]
+  topic: safety_compliance
+- id: entity.anti_collision_scan
+  name: "Anti-collision scan"
+  description: "A computed check of separation factor between a planned path and offset wells; values below the threshold require mitigation or shut-in of the offset."
+  id_pattern: "AC-PLN-\\d{3}-(MB|ST\\d)-R\\d{1,2}"
+  example: "AC-PLN-012-MB-R3"
+  relations: [{kind: related_to, to: entity.directional_plan}, {kind: related_to, to: entity.offset_well}]
+  synonyms: ["collision avoidance", "separation factor scan"]
+  topic: safety_compliance
+- id: entity.shallow_hazard_assessment
+  name: "Shallow hazard assessment"
+  description: "An assessment of shallow gas, water flow and boulders at a well location from site survey data, feeding the top-hole plan."
+  id_pattern: "SHA-\\d{3}"
+  example: "SHA-012"
+  relations: [{kind: related_to, to: entity.well}, {kind: related_to, to: entity.slot}]
+  synonyms: ["site survey", "shallow gas assessment"]
+  topic: safety_compliance
+- id: entity.hse_risk_register_entry
+  name: "Well risk register entry"
+  description: "A drilling hazard identified for a well (losses, shallow gas, H2S, stuck pipe zones) with likelihood, consequence and mitigations."
+  id_pattern: "RSK-\\d{3}-\\d{3}"
+  example: "RSK-012-017"
+  relations: [{kind: related_to, to: entity.drilling_program}, {kind: related_to, to: entity.offset_well}]
+  synonyms: ["risk register", "hazard register", "drilling hazard"]
+  topic: safety_compliance
+- id: entity.rig_activity_state
+  name: "Rig activity state"
+  description: "An automatically detected rig state (rotary drilling, slide drilling, reaming, tripping in, in slips, circulating) derived from surface sensors."
+  id_pattern: "RS-[A-Z_]{3,20}"
+  example: "RS-ROTARY_DRILLING"
+  relations: [{kind: related_to, to: entity.edr_system}]
+  synonyms: ["rig state", "operating state", "auto rig state"]
+  topic: equipment_sensors
+- id: entity.sliding_interval
+  name: "Slide interval"
+  description: "An interval drilled with a steerable motor without string rotation to change direction, with toolface and footage; low slide ROP drives lateral performance."
+  id_pattern: "SLD-W-\\d{3}-\\d{5}"
+  example: "SLD-W-012-00218"
+  relations: [{kind: related_to, to: entity.bit_run}, {kind: related_to, to: entity.mud_motor}]
+  synonyms: ["slide", "oriented interval"]
+  topic: drilling_performance
+- id: entity.drilling_parameter_roadmap
+  name: "Drilling parameter roadmap"
+  description: "The recommended weight on bit, RPM and flow-rate envelope by formation and depth for a section, derived from offset analysis."
+  id_pattern: "RMP-\\d{3}-(MB|ST\\d)-\\d{2}"
+  example: "RMP-012-MB-02"
+  relations: [{kind: related_to, to: entity.hole_section}, {kind: related_to, to: entity.formation}]
+  synonyms: ["parameter roadmap", "drilling roadmap"]
+  topic: drilling_performance
+- id: entity.technical_limit_plan
+  name: "Technical limit plan"
+  description: "The theoretical best-achievable time per activity, built from best offset performance, against which invisible lost time is measured."
+  id_pattern: "TL-PLN-\\d{3}-V\\d{1,2}"
+  example: "TL-PLN-012-V1"
+  relations: [{kind: related_to, to: entity.time_depth_plan}]
+  synonyms: ["technical limit", "best composite", "perfect well"]
+  topic: drilling_performance
+- id: entity.casing_shoe
+  name: "Casing shoe"
+  description: "The bottom of a casing string; its depth and integrity (FIT/LOT) bound the next section's mud weight window."
+  id_pattern: "W-\\d{3}-(MB|ST\\d)-CSG\\d{2}-SHOE"
+  example: "W-012-MB-CSG02-SHOE"
+  relations: [{kind: part_of, to: entity.casing_string}]
+  synonyms: ["shoe", "shoe depth", "casing point"]
+  topic: drilling_performance
+- id: entity.mud_weight_window
+  name: "Mud weight window"
+  description: "The range between pore pressure (or collapse) and fracture gradient for an interval, in ppg EMW, within which mud weight and ECD must stay."
+  id_pattern: "MWW-\\d{3}-(MB|ST\\d)-\\d{2}"
+  example: "MWW-012-MB-03"
+  relations: [{kind: related_to, to: entity.hole_section}, {kind: related_to, to: entity.reservoir}]
+  synonyms: ["pore-frac window", "drilling margin"]
+  topic: drilling_performance
+- id: entity.ecd_model_run
+  name: "Hydraulics model run"
+  description: "A hydraulics simulation of ECD, surge/swab and hole cleaning for given mud properties, flow rate and string geometry."
+  id_pattern: "HYD-\\d{3}-\\d{4}"
+  example: "HYD-012-0031"
+  relations: [{kind: related_to, to: entity.mud_weight_window}, {kind: related_to, to: entity.drilling_fluid_system}]
+  synonyms: ["ECD model", "hydraulics simulation", "swab-surge"]
+  topic: drilling_performance
+- id: entity.torque_drag_model
+  name: "Torque and drag model"
+  description: "A model of expected hookload and torque versus depth for trip and rotate cases with friction factors; actuals are plotted against it to spot poor hole cleaning."
+  id_pattern: "TND-\\d{3}-\\d{4}"
+  example: "TND-012-0012"
+  relations: [{kind: related_to, to: entity.directional_plan}, {kind: related_to, to: entity.drill_string}]
+  synonyms: ["T&D model", "broomstick plot"]
+  topic: drilling_performance
+- id: entity.cuttings_sample
+  name: "Cuttings sample"
+  description: "A sample of drilled cuttings at a lagged depth, described for lithology and shows by the mud logger."
+  id_pattern: "CUT-W-\\d{3}-(MB|ST\\d)-\\d{5}"
+  example: "CUT-W-012-MB-10450"
+  relations: [{kind: related_to, to: entity.mud_logging_unit}, {kind: related_to, to: entity.formation}]
+  synonyms: ["ditch sample", "cuttings"]
+  topic: drilling_performance
+- id: entity.lateral
+  name: "Lateral"
+  description: "The near-horizontal section of a horizontal wellbore from landing point to TD; lateral length and in-zone percentage are key outcomes."
+  id_pattern: "W-\\d{3}-(MB|ST\\d)-LAT"
+  example: "W-012-MB-LAT"
+  relations: [{kind: part_of, to: entity.wellbore}, {kind: related_to, to: entity.geological_target}]
+  synonyms: ["horizontal section", "lateral section"]
+  topic: drilling_performance
+- id: entity.casing_running_job
+  name: "Casing running job"
+  description: "The operation of running a casing string, including running speed in joints per hour, fill-up and any tight spots."
+  id_pattern: "CRJ-W-\\d{3}-CSG\\d{2}"
+  example: "CRJ-W-012-CSG02"
+  relations: [{kind: related_to, to: entity.casing_string}, {kind: related_to, to: entity.vendor}]
+  synonyms: ["casing run", "tubular running service"]
+  topic: drilling_performance
+- id: entity.spud_event
+  name: "Spud event"
+  description: "The recorded moment drilling of a well starts below the conductor; the start of days-on-well and of the time-depth curve."
+  id_pattern: "SPUD-W-\\d{3}"
+  example: "SPUD-W-012"
+  relations: [{kind: part_of, to: entity.well}, {kind: related_to, to: entity.rig}]
+  synonyms: ["spud", "spud date", "spud-in"]
+  topic: drilling_performance
+- id: entity.td_event
+  name: "Total depth event"
+  description: "The recorded moment a wellbore reaches final measured depth, with TD MD/TVD and the reason drilling stopped."
+  id_pattern: "TD-W-\\d{3}-(MB|ST\\d)"
+  example: "TD-W-012-MB"
+  relations: [{kind: part_of, to: entity.wellbore}]
+  synonyms: ["TD", "total depth reached"]
+  topic: drilling_performance
+- id: entity.rig_release
+  name: "Rig release"
+  description: "The moment the rig is released from a well, ending days on well and starting the next rig move."
+  id_pattern: "RR-W-\\d{3}"
+  example: "RR-W-012"
+  relations: [{kind: related_to, to: entity.well}, {kind: related_to, to: entity.rig}, {kind: related_to, to: entity.rig_move}]
+  synonyms: ["rig release date", "release"]
+  topic: drilling_performance
+- id: entity.well_status_change
+  name: "Well status change"
+  description: "A dated change of a well's lifecycle status (Planned, Drilling, Suspended, Completed, Abandoned) with the source document."
+  id_pattern: "WSC-W-\\d{3}-\\d{3}"
+  example: "WSC-W-012-004"
+  relations: [{kind: part_of, to: entity.well}]
+  synonyms: ["status change", "lifecycle event"]
+  topic: drilling_performance
+- id: entity.well_suspension
+  name: "Well suspension"
+  description: "A temporary abandonment with barriers in place, with planned re-entry date and monitoring requirements."
+  id_pattern: "SUS-W-\\d{3}"
+  example: "SUS-W-012"
+  relations: [{kind: related_to, to: entity.well}, {kind: related_to, to: entity.well_barrier_element}]
+  synonyms: ["suspended well", "temporary abandonment", "TA"]
+  topic: safety_compliance
+- id: entity.rig_utilisation_period
+  name: "Rig utilisation period"
+  description: "A rig's monthly split of calendar days into operating, moving, standby, repair and idle, the basis for utilisation reporting."
+  id_pattern: "RU-R-\\d{2}-\\d{6}"
+  example: "RU-R-07-202403"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.rig_contract}]
+  synonyms: ["rig month", "contract period"]
+  topic: maintenance_downtime
+- id: entity.equipment_class
+  name: "Equipment class"
+  description: "A category of rig equipment (mud pump, top drive, BOP, generator) sharing maintenance tasks, failure modes and spare parts."
+  id_pattern: "EQC-[A-Z]{2,6}"
+  example: "EQC-MPUMP"
+  relations: [{kind: related_to, to: entity.rig_equipment}, {kind: related_to, to: entity.maintenance_task}]
+  synonyms: ["equipment category", "asset class"]
+  topic: maintenance_downtime
+- id: entity.failure_mode
+  name: "Failure mode"
+  description: "A coded way an equipment class fails (e.g. fluid-end washout, swivel packing leak, IBOP failure) used to trend reliability."
+  id_pattern: "FMD-[A-Z]{2,6}-\\d{2}"
+  example: "FMD-MPUMP-04"
+  relations: [{kind: related_to, to: entity.equipment_class}, {kind: related_to, to: entity.equipment_failure}]
+  synonyms: ["failure code", "damage code"]
+  topic: maintenance_downtime
+- id: entity.inspection_record
+  name: "Equipment inspection"
+  description: "A periodic inspection (visual, NDT, dimensional, DS-1 drill pipe inspection) with results and pass/fail."
+  id_pattern: "INSP-\\d{7}"
+  example: "INSP-0021843"
+  relations: [{kind: related_to, to: entity.rig_equipment}, {kind: related_to, to: entity.equipment_certificate}]
+  synonyms: ["inspection", "NDT inspection", "drill pipe inspection"]
+  topic: maintenance_downtime
+- id: entity.operational_lookahead
+  name: "Operational lookahead"
+  description: "A rolling 3- to 14-day plan of operations, logistics and materials per rig used to avoid waiting time."
+  id_pattern: "LAH-R-\\d{2}-\\d{8}"
+  example: "LAH-R-07-20240315"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.material_request}]
+  synonyms: ["lookahead", "3-day plan", "7-day lookahead"]
+  topic: maintenance_downtime
+- id: entity.logistics_movement
+  name: "Logistics movement"
+  description: "A supply boat, helicopter or truck movement carrying materials or people to the rig; delays feed Waiting on Materials NPT."
+  id_pattern: "LOG-\\d{7}"
+  example: "LOG-0142833"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.material_request}]
+  synonyms: ["boat run", "truck load", "supply run"]
+  topic: maintenance_downtime
+- id: entity.underreamer_run
+  name: "Underreamer run"
+  description: "A run of an expandable underreamer or hole opener enlarging the hole below a casing shoe, with opened interval and activation record."
+  id_pattern: "W-\\d{3}-(MB|ST\\d)-UR\\d{2}"
+  example: "W-012-MB-UR01"
+  relations: [{kind: part_of, to: entity.wellbore}, {kind: related_to, to: entity.bha}]
+  synonyms: ["hole opener run", "reaming run", "enlargement"]
+  topic: drilling_performance
+- id: entity.whipstock_job
+  name: "Whipstock job"
+  description: "A sidetrack from cased hole by setting a whipstock and milling a window, recording window top/bottom and milling time."
+  id_pattern: "WS-\\d{3}-ST\\d"
+  example: "WS-012-ST1"
+  relations: [{kind: related_to, to: entity.kickoff_point}, {kind: related_to, to: entity.wellbore}]
+  synonyms: ["whipstock", "casing exit", "window milling"]
+  topic: drilling_performance
+- id: entity.cement_plug
+  name: "Cement plug"
+  description: "A balanced cement plug set in open or cased hole for kickoff, loss control or abandonment, with top and bottom depths and tag result."
+  id_pattern: "CPL-W-\\d{3}-\\d{2}"
+  example: "CPL-W-012-02"
+  relations: [{kind: related_to, to: entity.kickoff_point}, {kind: related_to, to: entity.plug_and_abandonment}]
+  synonyms: ["kickoff plug", "balanced plug", "abandonment plug"]
+  topic: drilling_performance
+- id: entity.lcm_treatment
+  name: "LCM treatment"
+  description: "A pill or treatment of lost circulation material pumped to cure losses, with type, concentration, volume and result."
+  id_pattern: "LCM-\\d{6}"
+  example: "LCM-004211"
+  relations: [{kind: related_to, to: entity.lost_circulation_event}, {kind: related_to, to: entity.drilling_fluid_system}]
+  synonyms: ["LCM pill", "loss treatment", "loss cure"]
+  topic: maintenance_downtime
+- id: entity.pressure_while_drilling_reading
+  name: "Annular pressure while drilling reading"
+  description: "A downhole annular pressure measurement converted to equivalent circulating density and compared with the hydraulics model and mud weight window."
+  id_pattern: "PWD-W-\\d{3}-(MB|ST\\d)-\\d{14}"
+  example: "PWD-W-012-MB-20240315061500"
+  relations: [{kind: related_to, to: entity.lwd_tool}, {kind: related_to, to: entity.sensor_snapshot}]
+  synonyms: ["PWD", "downhole ECD", "APWD"]
+  topic: equipment_sensors
+- id: entity.gas_reading
+  name: "Gas reading"
+  description: "A lagged gas measurement (total gas and C1\u2013C5 chromatograph) at a depth or time, classified as background, connection or trip gas."
+  id_pattern: "GAS-W-\\d{3}-(MB|ST\\d)-\\d{14}"
+  example: "GAS-W-012-MB-20240315061500"
+  relations: [{kind: related_to, to: entity.mud_logging_unit}, {kind: related_to, to: entity.sensor_snapshot}]
+  synonyms: ["total gas", "background gas", "connection gas", "trip gas"]
+  topic: equipment_sensors
+- id: entity.pit_volume_reading
+  name: "Pit volume reading"
+  description: "The summed volume of active pits at a time; gains beyond the alarm threshold trigger flow checks for a kick."
+  id_pattern: "PVT-R-\\d{2}-\\d{14}"
+  example: "PVT-R-07-20240315061500"
+  relations: [{kind: related_to, to: entity.mud_pit}, {kind: related_to, to: entity.sensor_snapshot}]
+  synonyms: ["PVT", "active pit volume", "pit totaliser"]
+  topic: equipment_sensors
+- id: entity.managed_pressure_system
+  name: "Managed pressure drilling system"
+  description: "A rotating control device and automated choke package that holds constant bottomhole pressure, logged with surface backpressure setpoints."
+  id_pattern: "MPD-R-\\d{2}"
+  example: "MPD-R-07"
+  relations: [{kind: part_of, to: entity.rig}, {kind: related_to, to: entity.choke_manifold}]
+  synonyms: ["MPD", "RCD", "automated choke"]
+  topic: equipment_sensors
+- id: entity.emissions_record
+  name: "Emissions record"
+  description: "A periodic record of rig emissions (CO2 from fuel burned, flaring, venting) for environmental reporting and permit limits."
+  id_pattern: "EMI-R-\\d{2}-\\d{6}"
+  example: "EMI-R-07-202403"
+  relations: [{kind: related_to, to: entity.rig}, {kind: related_to, to: entity.fuel_delivery}]
+  synonyms: ["GHG record", "flaring record", "CO2 emissions"]
+  topic: safety_compliance
+- id: entity.noise_and_vibration_survey
+  name: "Site environmental survey"
+  description: "A baseline or periodic environmental survey at a location (groundwater, soil, noise) required by permit conditions."
+  id_pattern: "ENV-\\d{4}-\\d{3}"
+  example: "ENV-2024-012"
+  relations: [{kind: related_to, to: entity.well_pad}]
+  synonyms: ["environmental baseline", "noise survey", "water sampling"]
+  topic: safety_compliance
+- id: entity.contractor_scorecard
+  name: "Contractor scorecard"
+  description: "A periodic scoring of a contractor on NPT caused, HSE, service quality and invoicing accuracy, used in contract reviews."
+  id_pattern: "SCR-V\\d{6}-\\d{4}Q[1-4]"
+  example: "SCR-V100482-2024Q1"
+  relations: [{kind: related_to, to: entity.vendor}, {kind: related_to, to: entity.contractor}]
+  synonyms: ["vendor KPI review", "performance scorecard"]
+  topic: maintenance_downtime
+- id: entity.crew_change
+  name: "Crew change"
+  description: "A scheduled swap of rotating crews, with handover notes and POB updates; a known window of elevated incident risk."
+  id_pattern: "CCH-R-\\d{2}-\\d{8}"
+  example: "CCH-R-07-20240315"
+  relations: [{kind: related_to, to: entity.rig_crew}, {kind: related_to, to: entity.pob_manifest}]
+  synonyms: ["hitch change", "rotation"]
+  topic: safety_compliance
