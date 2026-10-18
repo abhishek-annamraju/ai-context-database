@@ -26,6 +26,9 @@ body {
   border-radius: 6px;
 }
 
+/* On the dark industry photo, focus rings are white so they stay visible (3:1 against the tint). */
+.on-photo :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: #fff; }
+
 @keyframes glow-pulse {
   0%, 100% { opacity: 0.55; }
   50% { opacity: 1; }

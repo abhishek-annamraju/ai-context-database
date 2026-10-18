@@ -2,7 +2,7 @@
  * Design tokens: the one place the palette lives. Tailwind (tailwind.config.ts), global CSS
  * (via theme()) and the SVG charts all read from here, so the look can be changed globally.
  * Light enterprise palette: soft white and pale blue surfaces, indigo actions, violet highlights,
- * cyan accents. Accents are used sparingly.
+ * cyan accents; card tints (indigo, violet, cyan, teal, amber, rose) colour choices in the journey.
  */
 export const color = {
   paper: { DEFAULT: "#F8FAFF", card: "#FFFFFF", line: "#E1E7F2", edge: "#C9D2E3", blue: "#EAF2FF", peri: "#E8EEFF" },
@@ -13,6 +13,18 @@ export const color = {
   ok: { DEFAULT: "#10A37F", muted: "#9EDDC9", soft: "#E7F6F1" },
   warn: { DEFAULT: "#A35A06", soft: "#FFF6E5" },
   bad: { DEFAULT: "#C2283D", muted: "#F2A7B2", soft: "#FDEFF1" },
+  /**
+   * Card tints: a solid accent (icon tiles, selected state), a soft pastel surface, a border line and
+   * a dark ink for text on the soft surface (at least 4.5:1). Used to tell areas apart at a glance.
+   */
+  tint: {
+    indigo: { solid: "#4F46E5", soft: "#E4E6FF", line: "#C3C8FF", ink: "#3730A3" },
+    violet: { solid: "#7C4DFF", soft: "#EEE6FF", line: "#D4C2FF", ink: "#5B21B6" },
+    cyan: { solid: "#0E9ACB", soft: "#DDF4FC", line: "#A9E3F5", ink: "#0B5F7C" },
+    teal: { solid: "#0F9B78", soft: "#DAF5EC", line: "#A6E5D2", ink: "#0B6450" },
+    amber: { solid: "#D97F00", soft: "#FFEFD3", line: "#F8CF8A", ink: "#7A4300" },
+    rose: { solid: "#E0457A", soft: "#FFE4EC", line: "#F7B6CA", ink: "#951A45" },
+  },
 } as const;
 
 /** Atmospheric backgrounds: low-contrast blue → lavender, never on every card. */

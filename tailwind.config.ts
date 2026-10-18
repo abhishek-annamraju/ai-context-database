@@ -2,7 +2,7 @@ import type { Config } from "tailwindcss";
 import { color, gradient } from "./lib/theme";
 
 const config: Config = {
-  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
+  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/tints.ts"],
   theme: {
     extend: {
       fontFamily: {

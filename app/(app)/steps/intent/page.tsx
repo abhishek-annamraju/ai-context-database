@@ -14,6 +14,7 @@ import { api } from "@/lib/client/api";
 import { useApp } from "@/lib/client/store";
 import type { DomainPack } from "@/lib/content";
 import * as I from "@/lib/engine/intent";
+import { tintAt, type Tint } from "@/lib/tints";
 
 const STAGES: I.Stage[] = ["world", "areas", "questions", "meaning", "summary"];
 const WORLDS = [
@@ -23,12 +24,15 @@ const WORLDS = [
 ] as const;
 const imageOf = (domain: string) => WORLDS.find((w) => w.domain === domain)?.image ?? WORLDS[0].image;
 
-/** Once an industry is chosen, its photo sits behind the journey, blurred and washed out so text stays readable. */
+/**
+ * Once an industry is chosen, its photo fills the screen behind the journey: lightly blurred, under a
+ * deep indigo tint so white text on it stays above 4.5:1 while the photo still reads clearly.
+ */
 function Backdrop({ domain }: { domain: string }) {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <Image src={imageOf(domain)} alt="" fill priority sizes="100vw" className="scale-110 object-cover opacity-70 blur-2xl" />
-      <div className="absolute inset-0 bg-gradient-to-b from-paper/75 via-paper/80 to-paper/90" />
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-ink">
+      <Image src={imageOf(domain)} alt="" fill priority sizes="100vw" className="scale-105 object-cover blur-[3px]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-ink/75 via-ink/60 to-ink/80" />
     </div>
   );
 }
@@ -66,6 +70,8 @@ let shownStage: I.Stage | null = null;
 
 function Frame({ stage, title, intro, children, back, primary }: { stage: I.Stage; title: string; intro?: ReactNode; children: ReactNode; back?: () => void; primary?: ReactNode }) {
   const idx = STAGES.indexOf(stage);
+  // Every screen after the first sits on the industry photo: text there is white.
+  const onPhoto = stage !== "world";
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (shownStage && shownStage !== stage) {
@@ -75,24 +81,24 @@ function Frame({ stage, title, intro, children, back, primary }: { stage: I.Stag
     shownStage = stage;
   }, [stage]);
   return (
-    <section key={stage} className="animate-stage-in py-2 sm:py-4" aria-labelledby="discover-title">
+    <section key={stage} className={cx("animate-stage-in py-2 sm:py-4", onPhoto && "on-photo")} aria-labelledby="discover-title">
       <div className="flex items-center gap-3">
-        <span className="text-xs font-semibold uppercase tracking-widest text-brand-deep">{idx >= 0 ? `Discover · ${idx + 1} of ${STAGES.length}` : "Next"}</span>
+        <span className={cx("text-xs font-semibold uppercase tracking-widest", onPhoto ? "text-white" : "text-brand-deep")}>{idx >= 0 ? `Discover · ${idx + 1} of ${STAGES.length}` : "Next"}</span>
         <ol className="flex items-center" aria-hidden>
           {STAGES.map((s, i) => (
             <li key={s} className="flex items-center">
-              {i > 0 && <span className={cx("h-0.5 w-5 sm:w-8", i <= idx || idx < 0 ? "bg-brand" : "bg-ink/20")} />}
-              <span className={cx("h-2.5 w-2.5 rounded-full", i === idx ? "bg-brand ring-4 ring-brand/15" : i < idx || idx < 0 ? "bg-brand" : "bg-ink/20")} />
+              {i > 0 && <span className={cx("h-0.5 w-5 sm:w-8", i <= idx || idx < 0 ? (onPhoto ? "bg-white" : "bg-brand") : onPhoto ? "bg-white/35" : "bg-ink/20")} />}
+              <span className={cx("h-2.5 w-2.5 rounded-full", i === idx ? (onPhoto ? "bg-white ring-4 ring-white/30" : "bg-brand ring-4 ring-brand/15") : i < idx || idx < 0 ? (onPhoto ? "bg-white" : "bg-brand") : onPhoto ? "bg-white/35" : "bg-ink/20")} />
             </li>
           ))}
         </ol>
       </div>
-      <h1 id="discover-title" ref={heading} tabIndex={-1} className="mt-4 outline-none font-serif text-3xl font-semibold leading-tight text-ink sm:text-4xl lg:text-5xl">{title}</h1>
-      {intro && <p className="mt-2 max-w-2xl text-ink sm:text-lg">{intro}</p>}
+      <h1 id="discover-title" ref={heading} tabIndex={-1} className={cx("mt-4 font-serif text-3xl font-semibold leading-tight outline-none sm:text-4xl lg:text-5xl", onPhoto ? "text-white drop-shadow-sm" : "text-ink")}>{title}</h1>
+      {intro && <p className={cx("mt-2 max-w-2xl sm:text-lg", onPhoto ? "text-white" : "text-ink")}>{intro}</p>}
       <div className="mt-6">{children}</div>
       {(back || primary) && (
         <div className="mt-8 flex items-center justify-between gap-3">
-          {back ? <button onClick={back} className="min-h-[44px] rounded-xl px-2 text-sm font-medium text-ink hover:bg-paper-card/70">← Back</button> : <span />}
+          {back ? <button onClick={back} className={cx("min-h-[44px] rounded-xl px-3 text-sm font-medium", onPhoto ? "text-white hover:bg-white/15" : "text-ink hover:bg-paper-card/70")}>← Back</button> : <span />}
           {primary}
         </div>
       )}
@@ -104,9 +110,9 @@ const Primary = ({ children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElemen
   <Button variant="primary" className="min-h-[44px] px-5" {...p}>{children}</Button>
 );
 
-function Check({ on }: { on: boolean }) {
+function Check({ on, tint }: { on: boolean; tint?: Tint }) {
   return (
-    <span className={cx("grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors duration-150", on ? "border-brand bg-brand text-white" : "border-paper-line bg-white text-transparent")} aria-hidden>
+    <span className={cx("grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors duration-150", on ? (tint?.check ?? "border-brand bg-brand text-white") : "border-paper-edge bg-white text-transparent")} aria-hidden>
       <Icon name="check" className="h-4 w-4" />
     </span>
   );
@@ -172,12 +178,12 @@ function World() {
             </button>
           );
         })}
-        <div className={cx("flex min-h-[260px] rounded-2xl border bg-hero p-4 shadow-card sm:min-h-[300px] sm:p-5", other ? "border-brand" : "border-paper-line")}>
+        <div className={cx("flex min-h-[260px] rounded-2xl border-2 p-4 shadow-card sm:min-h-[300px] sm:p-5", tintAt(2).card, other && cx("ring-4", tintAt(2).ring))}>
           {!other ? (
             <button onClick={() => setOther(true)} className="flex w-full flex-col items-center justify-center gap-3 text-center">
-              <span className="grid h-16 w-16 place-items-center rounded-2xl bg-paper-card text-brand shadow-card"><Icon name="compass" className="h-9 w-9" /></span>
+              <span className={cx("grid h-16 w-16 place-items-center rounded-2xl shadow-sm", tintAt(2).tile)}><Icon name="compass" className="h-9 w-9" /></span>
               <span className="font-serif text-xl font-semibold">Something else</span>
-              <span className="text-sm text-ink">Tell us about your business</span>
+              <span className={cx("text-sm font-medium", tintAt(2).ink)}>Tell us about your business</span>
             </button>
           ) : (
             <form className="flex w-full flex-col gap-2" onSubmit={(e) => (e.preventDefault(), text.trim() && guess())}>
@@ -212,25 +218,26 @@ function Areas({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s: 
       <fieldset>
         <legend className="sr-only">Parts of the business (choose one or more)</legend>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(pack.subdomains ?? []).map((sd) => {
+          {(pack.subdomains ?? []).map((sd, i) => {
             const on = chosen.includes(sd.id);
             const qs = sd.questions.length;
+            const t = tintAt(i);
             return (
               <button key={sd.id} type="button" onClick={() => toggle(sd.id)} aria-pressed={on}
-                className={cx("relative flex min-h-[168px] flex-col justify-between rounded-2xl border p-5 text-left shadow-card transition-[border-color,background-color,box-shadow] duration-150 hover:shadow-lift", on ? "border-brand bg-brand-soft" : "border-paper-line bg-paper-card hover:border-brand/40")}>
-                <span className={cx("grid h-16 w-16 place-items-center rounded-2xl", on ? "bg-brand text-white" : "bg-hero text-brand")}><Icon name={sd.icon} className="h-9 w-9" /></span>
+                className={cx("relative flex min-h-[168px] flex-col justify-between rounded-2xl border-2 p-5 text-left shadow-card transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-lift", on ? cx(t.selected, "ring-4", t.ring) : t.card)}>
+                <span className={cx("grid h-16 w-16 place-items-center rounded-2xl shadow-sm", t.tile)}><Icon name={sd.icon} className="h-9 w-9" /></span>
                 <span className="mt-4">
-                  <span className="block text-base font-semibold leading-snug">{sd.label}</span>
-                  <span className="mt-0.5 block text-xs text-ink-soft">{qs} {qs === 1 ? "question" : "questions"} to explore</span>
+                  <span className="block text-base font-semibold leading-snug text-ink">{sd.label}</span>
+                  <span className={cx("mt-0.5 block text-xs font-medium", t.ink)}>{qs} {qs === 1 ? "question" : "questions"} to explore</span>
                 </span>
-                {on && <span className="absolute right-4 top-4"><Check on /></span>}
+                {on && <span className="absolute right-4 top-4"><Check on tint={t} /></span>}
               </button>
             );
           })}
-          <label className="flex min-h-[168px] flex-col justify-between rounded-2xl border border-dashed border-paper-edge bg-paper-card p-5">
-            <span className="grid h-16 w-16 place-items-center rounded-2xl bg-cyan-soft text-cyan-deep"><Icon name="people" className="h-9 w-9" /></span>
-            <span className="mt-4 text-base font-semibold">Other</span>
-            <input value={other} onChange={(e) => setOther(e.target.value)} placeholder="Type a question" className="mt-2 w-full rounded-lg border border-paper-line px-3 py-2 text-sm" />
+          <label className={cx("flex min-h-[168px] flex-col justify-between rounded-2xl border-2 border-dashed p-5", tintAt(5).card)}>
+            <span className={cx("grid h-16 w-16 place-items-center rounded-2xl shadow-sm", tintAt(5).tile)}><Icon name="people" className="h-9 w-9" /></span>
+            <span className="mt-4 text-base font-semibold text-ink">Other</span>
+            <input value={other} onChange={(e) => setOther(e.target.value)} placeholder="Type a question" className="mt-2 w-full rounded-lg border border-paper-edge bg-white px-3 py-2 text-sm placeholder:text-ink-faint" />
           </label>
         </div>
       </fieldset>
@@ -251,19 +258,19 @@ function questionSections(pack: DomainPack, st: I.IntentState) {
     .filter((sd): sd is NonNullable<typeof sd> => !!sd)
     .map((sd) => {
       const qs = sd.questions.filter((q) => byId.has(q) && !used.has(q)).map((q) => (used.add(q), byId.get(q)!));
-      return { id: sd.id, label: sd.label, icon: sd.icon, qs };
+      return { id: sd.id, label: sd.label, icon: sd.icon, qs, tint: tintAt(pack.subdomains!.indexOf(sd)) };
     })
     .filter((sec) => sec.qs.length);
-  if (!sections.length) return { sections: [{ id: "all", label: "Questions", icon: "chat", qs: I.questionsFor(pack, st) }], rest: [] };
+  if (!sections.length) return { sections: [{ id: "all", label: "Questions", icon: "chat", qs: I.questionsFor(pack, st), tint: tintAt(0) }], rest: [] };
   return { sections, rest: pack.candidate_questions.filter((q) => !used.has(q.id)) };
 }
 
-function QuestionToggle({ q, on, onClick }: { q: { id: string; text: string }; on: boolean; onClick: () => void }) {
+function QuestionToggle({ q, on, onClick, tint }: { q: { id: string; text: string }; on: boolean; onClick: () => void; tint: Tint }) {
   return (
     <li>
       <button onClick={onClick} aria-pressed={on}
-        className={cx("flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors duration-150", on ? "border-brand bg-brand-soft" : "border-paper-line bg-paper-card hover:border-brand/40")}>
-        <span>{q.text}</span><Check on={on} />
+        className={cx("flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5 text-left text-sm text-ink transition-colors duration-150", on ? cx(tint.selected, "font-medium") : "border-white bg-white/90 hover:bg-white")}>
+        <span>{q.text}</span><Check on={on} tint={tint} />
       </button>
     </li>
   );
@@ -287,7 +294,8 @@ function Questions({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: 
   const next = () => set({ intent: { ...st, stage: I.nextMeaningQuestion(pack, st) ? "meaning" : "summary" } });
   const area = pack.subdomains?.find((x) => x.id === st.subdomains?.[0])?.label.toLowerCase();
   const showRest = !!open.more && rest.length > 0;
-  const all = [...sections, ...(showRest ? [{ id: "more", label: "More questions", icon: "compass", qs: rest }] : [])];
+  const all = [...sections, ...(showRest ? [{ id: "more", label: "More questions", icon: "compass", qs: rest, tint: tintAt(4) }] : [])];
+  const own = tintAt(5);
   return (
     <Frame stage="questions" title="What would you most like to know?" intro={`When you open your dashboard in the morning${area ? ` for ${area}` : ""}, what do you want answered? Pick a few, or add your own.`}
       back={() => go("areas")} primary={<Primary onClick={next} disabled={!picked.length}>Continue →</Primary>}>
@@ -296,34 +304,34 @@ function Questions({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: 
           const shown = open[sec.id] ? sec.qs : sec.qs.slice(0, PER_SECTION);
           const count = sec.qs.filter((q) => I.isSelected(st, q.id)).length;
           return (
-            <section key={sec.id} aria-labelledby={`sec-${sec.id}`} className="flex flex-col rounded-2xl border border-paper-line bg-paper-card p-4 shadow-card">
+            <section key={sec.id} aria-labelledby={`sec-${sec.id}`} className={cx("flex flex-col rounded-2xl border-2 p-4 shadow-card", sec.tint.card)}>
               <header className="mb-3 flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-paper-card text-brand shadow-card"><Icon name={sec.icon} className="h-6 w-6" /></span>
-                <h2 id={`sec-${sec.id}`} className="flex-1 font-semibold leading-snug">{sec.label}</h2>
-                {count > 0 && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white">{count}<span className="sr-only"> selected</span></span>}
+                <span className={cx("grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-sm", sec.tint.tile)}><Icon name={sec.icon} className="h-6 w-6" /></span>
+                <h2 id={`sec-${sec.id}`} className="flex-1 font-semibold leading-snug text-ink">{sec.label}</h2>
+                {count > 0 && <span className={cx("rounded-full px-2 py-0.5 text-xs font-semibold", sec.tint.badge)}>{count}<span className="sr-only"> selected</span></span>}
               </header>
-              {shown.length > 0 && <ul className="space-y-2">{shown.map((q) => <QuestionToggle key={q.id} q={q} on={I.isSelected(st, q.id)} onClick={() => toggle(q.id)} />)}</ul>}
+              {shown.length > 0 && <ul className="space-y-2">{shown.map((q) => <QuestionToggle key={q.id} q={q} tint={sec.tint} on={I.isSelected(st, q.id)} onClick={() => toggle(q.id)} />)}</ul>}
               {sec.qs.length > PER_SECTION && (
                 <button onClick={() => setOpen((o) => ({ ...o, [sec.id]: !o[sec.id] }))} aria-expanded={!!open[sec.id]}
-                  className="mt-3 self-start text-sm font-medium text-brand hover:underline">
+                  className={cx("mt-3 self-start text-sm font-semibold hover:underline", sec.tint.ink)}>
                   {open[sec.id] ? "Show fewer" : `Show ${sec.qs.length - PER_SECTION} more`}
                 </button>
               )}
             </section>
           );
         })}
-        <section aria-labelledby="sec-own" className="flex flex-col rounded-2xl border border-dashed border-paper-edge bg-paper-card p-4">
+        <section aria-labelledby="sec-own" className={cx("flex flex-col rounded-2xl border-2 border-dashed p-4 shadow-card", own.card)}>
           <header className="mb-3 flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cyan-soft text-cyan-deep"><Icon name="plus" className="h-6 w-6" /></span>
-            <h2 id="sec-own" className="flex-1 font-semibold">Your own questions</h2>
+            <span className={cx("grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-sm", own.tile)}><Icon name="plus" className="h-6 w-6" /></span>
+            <h2 id="sec-own" className="flex-1 font-semibold text-ink">Your own questions</h2>
           </header>
           {st.seeds.length > 0 && (
             <ul className="mb-2 space-y-2">
               {st.seeds.map((s) => (
                 <li key={s}>
                   <button onClick={() => set({ intent: I.removeQuestion(pack, st, s) })} aria-pressed aria-label={`${s} (your question, select to remove)`}
-                    className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border border-brand bg-brand-soft px-3.5 py-2.5 text-left text-sm">
-                    <span>{s}</span><Check on />
+                    className={cx("flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5 text-left text-sm font-medium text-ink", own.selected)}>
+                    <span>{s}</span><Check on tint={own} />
                   </button>
                 </li>
               ))}
@@ -332,25 +340,25 @@ function Questions({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: 
           {adding ? (
             <form className="flex flex-wrap gap-2" onSubmit={(e) => (e.preventDefault(), add())}>
               <label htmlFor="own-q" className="sr-only">Your question</label>
-              <input id="own-q" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your team's question" className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-paper-line px-3 text-sm" />
+              <input id="own-q" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your team's question" className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-paper-edge bg-white px-3 text-sm" />
               <VoiceButton enabled={!!me?.ai?.stt} onText={setText} />
               <Button type="submit" disabled={!text.trim()}>Add</Button>
             </form>
           ) : (
-            <button onClick={() => setAdding(true)} className="flex min-h-[48px] w-full items-center gap-2 rounded-xl border border-dashed border-paper-edge px-3.5 text-sm text-ink-soft hover:border-brand/40 hover:text-ink">
+            <button onClick={() => setAdding(true)} className={cx("flex min-h-[48px] w-full items-center gap-2 rounded-xl border-2 border-dashed border-white bg-white/80 px-3.5 text-sm font-medium hover:bg-white", own.ink)}>
               <Icon name="plus" className="h-4 w-4" /> Add your own question
             </button>
           )}
         </section>
       </div>
       {rest.length > 0 && (
-        <button onClick={() => setOpen((o) => ({ ...o, more: !o.more }))} aria-expanded={showRest} className="mt-4 text-sm font-semibold text-brand-deep hover:underline">
+        <button onClick={() => setOpen((o) => ({ ...o, more: !o.more }))} aria-expanded={showRest} className="mt-4 min-h-[44px] rounded-xl px-1 text-sm font-semibold text-white underline-offset-4 hover:underline">
           {showRest ? "Hide questions from other areas" : `See ${rest.length} questions from other areas`}
         </button>
       )}
       {terms.length > 0 && (
-        <p className="mt-4 text-sm text-ink" role="status">
-          These hinge on what your team means by <strong className="text-ink">{terms.join(", ")}</strong>.
+        <p className="mt-2 text-sm text-white" role="status">
+          These hinge on what your team means by <strong className="text-white">{terms.join(", ")}</strong>.
         </p>
       )}
     </Frame>
@@ -393,7 +401,7 @@ function Meaning({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
   const options = [...amb.options.map((o) => ({ id: o.id, label: o.label, hint: o.definition })), { id: "depends", label: "It depends on the report", hint: "Keep both; we'll ask when it matters." }];
   return (
     <Frame stage="meaning" title="Same word, different meaning"
-      intro={<>To give the right answers we need to know how your team uses key terms. {settled === 0 ? "Let's start" : "Next"} with <strong className="text-ink">{amb.term}</strong>.</>}
+      intro={<>To give the right answers we need to know how your team uses key terms. {settled === 0 ? "Let's start" : "Next"} with <strong className="text-white">{amb.term}</strong>.</>}
       back={back} primary={<Primary onClick={next} disabled={!choice}>Continue →</Primary>}>
       <div className="grid gap-4 sm:grid-cols-[1fr_1.1fr]">
         <div className="relative min-h-[220px] overflow-hidden rounded-2xl sm:min-h-[300px]">
@@ -405,14 +413,18 @@ function Meaning({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
         <fieldset>
           <legend className="sr-only">{worded ?? amb.question.replace(/\*/g, "")}</legend>
           <div className="space-y-2">
-            {options.map((o) => (
-              <label key={o.id} className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors duration-150", choice === o.id ? "border-brand bg-brand-soft" : "border-paper-line bg-paper-card hover:border-brand/40")}>
-                <input type="radio" name={`meaning-${amb.term}`} value={o.id} checked={choice === o.id} onChange={() => setChoice(o.id)} className="mt-1 accent-brand" />
-                <span><span className="block text-sm font-medium">{o.label}</span><span className="block text-xs text-ink-soft">{o.hint}</span></span>
-              </label>
-            ))}
+            {options.map((o, i) => {
+              const t = o.id === "depends" ? tintAt(4) : tintAt(i === 0 ? 0 : 1);
+              const on = choice === o.id;
+              return (
+                <label key={o.id} className={cx("flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 shadow-card transition-[border-color,background-color] duration-150", on ? cx(t.selected, "ring-4", t.ring) : t.card)}>
+                  <input type="radio" name={`meaning-${amb.term}`} value={o.id} checked={on} onChange={() => setChoice(o.id)} className="mt-1 h-4 w-4 accent-brand" />
+                  <span><span className="block font-semibold text-ink">{o.label}</span><span className={cx("block text-sm", t.ink)}>{o.hint}</span></span>
+                </label>
+              );
+            })}
           </div>
-          <p className="mt-3 flex items-center gap-1.5 text-sm text-ink"><Icon name="info" className="h-4 w-4" /> You can change this later.</p>
+          <p className="mt-3 flex items-center gap-1.5 text-sm text-white"><Icon name="info" className="h-4 w-4" /> You can change this later.</p>
         </fieldset>
       </div>
     </Frame>
@@ -458,19 +470,19 @@ function Summary({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
       back={() => go(Object.keys(st.pinned).length || (st.unresolved ?? []).length ? "meaning" : "questions")}
       primary={<Primary onClick={save} disabled={busy}>{busy ? "Saving…" : "Looks good →"}</Primary>}>
       <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
-      <div className="rounded-2xl border border-paper-line bg-paper-card p-5">
+      <div className="rounded-2xl border-2 border-white/60 bg-paper-card p-5 shadow-lift">
         <div className="flex items-center gap-3 pb-3">
           <span className="relative h-14 w-24 shrink-0 overflow-hidden rounded-xl"><Image src={imageOf(pack.domain)} alt="" fill sizes="96px" className="object-cover" /></span>
-          <div><div className="text-xs text-ink-faint">Domain</div><div className="font-semibold">{world?.title ?? pack.name}</div></div>
+          <div><div className="text-xs font-medium text-ink-soft">Domain</div><div className="font-semibold">{world?.title ?? pack.name}</div></div>
         </div>
-        <Row icon="chart" label="Focus areas">{(st.subdomains ?? []).map((id) => pack.subdomains?.find((x) => x.id === id)?.label).filter(Boolean).join(", ") || "—"}</Row>
-        <Row icon="chat" label="Key questions"><ul className="list-disc pl-4">{qs.map((q) => <li key={q.id}>{q.text}</li>)}</ul></Row>
-        {defs.length > 0 && <Row icon="book" label={defs.length === 1 ? "Team definition" : "Team definitions"}>{defs.map((d) => <div key={d.term}><span className="capitalize">{d.term}</span> = {d.label.toLowerCase()}</div>)}</Row>}
-        {(st.unresolved ?? []).length > 0 && <Row icon="info" label="Still to settle">{st.unresolved!.join(", ")}: depends on the report; we&apos;ll ask when a question needs it.</Row>}
-        <Row icon="people" label="Who's asking (keep the ones that fit)">
+        <Row icon="chart" tint={0} label="Focus areas">{(st.subdomains ?? []).map((id) => pack.subdomains?.find((x) => x.id === id)?.label).filter(Boolean).join(", ") || "—"}</Row>
+        <Row icon="chat" tint={1} label="Key questions"><ul className="list-disc pl-4">{qs.map((q) => <li key={q.id}>{q.text}</li>)}</ul></Row>
+        {defs.length > 0 && <Row icon="book" tint={2} label={defs.length === 1 ? "Team definition" : "Team definitions"}>{defs.map((d) => <div key={d.term}><span className="capitalize">{d.term}</span> = {d.label.toLowerCase()}</div>)}</Row>}
+        {(st.unresolved ?? []).length > 0 && <Row icon="info" tint={4} label="Still to settle">{st.unresolved!.join(", ")}: depends on the report; we&apos;ll ask when a question needs it.</Row>}
+        <Row icon="people" tint={3} label="Who's asking (keep the ones that fit)">
           <div className="flex flex-wrap gap-2">
             {personas.map((p) => (
-              <label key={p.id} className={cx("inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border px-3 text-sm", keep.includes(p.id) ? "border-brand bg-brand-soft" : "border-paper-line bg-white")}>
+              <label key={p.id} className={cx("inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border px-3 text-sm", keep.includes(p.id) ? "border-tint-teal-solid bg-tint-teal-soft font-medium" : "border-paper-edge bg-white")}>
                 <input type="checkbox" checked={keep.includes(p.id)} onChange={(e) => setKeep(e.target.checked ? [...keep, p.id] : keep.filter((x) => x !== p.id))} className="accent-brand" />
                 {p.name}
               </label>
@@ -480,11 +492,11 @@ function Summary({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
         </Row>
       </div>
       <div className="flex flex-col gap-3">
-        <div className="rounded-2xl bg-hero p-5">
-          <div className="text-xs font-semibold uppercase tracking-widest text-brand">In one line</div>
+        <div className="rounded-2xl bg-gradient-to-br from-brand to-glow p-6 text-white shadow-lift">
+          <div className="text-xs font-semibold uppercase tracking-widest text-white">In one line</div>
           <p className="mt-2 font-serif text-xl leading-snug">{I.closingLine(pack, st)}</p>
         </div>
-        <button onClick={() => setMap((m) => !m)} aria-expanded={map} className="self-start text-sm font-semibold text-brand-deep hover:underline">{map ? "Hide the map" : "See it as a map"}</button>
+        <button onClick={() => setMap((m) => !m)} aria-expanded={map} className="min-h-[44px] self-start rounded-xl px-1 text-sm font-semibold text-white underline-offset-4 hover:underline">{map ? "Hide the map" : "See it as a map"}</button>
         {map && <div className="rounded-2xl border border-paper-line bg-white p-2"><IntentMap {...I.intentMap(pack, st)} /></div>}
       </div>
       </div>
@@ -493,11 +505,12 @@ function Summary({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
   );
 }
 
-function Row({ icon, label, children }: { icon: string; label: string; children: ReactNode }) {
+function Row({ icon, label, tint, children }: { icon: string; label: string; tint: number; children: ReactNode }) {
+  const t = tintAt(tint);
   return (
     <div className="flex gap-3 border-t border-paper-line py-3 first:border-t-0">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><Icon name={icon} className="h-5 w-5" /></span>
-      <div className="min-w-0 flex-1"><div className="text-xs text-ink-faint">{label}</div><div className="mt-0.5 text-sm">{children}</div></div>
+      <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-xl", t.tile)}><Icon name={icon} className="h-5 w-5" /></span>
+      <div className="min-w-0 flex-1"><div className={cx("text-xs font-semibold", t.ink)}>{label}</div><div className="mt-0.5 text-sm">{children}</div></div>
     </div>
   );
 }
@@ -515,20 +528,18 @@ function Next({ pack, go }: { pack: DomainPack; go: (s: I.Stage) => void }) {
     <Frame stage="next" title="Now let's explore your data" intro="We've learned what you're asking. Next: what your tables, documents and other sources can actually tell us, and what's missing."
       back={() => go("summary")}
       primary={<Link href="/steps/sources" className="inline-flex min-h-[44px] items-center rounded-xl bg-brand px-5 text-sm font-medium text-white shadow-sm hover:bg-brand-deep">Continue to data sources →</Link>}>
-      <p className="mb-4 text-ink" role="status">
-        The next steps run on <strong className="text-ink">{pack.app_name}</strong>&apos;s synthetic data: {pack.summary}. All names and numbers are invented.
+      <p className="mb-4 text-white" role="status">
+        The next steps run on <strong className="text-white">{pack.app_name}</strong>&apos;s synthetic data: {pack.summary}. All names and numbers are invented.
       </p>
-      <div className="relative mx-auto h-56 max-w-xl" aria-hidden>
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stack.map((c, i) => (
-          <div key={c.title} className="animate-stage-in absolute w-44 rounded-2xl border border-paper-line bg-paper-card p-4 shadow-lift sm:w-52"
-            style={{ left: `${8 + i * 18}%`, top: `${36 - i * 8}px`, transform: `rotate(${(i - 1.5) * 5}deg)`, zIndex: 10 - i, animationDelay: `${i * 60}ms` }}>
-            <span className={cx("grid h-11 w-11 place-items-center rounded-xl", i % 2 ? "bg-cyan-soft text-cyan-deep" : "bg-brand-soft text-brand")}><Icon name={c.icon} className="h-6 w-6" /></span>
-            <div className="mt-3 text-sm font-semibold">{c.title}</div>
-            <div className="text-xs text-ink-faint">{c.sub}</div>
-          </div>
+          <li key={c.title} className={cx("animate-stage-in rounded-2xl border-2 p-5 shadow-lift", tintAt(i).card)} style={{ animationDelay: `${i * 60}ms` }}>
+            <span className={cx("grid h-14 w-14 place-items-center rounded-2xl shadow-sm", tintAt(i).tile)}><Icon name={c.icon} className="h-8 w-8" /></span>
+            <div className="mt-4 font-semibold text-ink">{c.title}</div>
+            <div className={cx("text-sm font-medium", tintAt(i).ink)}>{c.sub}</div>
+          </li>
         ))}
-      </div>
-      <ul className="sr-only">{stack.map((c) => <li key={c.title}>{c.title}: {c.sub}</li>)}</ul>
+      </ul>
     </Frame>
   );
 }
