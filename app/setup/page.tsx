@@ -17,7 +17,7 @@ export default function SetupPage() {
         <>
           <ul className="mt-6 space-y-3">
             {data.checks.map((c) => (
-              <li key={c.id} className={`rounded-xl border p-4 ${c.ok ? "border-green-200 bg-green-50" : "border-red-200 bg-red-50"}`}>
+              <li key={c.id} className={`rounded-xl border p-4 ${c.ok ? "border-ok/30 bg-ok-soft" : "border-bad/30 bg-bad-soft"}`}>
                 <div className="font-medium">{c.ok ? "✓" : "✗"} {c.label}</div>
                 {c.detail && <div className="mt-1 text-sm text-ink-soft">{c.detail}</div>}
                 {!c.ok && c.fix && <div className="mt-1 text-sm">{c.fix}</div>}

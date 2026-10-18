@@ -39,7 +39,7 @@ describe("session tokens", () => {
     const [body, sig] = t.split(".");
     const forged = Buffer.from(JSON.stringify({ uid: "u1", role: "admin", exp: 9e9 })).toString("base64url");
     expect(await verifySession(`${forged}.${sig}`)).toBeNull();
-    expect(await verifySession(`${body}.x${sig.slice(1)}`)).toBeNull();
+    expect(await verifySession(`${body}.${sig[0] === "x" ? "y" : "x"}${sig.slice(1)}`)).toBeNull();
     expect(await verifySession("garbage")).toBeNull();
     expect(await verifySession(undefined)).toBeNull();
   });

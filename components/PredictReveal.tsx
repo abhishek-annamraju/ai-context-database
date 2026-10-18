@@ -33,7 +33,7 @@ export function PredictReveal({ before, after, total = 51, dip = DRILLING_DIP, c
   return (
     <>
       {p !== "skipped" && (
-        <div role="status" className={`mb-4 rounded-xl border px-4 py-3 text-sm ${right ? "border-green-200 bg-green-50 text-ok" : "border-paper-line bg-paper text-ink"}`}>
+        <div role="status" className={`mb-4 rounded-xl border px-4 py-3 text-sm ${right ? "border-ok/30 bg-ok-soft text-ok" : "border-paper-line bg-paper text-ink"}`}>
           <strong>{right ? "✓ Right: it goes down" : `Not quite: it goes ${actual}`}</strong> ({before} → {after}). Adding a source made answers worse, because the two memos now
           conflict and the system refuses to pick a side for “{dip.term}” rather than guess. Resolving the conflict ({dip.resolve}) brings it back up.
           <button className="ml-2 underline" onClick={() => set({ ladderPrediction: null })}>Try again</button>

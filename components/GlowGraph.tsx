@@ -1,11 +1,12 @@
 "use client";
 import { useMemo } from "react";
+import { color as C } from "@/lib/theme";
 
 export interface GNode { id: string; label: string; group: string; glow?: number; hop?: number; status?: string; front?: boolean }
 export interface GEdge { src: string; dst: string; kind: string; strength: number }
 
 const KIND_COLOR: Record<string, string> = {
-  conflicts_with: "#b91c1c", supersedes: "#57534e", branch_of: "#7c3aed", co_used: "#0e7490", derived_from: "#a8a29e", defines: "#1e3a5f", applies_to: "#78716c",
+  conflicts_with: C.bad.DEFAULT, supersedes: C.ink.soft, branch_of: C.glow.DEFAULT, co_used: C.cyan.deep, derived_from: C.ink.faint, defines: C.brand.DEFAULT, applies_to: C.ink.faint,
 };
 
 /** Deterministic force layout (fixed iterations) so the graph is stable between renders. */
@@ -52,14 +53,14 @@ export function GlowGraph({ nodes, edges, height = 460, onSelect, selected, labe
   return (
     <svg viewBox={`0 0 ${w} ${height}`} className="h-auto w-full" role="img" aria-label="Fragment graph">
       <defs>
-        <radialGradient id="g-glow"><stop offset="0%" stopColor="#f59e0b" stopOpacity="0.85" /><stop offset="100%" stopColor="#f59e0b" stopOpacity="0" /></radialGradient>
+        <radialGradient id="g-glow"><stop offset="0%" stopColor={C.glow.DEFAULT} stopOpacity="0.85" /><stop offset="100%" stopColor={C.glow.DEFAULT} stopOpacity="0" /></radialGradient>
       </defs>
       {edges.map((e, i) => {
         const a = pos.get(e.src), b = pos.get(e.dst);
         if (!a || !b) return null;
         const lit = (nodes.find((n) => n.id === e.src)?.glow ?? 0) > 0.3 && (nodes.find((n) => n.id === e.dst)?.glow ?? 0) > 0.3;
         return (
-          <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={lit ? "#f59e0b" : KIND_COLOR[e.kind] ?? "#d6d3d1"} strokeOpacity={lit ? 0.9 : 0.45}
+          <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={lit ? C.glow.DEFAULT : KIND_COLOR[e.kind] ?? C.paper.edge} strokeOpacity={lit ? 0.9 : 0.45}
             strokeWidth={0.6 + e.strength * 3.2} strokeDasharray={e.kind === "conflicts_with" ? "5 4" : undefined}>
             <title>{`${e.kind} (strength ${e.strength.toFixed(2)})`}</title>
           </line>
@@ -73,9 +74,9 @@ export function GlowGraph({ nodes, edges, height = 460, onSelect, selected, labe
           <g key={n.id} onClick={() => onSelect?.(n.id)} className={onSelect ? "cursor-pointer" : undefined}>
             <title>{`${n.label}${n.glow !== undefined ? ` — glow ${g.toFixed(2)}${n.hop ? `, hop ${n.hop}` : ""}` : ""}`}</title>
             {g > 0.05 && <circle cx={q.x} cy={q.y} r={10 + g * 26} fill="url(#g-glow)" opacity={Math.min(1, g + 0.15)} />}
-            <circle cx={q.x} cy={q.y} r={selected === n.id ? 9 : 7} fill={n.status && n.status !== "active" ? "#e7e5e4" : g >= 0.3 ? "#b45309" : "#1e3a5f"}
-              stroke={n.front ? "#f59e0b" : "#fff"} strokeWidth={n.front ? 3 : 1.5} />
-            {showLabel && <text x={q.x + 11} y={q.y + 4} fontSize={10.5} fill="#292524">{n.label.length > 30 ? n.label.slice(0, 29) + "…" : n.label}</text>}
+            <circle cx={q.x} cy={q.y} r={selected === n.id ? 9 : 7} fill={n.status && n.status !== "active" ? C.paper.line : g >= 0.3 ? C.glow.DEFAULT : C.brand.DEFAULT}
+              stroke={n.front ? C.glow.DEFAULT : C.paper.card} strokeWidth={n.front ? 3 : 1.5} />
+            {showLabel && <text x={q.x + 11} y={q.y + 4} fontSize={10.5} fill={C.ink.DEFAULT}>{n.label.length > 30 ? n.label.slice(0, 29) + "…" : n.label}</text>}
           </g>
         );
       })}

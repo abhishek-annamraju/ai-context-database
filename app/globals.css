@@ -6,14 +6,19 @@
   color-scheme: light;
 }
 
+/* Colors come from lib/theme.ts through Tailwind's theme(). */
 body {
-  background: #faf8f4;
-  color: #1c1917;
+  background-color: theme("colors.paper.DEFAULT");
+  /* Soft blue-to-lavender light at the edges of the viewport; content stays on white. */
+  background-image: radial-gradient(1200px 600px at 100% -10%, theme("colors.glow.soft") 0%, transparent 60%),
+    radial-gradient(900px 520px at -10% 110%, theme("colors.paper.blue") 0%, transparent 60%);
+  background-attachment: fixed;
+  color: theme("colors.ink.DEFAULT");
 }
 
 /* Visible keyboard focus everywhere (mouse clicks don't show it). */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid #1e3a5f;
+  outline: 2px solid theme("colors.brand.DEFAULT");
   outline-offset: 2px;
   border-radius: 6px;
 }

@@ -43,7 +43,7 @@ export function AskBox({ showUnanswerable }: { showUnanswerable?: boolean }) {
       </form>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {examples.map((e) => <button key={e} onClick={() => ask(e)} className="rounded-full bg-paper px-2.5 py-1 text-xs text-ink-soft hover:bg-brand-soft hover:text-brand">{e}</button>)}
-        {showUnanswerable && unanswerable.map((e) => <button key={e} onClick={() => ask(e)} className="rounded-full bg-red-50 px-2.5 py-1 text-xs text-bad hover:bg-red-100">{e}</button>)}
+        {showUnanswerable && unanswerable.map((e) => <button key={e} onClick={() => ask(e)} className="rounded-full bg-bad-soft px-2.5 py-1 text-xs text-bad hover:bg-bad-soft">{e}</button>)}
       </div>
       <ErrorNote error={error} />
     </div>

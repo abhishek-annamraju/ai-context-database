@@ -30,7 +30,7 @@ function LoginInner() {
     </label>
   );
   return (
-    <main className="grid min-h-screen place-items-center bg-[#f3efe7] px-4">
+    <main className="grid min-h-screen place-items-center bg-paper-card px-4">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
           <img src="/images/logo.svg" alt="" className="mx-auto h-12 w-12" />

@@ -27,8 +27,8 @@ export default function SourcesPage() {
         <>
           <p className="mb-3 text-sm text-ink-soft">Checking {data.terms.length} priority terms {data.fromProfile ? "from your intent profile" : "(defaults — save a profile in Step 1 to personalise)"}.</p>
           {data.uncovered.length > 0
-            ? <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-bad">Terms no source covers: <strong>{data.uncovered.join(", ")}</strong></div>
-            : <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-ok">Every priority term is mentioned by at least one source.</div>}
+            ? <div className="mb-4 rounded-lg border border-bad/30 bg-bad-soft px-3 py-2 text-sm text-bad">Terms no source covers: <strong>{data.uncovered.join(", ")}</strong></div>
+            : <div className="mb-4 rounded-lg border border-ok/30 bg-ok-soft px-3 py-2 text-sm text-ok">Every priority term is mentioned by at least one source.</div>}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {data.perSource.map((c) => (
               <button key={c.source.uri} onClick={() => show(c)} className={`rounded-xl border bg-white p-4 text-left transition-colors hover:border-brand ${open?.source.uri === c.source.uri ? "border-brand ring-1 ring-brand" : "border-paper-line"}`}>

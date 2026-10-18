@@ -8,6 +8,7 @@ import { api } from "@/lib/client/api";
 import { useApi } from "@/lib/client/useApi";
 import type { LeanCheck } from "@/lib/engine/lean";
 import type { Fragment, Link } from "@/lib/engine/types";
+import { color as C } from "@/lib/theme";
 
 interface Ctx {
   fragments: Fragment[]; links: Link[]; leanChecks: Record<string, LeanCheck>; byType: Record<string, number>; bySection: Record<string, number>;
@@ -88,7 +89,7 @@ export default function ContextPage() {
           </div>
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
             <Card title="Fragments by type"><HBar data={Object.entries(data.byType).map(([label, value]) => ({ label, value }))} /></Card>
-            <Card title="Fragments per section"><HBar color="#b45309" data={Object.entries(data.bySection).map(([label, value]) => ({ label, value }))} /></Card>
+            <Card title="Fragments per section"><HBar color={C.cyan.deep} data={Object.entries(data.bySection).map(([label, value]) => ({ label, value }))} /></Card>
           </div>
           <Card className="mt-5" title="Link graph" action={<EdgeLegend />}>
             <GlowGraph nodes={data.fragments.filter((f) => f.status !== "rejected").map((f) => ({ id: f.id, label: f.title, group: f.section, status: f.status }))} edges={data.links} onSelect={pick} selected={sel} labels="all" />

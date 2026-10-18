@@ -44,15 +44,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const locked = j.steps.length - shown.length;
   const nav = (
     <nav aria-label="Steps" className="flex flex-col gap-0.5">
-      <Link href="/" aria-current={path === "/" ? "page" : undefined} className={cx("min-h-[40px] rounded-lg px-3 py-2 text-sm", path === "/" ? "bg-brand text-white" : "text-ink-soft hover:bg-white")}>
+      <Link href="/" aria-current={path === "/" ? "page" : undefined} className={cx("min-h-[40px] rounded-lg px-3 py-2 text-sm", path === "/" ? "bg-brand text-white shadow-sm" : "text-ink-soft hover:bg-brand-soft hover:text-ink")}>
         Overview
       </Link>
       {shown.map((s) => {
         const href = `/steps/${s.slug}`;
         const active = path === href;
         return (
-          <Link key={s.slug} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-[40px] items-center gap-2 rounded-lg px-3 py-2 text-sm", active ? "bg-brand text-white" : "text-ink-soft hover:bg-white")}>
-            <span aria-hidden className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold transition-colors duration-200", s.done ? "bg-ok text-white" : active ? "bg-white/20" : "bg-stone-200 text-ink")}>
+          <Link key={s.slug} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-[40px] items-center gap-2 rounded-lg px-3 py-2 text-sm", active ? "bg-brand text-white shadow-sm" : "text-ink-soft hover:bg-brand-soft hover:text-ink")}>
+            <span aria-hidden className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold transition-colors duration-200", s.done ? "bg-ok text-white" : active ? "bg-white/20" : "bg-paper-line text-ink")}>
               {s.done ? "✓" : s.n}
             </span>
             <span className="flex-1">{s.short}</span>
@@ -63,7 +63,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       })}
       {locked > 0 && <p className="px-3 pt-1 text-xs text-ink-faint">{locked} more {locked === 1 ? "step unlocks" : "steps unlock"} as you go</p>}
       {me?.user?.role === "admin" && (
-        <Link href="/admin" className={cx("mt-2 min-h-[40px] rounded-lg px-3 py-2 text-sm", path === "/admin" ? "bg-brand text-white" : "text-ink-soft hover:bg-white")}>
+        <Link href="/admin" className={cx("mt-2 min-h-[40px] rounded-lg px-3 py-2 text-sm", path === "/admin" ? "bg-brand text-white shadow-sm" : "text-ink-soft hover:bg-brand-soft hover:text-ink")}>
           Admin
         </Link>
       )}
@@ -72,8 +72,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   const usage = me?.usage;
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[232px_1fr]">
-      <aside className="hidden border-r border-paper-line bg-[#f3efe7] p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+    <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
+      <aside className="hidden border-r border-paper-line bg-paper-card/85 p-4 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         <Link href="/" className="mb-5 flex items-center gap-2">
           <img src="/images/logo.svg" alt="" className="h-8 w-8" />
           <div>
@@ -94,7 +94,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </aside>
-      <div className="sticky top-0 z-20 border-b border-paper-line bg-[#f3efe7] px-4 py-3 lg:hidden">
+      <div className="sticky top-0 z-20 border-b border-paper-line bg-paper-card/90 px-4 py-3 backdrop-blur lg:hidden">
         <div className="flex items-center justify-between gap-3">
           <Link href="/" className="font-serif font-semibold">Context Database</Link>
           <button aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((o) => !o)} className="min-h-[40px] rounded-lg border border-paper-line bg-white px-3 py-1.5 text-sm">
@@ -103,7 +103,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
         {open && <div id="mobile-nav" className="mt-3">{nav}<FeedbackWidget inline /></div>}
       </div>
-      <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+      <main className="mx-auto w-full min-w-0 max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-8 2xl:px-12">{children}</main>
       <FeedbackWidget />
     </div>
   );

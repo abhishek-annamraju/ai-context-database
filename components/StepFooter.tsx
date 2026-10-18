@@ -14,7 +14,7 @@ export function StepFooter({ slug, hint }: { slug: StepSlug; hint?: string }) {
       <div className="flex flex-col items-stretch gap-1 sm:items-end">
         <span className="text-xs text-ink-faint">{done ? `Step ${current.n} done.` : hint ?? `Finish step ${current.n}, or move on whenever you like.`}</span>
         {next ? (
-          <Link href={`/steps/${next.slug}`} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-[#162c49]">
+          <Link href={`/steps/${next.slug}`} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-deep">
             Next: Step {next.n} · {next.title} →
           </Link>
         ) : (
@@ -30,7 +30,7 @@ export function NeedsContext() {
   const { progress } = useApp();
   if (!progress || progress.loadedDocs > 0) return null;
   return (
-    <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+    <div className="mb-5 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn" role="status">
       No documents extracted yet, so answers can only use the database schema. <Link href="/steps/context" className="font-medium underline">Extract context in Step 4</Link> to see the difference.
     </div>
   );

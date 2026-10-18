@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { color, gradient } from "./lib/theme";
 
 const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
@@ -8,13 +9,12 @@ const config: Config = {
         serif: ["var(--font-fraunces)", "Georgia", "serif"],
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],
       },
-      colors: {
-        ink: { DEFAULT: "#1c1917", soft: "#57534e", faint: "#a8a29e" },
-        paper: { DEFAULT: "#faf8f4", card: "#ffffff", line: "#e7e2d9" },
-        glow: { DEFAULT: "#f59e0b", soft: "#fef3c7" },
-        ok: "#15803d",
-        bad: "#b91c1c",
-        brand: { DEFAULT: "#1e3a5f", soft: "#dbe7f3" },
+      // Every color comes from lib/theme.ts.
+      colors: color,
+      backgroundImage: { hero: gradient.hero },
+      boxShadow: {
+        card: "0 1px 2px rgba(23, 26, 53, 0.04), 0 4px 16px rgba(79, 70, 229, 0.04)",
+        lift: "0 8px 28px rgba(79, 70, 229, 0.12)",
       },
     },
   },

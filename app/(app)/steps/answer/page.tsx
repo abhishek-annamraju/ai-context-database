@@ -23,23 +23,23 @@ export default function AnswerPage() {
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
           <div className="space-y-5">
             {a.status === "abstained" ? (
-              <Card className="border-amber-300 bg-amber-50">
-                <div className="font-serif text-xl text-amber-900">Not enough context.</div>
-                <p className="mt-1 text-amber-900">{a.abstain?.reason}</p>
+              <Card className="border-warn/40 bg-warn-soft">
+                <div className="font-serif text-xl text-warn">Not enough context.</div>
+                <p className="mt-1 text-warn">{a.abstain?.reason}</p>
                 {a.abstain?.conflict ? (
                   <div className="mt-3">
-                    <div className="text-sm font-medium text-amber-900">Did you mean</div>
+                    <div className="text-sm font-medium text-warn">Did you mean</div>
                     <div className="mt-1 flex flex-wrap gap-2">{a.abstain.conflict.options.map((o) => (
                       <Button key={o.id} onClick={() => reask(last!.question, SCOPE_PERSONA[o.scope ?? ""] ?? o.scope)}>{o.label}</Button>
                     ))}</div>
                   </div>
                 ) : !!a.abstain?.did_you_mean.length && (
                   <div className="mt-3">
-                    <div className="text-sm font-medium text-amber-900">Did you mean</div>
+                    <div className="text-sm font-medium text-warn">Did you mean</div>
                     <div className="mt-1 flex flex-wrap gap-2">{a.abstain.did_you_mean.map((d) => <Button key={d} onClick={() => reask(d)}>{d}</Button>)}</div>
                   </div>
                 )}
-                {a.abstain?.conflict && <p className="mt-3 text-sm text-amber-900">Resolve the conflict in <Link href="/steps/health" className="underline">Step 5</Link> or pick a persona to answer for a team.</p>}
+                {a.abstain?.conflict && <p className="mt-3 text-sm text-warn">Resolve the conflict in <Link href="/steps/health" className="underline">Step 5</Link> or pick a persona to answer for a team.</p>}
               </Card>
             ) : (
               <Card title={<span className="flex items-center gap-2">{a.summary} <Badge tone="brand">{a.engine === "llm" ? "Claude" : "semantic compiler"}</Badge></span>}>

@@ -93,6 +93,7 @@ ladder plan. With an API key, Claude extracts and writes SQL for any of them.
 ## Tech stack
 
 - **Front end:** Next.js 14 (App Router), React, TypeScript, Tailwind CSS, zustand (synced to the server via `/api/state`), Fraunces + Inter via `next/font`
+- **Design tokens:** every color lives in `lib/theme.ts` (soft white and pale blue surfaces, indigo actions, violet highlights, cyan accents). Tailwind, the global CSS and the SVG charts all read from it, so the palette changes in one place.
 - **Back end:** Next.js API routes on Node.js, plus a privacy layer (`lib/privacy/scrub.ts`) that scrubs emails, phones, cards, IPs and people's names before any AI call
 - **AI:** Anthropic Claude via the official SDK (default `claude-opus-5-5`), with zod-checked structured outputs, prompt caching and server-side refusal fallbacks; OpenAI speech-to-text for voice input
 - **Access:** the login page is hidden for now. Every visitor goes straight in with their own guest workspace (`/api/auth/auto`). Admins and invitees sign in at `/login?admin=1`; set `REQUIRE_LOGIN=1` to bring the login page back. Guests together are capped at `GUEST_DAILY_TOTAL_USD` per day (default $5), on top of the $0.50 each.

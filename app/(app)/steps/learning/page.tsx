@@ -83,7 +83,7 @@ export default function LearningPage() {
               <div className="mb-2 font-medium">Variants tried</div>
               <div className="space-y-2">
                 {res.variants.map((v, i) => (
-                  <details key={i} className={`rounded-lg border p-3 ${v.matches ? "border-green-300 bg-green-50" : "border-paper-line"}`}>
+                  <details key={i} className={`rounded-lg border p-3 ${v.matches ? "border-ok/40 bg-ok-soft" : "border-paper-line"}`}>
                     <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-sm">
                       {v.matches ? <Badge tone="ok">matches hint</Badge> : <Badge>{Number.isFinite(v.distance) ? `off by ${Math.round((v.distance ?? 0) * 100)}%` : "no match"}</Badge>}
                       <span>{v.label}</span><span className="text-ink-faint">· {v.rowCount} rows</span>

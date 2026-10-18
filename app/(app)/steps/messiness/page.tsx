@@ -4,6 +4,7 @@ import { HBar } from "@/components/Charts";
 import { Badge, Card, Code, ErrorNote, PageHeader, Spinner, Stat } from "@/components/ui";
 import { useApi } from "@/lib/client/useApi";
 import type { Issue } from "@/lib/engine/messiness";
+import { color as C } from "@/lib/theme";
 
 const TONE = { high: "bad", medium: "warn", low: "neutral" } as const;
 
@@ -21,7 +22,7 @@ export default function MessinessPage() {
             <Stat label="Issues" value={issues.length} />
             {(["high", "medium", "low"] as const).map((s) => <Stat key={s} label={s} value={issues.filter((i) => i.severity === s).length} />)}
           </div>
-          <Card className="mt-5" title="By type"><HBar data={byCheck.map(([label, value]) => ({ label: label.replace("_", " "), value, color: issues.find((i) => i.check === label)?.severity === "high" ? "#b91c1c" : "#d97706" }))} /></Card>
+          <Card className="mt-5" title="By type"><HBar data={byCheck.map(([label, value]) => ({ label: label.replace("_", " "), value, color: issues.find((i) => i.check === label)?.severity === "high" ? C.bad.DEFAULT : C.warn.DEFAULT }))} /></Card>
           <div className="mt-5 space-y-2">
             {issues.map((i, k) => (
               <details key={k} className="rounded-xl border border-paper-line bg-white p-4">

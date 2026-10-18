@@ -41,7 +41,7 @@ export default function RetrievalPage() {
                   {a.lit.slice(0, 18).map((l) => (
                     <tr key={l.id} className={`border-t border-paper-line ${l.glow < 0.3 && !l.front ? "text-ink-faint" : ""}`}>
                       <td className="py-1.5 pr-3"><div className="font-medium">{l.title}</div><div className="text-xs text-ink-faint">{l.type} · {l.source} · trust {l.trust}{l.scope ? ` · ${l.scope}` : ""}</div></td>
-                      <td className="pr-3"><div className="flex items-center gap-2"><div className="h-2 w-20 rounded bg-stone-100"><div className="h-2 rounded bg-glow" style={{ width: `${l.glow * 100}%` }} /></div>{l.glow.toFixed(2)}</div></td>
+                      <td className="pr-3"><div className="flex items-center gap-2"><div className="h-2 w-20 rounded bg-paper-peri"><div className="h-2 rounded bg-glow" style={{ width: `${l.glow * 100}%` }} /></div>{l.glow.toFixed(2)}</div></td>
                       <td className="pr-3">{l.front ? <Badge tone="glow">front</Badge> : l.hop}</td>
                       <td className="text-xs text-ink-soft">{l.reasons.slice(0, 3).join(" · ")}</td>
                     </tr>

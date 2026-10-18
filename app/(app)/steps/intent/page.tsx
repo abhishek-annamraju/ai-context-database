@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { IntentMap } from "@/components/IntentMap";
-import { HouseScene, RigScene, SkylineScene } from "@/components/Scenes";
+import Image from "next/image";
 import { VoiceButton } from "@/components/VoiceButton";
 import { Button, cx, ErrorNote, Spinner } from "@/components/ui";
 import { api } from "@/lib/client/api";
@@ -17,10 +17,21 @@ import * as I from "@/lib/engine/intent";
 
 const STAGES: I.Stage[] = ["world", "areas", "questions", "meaning", "summary"];
 const WORLDS = [
-  { domain: "drilling", title: "Energy & Operations", blurb: "Rigs, wells, maintenance, production", Scene: RigScene },
-  { domain: "lending", title: "Financial Services", blurb: "Loans, risk, underwriting, compliance", Scene: HouseScene },
-  { domain: "sales", title: "B2B Sales & Identity", blurb: "Accounts, pipeline, customers, revenue", Scene: SkylineScene },
+  { domain: "drilling", title: "Energy & Operations", blurb: "Rigs, wells, maintenance, production", image: "/images/worlds/energy.webp" },
+  { domain: "lending", title: "Financial Services", blurb: "Loans, risk, underwriting, compliance", image: "/images/worlds/lending.webp" },
+  { domain: "sales", title: "B2B Sales & Identity", blurb: "Accounts, pipeline, customers, revenue", image: "/images/worlds/sales.webp" },
 ] as const;
+const imageOf = (domain: string) => WORLDS.find((w) => w.domain === domain)?.image ?? WORLDS[0].image;
+
+/** Once an industry is chosen, its photo sits behind the journey, blurred and washed out so text stays readable. */
+function Backdrop({ domain }: { domain: string }) {
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <Image src={imageOf(domain)} alt="" fill priority sizes="100vw" className="scale-110 object-cover opacity-70 blur-2xl" />
+      <div className="absolute inset-0 bg-gradient-to-b from-paper/60 via-paper/75 to-paper/90" />
+    </div>
+  );
+}
 const DEMO_DOMAIN = "drilling";
 
 export default function DiscoverPage() {
@@ -37,7 +48,8 @@ export default function DiscoverPage() {
   const go = (s: I.Stage) => intent && set({ intent: { ...intent, stage: s } });
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-6xl">
+      {intent && pack && stage !== "world" && <Backdrop domain={pack.domain} />}
       {(stage === "world" || !intent || !pack) && <World />}
       {intent && pack && stage === "areas" && <Areas pack={pack} st={intent} go={go} />}
       {intent && pack && stage === "questions" && <Questions pack={pack} st={intent} go={go} />}
@@ -52,20 +64,20 @@ export default function DiscoverPage() {
 function Frame({ stage, title, intro, children, back, primary }: { stage: I.Stage; title: string; intro?: ReactNode; children: ReactNode; back?: () => void; primary?: ReactNode }) {
   const idx = STAGES.indexOf(stage);
   return (
-    <section key={stage} className="animate-stage-in rounded-2xl border border-paper-line bg-paper-card p-5 shadow-sm sm:p-8" aria-labelledby="discover-title">
+    <section key={stage} className="animate-stage-in rounded-3xl border border-paper-line bg-paper-card/95 p-5 shadow-card sm:p-8 lg:p-10" aria-labelledby="discover-title">
       <div className="flex items-center gap-3">
-        <span className="text-xs font-semibold uppercase tracking-widest text-glow">{idx >= 0 ? `Discover · ${idx + 1} of ${STAGES.length}` : "Next"}</span>
+        <span className="text-xs font-semibold uppercase tracking-widest text-brand">{idx >= 0 ? `Discover · ${idx + 1} of ${STAGES.length}` : "Next"}</span>
         <ol className="flex items-center" aria-hidden>
           {STAGES.map((s, i) => (
             <li key={s} className="flex items-center">
-              {i > 0 && <span className={cx("h-0.5 w-5 sm:w-7", i <= idx || idx < 0 ? "bg-glow" : "bg-stone-200")} />}
-              <span className={cx("h-2.5 w-2.5 rounded-full", i <= idx || idx < 0 ? "bg-glow" : "bg-stone-200")} />
+              {i > 0 && <span className={cx("h-0.5 w-5 sm:w-8", i <= idx || idx < 0 ? "bg-brand" : "bg-paper-line")} />}
+              <span className={cx("h-2.5 w-2.5 rounded-full", i === idx ? "bg-brand ring-4 ring-brand/15" : i < idx || idx < 0 ? "bg-brand" : "bg-paper-line")} />
             </li>
           ))}
         </ol>
       </div>
-      <h1 id="discover-title" className="mt-4 font-serif text-3xl font-semibold leading-tight text-ink sm:text-4xl">{title}</h1>
-      {intro && <p className="mt-2 max-w-xl text-ink-soft">{intro}</p>}
+      <h1 id="discover-title" className="mt-4 font-serif text-3xl font-semibold leading-tight text-ink sm:text-4xl lg:text-5xl">{title}</h1>
+      {intro && <p className="mt-2 max-w-2xl text-ink-soft sm:text-lg">{intro}</p>}
       <div className="mt-6">{children}</div>
       {(back || primary) && (
         <div className="mt-8 flex items-center justify-between gap-3">
@@ -83,7 +95,7 @@ const Primary = ({ children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElemen
 
 function Check({ on }: { on: boolean }) {
   return (
-    <span className={cx("grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors duration-150", on ? "border-glow bg-glow text-white" : "border-stone-300 bg-white text-transparent")} aria-hidden>
+    <span className={cx("grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors duration-150", on ? "border-brand bg-brand text-white" : "border-paper-line bg-white text-transparent")} aria-hidden>
       <Icon name="check" className="h-4 w-4" />
     </span>
   );
@@ -133,41 +145,40 @@ function World() {
 
   return (
     <Frame stage="world" title="What industry do you work in?" intro="This helps us understand your data, terminology and the questions you care about.">
-      <div className="grid gap-3 sm:grid-cols-2">
-        {WORLDS.map(({ domain, title, blurb, Scene }) => {
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {WORLDS.map(({ domain, title, blurb, image }) => {
           const on = intent?.domain === domain;
           return (
             <button key={domain} onClick={() => choose(domain)} disabled={busy} aria-pressed={on}
-              className={cx("group overflow-hidden rounded-xl border bg-white text-left transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60", on ? "border-glow ring-2 ring-glow/40" : "border-paper-line")}>
-              <div className="relative h-24 sm:h-28">
-                <Scene className="h-full w-full" />
-                {on && <span className="absolute right-2 top-2"><Check on /></span>}
-              </div>
-              <div className="p-3">
-                <div className="font-semibold">{title}</div>
-                <div className="text-sm text-ink-soft">{blurb}</div>
-              </div>
+              className={cx("group relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-2xl border text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lift disabled:opacity-60 sm:min-h-[300px]", on ? "border-brand ring-2 ring-brand/40" : "border-paper-line")}>
+              <Image src={image} alt="" fill sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/30 to-transparent" />
+              {on && <span className="absolute right-3 top-3"><Check on /></span>}
+              <span className="relative p-4 sm:p-5">
+                <span className="block font-serif text-xl font-semibold text-white">{title}</span>
+                <span className="mt-1 block text-sm text-white/85">{blurb}</span>
+              </span>
             </button>
           );
         })}
-        <div className={cx("rounded-xl border bg-paper p-3", other ? "border-glow" : "border-paper-line")}>
+        <div className={cx("flex min-h-[260px] rounded-2xl border bg-hero p-4 shadow-card sm:min-h-[300px] sm:p-5", other ? "border-brand" : "border-paper-line")}>
           {!other ? (
-            <button onClick={() => setOther(true)} className="flex h-full min-h-[150px] w-full flex-col items-center justify-center gap-2 text-center">
-              <span className="text-glow"><Icon name="compass" className="h-8 w-8" /></span>
-              <span className="font-semibold">Something else</span>
+            <button onClick={() => setOther(true)} className="flex w-full flex-col items-center justify-center gap-3 text-center">
+              <span className="grid h-16 w-16 place-items-center rounded-2xl bg-paper-card text-brand shadow-card"><Icon name="compass" className="h-9 w-9" /></span>
+              <span className="font-serif text-xl font-semibold">Something else</span>
               <span className="text-sm text-ink-soft">Tell us about your business</span>
             </button>
           ) : (
-            <form className="flex h-full flex-col gap-2" onSubmit={(e) => (e.preventDefault(), text.trim() && guess())}>
+            <form className="flex w-full flex-col gap-2" onSubmit={(e) => (e.preventDefault(), text.trim() && guess())}>
               <label htmlFor="world-other" className="text-sm font-semibold">Tell us about your business</label>
-              <textarea id="world-other" value={text} onChange={(e) => setText(e.target.value)} rows={3} autoFocus
-                placeholder="e.g. We underwrite mortgages and track pull-through by branch" className="flex-1 rounded-lg border border-paper-line bg-white p-2 text-sm" />
+              <textarea id="world-other" value={text} onChange={(e) => setText(e.target.value)} rows={4} autoFocus
+                placeholder="e.g. We underwrite mortgages and track pull-through by branch" className="flex-1 rounded-xl border border-paper-line bg-white p-3 text-sm" />
               <Button type="submit" variant="primary" disabled={busy || !text.trim()}>{busy ? "Thinking…" : "Find my world"}</Button>
             </form>
           )}
         </div>
       </div>
-      {note && <p className="mt-4 rounded-lg bg-paper px-3 py-2 text-sm text-ink-soft" role="status">{note} <button className="font-medium text-brand underline" onClick={() => choose(DEMO_DOMAIN)}>Use the energy demo</button></p>}
+      {note && <p className="mt-4 rounded-xl bg-paper-blue px-3 py-2 text-sm text-ink-soft" role="status">{note} <button className="font-medium text-brand underline" onClick={() => choose(DEMO_DOMAIN)}>Use the energy demo</button></p>}
       <div className="mt-3"><ErrorNote error={error} /></div>
     </Frame>
   );
@@ -189,22 +200,26 @@ function Areas({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s: 
       back={() => go("world")} primary={<Primary onClick={next} disabled={!chosen.length && !other.trim()}>Continue →</Primary>}>
       <fieldset>
         <legend className="sr-only">Parts of the business (choose one or more)</legend>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {(pack.subdomains ?? []).map((sd) => {
             const on = chosen.includes(sd.id);
+            const qs = sd.questions.length;
             return (
               <button key={sd.id} type="button" onClick={() => toggle(sd.id)} aria-pressed={on}
-                className={cx("relative flex min-h-[104px] flex-col justify-between rounded-xl border p-3 text-left transition-colors duration-150", on ? "border-glow bg-glow-soft" : "border-paper-line bg-white hover:border-stone-300")}>
-                <span className={on ? "text-amber-700" : "text-ink-soft"}><Icon name={sd.icon} /></span>
-                <span className="mt-3 text-sm font-medium leading-snug">{sd.label}</span>
-                {on && <span className="absolute right-2 top-2"><Check on /></span>}
+                className={cx("relative flex min-h-[168px] flex-col justify-between rounded-2xl border p-5 text-left shadow-card transition-[border-color,background-color,box-shadow] duration-150 hover:shadow-lift", on ? "border-brand bg-brand-soft" : "border-paper-line bg-paper-card hover:border-brand/40")}>
+                <span className={cx("grid h-16 w-16 place-items-center rounded-2xl", on ? "bg-brand text-white" : "bg-hero text-brand")}><Icon name={sd.icon} className="h-9 w-9" /></span>
+                <span className="mt-4">
+                  <span className="block text-base font-semibold leading-snug">{sd.label}</span>
+                  <span className="mt-0.5 block text-xs text-ink-soft">{qs} {qs === 1 ? "question" : "questions"} to explore</span>
+                </span>
+                {on && <span className="absolute right-4 top-4"><Check on /></span>}
               </button>
             );
           })}
-          <label className="flex min-h-[104px] flex-col justify-between rounded-xl border border-paper-line bg-white p-3">
-            <span className="text-ink-soft"><Icon name="people" /></span>
-            <span className="mt-2 text-sm font-medium">Other</span>
-            <input value={other} onChange={(e) => setOther(e.target.value)} placeholder="Type a question" className="mt-1 w-full rounded border border-paper-line px-2 py-1 text-xs" />
+          <label className="flex min-h-[168px] flex-col justify-between rounded-2xl border border-dashed border-paper-edge bg-paper-card p-5">
+            <span className="grid h-16 w-16 place-items-center rounded-2xl bg-cyan-soft text-cyan-deep"><Icon name="people" className="h-9 w-9" /></span>
+            <span className="mt-4 text-base font-semibold">Other</span>
+            <input value={other} onChange={(e) => setOther(e.target.value)} placeholder="Type a question" className="mt-2 w-full rounded-lg border border-paper-line px-3 py-2 text-sm" />
           </label>
         </div>
       </fieldset>
@@ -213,15 +228,45 @@ function Areas({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s: 
 }
 
 // ------------------------------------------------------------------ 3. questions
+const PER_SECTION = 4;
+
+/** Questions clubbed by the parts of the business chosen on the previous screen (each question appears once). */
+function questionSections(pack: DomainPack, st: I.IntentState) {
+  const byId = new Map(pack.candidate_questions.map((q) => [q.id, q]));
+  const ids = st.subdomains?.length ? st.subdomains : (pack.subdomains ?? []).map((s) => s.id);
+  const used = new Set<string>();
+  const sections = ids
+    .map((id) => pack.subdomains?.find((x) => x.id === id))
+    .filter((sd): sd is NonNullable<typeof sd> => !!sd)
+    .map((sd) => {
+      const qs = sd.questions.filter((q) => byId.has(q) && !used.has(q)).map((q) => (used.add(q), byId.get(q)!));
+      return { id: sd.id, label: sd.label, icon: sd.icon, qs };
+    })
+    .filter((sec) => sec.qs.length);
+  if (!sections.length) return { sections: [{ id: "all", label: "Questions", icon: "chat", qs: I.questionsFor(pack, st) }], rest: [] };
+  return { sections, rest: pack.candidate_questions.filter((q) => !used.has(q.id)) };
+}
+
+function QuestionToggle({ q, on, onClick }: { q: { id: string; text: string }; on: boolean; onClick: () => void }) {
+  return (
+    <li>
+      <button onClick={onClick} aria-pressed={on}
+        className={cx("flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors duration-150", on ? "border-brand bg-brand-soft" : "border-paper-line bg-paper-card hover:border-brand/40")}>
+        <span>{q.text}</span><Check on={on} />
+      </button>
+    </li>
+  );
+}
+
 function Questions({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s: I.Stage) => void }) {
   const { set, me } = useApp();
-  const [more, setMore] = useState(false);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
-  const all = I.questionsFor(pack, st);
-  const shown = more ? all : all.slice(0, 5);
+  const { sections, rest } = useMemo(() => questionSections(pack, st), [pack, st.subdomains]); // eslint-disable-line react-hooks/exhaustive-deps
   const picked = I.confirmedQuestions(pack, st);
   const terms = [...new Set(picked.flatMap((q) => q.terms))].slice(0, 4);
+  const toggle = (id: string) => set({ intent: I.toggleQuestion(pack, st, id) });
   const add = () => {
     if (!text.trim()) return;
     set({ intent: I.addQuestion(pack, st, text) });
@@ -230,45 +275,68 @@ function Questions({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: 
   };
   const next = () => set({ intent: { ...st, stage: I.nextMeaningQuestion(pack, st) ? "meaning" : "summary" } });
   const area = pack.subdomains?.find((x) => x.id === st.subdomains?.[0])?.label.toLowerCase();
+  const showRest = !!open.more && rest.length > 0;
+  const all = [...sections, ...(showRest ? [{ id: "more", label: "More questions", icon: "compass", qs: rest }] : [])];
   return (
     <Frame stage="questions" title="What would you most like to know?" intro={`When you open your dashboard in the morning${area ? ` for ${area}` : ""}, what do you want answered? Pick a few, or add your own.`}
       back={() => go("areas")} primary={<Primary onClick={next} disabled={!picked.length}>Continue →</Primary>}>
-      <ul className="space-y-2">
-        {shown.map((q) => {
-          const on = I.isSelected(st, q.id);
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {all.map((sec) => {
+          const shown = open[sec.id] ? sec.qs : sec.qs.slice(0, PER_SECTION);
+          const count = sec.qs.filter((q) => I.isSelected(st, q.id)).length;
           return (
-            <li key={q.id}>
-              <button onClick={() => set({ intent: I.toggleQuestion(pack, st, q.id) })} aria-pressed={on}
-                className={cx("flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-left text-sm transition-colors duration-150", on ? "border-glow bg-glow-soft" : "border-paper-line bg-white hover:border-stone-300")}>
-                <span>{q.text}</span><Check on={on} />
-              </button>
-            </li>
+            <section key={sec.id} aria-labelledby={`sec-${sec.id}`} className="flex flex-col rounded-2xl border border-paper-line bg-paper-blue/40 p-4">
+              <header className="mb-3 flex items-center gap-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-paper-card text-brand shadow-card"><Icon name={sec.icon} className="h-6 w-6" /></span>
+                <h2 id={`sec-${sec.id}`} className="flex-1 font-semibold leading-snug">{sec.label}</h2>
+                {count > 0 && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white">{count}<span className="sr-only"> selected</span></span>}
+              </header>
+              {shown.length > 0 && <ul className="space-y-2">{shown.map((q) => <QuestionToggle key={q.id} q={q} on={I.isSelected(st, q.id)} onClick={() => toggle(q.id)} />)}</ul>}
+              {sec.qs.length > PER_SECTION && (
+                <button onClick={() => setOpen((o) => ({ ...o, [sec.id]: !o[sec.id] }))} aria-expanded={!!open[sec.id]}
+                  className="mt-3 self-start text-sm font-medium text-brand hover:underline">
+                  {open[sec.id] ? "Show fewer" : `Show ${sec.qs.length - PER_SECTION} more`}
+                </button>
+              )}
+            </section>
           );
         })}
-        {st.seeds.map((s) => (
-          <li key={s}>
-            <button onClick={() => set({ intent: I.removeQuestion(pack, st, s) })} aria-pressed aria-label={`${s} (your question, select to remove)`}
-              className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border border-glow bg-glow-soft px-4 py-2.5 text-left text-sm">
-              <span>{s} <span className="ml-1 text-xs text-ink-faint">your question</span></span><Check on />
-            </button>
-          </li>
-        ))}
-        <li>
+        <section aria-labelledby="sec-own" className="flex flex-col rounded-2xl border border-dashed border-paper-edge bg-paper-card p-4">
+          <header className="mb-3 flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cyan-soft text-cyan-deep"><Icon name="plus" className="h-6 w-6" /></span>
+            <h2 id="sec-own" className="flex-1 font-semibold">Your own questions</h2>
+          </header>
+          {st.seeds.length > 0 && (
+            <ul className="mb-2 space-y-2">
+              {st.seeds.map((s) => (
+                <li key={s}>
+                  <button onClick={() => set({ intent: I.removeQuestion(pack, st, s) })} aria-pressed aria-label={`${s} (your question, select to remove)`}
+                    className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border border-brand bg-brand-soft px-3.5 py-2.5 text-left text-sm">
+                    <span>{s}</span><Check on />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           {adding ? (
-            <form className="flex flex-wrap gap-2 rounded-xl border border-paper-line bg-white p-2" onSubmit={(e) => (e.preventDefault(), add())}>
+            <form className="flex flex-wrap gap-2" onSubmit={(e) => (e.preventDefault(), add())}>
               <label htmlFor="own-q" className="sr-only">Your question</label>
-              <input id="own-q" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your team's question" className="min-w-0 flex-1 rounded-lg px-2 py-1.5 text-sm" />
+              <input id="own-q" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your team's question" className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-paper-line px-3 text-sm" />
               <VoiceButton enabled={!!me?.ai?.stt} onText={setText} />
               <Button type="submit" disabled={!text.trim()}>Add</Button>
             </form>
           ) : (
-            <button onClick={() => setAdding(true)} className="flex min-h-[48px] w-full items-center gap-2 rounded-xl border border-dashed border-paper-line bg-white px-4 text-sm text-ink-soft hover:text-ink">
+            <button onClick={() => setAdding(true)} className="flex min-h-[48px] w-full items-center gap-2 rounded-xl border border-dashed border-paper-edge px-3.5 text-sm text-ink-soft hover:border-brand/40 hover:text-ink">
               <Icon name="plus" className="h-4 w-4" /> Add your own question
             </button>
           )}
-        </li>
-      </ul>
-      {all.length > 5 && <button onClick={() => setMore((m) => !m)} className="mt-3 text-sm text-brand hover:underline">{more ? "Show fewer" : `Show ${all.length - 5} more`}</button>}
+        </section>
+      </div>
+      {rest.length > 0 && (
+        <button onClick={() => setOpen((o) => ({ ...o, more: !o.more }))} aria-expanded={showRest} className="mt-4 text-sm font-medium text-brand hover:underline">
+          {showRest ? "Hide questions from other areas" : `See ${rest.length} questions from other areas`}
+        </button>
+      )}
       {terms.length > 0 && (
         <p className="mt-4 text-sm text-ink-soft" role="status">
           These hinge on what your team means by <strong className="text-ink">{terms.join(", ")}</strong>.
@@ -317,9 +385,9 @@ function Meaning({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
       intro={<>To give the right answers we need to know how your team uses key terms. {settled === 0 ? "Let's start" : "Next"} with <strong className="text-ink">{amb.term}</strong>.</>}
       back={back} primary={<Primary onClick={next} disabled={!choice}>Continue →</Primary>}>
       <div className="grid gap-4 sm:grid-cols-[1fr_1.1fr]">
-        <div className="relative overflow-hidden rounded-xl">
-          {pack.domain === "drilling" ? <RigScene className="h-full min-h-[180px] w-full" /> : pack.domain === "lending" ? <HouseScene className="h-full min-h-[180px] w-full" /> : <SkylineScene className="h-full min-h-[180px] w-full" />}
-          <p className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 to-transparent p-4 font-serif text-lg leading-snug text-white">
+        <div className="relative min-h-[220px] overflow-hidden rounded-2xl sm:min-h-[300px]">
+          <Image src={imageOf(pack.domain)} alt="" fill sizes="(min-width: 640px) 45vw, 100vw" className="object-cover" />
+          <p className="absolute inset-x-0 top-0 bg-gradient-to-b from-ink/75 to-transparent p-5 font-serif text-xl leading-snug text-white">
             {worded ?? `When your team says ${amb.term}, which do you mean?`}
           </p>
         </div>
@@ -327,8 +395,8 @@ function Meaning({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
           <legend className="sr-only">{worded ?? amb.question.replace(/\*/g, "")}</legend>
           <div className="space-y-2">
             {options.map((o) => (
-              <label key={o.id} className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors duration-150", choice === o.id ? "border-glow bg-glow-soft" : "border-paper-line bg-white hover:border-stone-300")}>
-                <input type="radio" name={`meaning-${amb.term}`} value={o.id} checked={choice === o.id} onChange={() => setChoice(o.id)} className="mt-1 accent-[#d97706]" />
+              <label key={o.id} className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors duration-150", choice === o.id ? "border-brand bg-brand-soft" : "border-paper-line bg-paper-card hover:border-brand/40")}>
+                <input type="radio" name={`meaning-${amb.term}`} value={o.id} checked={choice === o.id} onChange={() => setChoice(o.id)} className="mt-1 accent-brand" />
                 <span><span className="block text-sm font-medium">{o.label}</span><span className="block text-xs text-ink-soft">{o.hint}</span></span>
               </label>
             ))}
@@ -378,9 +446,10 @@ function Summary({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
     <Frame stage="summary" title="Here's what we've learned" intro="Your business profile is taking shape. We'll use it to decide which data, documents and definitions to look at first."
       back={() => go(Object.keys(st.pinned).length || (st.unresolved ?? []).length ? "meaning" : "questions")}
       primary={<Primary onClick={save} disabled={busy}>{busy ? "Saving…" : "Looks good →"}</Primary>}>
-      <div className="rounded-xl bg-paper p-4">
+      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+      <div className="rounded-2xl border border-paper-line bg-paper-card p-5">
         <div className="flex items-center gap-3 pb-3">
-          {world && <world.Scene className="h-12 w-20 shrink-0 rounded-md" />}
+          <span className="relative h-14 w-24 shrink-0 overflow-hidden rounded-xl"><Image src={imageOf(pack.domain)} alt="" fill sizes="96px" className="object-cover" /></span>
           <div><div className="text-xs text-ink-faint">Domain</div><div className="font-semibold">{world?.title ?? pack.name}</div></div>
         </div>
         <Row icon="chart" label="Focus areas">{(st.subdomains ?? []).map((id) => pack.subdomains?.find((x) => x.id === id)?.label).filter(Boolean).join(", ") || "—"}</Row>
@@ -390,8 +459,8 @@ function Summary({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
         <Row icon="people" label="Who's asking (keep the ones that fit)">
           <div className="flex flex-wrap gap-2">
             {personas.map((p) => (
-              <label key={p.id} className={cx("inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border px-3 text-sm", keep.includes(p.id) ? "border-glow bg-glow-soft" : "border-paper-line bg-white")}>
-                <input type="checkbox" checked={keep.includes(p.id)} onChange={(e) => setKeep(e.target.checked ? [...keep, p.id] : keep.filter((x) => x !== p.id))} className="accent-[#d97706]" />
+              <label key={p.id} className={cx("inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border px-3 text-sm", keep.includes(p.id) ? "border-brand bg-brand-soft" : "border-paper-line bg-white")}>
+                <input type="checkbox" checked={keep.includes(p.id)} onChange={(e) => setKeep(e.target.checked ? [...keep, p.id] : keep.filter((x) => x !== p.id))} className="accent-brand" />
                 {p.name}
               </label>
             ))}
@@ -399,9 +468,15 @@ function Summary({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
           </div>
         </Row>
       </div>
-      <p className="mt-4 font-serif text-lg">{I.closingLine(pack, st)}</p>
-      <button onClick={() => setMap((m) => !m)} aria-expanded={map} className="mt-3 text-sm text-brand hover:underline">{map ? "Hide the map" : "See it as a map"}</button>
-      {map && <div className="mt-2 rounded-xl border border-paper-line bg-white p-2"><IntentMap {...I.intentMap(pack, st)} /></div>}
+      <div className="flex flex-col gap-3">
+        <div className="rounded-2xl bg-hero p-5">
+          <div className="text-xs font-semibold uppercase tracking-widest text-brand">In one line</div>
+          <p className="mt-2 font-serif text-xl leading-snug">{I.closingLine(pack, st)}</p>
+        </div>
+        <button onClick={() => setMap((m) => !m)} aria-expanded={map} className="self-start text-sm font-medium text-brand hover:underline">{map ? "Hide the map" : "See it as a map"}</button>
+        {map && <div className="rounded-2xl border border-paper-line bg-white p-2"><IntentMap {...I.intentMap(pack, st)} /></div>}
+      </div>
+      </div>
       <div className="mt-3"><ErrorNote error={error} /></div>
     </Frame>
   );
@@ -410,7 +485,7 @@ function Summary({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
 function Row({ icon, label, children }: { icon: string; label: string; children: ReactNode }) {
   return (
     <div className="flex gap-3 border-t border-paper-line py-3 first:border-t-0">
-      <span className="text-amber-700"><Icon name={icon} /></span>
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><Icon name={icon} className="h-5 w-5" /></span>
       <div className="min-w-0 flex-1"><div className="text-xs text-ink-faint">{label}</div><div className="mt-0.5 text-sm">{children}</div></div>
     </div>
   );
@@ -428,16 +503,16 @@ function Next({ pack, go }: { pack: DomainPack; go: (s: I.Stage) => void }) {
   return (
     <Frame stage="next" title="Now let's explore your data" intro="We've learned what you're asking. Next: what your tables, documents and other sources can actually tell us, and what's missing."
       back={() => go("summary")}
-      primary={<Link href="/steps/sources" className="inline-flex min-h-[44px] items-center rounded-lg bg-brand px-5 text-sm font-medium text-white hover:bg-[#162c49]">Continue to data sources →</Link>}>
+      primary={<Link href="/steps/sources" className="inline-flex min-h-[44px] items-center rounded-xl bg-brand px-5 text-sm font-medium text-white shadow-sm hover:bg-brand-deep">Continue to data sources →</Link>}>
       <p className="mb-4 text-sm text-ink-soft" role="status">
         The next steps run on <strong className="text-ink">{pack.app_name}</strong>&apos;s synthetic data: {pack.summary}. All names and numbers are invented.
       </p>
-      <div className="relative mx-auto h-48 max-w-md" aria-hidden>
+      <div className="relative mx-auto h-56 max-w-xl" aria-hidden>
         {stack.map((c, i) => (
-          <div key={c.title} className="animate-stage-in absolute w-40 rounded-xl border border-paper-line bg-white p-3 shadow-md"
+          <div key={c.title} className="animate-stage-in absolute w-44 rounded-2xl border border-paper-line bg-paper-card p-4 shadow-lift sm:w-52"
             style={{ left: `${8 + i * 18}%`, top: `${36 - i * 8}px`, transform: `rotate(${(i - 1.5) * 5}deg)`, zIndex: 10 - i, animationDelay: `${i * 60}ms` }}>
-            <span className="text-brand"><Icon name={c.icon} /></span>
-            <div className="mt-2 text-sm font-medium">{c.title}</div>
+            <span className={cx("grid h-11 w-11 place-items-center rounded-xl", i % 2 ? "bg-cyan-soft text-cyan-deep" : "bg-brand-soft text-brand")}><Icon name={c.icon} className="h-6 w-6" /></span>
+            <div className="mt-3 text-sm font-semibold">{c.title}</div>
             <div className="text-xs text-ink-faint">{c.sub}</div>
           </div>
         ))}

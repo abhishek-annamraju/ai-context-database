@@ -50,7 +50,7 @@ export default function OverviewPage() {
                 <div className="text-xs font-semibold uppercase tracking-widest text-glow">{j.done === 0 ? "Start here" : `${j.done} of ${j.total} steps done`}</div>
                 <div className="mt-1 font-serif text-xl">Step {j.next.n}: {j.next.title}</div>
               </div>
-              <Link href={`/steps/${j.next.slug}`} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-brand px-5 py-2 font-medium text-white hover:bg-[#162c49]">
+              <Link href={`/steps/${j.next.slug}`} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-brand px-5 py-2 font-medium text-white hover:bg-brand-deep">
                 {j.done === 0 ? "Begin" : "Continue"} →
               </Link>
             </>

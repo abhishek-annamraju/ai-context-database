@@ -4,7 +4,7 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 export function Card({ children, className, title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {
   return (
-    <section className={cx("rounded-xl border border-paper-line bg-paper-card p-5 shadow-[0_1px_0_rgba(0,0,0,0.03)]", className)}>
+    <section className={cx("rounded-2xl border border-paper-line bg-paper-card p-5 shadow-card", className)}>
       {(title || action) && (
         <header className="mb-3 flex items-start justify-between gap-3">
           {title && <h2 className="font-serif text-lg font-semibold text-ink">{title}</h2>}
@@ -19,16 +19,16 @@ export function Card({ children, className, title, action }: { children: ReactNo
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "ok";
 export function Button({ variant = "secondary", className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   const v: Record<Variant, string> = {
-    primary: "bg-brand text-white hover:bg-[#162c49] border-brand",
-    secondary: "bg-white text-ink border-paper-line hover:bg-paper",
-    ghost: "bg-transparent text-ink-soft border-transparent hover:bg-paper",
-    danger: "bg-white text-bad border-red-200 hover:bg-red-50",
-    ok: "bg-white text-ok border-green-200 hover:bg-green-50",
+    primary: "bg-brand text-white hover:bg-brand-deep border-brand shadow-sm",
+    secondary: "bg-white text-ink border-brand/25 hover:border-brand/50 hover:bg-brand-soft",
+    ghost: "bg-transparent text-ink-soft border-transparent hover:bg-brand-soft hover:text-ink",
+    danger: "bg-white text-bad border-bad/30 hover:bg-bad-soft",
+    ok: "bg-white text-ok border-ok/30 hover:bg-ok-soft",
   };
   return (
     <button
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50",
         v[variant],
         className,
       )}
@@ -41,19 +41,19 @@ export function Button({ variant = "secondary", className, children, ...rest }: 
 
 export function Badge({ children, tone = "neutral", className }: { children: ReactNode; tone?: "neutral" | "ok" | "bad" | "warn" | "brand" | "glow"; className?: string }) {
   const t = {
-    neutral: "bg-stone-100 text-ink-soft",
-    ok: "bg-green-50 text-ok",
-    bad: "bg-red-50 text-bad",
-    warn: "bg-amber-50 text-amber-800",
+    neutral: "bg-paper-peri text-ink-soft",
+    ok: "bg-ok-soft text-ok",
+    bad: "bg-bad-soft text-bad",
+    warn: "bg-warn-soft text-warn",
     brand: "bg-brand-soft text-brand",
-    glow: "bg-glow-soft text-amber-900",
+    glow: "bg-glow-soft text-glow",
   }[tone];
   return <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", t, className)}>{children}</span>;
 }
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-paper-line bg-paper-card px-4 py-3">
+    <div className="rounded-2xl border border-paper-line bg-paper-card px-4 py-3 shadow-card">
       <div className="text-xs uppercase tracking-wide text-ink-faint">{label}</div>
       <div className="mt-1 font-serif text-2xl font-semibold text-ink">{value}</div>
       {hint && <div className="mt-0.5 text-xs text-ink-soft">{hint}</div>}
@@ -69,7 +69,7 @@ export function PageHeader({ step, title, intro, todo, children }: { step?: numb
         <h1 className="font-serif text-3xl font-semibold text-ink">{title}</h1>
         {intro && <p className="mt-2 text-ink-soft">{intro}</p>}
         {todo && (
-          <p className="mt-3 inline-flex items-start gap-2 rounded-lg bg-glow-soft px-3 py-1.5 text-sm text-amber-950">
+          <p className="mt-3 inline-flex items-start gap-2 rounded-lg bg-brand-soft px-3 py-1.5 text-sm text-brand-deep">
             <span aria-hidden>→</span>
             <span><span className="sr-only">What to do here: </span>{todo}</span>
           </p>
@@ -91,7 +91,7 @@ export function Progress({ value, label, tone = "brand" }: { value: number; labe
           <span>{pct}%</span>
         </div>
       )}
-      <div className="h-2 overflow-hidden rounded-full bg-stone-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+      <div className="h-2 overflow-hidden rounded-full bg-paper-peri" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
         <div className={cx("h-full rounded-full transition-[width] duration-500", bar)} style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -110,7 +110,7 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 export function Spinner({ label = "Loading" }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 text-sm text-ink-soft" role="status">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-stone-300 border-t-brand" aria-hidden />
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-paper-line border-t-brand" aria-hidden />
       {label}…
     </div>
   );
@@ -118,13 +118,13 @@ export function Spinner({ label = "Loading" }: { label?: string }) {
 
 export function ErrorNote({ error }: { error: unknown }) {
   if (!error) return null;
-  return <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-bad">{String((error as Error).message ?? error)}</div>;
+  return <div className="rounded-lg border border-bad/30 bg-bad-soft px-3 py-2 text-sm text-bad">{String((error as Error).message ?? error)}</div>;
 }
 
 export const TRUST_TONE: Record<string, "ok" | "brand" | "warn" | "bad" | "neutral"> = { A: "ok", B: "brand", C: "warn", D: "bad", E: "bad", F: "bad" };
 
 export function Code({ children }: { children: string }) {
-  return <pre className="overflow-x-auto rounded-lg bg-[#1c1917] p-3 text-xs leading-relaxed text-stone-100"><code>{children}</code></pre>;
+  return <pre className="overflow-x-auto rounded-lg bg-ink p-3 text-xs leading-relaxed text-paper-peri"><code>{children}</code></pre>;
 }
 
 export function DataTable({ columns, rows, max = 50 }: { columns: string[]; rows: unknown[][]; max?: number }) {

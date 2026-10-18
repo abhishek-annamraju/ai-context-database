@@ -25,7 +25,7 @@ export default function HealthPage() {
       {loading && !data ? <Spinner label="Running health rules" /> : data && (
         <>
           <div className="grid gap-3 sm:grid-cols-4">
-            <Stat label="Health score" value={<span className={data.score >= 80 ? "text-ok" : data.score >= 50 ? "text-amber-700" : "text-bad"}>{data.score}</span>} hint="100 = nothing to fix" />
+            <Stat label="Health score" value={<span className={data.score >= 80 ? "text-ok" : data.score >= 50 ? "text-brand" : "text-bad"}>{data.score}</span>} hint="100 = nothing to fix" />
             <Stat label="Conflicts" value={data.counts.conflict ?? 0} />
             <Stat label="Here be dragons" value={data.counts.dragons ?? 0} hint="tables with no context" />
             <Stat label="To review" value={(data.counts.low_confidence ?? 0) + (data.counts.pending_review ?? 0)} />
