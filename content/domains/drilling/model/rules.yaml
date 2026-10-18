@@ -1,0 +1,1647 @@
+# Industry library: drilling rules (conventions, business rules, policies, regulations,
+# data-quality rules, exceptions and mappings). Extends the core rules in ../model.yaml.
+
+# ---------------------------------------------------------------- drilling performance
+- id: rule.md_vs_tvd
+  name: Measured depth vs true vertical depth
+  subtype: convention
+  statement: "Footage, bit run length and cost per foot use measured depth (MD) along the hole; pore pressure, fracture gradient, mud weight and well-control calculations use true vertical depth (TVD). Never mix the two in one calculation."
+  rationale: "In deviated and horizontal wells MD can exceed TVD by thousands of feet, so mixing them misstates either progress or pressure."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [field.measured_depth_ft, rule.units_policy]
+- id: rule.depth_datum_rkb
+  name: Depth datum is rotary kelly bushing
+  subtype: convention
+  statement: "All reported depths are referenced to the rotary kelly bushing (RKB) or drill floor of the rig that drilled the section; the RKB elevation above mean sea level or ground level is recorded on every well header."
+  rationale: "Different rigs have different floor heights, so depths are only comparable once the datum is known and can be shifted."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [field.measured_depth_ft]
+- id: rule.datum_shift_on_rig_change
+  name: Datum shift when the rig changes
+  subtype: business_rule
+  statement: "When a well is re-entered or completed by a different rig, convert inherited depths to the new RKB by adding or subtracting the difference in RKB elevations before comparing with new depths."
+  rationale: "An uncorrected datum change creates phantom footage or apparent depth loss of 10 to 60 ft."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [field.measured_depth_ft, rule.depth_datum_rkb]
+- id: rule.footage_from_new_hole_only
+  name: Footage counts new hole only
+  subtype: business_rule
+  statement: "Footage is new formation drilled; reaming, washing down, back-reaming, drilling out cement, shoe track and float equipment do not count as footage."
+  rationale: "Counting re-drilled hole inflates progress and flatters ROP and cost per foot."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [metric.footage]
+- id: rule.footage_sidetrack_from_kickoff
+  name: Sidetrack footage from kickoff point
+  subtype: business_rule
+  statement: "Footage for a sidetrack wellbore is deepest MD minus the kickoff MD; hole above the kickoff point belongs to the parent wellbore and is not counted again."
+  rationale: "Counting from surface double-counts the shared parent hole across wellbores."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [metric.footage]
+- id: rule.footage_non_negative
+  name: Daily footage cannot be negative
+  subtype: data_quality
+  statement: "End-of-day MD must be greater than or equal to start-of-day MD on the same wellbore; a decrease is flagged as a data error unless the wellbore changed (sidetrack or plug back) that day."
+  rationale: "Negative footage almost always means a typo, a wrong wellbore id or a datum mix-up."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [metric.footage, field.measured_depth_ft]
+- id: rule.md_continuity
+  name: Start depth equals previous end depth
+  subtype: data_quality
+  statement: "The start MD of a report day must equal the end MD of the previous report day on the same wellbore within 1 ft; larger gaps are flagged for review."
+  rationale: "Gaps or overlaps between days mean missing or duplicated progress."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [field.measured_depth_ft, doc.daily_report]
+- id: rule.max_daily_footage
+  name: Implausible daily footage
+  subtype: data_quality
+  statement: "Flag any report day with more than 6,000 ft of footage, or footage implying an on-bottom ROP above 500 ft/h, as implausible until confirmed by the drilling engineer."
+  rationale: "Values beyond physical limits are typically unit errors (metres keyed as feet) or cumulative depth keyed as daily footage."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [metric.footage]
+- id: rule.metric_depth_conversion
+  name: Metres to feet conversion factor
+  subtype: mapping
+  statement: "Convert metres to feet by multiplying by 3.28084 and feet to metres by multiplying by 0.3048; round only after the conversion, never before."
+  rationale: "Rounding before conversion or using 3.28 introduces errors of tens of feet on deep wells."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [rule.units_policy, field.measured_depth_ft]
+- id: rule.rop_weighted_average
+  name: Average ROP is footage-weighted
+  subtype: business_rule
+  statement: "Average ROP across runs, wells or rigs is total footage divided by total on-bottom drilling hours, not the mean of individual run ROPs."
+  rationale: "A simple mean lets a 20 ft run at 200 ft/h outweigh a 3,000 ft run at 60 ft/h."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [metric.rop_average]
+- id: rule.rop_on_bottom_hours
+  name: ROP uses on-bottom hours
+  subtype: convention
+  statement: "Instantaneous and average ROP use on-bottom rotating and sliding hours only; connection time, survey time and tripping are excluded. Effective ROP including connections is reported separately."
+  rationale: "Mixing in-slips time with on-bottom time makes ROP incomparable between rigs with different connection practices."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [metric.rop_average, field.drilling_hours]
+- id: rule.drilling_hours_cap
+  name: Drilling hours cannot exceed the report day
+  subtype: data_quality
+  statement: "Drilling hours plus all other time-breakdown hours for a rig and report day must sum to 24 h (plus or minus 0.25 h); drilling hours alone may never exceed 24 h."
+  rationale: "The time breakdown must reconcile with the clock or every time-based KPI is wrong."
+  topic: drilling_performance
+  owner_role: ops_manager
+  applies_to: [field.drilling_hours, rule.report_day]
+- id: rule.time_breakdown_sums_24
+  name: Time breakdown reconciles to 24 hours
+  subtype: data_quality
+  statement: "Every daily drilling report time log must account for exactly 24 hours across productive, invisible lost time and NPT codes; daylight-saving days use 23 or 25 hours as applicable."
+  rationale: "Unaccounted hours hide lost time and break utilisation calculations."
+  topic: drilling_performance
+  owner_role: ops_manager
+  applies_to: [doc.daily_report, rule.report_day]
+- id: rule.iadc_activity_codes
+  name: IADC activity codes for the time log
+  subtype: mapping
+  statement: "Each time-log line maps to an IADC activity code (for example 1 rig up and tear down, 2 drilling, 6 trips, 12 run casing and cement, 22 fishing, 23 directional work) so that time breakdowns are comparable between contractors."
+  rationale: "Contractor-specific free text cannot be aggregated across a fleet."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [doc.daily_report]
+- id: rule.spud_definition
+  name: Spud date definition
+  subtype: convention
+  statement: "Spud is the date and time the bit first penetrates the ground or seabed to drill the conductor or surface hole with the drilling rig; pre-set conductors driven by a separate unit do not count as spud."
+  rationale: "Spud date anchors days-on-well, regulatory notifications and lease obligations, so it must be defined once."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.td_definition
+  name: Total depth reached
+  subtype: convention
+  statement: "Total depth (TD) is reached when the final section is drilled to its planned or geologically called depth and the drilling engineer records the TD date and time; subsequent cleanout runs do not change TD."
+  rationale: "Spud-to-TD days is a primary benchmark and needs a firm end point."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.rig_release_definition
+  name: Rig release definition
+  subtype: convention
+  statement: "Rig release is the time the rig is released from the well by the operator after the wellhead or tree is installed and secured; it ends days on well and starts rig move time for the next location."
+  rationale: "Spud-to-release is the basis for AFE days, cost allocation and contractor billing."
+  topic: drilling_performance
+  owner_role: ops_manager
+- id: rule.days_on_well_basis
+  name: Days on well from spud to rig release
+  subtype: business_rule
+  statement: "Days on well run from spud (or rig accept for re-entries) to rig release, expressed in decimal days; pre-spud rig-up is reported separately as move time."
+  rationale: "Consistent start and end points are needed to compare actual days with AFE days."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [metric.days_vs_afe, rule.distinct_report_days, rule.spud_definition, rule.rig_release_definition]
+- id: rule.technical_limit_basis
+  name: Technical limit planning
+  subtype: policy
+  statement: "Each well plan states a technical limit time (best possible performance with no lost time) and a P50 planned time; performance is reported against both."
+  rationale: "Comparing only with the AFE hides invisible lost time that is already built into the budget."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [doc.well_plan]
+- id: rule.ilt_vs_npt
+  name: Invisible lost time is not NPT
+  subtype: convention
+  statement: "Invisible lost time (ILT) is time spent on productive operations beyond the technical limit, such as slow connections or slow tripping; it is reported separately and never coded as NPT."
+  rationale: "Keeping ILT out of NPT keeps NPT tied to discrete events while still exposing performance gaps."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [metric.npt_hours]
+- id: rule.connection_time_window
+  name: Connection time measurement
+  subtype: convention
+  statement: "Connection time is measured from bit off bottom to bit back on bottom with pumps at drilling rate, split into weight-to-weight and slip-to-slip components."
+  rationale: "A single definition is needed to benchmark crews and rigs on flat-time performance."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.tripping_speed_measurement
+  name: Tripping speed measurement
+  subtype: convention
+  statement: "Tripping speed is reported in ft/h or stands/h for pulling and running in hole separately, cased hole and open hole separately, excluding time stopped for well-control flow checks."
+  rationale: "Tripping is a large share of flat time and open-hole trips are deliberately slower."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.well_status_values
+  name: Allowed well status values
+  subtype: mapping
+  statement: "Well status must be one of Planned, Drilling, Suspended, Completed or Abandoned; contractor or regional labels (for example Spudded, Testing, Temporarily Abandoned, P&A) are mapped to these five."
+  rationale: "Free-text status values break well counts by status."
+  topic: drilling_performance
+  owner_role: ops_manager
+  applies_to: [field.well_status, rule.stale_status]
+- id: rule.ta_maps_to_suspended
+  name: Temporarily abandoned maps to Suspended
+  subtype: mapping
+  statement: "Temporarily abandoned (TA) and shut-in-awaiting-completion wells map to Suspended; only permanently plugged and abandoned wells map to Abandoned."
+  rationale: "TA wells keep regulatory and integrity obligations and may be re-entered."
+  topic: drilling_performance
+  owner_role: ops_manager
+  applies_to: [field.well_status, rule.well_status_values]
+- id: rule.status_transition_order
+  name: Well status transitions
+  subtype: business_rule
+  statement: "Well status may only move Planned to Drilling, Drilling to Suspended, Completed or Abandoned, Suspended to Drilling, Completed or Abandoned, and Completed to Abandoned; any other transition is flagged."
+  rationale: "Backwards transitions usually indicate a mis-keyed well id."
+  topic: drilling_performance
+  owner_role: ops_manager
+  applies_to: [field.well_status]
+- id: rule.wellbore_naming
+  name: Wellbore suffix convention
+  subtype: convention
+  statement: "Each well has one main bore suffixed MB; sidetracks are suffixed ST1, ST2 and so on in the order they are kicked off, and a suffix is never reused even if the sidetrack is abandoned."
+  rationale: "Stable suffixes keep footage, cost and surveys attached to the right hole."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.sidetrack_new_wellbore
+  name: Sidetrack creates a new wellbore
+  subtype: business_rule
+  statement: "Any deliberate departure from an existing hole (geological, mechanical or junk-in-hole) creates a new wellbore record with its own kickoff MD, footage and cost, linked to the parent wellbore."
+  rationale: "Without a separate wellbore the sidetrack footage overwrites or inflates the parent hole."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.planned_vs_unplanned_sidetrack
+  name: Planned versus unplanned sidetrack
+  subtype: business_rule
+  statement: "A sidetrack is planned when it is in the approved well plan (for example a geological sidetrack or multilateral); unplanned sidetracks caused by stuck pipe, fish or collapse are booked as NPT including the redrill time to regain the lost depth."
+  rationale: "Unplanned redrill time is a direct cost of the trouble event and must not look like progress."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [metric.npt_hours]
+- id: rule.survey_frequency
+  name: Directional survey frequency
+  subtype: policy
+  statement: "Take a directional survey at least every stand (about 90 ft) while building or turning and at least every 300 ft in tangent sections; take additional surveys before casing point and at TD."
+  rationale: "Sparse surveys increase position uncertainty and collision risk."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.dogleg_limit
+  name: Dogleg severity limit
+  subtype: policy
+  statement: "Dogleg severity must not exceed the well plan limit (typically 3 deg/100 ft in vertical and tangent sections and the planned build rate plus 1 deg/100 ft in curves); exceedances are reviewed before continuing."
+  rationale: "Excessive doglegs cause casing wear, key seats, high torque and drag and completion problems."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.anti_collision_separation
+  name: Anti-collision separation factor
+  subtype: policy
+  statement: "Drilling stops and a risk review is held if the separation factor to an offset well falls below 1.5; below 1.0 the offset well must be shut in or the trajectory changed before drilling ahead."
+  rationale: "Colliding with a live well can cause a blowout."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.bit_dull_grading
+  name: IADC bit dull grading
+  subtype: convention
+  statement: "Every pulled bit is graded with the eight-character IADC dull grade (inner, outer, dull characteristic, location, bearing, gauge, other characteristic, reason pulled) and recorded against the bit run."
+  rationale: "Standard grading allows bit performance comparisons across vendors and wells."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.bit_run_boundaries
+  name: Bit run boundaries
+  subtype: convention
+  statement: "A bit run starts when the bit is run in hole on a BHA and ends when it is pulled to surface; re-running the same bit later is a new run with the same serial number."
+  rationale: "Run-level footage and hours are the basis for bit selection and ROP analysis."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.casing_point_selection
+  name: Casing point selection criteria
+  subtype: policy
+  statement: "Casing points are set where the kick tolerance for the next section falls below the minimum (typically 25 to 50 bbl) or where the mud weight window between pore and fracture pressure closes."
+  rationale: "Setting casing too deep risks losses or an uncontrollable kick; too shallow wastes casing strings."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [doc.well_plan]
+- id: rule.offset_well_review
+  name: Offset well review before planning
+  subtype: policy
+  statement: "Every well plan includes a review of at least three offset wells (or all within 5 km) covering NPT events, mud weights, casing depths and bit performance."
+  rationale: "Offset history is the best predictor of hazards and achievable performance."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [doc.well_plan]
+- id: rule.management_of_change_well_plan
+  name: Management of change for well plan deviations
+  subtype: policy
+  statement: "Any change to casing depths, mud weight window, trajectory or well barriers versus the approved well plan requires a documented management of change approved by the drilling superintendent before execution."
+  rationale: "Uncontrolled changes are a leading cause of well incidents."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [doc.well_plan]
+- id: rule.planned_depth_from_program
+  name: Target depth from the approved program
+  subtype: business_rule
+  statement: "Planned or target depth for plan-vs-actual comparisons is the TD in the latest approved drilling program revision, not the AFE estimate or the geologist's prognosis."
+  rationale: "Programs are revised; comparing against an obsolete target misreports variance."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [field.target_depth_ft, doc.well_plan]
+- id: rule.depth_vs_days_curve
+  name: Depth versus days curve
+  subtype: convention
+  statement: "Progress is plotted as MD (ft, increasing downward) against days from spud, with the planned P50 curve, technical limit curve and actual on the same axes."
+  rationale: "The depth-days curve is the standard way to see where time was lost."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+  applies_to: [doc.well_plan]
+- id: rule.rig_utilisation_basis
+  name: Rig utilisation basis
+  subtype: business_rule
+  statement: "Rig utilisation is days the rig is on contract and working on a well (including move days between wells) divided by calendar days in the period; stacked and idle days count as unutilised."
+  rationale: "A single basis is needed to compare rigs and justify contract extensions."
+  topic: drilling_performance
+  owner_role: ops_manager
+- id: rule.stale_status_days
+  name: Stale drilling status threshold
+  subtype: business_rule
+  statement: "A well with status Drilling counts as currently drilling only if a daily report exists within the last 60 days; otherwise it is reported as Drilling (stale) and sent for status review."
+  rationale: "Status fields are often not updated when operations stop."
+  topic: drilling_performance
+  owner_role: ops_manager
+  applies_to: [rule.stale_status, field.well_status]
+- id: rule.field_name_standard
+  name: Field name master list
+  subtype: mapping
+  statement: "Field names are mapped to the master field list (for example Eagle North, EN-Block and EN map to Eagle North); free-text variants are not allowed in reporting."
+  rationale: "Variant spellings split well counts and costs for the same field."
+  topic: drilling_performance
+  owner_role: ops_manager
+
+# ---------------------------------------------------------------- maintenance & downtime
+- id: rule.npt_definition
+  name: NPT definition
+  subtype: convention
+  statement: "Non-productive time (NPT) is any time on the well during which planned operations cannot progress because of an unplanned event (equipment failure, downhole trouble, waiting, weather), counted from the moment progress stops until the operation returns to the depth and state it was in."
+  rationale: "Counting recovery time back to the pre-event state captures the true cost of the event."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [metric.npt_hours, doc.npt_manual]
+- id: rule.npt_minimum_duration
+  name: Minimum NPT event duration
+  subtype: convention
+  statement: "Events shorter than 0.25 h (15 minutes) are not logged as separate NPT events; they are rolled into the activity and noted in remarks unless they recur three or more times in a report day."
+  rationale: "Very short events add noise and reporting burden without changing decisions."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [metric.npt_hours]
+- id: rule.npt_categories_list
+  name: NPT category list
+  subtype: mapping
+  statement: "Each NPT event is assigned exactly one category from the manual: Equipment Failure, Stuck Pipe, Well Control, Lost Circulation, Wellbore Instability, Fishing, Waiting on Weather, Waiting on Materials, Waiting on Orders, Planned Maintenance or Other."
+  rationale: "One category per event prevents double counting and supports Pareto analysis."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [field.npt_category, doc.npt_manual]
+- id: rule.npt_root_cause_category
+  name: Categorise NPT by root cause
+  subtype: business_rule
+  statement: "When one event leads to another (for example a top drive failure that leads to stuck pipe), the whole duration is assigned to the initiating root-cause category, with the consequence noted in the sub-category."
+  rationale: "Assigning to the symptom hides the failure that actually needs fixing."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [field.npt_category]
+- id: rule.npt_other_cap
+  name: Limit use of Other category
+  subtype: data_quality
+  statement: "NPT coded Other must not exceed 5% of total NPT hours for any rig in a month; events in Other require a free-text description of at least 20 characters."
+  rationale: "Overuse of Other makes the category analysis meaningless."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [field.npt_category]
+- id: rule.downtime_unplanned_categories
+  name: Downtime categories (unplanned)
+  subtype: business_rule
+  statement: "Unless a team pins otherwise, downtime means NPT in Equipment Failure, Stuck Pipe and Well Control; waiting time and planned maintenance are NPT but not downtime."
+  rationale: "Ops teams use downtime to mean breakdowns they can act on through maintenance and drilling practice."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [rule.npt_vs_downtime, metric.downtime_hours]
+- id: rule.planned_maintenance_not_npt
+  name: Scheduled maintenance inside the plan
+  subtype: exception
+  statement: "Maintenance carried out during a scheduled window in the well plan (for example a planned BOP test or slip-and-cut) is productive flat time, not NPT; maintenance that extends beyond the scheduled window is NPT for the overrun only."
+  rationale: "Only unplanned or overrun time represents lost opportunity."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [metric.npt_hours]
+- id: rule.responsible_party_values
+  name: Responsible party values
+  subtype: mapping
+  statement: "Responsible party is one of Operator, Contractor (the drilling contractor), Service Company (third-party service provider, named), Force Majeure or Under Review."
+  rationale: "A closed list is required for NPT-by-contractor reporting and back-charges."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [field.responsible_party, rule.null_responsible]
+- id: rule.null_responsible_under_review
+  name: Blank responsibility reported as Under Review
+  subtype: business_rule
+  statement: "NPT with no responsible party is reported as Under Review, never silently assigned to Operator or dropped; it must be resolved within 14 days of the event."
+  rationale: "Defaulting to Operator understates contractor accountability and blocks back-charges."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [rule.null_responsible, field.responsible_party]
+- id: rule.npt_by_contractor_caused
+  name: NPT by contractor means caused by
+  subtype: business_rule
+  statement: "NPT by contractor counts events where responsible_party is Contractor, grouped by the contractor that owns the rig; all NPT on a contractor's rigs is a separate measure called NPT on contractor rigs."
+  rationale: "Contract performance clauses and back-charges depend on causation, not location."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [field.responsible_party, metric.npt_hours]
+- id: rule.responsibility_signoff
+  name: Responsibility sign-off
+  subtype: policy
+  statement: "Responsibility for any NPT event over 6 hours, or any event that triggers a contract penalty, is agreed and signed by both the operator drilling supervisor and the contractor rig manager."
+  rationale: "Signed agreement prevents disputes at invoice time."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [field.responsible_party]
+- id: rule.zero_rate_after_breakdown_allowance
+  name: Repair rate and zero rate
+  subtype: business_rule
+  statement: "Contractor equipment breakdown time is paid at the repair rate (typically 95% of operating rate) up to the monthly allowance (typically 24 hours per month); breakdown time beyond the allowance is paid at zero rate."
+  rationale: "Reflects the IADC day-rate contract model that shares breakdown risk."
+  topic: maintenance_downtime
+  owner_role: finance_analyst
+  applies_to: [metric.npt_hours]
+- id: rule.waiting_on_weather_criteria
+  name: Waiting on weather criteria
+  subtype: business_rule
+  statement: "Time is coded Waiting on Weather only when a documented operating limit (wind, wave height, heave, lightning or visibility) is exceeded and operations are suspended; slow operations in marginal weather are ILT, not NPT."
+  rationale: "Weather time is often force majeure under contract, so it needs objective criteria."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [field.npt_category]
+- id: rule.wow_force_majeure
+  name: Waiting on weather responsibility
+  subtype: business_rule
+  statement: "Waiting on Weather is assigned to Force Majeure by default and is excluded from contractor performance KPIs, but is included in total NPT and well cost."
+  rationale: "Neither party controls weather, but it still costs rig time."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [field.responsible_party]
+- id: rule.npt_event_split_at_report_day
+  name: Split NPT events at the report-day boundary
+  subtype: business_rule
+  statement: "An NPT event that spans the report-day boundary is split into two rows at the boundary hour, with each part reported on its own report day and linked by a common event id."
+  rationale: "Daily NPT totals must reconcile with the daily 24-hour time log."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [rule.report_day, metric.npt_hours]
+- id: rule.npt_event_dedup
+  name: Deduplicate NPT events
+  subtype: data_quality
+  statement: "Two NPT rows on the same rig, report date, category and overlapping time window are the same event loaded twice; keep the latest revision and discard the other."
+  rationale: "Reports are often resubmitted with corrections, which double-counts NPT."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [metric.npt_hours]
+- id: rule.npt_hours_bound
+  name: NPT hours bound per day
+  subtype: data_quality
+  statement: "Total NPT hours for a rig on one report day must be between 0 and 24; individual event durations must be positive."
+  rationale: "Values outside the bound are keying or aggregation errors."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [field.npt_hours]
+- id: rule.npt_review_cycle
+  name: Monthly NPT review
+  subtype: policy
+  statement: "All NPT events above 12 hours, and the top five NPT categories per rig, are reviewed in a monthly performance meeting with the contractor, with actions tracked to closure."
+  rationale: "Regular review turns NPT data into reductions."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+- id: rule.npt_major_event_investigation
+  name: Investigation of major NPT events
+  subtype: policy
+  statement: "Any single NPT event over 24 hours or with cost above USD 250,000 requires a formal root-cause investigation report within 30 days."
+  rationale: "Major events carry lessons that justify a structured investigation."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+- id: rule.stuck_pipe_npt_start
+  name: Stuck pipe NPT start and end
+  subtype: convention
+  statement: "Stuck pipe NPT starts when the string cannot be moved up or down or rotated at normal parameters and ends when the string is free and the hole is conditioned back to the stuck depth, or when the sidetrack regains that depth."
+  rationale: "Includes the full recovery period so stuck pipe cost is not understated."
+  topic: maintenance_downtime
+  owner_role: drilling_engineer
+  applies_to: [field.npt_category]
+- id: rule.fishing_decision_economics
+  name: Fishing versus sidetrack decision
+  subtype: business_rule
+  statement: "Continue fishing only while the expected cost of fishing (rig spread rate times estimated days times probability of failure) is below the cost of plugging back and sidetracking plus the value of the lost fish; review the decision every 24 hours."
+  rationale: "Fishing jobs routinely run past the point where a sidetrack is cheaper."
+  topic: maintenance_downtime
+  owner_role: drilling_engineer
+- id: rule.lost_circulation_npt
+  name: Lost circulation NPT
+  subtype: convention
+  statement: "Time spent curing losses (pumping LCM pills, cement plugs, waiting on mud) is NPT under Lost Circulation; continued drilling with acceptable seepage losses below 10 bbl/h is not NPT."
+  rationale: "Distinguishes manageable seepage from losses that halt operations."
+  topic: maintenance_downtime
+  owner_role: drilling_engineer
+  applies_to: [field.npt_category]
+- id: rule.preventive_maintenance_schedule
+  name: Preventive maintenance schedule
+  subtype: policy
+  statement: "Critical rig equipment (top drive, drawworks, mud pumps, BOP, iron roughneck) has preventive maintenance at the manufacturer interval in operating hours, tracked in the CMMS; overdue critical PM over 10% of interval is escalated."
+  rationale: "Planned maintenance prevents the failures that dominate equipment NPT."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+- id: rule.critical_equipment_list
+  name: Critical equipment classification
+  subtype: policy
+  statement: "Equipment whose failure stops drilling or compromises well control (BOP, accumulator, top drive, drawworks, mud pumps, choke manifold, gas detection) is classed critical and must have spares or redundancy defined."
+  rationale: "Prioritises maintenance effort and spares stock where failure is most expensive."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+- id: rule.drill_line_slip_and_cut
+  name: Drill line slip and cut
+  subtype: policy
+  statement: "Slip and cut the drill line based on accumulated ton-miles against the rig's program (typically every 1,000 to 2,000 ton-miles) and record each cut length."
+  rationale: "Prevents drill line failure, a dropped-object and NPT hazard."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+- id: rule.corrective_maintenance_cost_coding
+  name: Corrective maintenance cost coding
+  subtype: business_rule
+  statement: "Repair costs from equipment failures are coded to corrective maintenance against the equipment tag and linked to the NPT event id; costs under contractor responsibility are not charged to the well AFE."
+  rationale: "Links failure cost to the asset and avoids paying for the contractor's repairs."
+  topic: maintenance_downtime
+  owner_role: finance_analyst
+- id: rule.mtbf_failure_definition
+  name: Failure definition for reliability metrics
+  subtype: convention
+  statement: "A failure for MTBF purposes is any unplanned loss of function of an equipment item that requires repair or replacement, whether or not it causes NPT."
+  rationale: "Counting only NPT-causing failures hides equipment that is masked by redundancy."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+- id: rule.waiting_on_materials_responsibility
+  name: Waiting on materials responsibility
+  subtype: business_rule
+  statement: "Waiting on Materials is assigned to the party responsible for supplying the item under the contract (Operator for operator-supplied tubulars and mud, Contractor for rig consumables and spares)."
+  rationale: "Supply responsibility differs by item, so the category alone does not determine fault."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [field.responsible_party]
+- id: rule.npt_reclassification_audit
+  name: Audit trail for NPT reclassification
+  subtype: data_quality
+  statement: "Any change to an NPT event's category, duration or responsible party after the report is signed must keep the original value, the new value, the user and the timestamp."
+  rationale: "Reclassification affects contract payments and must be auditable."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [field.npt_category, field.responsible_party]
+- id: rule.report_day_six_am
+  name: Report day runs 06:00 to 06:00
+  subtype: convention
+  statement: "Unless a rig's contract states otherwise, report day D covers 06:00 on D to 06:00 on D+1 in local rig time; the daily drilling report is dated D."
+  rationale: "Matches the morning-report cycle used on most rigs."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [rule.report_day, field.report_date, doc.daily_report]
+- id: rule.report_day_local_time
+  name: Report day uses rig local time
+  subtype: convention
+  statement: "Report-day boundaries are evaluated in the rig's local time zone, not UTC or head-office time; the time zone is stored on the rig record."
+  rationale: "Using head-office time moves events into the wrong report day for rigs in other zones."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [rule.report_day]
+- id: rule.one_report_per_rig_day
+  name: One daily report per rig per day
+  subtype: data_quality
+  statement: "There is exactly one current daily drilling report per rig per report date; earlier revisions are retained but excluded from reporting."
+  rationale: "Duplicate reports double footage, hours and cost."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [doc.daily_report, rule.distinct_report_days]
+- id: rule.ddr_submission_deadline
+  name: Daily report submission deadline
+  subtype: policy
+  statement: "The daily drilling report for report day D is submitted by 08:00 local time on D+1 and signed by the operator's drilling supervisor by 10:00."
+  rationale: "The morning call and real-time decisions depend on timely reports."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [doc.daily_report]
+- id: rule.late_report_correction
+  name: Late corrections to daily reports
+  subtype: exception
+  statement: "Corrections to a signed daily report more than 7 days old require a formal revision with reason and approval; changes older than the month-end close are booked in the current period, not restated."
+  rationale: "Protects closed financial periods while still allowing data correction."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+  applies_to: [doc.daily_report]
+
+# ---------------------------------------------------------------- well costs & budgets
+- id: rule.cost_per_foot_finance_excl_mob
+  name: Finance cost per foot excludes mobilisation
+  subtype: business_rule
+  statement: "For finance reporting, cost per foot is total well cost excluding rig mobilisation and demobilisation divided by footage drilled."
+  rationale: "Mobilisation depends on where the rig came from, not on how well the hole was drilled."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [metric.cost_per_foot, field.mobilisation_usd]
+- id: rule.cost_per_foot_ops_incl_mob
+  name: Ops cost per foot includes mobilisation
+  subtype: business_rule
+  statement: "For operations reviews, cost per foot is full well cost including mobilisation divided by footage drilled, and the report must label it all-in cost per foot."
+  rationale: "Ops wants the full cost of getting hole drilled, including moving the rig."
+  topic: well_costs
+  owner_role: ops_manager
+  applies_to: [metric.cost_per_foot, field.mobilisation_usd]
+- id: rule.mobilisation_allocation
+  name: Mobilisation cost allocation
+  subtype: business_rule
+  statement: "Rig mobilisation cost is charged to the first well of a campaign, and demobilisation to the last, unless the campaign AFE specifies equal allocation across all wells."
+  rationale: "Consistent allocation prevents the first well looking expensive in one report and cheap in another."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [field.mobilisation_usd]
+- id: rule.inter_well_move_cost
+  name: Inter-well rig move cost
+  subtype: business_rule
+  statement: "Rig moves between wells within a campaign (skidding or walking on a pad, or short moves) are charged to the receiving well as move cost, separate from the campaign mobilisation."
+  rationale: "Move costs are part of the cost of the next well."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [field.mobilisation_usd]
+- id: rule.afe_required_before_spud
+  name: AFE approved before spud
+  subtype: policy
+  statement: "No well may spud without an approved authorisation for expenditure (AFE) signed at the delegated authority level for its total estimated cost; joint-venture wells also need partner approval."
+  rationale: "Commits capital only within approved limits and meets JOA obligations."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.afe_supplement_threshold
+  name: AFE supplement threshold
+  subtype: policy
+  statement: "A supplementary AFE is required when the forecast final well cost exceeds the approved AFE by more than 10% or USD 500,000, whichever is lower."
+  rationale: "Overspends must be re-approved before they are incurred."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.afe_contingency
+  name: AFE contingency
+  subtype: convention
+  statement: "AFEs carry an explicit contingency line (typically 10% to 15% of base cost for development wells and 15% to 25% for exploration wells); contingency is not spread into individual cost lines."
+  rationale: "Keeps estimate quality visible and stops contingency being consumed silently."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.afe_cost_categories
+  name: AFE cost categories
+  subtype: mapping
+  statement: "Well costs are coded to standard AFE categories: rig and spread (time-dependent), tangibles (casing, wellhead, tubulars), intangibles (services, mud, cement, logging), location and mobilisation, and contingency."
+  rationale: "Standard categories allow AFE vs actual comparison line by line and across wells."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.tangible_intangible_split
+  name: Tangible versus intangible drilling costs
+  subtype: regulatory
+  statement: "Costs are split between tangible equipment with salvage value (casing, wellhead, tubing) and intangible drilling costs (rig time, mud, cement, services) for capitalisation and tax treatment."
+  rationale: "Intangible drilling costs are often deductible or depreciated differently under tax rules."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.time_vs_depth_dependent_cost
+  name: Time-dependent versus depth-dependent cost
+  subtype: convention
+  statement: "Cost estimates separate time-dependent costs (rig day rate, spread services, rentals) from depth- or quantity-dependent costs (bits, casing, cement, mud chemicals)."
+  rationale: "Time-dependent cost scales with days, so NPT drives cost overrun mainly through this bucket."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.spread_rate_definition
+  name: Spread rate definition
+  subtype: convention
+  statement: "Spread rate is the total daily cost of all time-dependent services on the well (rig day rate plus third-party services, rentals, catering, logistics) and is used to cost NPT."
+  rationale: "Costing NPT at the rig rate alone understates its true cost by 30% to 60%."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.day_rate_tiers
+  name: Contract day-rate tiers
+  subtype: mapping
+  statement: "Rig time is billed at the contract rate that matches the rig state: operating rate, standby rate, repair rate, moving rate, force majeure rate or zero rate, as recorded on the daily report."
+  rationale: "Each rig state has a different rate under the drilling contract."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [doc.daily_report]
+- id: rule.accrual_from_daily_report
+  name: Accrue cost from the daily report
+  subtype: business_rule
+  statement: "Month-end cost accruals use field estimates from daily reports for services performed but not yet invoiced, reversed when the invoice is received."
+  rationale: "Invoices lag operations by 30 to 90 days, so accruals keep cost reporting current."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [doc.daily_report]
+- id: rule.field_ticket_matching
+  name: Field ticket to invoice matching
+  subtype: business_rule
+  statement: "Service invoices are approved only when matched to a signed field ticket or daily report entry for quantity and date, and to the contract price list for rate, within a 2% tolerance."
+  rationale: "Three-way matching prevents paying for services not delivered."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.cost_currency_usd
+  name: Report costs in USD
+  subtype: convention
+  statement: "All well costs are reported in USD; local-currency costs are converted at the month-average rate for the month in which the cost was incurred."
+  rationale: "One reporting currency allows cross-country comparison."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [field.cost_usd]
+- id: rule.cost_to_wellbore
+  name: Cost allocation to wellbore
+  subtype: business_rule
+  statement: "Costs incurred after a sidetrack kickoff are allocated to the sidetrack wellbore; shared costs before kickoff remain with the parent; costs of an unplanned sidetrack are tagged to the trouble event."
+  rationale: "Wellbore-level cost per foot requires clean cost allocation."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [field.cost_usd]
+- id: rule.npt_cost_valuation
+  name: Valuing NPT cost
+  subtype: business_rule
+  statement: "The cost of NPT is NPT hours divided by 24 times the spread rate applicable on that day, plus any direct event costs (fishing tools, cement plugs, lost-in-hole equipment)."
+  rationale: "Gives a consistent dollar value for prioritising NPT reduction."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [metric.npt_hours]
+- id: rule.lost_in_hole_charges
+  name: Lost-in-hole charges
+  subtype: business_rule
+  statement: "Rental tools lost in hole are charged at the contract lost-in-hole price less depreciation per the rental agreement; they are coded to the trouble event, not to the tool rental line."
+  rationale: "Lost-in-hole charges are often the largest direct cost of a stuck pipe event."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.back_charge_contractor
+  name: Back-charging contractor-caused costs
+  subtype: business_rule
+  statement: "Third-party costs caused by contractor-responsible NPT are back-charged to the contractor only where the contract allows it, and the back-charge is linked to the signed NPT event."
+  rationale: "Recovers costs the operator should not bear while respecting contract terms."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [field.responsible_party]
+- id: rule.dry_hole_cost
+  name: Dry hole cost definition
+  subtype: convention
+  statement: "Dry hole cost is the cost to drill, evaluate and plug and abandon the well, excluding completion costs; completed well cost adds completion and testing."
+  rationale: "Exploration economics and partner billing distinguish dry hole and completed well costs."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.drilling_vs_completion_split
+  name: Drilling versus completion cost split
+  subtype: convention
+  statement: "Drilling cost ends at rig release or at the point the production casing is cemented, as defined on the AFE; completion cost covers everything after that point."
+  rationale: "A clear split is needed for benchmarking and capitalisation."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.joint_interest_billing
+  name: Joint interest billing
+  subtype: regulatory
+  statement: "Well costs on joint-venture wells are billed to partners monthly at their working interest share under the joint operating agreement and its accounting procedure."
+  rationale: "The JOA and its accounting procedure are contractual obligations."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.overhead_charging
+  name: Operator overhead charging
+  subtype: regulatory
+  statement: "Operator overhead on joint-venture wells is charged as the fixed rate or percentage set in the accounting procedure; overhead is excluded from benchmark cost per foot."
+  rationale: "Overhead differs by agreement and distorts benchmarks."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.cost_forecast_weekly
+  name: Weekly estimate at completion
+  subtype: policy
+  statement: "The drilling engineer updates the estimated final well cost weekly using actual cost to date plus remaining days at current spread rate plus remaining depth-dependent costs."
+  rationale: "Early forecasting allows a supplementary AFE before an overspend happens."
+  topic: well_costs
+  owner_role: drilling_engineer
+- id: rule.cost_per_foot_footage_basis
+  name: Cost per foot footage basis
+  subtype: business_rule
+  statement: "Cost per foot uses footage from new hole only on the same wellbore as the cost; for a sidetrack footage starts at the kickoff point."
+  rationale: "The numerator and denominator must describe the same hole."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [metric.cost_per_foot, metric.footage, rule.footage_sidetrack_from_kickoff]
+- id: rule.cost_per_foot_zero_footage
+  name: Cost per foot with zero footage
+  subtype: exception
+  statement: "Cost per foot is not reported (null) for wellbores or periods with zero footage, such as completion, workover or abandonment-only operations."
+  rationale: "Dividing by zero or by a tiny footage gives meaningless numbers."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [metric.cost_per_foot]
+- id: rule.days_vs_afe_basis
+  name: Days versus AFE basis
+  subtype: business_rule
+  statement: "Days vs AFE compares distinct report days from spud to rig release with the AFE days in the latest approved AFE; a positive value means the wellbore is behind schedule."
+  rationale: "Behind-schedule reporting needs a fixed sign convention."
+  topic: well_costs
+  owner_role: drilling_engineer
+  applies_to: [metric.days_vs_afe, field.afe_days]
+- id: rule.afe_revision_baseline
+  name: Original versus current AFE baseline
+  subtype: convention
+  statement: "Cost and days variance are reported against both the original AFE and the current AFE including approved supplements; the baseline used must be labelled."
+  rationale: "Supplements can hide overruns if only the current AFE is shown."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [field.afe_days]
+- id: rule.delegation_of_authority
+  name: Delegation of authority for well spend
+  subtype: policy
+  statement: "Purchase orders and AFEs are approved at the level set in the delegation of authority matrix (for example drilling superintendent to USD 250,000, drilling manager to USD 2 million, VP above that)."
+  rationale: "Ensures spend is approved by someone with the right authority."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.invoice_dispute_window
+  name: Invoice dispute window
+  subtype: policy
+  statement: "Disputed invoice lines must be notified to the vendor within 30 days of receipt; the undisputed portion is paid on normal terms."
+  rationale: "Most contracts set a dispute window, after which charges are deemed accepted."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.rig_rate_escalation
+  name: Rig rate escalation
+  subtype: business_rule
+  statement: "Day rates are adjusted only on the contract escalation dates using the agreed index (for example labour cost or a published rig-rate index), never mid-month."
+  rationale: "Escalation must follow the contract to avoid invoice disputes."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.cost_dedupe_invoice
+  name: Deduplicate invoices
+  subtype: data_quality
+  statement: "An invoice with the same vendor, invoice number and amount as an existing one is a duplicate and is blocked from payment and from well cost reporting."
+  rationale: "Duplicate invoices are a common source of overpayment."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [field.cost_usd]
+- id: rule.cost_negative_lines
+  name: Negative cost lines
+  subtype: data_quality
+  statement: "Negative cost lines are allowed only as credit notes or accrual reversals referencing the original document; unreferenced negative lines are flagged."
+  rationale: "Unexplained negative costs usually indicate miscoding."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [field.cost_usd]
+- id: rule.cost_missing_wellbore
+  name: Cost lines must carry a wellbore
+  subtype: data_quality
+  statement: "Every well cost line must carry a valid wellbore id or a campaign code for shared costs; lines with neither are held in suspense and reported."
+  rationale: "Unallocated cost disappears from cost per foot and AFE tracking."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [field.cost_usd]
+- id: rule.standby_rate_application
+  name: Standby rate application
+  subtype: business_rule
+  statement: "The standby rate applies when the rig is ready to work but waiting on operator instructions, materials or third parties for which the operator is responsible."
+  rationale: "Standby is cheaper than operating rate but is still a cost to the operator."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [rule.day_rate_tiers]
+- id: rule.capex_opex_well
+  name: Capex versus opex for well work
+  subtype: regulatory
+  statement: "New wells, sidetracks that access new reserves and recompletions are capital expenditure; workovers that restore existing production and routine well servicing are operating expenditure."
+  rationale: "Accounting standards require a consistent capitalisation policy."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.successful_efforts
+  name: Successful efforts treatment of dry holes
+  subtype: regulatory
+  statement: "Under the successful efforts method, exploratory dry hole costs are expensed when the well is determined unsuccessful; development well costs are capitalised regardless of outcome."
+  rationale: "Required by the company's accounting policy and applicable standards."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.abandonment_provision
+  name: Abandonment provision
+  subtype: regulatory
+  statement: "An asset retirement obligation is recognised for every drilled well at the estimated discounted cost of plug and abandonment and site restoration, and reviewed annually."
+  rationale: "Accounting standards and regulators require decommissioning liabilities to be provided for."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.benchmark_normalisation
+  name: Normalise before benchmarking
+  subtype: convention
+  statement: "Cost and time benchmarks across wells are normalised for depth, hole size, well type and water depth, or compared only within the same well type and field."
+  rationale: "Raw comparisons between a shallow land well and a deepwater well are meaningless."
+  topic: well_costs
+  owner_role: finance_analyst
+
+# ---------------------------------------------------------------- equipment & sensors
+- id: rule.sensor_latest_composite_key
+  name: Latest reading by composite key
+  subtype: business_rule
+  statement: "The latest reading for a wellbore and tag is the row with the highest (snapshot timestamp, snapshot key) pair; the snapshot key breaks ties when several snapshots share a timestamp."
+  rationale: "Resent snapshots often reuse the same timestamp, so timestamp alone is not unique."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [rule.sensor_latest, field.snapshot_time]
+- id: rule.sensor_latest_null_is_latest
+  name: Invalidated latest snapshot stays blank
+  subtype: business_rule
+  statement: "If the newest snapshot has been invalidated (null value or bad quality), the latest reading is reported as blank with the reason, not back-filled with the last good value."
+  rationale: "Showing an old value as current can hide a live sensor fault or a developing well-control event."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [rule.sensor_latest, field.sensor_value]
+- id: rule.last_good_value_labelled
+  name: Last good value must be labelled
+  subtype: exception
+  statement: "Displays that show the last good value instead of the latest reading must show its timestamp and age and flag it as stale when older than 5 minutes."
+  rationale: "Users must be able to tell a current value from a held value."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [rule.sensor_latest]
+- id: rule.sensor_quality_flags
+  name: Sensor quality flag values
+  subtype: mapping
+  statement: "Each sensor value carries a quality flag of Good, Uncertain, Bad or Substituted (OPC-style); only Good values are used in KPIs and alarm evaluation, Uncertain values are shown with a warning."
+  rationale: "Using bad-quality data produces false alarms and wrong KPIs."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [field.sensor_value]
+- id: rule.sensor_tag_naming
+  name: Sensor tag naming standard
+  subtype: convention
+  statement: "Sensor tags follow the WITSML or WITS mnemonic set (for example SPPA standpipe pressure, HKLD hookload, TQA surface torque, RPMA rotary speed, ROPA rate of penetration, GASA total gas), mapped from vendor-specific names."
+  rationale: "Standard mnemonics allow one alarm and dashboard configuration across vendors."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [doc.sensor_guide]
+- id: rule.sensor_units_per_tag
+  name: Units fixed per tag
+  subtype: convention
+  statement: "Each tag has one reporting unit (psi for pressure, klbf for hookload and weight on bit, kft-lbf for torque, rpm, gpm for flow, ppg for mud weight, % for gas); incoming values in other units are converted at ingest."
+  rationale: "Mixed units on one tag make thresholds and charts wrong."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [field.sensor_value]
+- id: rule.sensor_sampling_rate
+  name: Sensor sampling rates
+  subtype: convention
+  statement: "Surface drilling parameters are sampled at 1 Hz or faster at the rig and stored at 1 s time-based resolution, with 1 min and depth-based (per foot) aggregates for reporting."
+  rationale: "Fast sampling is needed for kick detection; aggregates keep reporting efficient."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [doc.sensor_guide]
+- id: rule.sensor_timestamp_utc
+  name: Sensor timestamps in UTC
+  subtype: convention
+  statement: "Sensor snapshots are stored with UTC timestamps; conversion to rig local time happens only for display and report-day assignment."
+  rationale: "UTC avoids duplicate or missing hours at daylight-saving changes."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [field.snapshot_time]
+- id: rule.sensor_resend_dedup
+  name: Deduplicate resent snapshots
+  subtype: data_quality
+  statement: "Snapshots resent by the rig with the same wellbore, tag, timestamp and value are duplicates and keep only one copy; resends with a different value supersede the earlier one via a higher snapshot key."
+  rationale: "Network buffering and replays create duplicate rows."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [field.snapshot_time, field.sensor_value]
+- id: rule.sensor_range_check
+  name: Physical range check
+  subtype: data_quality
+  statement: "Values outside the sensor's physical range (for example negative hookload, standpipe pressure above the pump rating plus 10%, total gas above 100%) are flagged Bad and excluded."
+  rationale: "Out-of-range values are sensor or transmission faults, not real conditions."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [field.sensor_value]
+- id: rule.sensor_flatline_detection
+  name: Flatline detection
+  subtype: data_quality
+  statement: "A tag that reports an identical value for more than 10 minutes while related parameters change (for example pumps on and flow varying) is flagged as a frozen sensor."
+  rationale: "Frozen values look valid but hide real changes."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [field.sensor_value]
+- id: rule.sensor_data_gap
+  name: Data gap alerting
+  subtype: data_quality
+  statement: "If no snapshot is received for an active wellbore for more than 2 minutes, the RTOC raises a data-gap alert and calls the rig; gaps over 30 minutes are recorded in the daily report."
+  rationale: "Loss of real-time data removes remote oversight of well control."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [field.snapshot_time]
+- id: rule.sensor_calibration_interval
+  name: Sensor calibration interval
+  subtype: policy
+  statement: "Hookload, standpipe pressure, pit volume and gas sensors are calibrated at rig-up of each well and at least every 90 days, with the calibration record attached to the sensor."
+  rationale: "Drifting sensors give false readings for weight, pressure and gas."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+- id: rule.alarm_threshold_ownership
+  name: Alarm thresholds set per well
+  subtype: policy
+  statement: "Alarm thresholds are set per wellbore and hole section by the drilling engineer from the well plan, approved by the RTOC lead, and recorded with an effective-from timestamp."
+  rationale: "Appropriate limits change with depth, mud weight and hole size."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+  applies_to: [rule.alarm_thresholds]
+- id: rule.alarm_evaluation_latest_good
+  name: Alarm state uses latest good value
+  subtype: business_rule
+  statement: "A wellbore is in alarm for a tag when its latest Good-quality reading is above the high limit or below the low limit; a blank latest reading is reported as sensor fault, not as no alarm."
+  rationale: "Treating missing data as normal would hide alarms."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [rule.alarm_thresholds, rule.sensor_latest]
+- id: rule.alarm_deadband
+  name: Alarm deadband and delay
+  subtype: convention
+  statement: "Alarms clear only when the value returns inside the limit by the deadband (typically 2% of range) and alarms trigger only after the condition persists for the on-delay (typically 10 to 30 s)."
+  rationale: "Deadband and delay prevent chattering alarms that cause alarm fatigue."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [rule.alarm_thresholds]
+- id: rule.alarm_priority_levels
+  name: Alarm priority levels
+  subtype: mapping
+  statement: "Alarms are classed High (well-control or safety, immediate action), Medium (equipment or drilling dysfunction, action within minutes) and Low (advisory); High alarms are limited to well-control and life-safety conditions."
+  rationale: "Alarm management standards require prioritisation to keep operators responsive."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [rule.alarm_thresholds]
+- id: rule.alarm_rate_target
+  name: Alarm rate target
+  subtype: policy
+  statement: "The average alarm rate per console must stay below 6 alarms per hour in steady operation, and no more than 10 alarms in any 10-minute period during upsets; bad actors are reviewed weekly."
+  rationale: "Alarm floods are a recognised cause of missed critical alarms."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+- id: rule.gas_alarm_levels
+  name: Gas alarm levels
+  subtype: policy
+  statement: "Total gas alarms are set relative to background gas (for example alert at 2 times background and alarm at 5 times background); connection and trip gas peaks are recorded but evaluated against their own limits."
+  rationale: "Absolute gas limits do not work across formations with very different background levels."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [rule.alarm_thresholds]
+- id: rule.pit_gain_alarm
+  name: Pit gain alarm
+  subtype: policy
+  statement: "Active pit volume gain above 5 bbl (or 2 bbl for high-pressure and deepwater wells) over a moving baseline raises a high-priority kick alarm."
+  rationale: "Early detection of influx volume is the main defence against a blowout."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [rule.alarm_thresholds]
+- id: rule.flow_out_alarm
+  name: Flow out differential alarm
+  subtype: policy
+  statement: "A rise in return flow above pump-in flow by more than 10% for over 30 s while circulating raises a kick alarm; a drop of more than 10% raises a losses alarm."
+  rationale: "Flow differential is the fastest surface indicator of a kick or losses."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [rule.alarm_thresholds]
+- id: rule.standpipe_pressure_alarm
+  name: Standpipe pressure deviation alarm
+  subtype: policy
+  statement: "Standpipe pressure deviating more than 10% from the hydraulics model at constant flow rate raises an alarm for washout (drop) or pack-off or plugged nozzle (rise)."
+  rationale: "Early detection of washouts prevents twist-offs and fishing jobs."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [rule.alarm_thresholds]
+- id: rule.hookload_overpull_alarm
+  name: Hookload overpull alarm
+  subtype: policy
+  statement: "Overpull above the planned drag envelope by more than 25 klbf (or 80% of the weakest component's tensile margin) while tripping raises an alarm and requires the driller to stop and evaluate."
+  rationale: "Pulling into tight hole without stopping is a common route to stuck pipe."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+  applies_to: [rule.alarm_thresholds]
+- id: rule.torque_limit
+  name: Surface torque limit
+  subtype: policy
+  statement: "Top drive torque limiter is set below the make-up torque of the weakest connection in the string, and torque above 90% of that value raises an alarm."
+  rationale: "Exceeding make-up torque over-torques connections and causes twist-offs."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+  applies_to: [rule.alarm_thresholds]
+- id: rule.stick_slip_threshold
+  name: Stick-slip severity threshold
+  subtype: business_rule
+  statement: "Stick-slip is flagged when downhole RPM varies by more than 100% of average surface RPM (severity index above 1.0), prompting parameter changes."
+  rationale: "Severe torsional vibration damages bits and tools and reduces ROP."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+- id: rule.mse_monitoring
+  name: Mechanical specific energy monitoring
+  subtype: business_rule
+  statement: "Mechanical specific energy (MSE) is calculated in real time from WOB, torque, RPM, ROP and bit area; a sustained MSE rise of more than 50% with no lithology change indicates drilling dysfunction."
+  rationale: "MSE is the standard indicator for bit balling, vibration and inefficient parameters."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+- id: rule.broomstick_torque_drag
+  name: Torque and drag broomstick monitoring
+  subtype: business_rule
+  statement: "Pick-up, slack-off and rotating-off-bottom weights are recorded at least every stand and plotted against modelled friction-factor curves; trend departures indicate poor hole cleaning or hole problems."
+  rationale: "Broomstick plots give early warning of hole cleaning and stuck pipe risk."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+- id: rule.ecd_monitoring
+  name: ECD within the mud weight window
+  subtype: policy
+  statement: "Equivalent circulating density measured by PWD or modelled must stay below the fracture gradient minus a 0.2 ppg safety margin and above the pore pressure plus trip margin."
+  rationale: "ECD above the fracture gradient causes losses; below pore pressure invites a kick."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+- id: rule.mwd_survey_qc
+  name: MWD survey quality control
+  subtype: data_quality
+  statement: "MWD surveys are accepted only when total gravity, total magnetic field and dip angle are within the tolerances of the survey tool error model against the reference field values."
+  rationale: "Bad surveys misplace the wellbore and invalidate anti-collision calculations."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+- id: rule.witsml_data_exchange
+  name: WITSML for real-time data exchange
+  subtype: convention
+  statement: "Real-time and daily data are exchanged with contractors in WITSML (logs, trajectories, mud logs, daily reports) rather than spreadsheets or vendor formats."
+  rationale: "An industry standard reduces integration effort and errors."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+- id: rule.depth_vs_time_index
+  name: Time-indexed versus depth-indexed logs
+  subtype: convention
+  statement: "Real-time sensor data is stored time-indexed; derived depth-indexed logs take the value at each depth increment while on bottom, ignoring data recorded off bottom."
+  rationale: "Depth logs built from off-bottom data show false readings."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+- id: rule.bit_depth_vs_hole_depth
+  name: Bit depth versus hole depth
+  subtype: convention
+  statement: "Bit depth and hole depth are separate channels; footage and ROP use hole depth, and the rig is on bottom only when bit depth is within 1 ft of hole depth."
+  rationale: "Using bit depth while tripping makes depth appear to go backwards."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+  applies_to: [field.measured_depth_ft]
+- id: rule.rig_state_detection
+  name: Automatic rig state detection
+  subtype: convention
+  statement: "Rig state (rotary drilling, slide drilling, reaming, circulating, tripping in, tripping out, in slips) is derived from hookload, block position, RPM, flow and bit and hole depth using a fixed rule set."
+  rationale: "Consistent rig states let connection time, tripping speed and ROP be computed from sensors."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+- id: rule.rtoc_escalation
+  name: RTOC escalation protocol
+  subtype: policy
+  statement: "When an RTOC analyst sees a high-priority alarm or kick indicator, they call the rig driller or company man immediately, then the drilling superintendent within 15 minutes, and log the call."
+  rationale: "Remote monitoring only adds value if observations reach the rig quickly."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+- id: rule.rtoc_does_not_command
+  name: RTOC advises, rig decides
+  subtype: policy
+  statement: "The RTOC advises and escalates but never directs well-control actions; the driller has stop-work and shut-in authority and does not wait for RTOC confirmation."
+  rationale: "Delay while waiting for remote confirmation can turn a kick into a blowout."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+- id: rule.sensor_data_retention
+  name: Sensor data retention
+  subtype: policy
+  statement: "Raw 1 s sensor data is retained for at least 2 years after rig release; 1 min aggregates and depth logs are retained for the life of the well plus 10 years."
+  rationale: "Supports incident investigations, regulator requests and future well planning."
+  topic: equipment_sensors
+  owner_role: rtoc_analyst
+- id: rule.equipment_tag_register
+  name: Equipment tag register
+  subtype: convention
+  statement: "Every maintainable rig equipment item has a unique tag in the asset register linked to its rig, manufacturer, model, serial number and criticality class."
+  rationale: "Maintenance history and failure analysis require stable equipment identity."
+  topic: equipment_sensors
+  owner_role: ops_manager
+- id: rule.drill_string_inspection
+  name: Drill string inspection
+  subtype: policy
+  statement: "Drill pipe and BHA components are inspected to the applicable inspection standard category at defined rotating hours or after jarring, overpull or suspected fatigue events."
+  rationale: "Fatigue cracks cause twist-offs and fishing jobs."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+- id: rule.bha_component_hours
+  name: BHA component circulating hours
+  subtype: business_rule
+  statement: "Circulating and rotating hours are tracked per serial number for motors, MWD and LWD tools, jars and shock subs, and tools are replaced at the vendor's maximum hours."
+  rationale: "Running tools past their limits raises downhole failure risk."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+- id: rule.mud_pump_efficiency
+  name: Mud pump volumetric efficiency
+  subtype: convention
+  statement: "Pump output is calculated from strokes, liner size and stroke length times a volumetric efficiency (typically 95% to 97%), calibrated against a pit-drop test each well."
+  rationale: "Correct flow-in is needed for hydraulics, lag time and kick detection."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+- id: rule.lag_time_correction
+  name: Lag-time correction for returns
+  subtype: convention
+  statement: "Mud log gas, cuttings and returns data are assigned to the depth they came from using the calculated lag time (annular volume divided by pump output), checked with a carbide or tracer test."
+  rationale: "Without lag correction gas shows are placed at the wrong depth."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+- id: rule.mud_property_check_frequency
+  name: Mud property check frequency
+  subtype: policy
+  statement: "Mud weight and funnel viscosity are measured at the flowline at least every 15 minutes while drilling; a full mud check (rheology, fluid loss, solids, chlorides) is done at least twice a day."
+  rationale: "Mud weight drift directly affects well control."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+- id: rule.mud_weight_units
+  name: Mud weight units
+  subtype: mapping
+  statement: "Mud weight is reported in pounds per gallon (ppg); specific gravity is converted by multiplying by 8.33 and kg/m3 by dividing by 119.83."
+  rationale: "Mixed density units on one dashboard cause well-control errors."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+- id: rule.pressure_gradient_conversion
+  name: Pressure gradient conversion
+  subtype: mapping
+  statement: "Hydrostatic pressure in psi equals 0.052 times mud weight in ppg times TVD in ft; gradients in psi/ft are converted to ppg equivalent by dividing by 0.052."
+  rationale: "One conversion constant prevents arithmetic mistakes in kill and ECD calculations."
+  topic: equipment_sensors
+  owner_role: drilling_engineer
+  applies_to: [rule.md_vs_tvd]
+
+# ---------------------------------------------------------------- safety & compliance
+- id: rule.two_barrier_principle
+  name: Two independent well barriers
+  subtype: policy
+  statement: "At least two independent, tested well barrier envelopes must be in place during all drilling and well operations (typically the mud column as primary and the BOP, wellhead and cemented casing as secondary)."
+  rationale: "A single barrier failure must never lead to an uncontrolled release; this is the core of well-integrity standards."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.bop_pressure_test_interval
+  name: BOP pressure test interval
+  subtype: regulatory
+  statement: "BOP components are pressure tested to low (250 to 350 psi) and high (rated or maximum anticipated surface pressure) values on installation, after any disconnect or repair, and at least every 14 or 21 days per the governing regulation."
+  rationale: "Regulators require proven BOP integrity at defined intervals."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.bop_function_test
+  name: BOP function test
+  subtype: regulatory
+  statement: "Each BOP ram and annular is function tested at least weekly from alternating control panels, with closing times recorded against regulatory limits (typically 30 s for rams and 45 s for annulars on surface stacks)."
+  rationale: "Confirms the BOP will close when needed."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.accumulator_drawdown_test
+  name: Accumulator drawdown test
+  subtype: regulatory
+  statement: "The BOP accumulator must close all functions with pumps off and retain at least 200 psi above precharge; the drawdown test is done on installation and at each BOP test."
+  rationale: "Ensures the BOP can close without rig power."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.casing_pressure_test
+  name: Casing pressure test
+  subtype: regulatory
+  statement: "Each casing string is pressure tested after cementing to the higher of the maximum anticipated surface pressure or the regulatory minimum (often 70% of burst for surface casing), held for 30 minutes with no more than 10% pressure drop."
+  rationale: "Confirms casing integrity as a well barrier element."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.formation_integrity_test
+  name: Formation integrity or leak-off test
+  subtype: regulatory
+  statement: "After drilling out each casing shoe (except conductor) and 10 to 20 ft of new formation, perform a formation integrity test or leak-off test and record the result as equivalent mud weight."
+  rationale: "Shoe strength defines the maximum mud weight and kick tolerance for the next section."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.kick_tolerance_minimum
+  name: Minimum kick tolerance
+  subtype: policy
+  statement: "Drilling ahead is not allowed if calculated kick tolerance falls below the well plan minimum (typically 25 bbl for 8.5-in and smaller hole, 50 bbl for larger hole) at the planned intensity."
+  rationale: "Ensures a kick can be shut in and circulated out without fracturing the shoe."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.trip_margin
+  name: Trip margin
+  subtype: policy
+  statement: "Mud weight includes a trip margin (typically 0.2 to 0.5 ppg) above pore pressure to offset swab pressure when pulling out of hole."
+  rationale: "Swabbing is a leading cause of kicks during trips."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.flow_check_triggers
+  name: Flow check triggers
+  subtype: policy
+  statement: "A flow check of at least 15 minutes is done on any drilling break, kick indicator, before pulling out of hole, at the BHA entering the BOP, and before dropping the string out of the hole."
+  rationale: "Flow checks confirm the well is static before vulnerable operations."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.trip_sheet
+  name: Trip sheet monitoring
+  subtype: policy
+  statement: "A trip tank and trip sheet are used on every trip; actual hole fill or displacement deviating from calculated by more than 10% or 2 bbl cumulative requires a stop and flow check."
+  rationale: "Trip sheets detect swabbed influx or losses during trips."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.shut_in_method
+  name: Shut-in method
+  subtype: policy
+  statement: "On a positive flow check the well is shut in immediately using the hard shut-in method (close BOP with choke closed) unless the well-specific procedure states the soft method."
+  rationale: "Hard shut-in minimises influx volume."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.kick_reporting
+  name: Kick reporting
+  subtype: regulatory
+  statement: "Every kick (influx requiring the well to be shut in) is recorded as a well-control event with depth, influx volume, shut-in pressures, kill method and duration, and reported to the regulator where required."
+  rationale: "Kick data feeds regulatory reporting and well-control performance analysis."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.kill_sheet_current
+  name: Kill sheet kept current
+  subtype: policy
+  statement: "A pre-recorded kill sheet with slow circulating rates and pressures at each pump is updated at the start of every tour, after a mud weight change of 0.2 ppg or more, and every 500 ft drilled."
+  rationale: "Accurate slow-pump data is needed to kill a well correctly."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.well_control_npt
+  name: Well control time is NPT
+  subtype: business_rule
+  statement: "Time from shut-in until the well is killed, the mud weight is stabilised and operations resume is NPT in the Well Control category, regardless of who is responsible."
+  rationale: "Well-control time is never part of the planned operation."
+  topic: safety_compliance
+  owner_role: ops_manager
+  applies_to: [field.npt_category, metric.npt_hours]
+- id: rule.well_control_drills
+  name: Well-control drill frequency
+  subtype: regulatory
+  statement: "Each crew performs a pit drill weekly and a trip drill weekly (alternating when tripping), with reaction time recorded; a full choke drill is done before drilling out each casing shoe."
+  rationale: "Regular drills keep crews able to shut in quickly."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.well_control_certification
+  name: Well-control certification
+  subtype: regulatory
+  statement: "Drillers, assistant drillers, toolpushers and company representatives hold valid accredited well-control certification at the level for their role (for example IADC WellSharp or IWCF), renewed every 2 years."
+  rationale: "Regulators and operators require proven competency in well control."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.shallow_gas_assessment
+  name: Shallow gas assessment
+  subtype: policy
+  statement: "A site survey shallow hazard assessment is completed before spud for offshore and high-risk onshore locations; where shallow gas is possible, a pilot hole is drilled riserless or with a diverter."
+  rationale: "Shallow gas cannot be shut in safely and has caused major blowouts."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.h2s_contingency
+  name: H2S contingency plan
+  subtype: regulatory
+  statement: "Wells where hydrogen sulphide is expected above 10 ppm in the gas require an H2S contingency plan, fixed detectors with alarms at 10 ppm and 15 ppm, breathing apparatus for all personnel and H2S-rated equipment."
+  rationale: "H2S is lethal at low concentrations and embrittles steel."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.h2s_alarm_levels
+  name: H2S alarm levels
+  subtype: regulatory
+  statement: "H2S detectors alarm at 10 ppm (low, investigate and don breathing apparatus if rising) and 15 ppm or 20 ppm (high, muster), per the applicable regulation."
+  rationale: "Staged alarms give time to respond before exposure becomes dangerous."
+  topic: safety_compliance
+  owner_role: rtoc_analyst
+  applies_to: [rule.alarm_thresholds]
+- id: rule.recordable_incident_definition
+  name: Recordable incident definition
+  subtype: regulatory
+  statement: "A recordable injury is any work-related injury or illness resulting in death, days away from work, restricted work, job transfer, medical treatment beyond first aid or loss of consciousness, per OSHA or equivalent definitions."
+  rationale: "Standard definitions are required for TRIR and regulator reporting."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.lti_definition
+  name: Lost time injury definition
+  subtype: regulatory
+  statement: "A lost time injury is a work-related injury that results in the person being unable to work on the next scheduled shift or day; fatalities are counted as LTIs."
+  rationale: "LTI is a contractual and regulatory safety KPI."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.exposure_hours_basis
+  name: Exposure hours basis
+  subtype: convention
+  statement: "Safety frequency rates use man-hours worked by all operator and contractor personnel at the wellsite, normalised per 200,000 hours (US) or per 1,000,000 hours (IOGP), with the basis stated."
+  rationale: "Rates are meaningless without a consistent exposure basis."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.incident_reporting_timeline
+  name: Incident reporting timeline
+  subtype: policy
+  statement: "All incidents are reported to the operator within 2 hours (immediately for fatalities, serious injuries, well-control loss or spills), with an initial report within 24 hours and investigation within 30 days."
+  rationale: "Timely reporting enables response, notification of regulators and learning."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.regulator_notification
+  name: Regulator notification of major events
+  subtype: regulatory
+  statement: "Loss of well control, fatalities, serious injuries, fires, spills above the reportable threshold and H2S releases are notified to the regulator within the time the jurisdiction requires (often immediately or within 24 hours)."
+  rationale: "Notification is a legal requirement."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.spill_reporting_threshold
+  name: Spill reporting threshold
+  subtype: regulatory
+  statement: "Releases of oil, oil-based mud or chemicals to the environment are recorded at any volume and reported externally when they exceed the jurisdiction's threshold (for example 1 bbl offshore or 5 bbl onshore)."
+  rationale: "Environmental regulations require reporting above set volumes."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.drilling_permit_before_spud
+  name: Permit to drill before spud
+  subtype: regulatory
+  statement: "A well may not spud until the regulatory permit to drill (APD or equivalent) is approved and posted at the rig; the well location, casing program and BOP specification must match the permit."
+  rationale: "Drilling without a permit is a regulatory breach with fines or shutdown."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.permit_deviation_approval
+  name: Regulatory approval for permit changes
+  subtype: regulatory
+  statement: "Changes to the permitted casing depths, BOP rating, surface location or bottom-hole location beyond the permitted tolerance require regulator approval (sundry notice or permit modification) before execution."
+  rationale: "Regulators approve well design, so material changes must be re-approved."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.spud_notification
+  name: Spud notification to regulator
+  subtype: regulatory
+  statement: "The regulator is notified of the spud date within the jurisdiction's required time (typically 24 to 48 hours before or after spud)."
+  rationale: "Regulators use spud notices to schedule inspections."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.regulatory_daily_report
+  name: Regulatory well activity report
+  subtype: regulatory
+  statement: "Where required, a weekly or daily well activity report covering depth, operations, BOP tests, mud weights and incidents is submitted to the regulator in its prescribed format."
+  rationale: "Offshore regulators require ongoing activity reporting."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.well_completion_report
+  name: Well completion report filing
+  subtype: regulatory
+  statement: "A well completion or abandonment report with final depth, casing and cement details, logs and status is filed with the regulator within the statutory period (often 30 days after rig release)."
+  rationale: "Statutory filings keep the public well record accurate."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.plug_and_abandon_standard
+  name: Plug and abandonment standard
+  subtype: regulatory
+  statement: "Permanent abandonment requires cement plugs across and above every permeable hydrocarbon or overpressured zone and at surface, each verified by tagging or pressure test and of the minimum length set by regulation (often 100 ft)."
+  rationale: "Abandoned wells must not leak for eternity."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.cement_evaluation
+  name: Cement evaluation for barriers
+  subtype: policy
+  statement: "Cement used as a well barrier element is verified by pressure test, cement bond log or documented job data (returns, lift pressure, volumes) before it is credited as a barrier."
+  rationale: "Unverified cement is a frequent cause of well-integrity failures."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.stop_work_authority
+  name: Stop work authority
+  subtype: policy
+  statement: "Every person at the wellsite has the authority and obligation to stop any task they believe is unsafe, without fear of reprisal; stop-work events are logged and reviewed."
+  rationale: "Empowering anyone to stop unsafe work prevents incidents."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.permit_to_work
+  name: Permit to work system
+  subtype: policy
+  statement: "Hot work, confined space entry, work at height, electrical isolation and pressure-system breaking require a written permit to work with risk assessment and isolation verification before work starts."
+  rationale: "Permits control high-hazard activities and simultaneous operations."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.dropped_objects_program
+  name: Dropped objects prevention
+  subtype: policy
+  statement: "Derrick and overhead equipment are inspected under a dropped-objects program at least monthly and after high-wind events; any dropped object is reported using the DROPS energy calculator to classify potential severity."
+  rationale: "Dropped objects are a leading cause of fatalities on rigs."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.red_zone_policy
+  name: Red zone on the drill floor
+  subtype: policy
+  statement: "No personnel may be in the drill floor red zone around moving pipe-handling equipment or the well centre while equipment is operating, unless the driller has confirmed it is safe."
+  rationale: "Pinch points and moving machinery cause serious injuries."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.simops_matrix
+  name: Simultaneous operations matrix
+  subtype: policy
+  statement: "Simultaneous operations (for example drilling on one pad well while producing adjacent wells, or crane lifts during tripping) are allowed only as defined in a SIMOPS matrix approved before the campaign."
+  rationale: "Concurrent activities create interaction hazards that must be assessed upfront."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.short_service_employee
+  name: Short service employee identification
+  subtype: policy
+  statement: "Personnel with less than 6 months in their role or with the company are identified as short service employees (for example by hard hat colour), assigned a mentor, and limited to no more than 20% of a crew."
+  rationale: "Inexperienced workers have a higher incident rate."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.hse_observation_cards
+  name: Safety observation reporting
+  subtype: policy
+  statement: "Crews submit safety observation cards for unsafe acts, unsafe conditions and positive behaviours; observations are trended monthly but not used as a target in themselves."
+  rationale: "Leading indicators reveal risk before incidents occur; targets on counts degrade quality."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.incident_severity_matrix
+  name: Incident severity classification
+  subtype: mapping
+  statement: "Incidents are classified on a 5 by 5 risk matrix of actual and potential severity (people, environment, asset, reputation) versus likelihood; high-potential incidents get a full investigation regardless of actual outcome."
+  rationale: "High-potential near misses carry the same lessons as serious incidents."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.near_miss_reporting
+  name: Near-miss reporting
+  subtype: policy
+  statement: "Near misses are reported and investigated in the same system as incidents, with severity assessed on potential outcome."
+  rationale: "Near misses are leading indicators of serious incidents."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.contractor_hse_prequalification
+  name: Contractor HSE prequalification
+  subtype: policy
+  statement: "Drilling and service contractors are prequalified on HSE management system, 3-year TRIR and LTIF, and well-control competency before contract award, and re-assessed annually."
+  rationale: "Contractor safety performance drives most wellsite incident risk."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.rig_acceptance_audit
+  name: Rig acceptance audit
+  subtype: policy
+  statement: "A rig must pass an acceptance audit covering BOP certification, well-control equipment, derrick inspection and safety-critical equipment before starting operations for the operator; open critical findings block rig acceptance."
+  rationale: "Verifies the rig is fit for purpose before it touches the well."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.bop_certification
+  name: BOP recertification
+  subtype: regulatory
+  statement: "BOP stack components undergo a major inspection and recertification by the OEM or an approved facility at least every 5 years, per API Standard 53 or equivalent."
+  rationale: "Required by industry standard and many regulators."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.bsee_offshore_compliance
+  name: Offshore regulator well-control rule
+  subtype: regulatory
+  statement: "Offshore wells in jurisdictions with specific well-control rules (for example US 30 CFR 250 Subpart G) follow those rules for BOP testing, real-time monitoring and certification in addition to company standards."
+  rationale: "Jurisdiction-specific rules set minimum legal requirements."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.waste_mud_disposal
+  name: Drilling waste disposal
+  subtype: regulatory
+  statement: "Cuttings and spent drilling fluids are disposed of according to permit conditions (for example no discharge of oil-based mud cuttings above the retained-on-cuttings limit offshore), with volumes manifested."
+  rationale: "Environmental permits restrict drilling discharges."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.flaring_venting_limits
+  name: Flaring and venting during well testing
+  subtype: regulatory
+  statement: "Gas flared or vented during drilling and well tests is metered or estimated, kept within permit limits and reported."
+  rationale: "Emissions regulations limit and require reporting of flaring."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.fatigue_management_hours
+  name: Working hours limits
+  subtype: policy
+  statement: "Rig personnel work no more than 12 hours per shift and 14 to 28 consecutive days per hitch, with any extension approved and recorded."
+  rationale: "Fatigue increases incident risk."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.emergency_drill_schedule
+  name: Emergency drills
+  subtype: regulatory
+  statement: "Fire and abandon-rig (muster) drills are held weekly offshore and at least monthly onshore, plus H2S drills weekly where H2S is expected."
+  rationale: "Required by regulation and to keep emergency response effective."
+  topic: safety_compliance
+  owner_role: ops_manager
+- id: rule.safety_npt_classification
+  name: Safety stand-downs coded as NPT
+  subtype: exception
+  statement: "Safety stand-downs ordered after an incident are coded as NPT (Other, sub-category Safety Stand-down) and assigned to the party whose incident triggered it; scheduled safety meetings are productive time."
+  rationale: "Unplanned stand-downs stop operations, while routine meetings are part of the plan."
+  topic: safety_compliance
+  owner_role: ops_manager
+  applies_to: [field.npt_category]
+
+# ---------------------------------------------------------------- additional performance, data and reporting rules
+- id: rule.daily_report_required_sections
+  name: Required daily report content
+  subtype: data_quality
+  statement: "A daily drilling report is complete only when it contains start and end MD, time log totalling 24 h, mud weight, BHA, NPT events with category and responsible party, personnel on board and HSE summary."
+  rationale: "Incomplete reports break downstream KPIs."
+  topic: drilling_performance
+  owner_role: ops_manager
+  applies_to: [doc.daily_report]
+- id: rule.rig_id_master
+  name: Rig id master list
+  subtype: mapping
+  statement: "Rig identifiers in reports are mapped to the rig master (format R-nn) and contractor rig names or numbers are kept as aliases only."
+  rationale: "Contractors rename and renumber rigs, which splits history."
+  topic: drilling_performance
+  owner_role: ops_manager
+- id: rule.well_id_master
+  name: Well and wellbore ids from the master
+  subtype: data_quality
+  statement: "Every operational and cost record carries a well id (W-nnn) and wellbore id (W-nnn-MB or W-nnn-STn) from the master; records with unknown ids are rejected at load."
+  rationale: "Orphan records cannot be attributed to a well."
+  topic: drilling_performance
+  owner_role: ops_manager
+- id: rule.uwi_api_number
+  name: Regulatory well identifier
+  subtype: mapping
+  statement: "Each well and wellbore record stores the regulator's unique well identifier (for example the 14-digit API number in the US or UWI in Canada) alongside the internal id."
+  rationale: "Regulatory filings and public data use the official identifier."
+  topic: safety_compliance
+  owner_role: drilling_engineer
+- id: rule.offshore_vs_land_split
+  name: Offshore versus land reporting split
+  subtype: convention
+  statement: "KPIs such as NPT, waiting on weather, cost per foot and days are reported separately for offshore and land rigs, never pooled without a split."
+  rationale: "Offshore and land operations have very different cost and weather exposure."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+- id: rule.fiscal_period_by_report_date
+  name: Assign to period by report date
+  subtype: convention
+  statement: "Operational metrics (footage, NPT, days) are assigned to months and quarters by report date; costs are assigned by the period in which they were incurred."
+  rationale: "Consistent period assignment avoids double counting at month boundaries."
+  topic: well_costs
+  owner_role: finance_analyst
+  applies_to: [field.report_date]
+- id: rule.incomplete_month_flag
+  name: Partial-period flag
+  subtype: data_quality
+  statement: "Monthly KPIs for the current month or for rigs that started or ended contract mid-month are flagged as partial and are not compared directly with full months."
+  rationale: "Partial periods look artificially good or bad."
+  topic: maintenance_downtime
+  owner_role: ops_manager
+- id: rule.contractor_name_master
+  name: Contractor name master
+  subtype: mapping
+  statement: "Contractor and service company names are mapped to a master list with a parent company, so that renamed or acquired companies roll up correctly."
+  rationale: "Name variants split spend and NPT for the same company."
+  topic: well_costs
+  owner_role: finance_analyst
+- id: rule.bit_record_completeness
+  name: Bit record completeness
+  subtype: data_quality
+  statement: "A bit run record must include bit serial, size, type (PDC or roller cone), IADC code, depth in, depth out, on-bottom hours, average WOB, RPM, flow rate and dull grade before it is used in performance analysis."
+  rationale: "Incomplete bit records give biased bit comparisons."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.lessons_learned_capture
+  name: Lessons learned capture
+  subtype: policy
+  statement: "Lessons from NPT events, well-control incidents and performance records are captured in the lessons-learned register within 14 days of rig release and reviewed in the next well's planning."
+  rationale: "Lessons that are not fed into the next plan are lost."
+  topic: drilling_performance
+  owner_role: drilling_engineer
+- id: rule.end_of_well_report
+  name: End of well report
+  subtype: policy
+  statement: "An end-of-well report comparing actual versus planned depth, days, cost, NPT and casing, with lessons learned, is issued within 30 days of rig release."
+  rationale: "Closes out the well and feeds benchmarking."
+  topic: drilling_performance
+  owner_role: drilling_engineer

@@ -1,0 +1,2294 @@
+# Industry library: drilling KPIs and calculations. Extends the core metrics in ../model.yaml.
+
+# ---------------------------------------------------------------- drilling performance
+- id: metric.on_bottom_rop
+  name: On-bottom ROP
+  description: Rate of penetration while the bit is on bottom, excluding connections and surveys; the purest measure of drilling speed.
+  formula: "footage ÷ on-bottom rotating and sliding hours"
+  grain: bit run
+  unit: ft/h
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.footage, field.drilling_hours, rule.rop_on_bottom_hours]
+- id: metric.effective_rop
+  name: Effective ROP (connection-inclusive)
+  description: Drilling speed including connection time, showing how fast hole is actually made on the clock.
+  formula: "footage ÷ (on-bottom hours + connection hours)"
+  grain: hole section
+  unit: ft/h
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.footage, metric.connection_time_avg]
+- id: metric.rop_mean_of_runs
+  name: Mean of run ROPs
+  description: Simple average of individual run ROPs; shown only alongside the weighted average to expose short-run bias.
+  formula: "average of (run footage ÷ run hours) over runs"
+  grain: bit type / period
+  unit: ft/h
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.rop_average, rule.rop_weighted_average]
+- id: metric.rotating_rop
+  name: Rotating ROP
+  description: ROP while rotary drilling only, used to compare with slide ROP in steerable motor runs.
+  formula: "rotated footage ÷ rotating hours"
+  grain: bit run
+  unit: ft/h
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+- id: metric.sliding_rop
+  name: Sliding ROP
+  description: ROP while slide drilling with a steerable motor; typically 30% to 60% of rotating ROP.
+  formula: "slid footage ÷ sliding hours"
+  grain: bit run
+  unit: ft/h
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+- id: metric.slide_ratio
+  name: Slide ratio
+  description: Share of footage drilled sliding; high values mean slow drilling and poor hole quality, and justify rotary steerable systems.
+  formula: "slid footage ÷ total footage × 100"
+  grain: bit run
+  unit: "%"
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+- id: metric.footage_per_day
+  name: Footage per day
+  description: Average new hole drilled per report day on a wellbore.
+  formula: "footage ÷ distinct report days with drilling activity"
+  grain: wellbore
+  unit: ft/day
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.footage, rule.distinct_report_days]
+- id: metric.footage_per_rig_day
+  name: Footage per rig day
+  description: Footage over all calendar days the rig was on contract, including moves and flat time; a fleet productivity measure.
+  formula: "total footage ÷ rig contract days in period"
+  grain: rig / month
+  unit: ft/day
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [metric.footage]
+- id: metric.total_footage_period
+  name: Total footage in period
+  description: Sum of new hole drilled across wellbores in a period, by rig, field or contractor.
+  formula: "sum of daily footage where report date in period"
+  grain: rig / quarter
+  unit: ft
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [metric.footage, rule.fiscal_period_by_report_date]
+- id: metric.deepest_md
+  name: Deepest measured depth
+  description: Maximum MD reached by a rig or on a wellbore; used for capability benchmarking.
+  formula: "max(end MD) over the wellbore or rig's wellbores"
+  grain: rig
+  unit: ft
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [field.measured_depth_ft]
+- id: metric.depth_vs_plan
+  name: Depth versus target depth
+  description: Difference between current or final MD and planned TD.
+  formula: "deepest MD − target depth"
+  grain: wellbore
+  unit: ft
+  direction: target_band
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [field.measured_depth_ft, field.target_depth_ft, rule.planned_depth_from_program]
+- id: metric.percent_td_reached
+  name: Percent of target depth reached
+  description: Progress of a wellbore towards its planned TD.
+  formula: "deepest MD ÷ target depth × 100"
+  grain: wellbore
+  unit: "%"
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [field.measured_depth_ft, field.target_depth_ft]
+- id: metric.spud_to_td_days
+  name: Spud to TD days
+  description: Elapsed days from spud to reaching total depth; the classic drilling speed benchmark.
+  formula: "TD date-time − spud date-time, in decimal days"
+  grain: wellbore
+  unit: days
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.spud_definition, rule.td_definition]
+- id: metric.spud_to_rig_release_days
+  name: Spud to rig release days
+  description: Total days on well from spud to rig release, including casing, logging and completion run by the drilling rig.
+  formula: "rig release date-time − spud date-time, in decimal days"
+  grain: wellbore
+  unit: days
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.days_on_well_basis]
+- id: metric.days_per_10k_ft
+  name: Days per 10,000 ft
+  description: Normalised drilling time allowing wells of different depth to be compared.
+  formula: "spud to TD days ÷ (TD MD ÷ 10,000)"
+  grain: wellbore
+  unit: days/10,000 ft
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.spud_to_td_days, rule.benchmark_normalisation]
+- id: metric.days_on_well
+  name: Days on well
+  description: Number of distinct report days with activity on the wellbore.
+  formula: "count of distinct report dates for the wellbore"
+  grain: wellbore
+  unit: days
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [field.report_date, rule.distinct_report_days]
+- id: metric.days_vs_afe_pct
+  name: Days versus AFE percent
+  description: Schedule overrun as a share of planned days; above zero means behind schedule.
+  formula: "(actual days − AFE days) ÷ AFE days × 100"
+  grain: wellbore
+  unit: "%"
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.days_vs_afe, field.afe_days]
+- id: metric.days_vs_technical_limit
+  name: Days versus technical limit
+  description: Gap between actual days and the technical limit time; total removable lost time (NPT plus ILT).
+  formula: "actual days − technical limit days"
+  grain: wellbore
+  unit: days
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.technical_limit_basis]
+- id: metric.ilt_hours
+  name: Invisible lost time hours
+  description: Hours spent on productive activities beyond their technical-limit duration.
+  formula: "sum over activities of max(0, actual hours − technical limit hours)"
+  grain: wellbore
+  unit: h
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.ilt_vs_npt, rule.technical_limit_basis]
+- id: metric.ilt_pct
+  name: Invisible lost time percent
+  description: Share of productive time that is invisible lost time.
+  formula: "ILT hours ÷ productive hours × 100"
+  grain: wellbore
+  unit: "%"
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.ilt_hours, metric.productive_time_hours]
+- id: metric.productive_time_hours
+  name: Productive time hours
+  description: Hours on planned operations (drilling, tripping, casing, cementing, logging) excluding NPT.
+  formula: "24 × report days − NPT hours"
+  grain: wellbore
+  unit: h
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [metric.npt_hours, rule.time_breakdown_sums_24]
+- id: metric.drilling_time_pct
+  name: Drilling time percent
+  description: Share of total rig time spent drilling on bottom; low values point to excessive flat time.
+  formula: "drilling hours ÷ total hours × 100"
+  grain: wellbore
+  unit: "%"
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [field.drilling_hours]
+- id: metric.flat_time_hours
+  name: Flat time hours
+  description: Time on the well with no depth progress (trips, casing, cementing, BOP tests, logging, NPT), shown as flat sections on the depth-days curve.
+  formula: "total hours − on-bottom drilling hours"
+  grain: wellbore
+  unit: h
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [field.drilling_hours]
+- id: metric.flat_time_pct
+  name: Flat time percent
+  description: Share of time on the well with no depth progress.
+  formula: "flat time hours ÷ total hours × 100"
+  grain: wellbore
+  unit: "%"
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.flat_time_hours]
+- id: metric.connection_time_avg
+  name: Average connection time
+  description: Mean weight-to-weight connection time while drilling; a crew and rig automation benchmark.
+  formula: "sum of connection durations ÷ number of connections"
+  grain: rig / crew / week
+  unit: min
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.connection_time_window]
+- id: metric.slip_to_slip_time
+  name: Slip-to-slip time
+  description: Time from slips set to slips released during a connection; isolates pipe-handling efficiency.
+  formula: "median of (slips out time − slips in time) per connection"
+  grain: rig / crew / week
+  unit: min
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.connection_time_window]
+- id: metric.tripping_speed_cased
+  name: Tripping speed in cased hole
+  description: Pipe running or pulling speed inside casing, where hole conditions do not limit speed.
+  formula: "distance tripped in cased hole ÷ tripping hours in cased hole"
+  grain: trip
+  unit: ft/h
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.tripping_speed_measurement]
+- id: metric.tripping_speed_open_hole
+  name: Tripping speed in open hole
+  description: Pipe speed in open hole, deliberately limited by swab and surge margins.
+  formula: "distance tripped in open hole ÷ tripping hours in open hole"
+  grain: trip
+  unit: ft/h
+  direction: target_band
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.tripping_speed_measurement, rule.trip_margin]
+- id: metric.bit_run_footage
+  name: Bit run footage
+  description: Footage drilled by one bit run; long runs reduce trips.
+  formula: "depth out − depth in"
+  grain: bit run
+  unit: ft
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.bit_run_boundaries]
+- id: metric.bit_cost_per_foot
+  name: Bit cost per foot
+  description: The classic bit-selection formula combining bit price, rig cost and trip time.
+  formula: "(bit cost + rig spread rate × (rotating hours + trip hours)) ÷ footage"
+  grain: bit run
+  unit: USD/ft
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.bit_run_footage, rule.spread_rate_definition]
+- id: metric.runs_per_section
+  name: Bit runs per section
+  description: Number of bit runs needed to drill a hole section; one-run sections are best practice.
+  formula: "count of bit runs in the hole section"
+  grain: hole section
+  unit: runs
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.bit_run_boundaries]
+- id: metric.one_run_section_rate
+  name: One-run section rate
+  description: Share of hole sections drilled shoe to shoe with a single bit run.
+  formula: "sections drilled in one run ÷ total sections × 100"
+  grain: rig / quarter
+  unit: "%"
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.runs_per_section]
+- id: metric.bit_dull_wear_index
+  name: Average bit dull grade
+  description: Mean inner and outer cutter wear (0 to 8) at pull; helps tune bit aggressiveness to formation.
+  formula: "average of (inner row grade + outer row grade) ÷ 2 over runs"
+  grain: bit type / formation
+  unit: grade (0–8)
+  direction: target_band
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.bit_dull_grading]
+- id: metric.premature_bit_pull_rate
+  name: Premature bit pull rate
+  description: Share of bit runs pulled for reasons other than reaching section TD or planned change, such as low ROP or damage.
+  formula: "runs pulled for PR, DMF, HP or BHA failure ÷ total runs × 100"
+  grain: rig / quarter
+  unit: "%"
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.bit_dull_grading]
+- id: metric.mse_average
+  name: Average mechanical specific energy
+  description: Energy spent per unit volume of rock drilled; compared with rock strength to judge drilling efficiency.
+  formula: "WOB ÷ bit area + (120 × π × RPM × torque) ÷ (bit area × ROP), averaged over the interval"
+  grain: stand
+  unit: psi
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.mse_monitoring]
+- id: metric.drilling_efficiency_mse
+  name: Drilling efficiency from MSE
+  description: Share of input energy that goes into breaking rock rather than vibration or friction.
+  formula: "confined rock strength ÷ MSE × 100"
+  grain: stand
+  unit: "%"
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.mse_average]
+- id: metric.well_count_by_status
+  name: Well count by status
+  description: Number of wells in each lifecycle status, by field or country.
+  formula: "count of distinct wells grouped by mapped status"
+  grain: field / status
+  unit: wells
+  direction: target_band
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [field.well_status, rule.well_status_values]
+- id: metric.active_well_count
+  name: Currently drilling wells
+  description: Wells with status Drilling and a daily report within the staleness window.
+  formula: "count of wells with status Drilling and last report date ≥ today − 60 days"
+  grain: field / day
+  unit: wells
+  direction: target_band
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [rule.stale_status, rule.stale_status_days]
+- id: metric.stale_status_count
+  name: Stale status wells
+  description: Wells marked Drilling with no recent daily report; a data hygiene indicator.
+  formula: "count of wells with status Drilling and last report date < today − 60 days"
+  grain: field
+  unit: wells
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [rule.stale_status_days]
+- id: metric.wells_spudded
+  name: Wells spudded
+  description: Number of wells spudded in a period, a primary activity measure.
+  formula: "count of wells with spud date in period"
+  grain: field / month
+  unit: wells
+  direction: target_band
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [rule.spud_definition]
+- id: metric.wells_completed
+  name: Wells delivered
+  description: Number of wells reaching rig release in the period.
+  formula: "count of wells with rig release date in period"
+  grain: rig / quarter
+  unit: wells
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [rule.rig_release_definition]
+- id: metric.rig_utilisation
+  name: Rig utilisation
+  description: Share of calendar time a rig is on contract and working; drives contractor revenue and operator cost of idle rigs.
+  formula: "working days (incl. move days) ÷ calendar days × 100"
+  grain: rig / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [rule.rig_utilisation_basis]
+- id: metric.rig_move_days
+  name: Rig move days
+  description: Days from rig release on one well to spud or rig accept on the next.
+  formula: "next spud date-time − previous rig release date-time"
+  grain: rig move
+  unit: days
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [rule.rig_release_definition, rule.spud_definition]
+- id: metric.dogleg_severity_max
+  name: Maximum dogleg severity
+  description: Highest dogleg severity across survey stations in a section, compared with the plan limit.
+  formula: "max(dogleg between consecutive surveys ÷ course length × 100)"
+  grain: hole section
+  unit: deg/100 ft
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.dogleg_limit]
+- id: metric.tortuosity_index
+  name: Wellbore tortuosity
+  description: Cumulative unplanned curvature along the wellbore; drives torque, drag and casing running difficulty.
+  formula: "sum of absolute dogleg changes ÷ section length × 100"
+  grain: hole section
+  unit: deg/100 ft
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.dogleg_severity_max]
+- id: metric.distance_to_plan
+  name: Distance to planned trajectory
+  description: 3D distance between actual survey position and the planned path at the same MD.
+  formula: "√(Δnorth² + Δeast² + ΔTVD²) at each survey"
+  grain: survey station
+  unit: ft
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+- id: metric.min_separation_factor
+  name: Minimum separation factor
+  description: Smallest anti-collision separation factor to any offset well along the section.
+  formula: "min over stations of (centre-to-centre distance ÷ combined ellipse radii)"
+  grain: hole section
+  unit: ratio
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.anti_collision_separation]
+- id: metric.target_hit_rate
+  name: Geological target hit rate
+  description: Share of wells whose bottom-hole location lands inside the geological target tolerance.
+  formula: "wells inside target tolerance ÷ wells drilled × 100"
+  grain: field / year
+  unit: "%"
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+- id: metric.in_zone_pct
+  name: Percent in zone
+  description: Share of horizontal lateral length drilled inside the target reservoir interval.
+  formula: "lateral footage in target zone ÷ total lateral footage × 100"
+  grain: wellbore
+  unit: "%"
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+- id: metric.lateral_length
+  name: Lateral length
+  description: Length of the horizontal section from landing point to TD.
+  formula: "TD MD − landing point MD"
+  grain: wellbore
+  unit: ft
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [field.measured_depth_ft]
+- id: metric.lateral_ft_per_day
+  name: Lateral footage per day
+  description: Speed of drilling the horizontal section, a key unconventional benchmark.
+  formula: "lateral length ÷ lateral section days"
+  grain: wellbore
+  unit: ft/day
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.lateral_length]
+- id: metric.sidetrack_rate
+  name: Unplanned sidetrack rate
+  description: Share of wells needing an unplanned sidetrack; a measure of downhole trouble.
+  formula: "wells with ≥1 unplanned sidetrack ÷ wells drilled × 100"
+  grain: field / year
+  unit: "%"
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.planned_vs_unplanned_sidetrack]
+- id: metric.sidetrack_footage_vs_plan
+  name: Sidetrack footage versus plan
+  description: Footage of a sidetrack wellbore measured from kickoff compared with its planned length.
+  formula: "(deepest MD − kickoff MD) − planned sidetrack length"
+  grain: wellbore
+  unit: ft
+  direction: target_band
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.footage_sidetrack_from_kickoff, field.target_depth_ft]
+- id: metric.redrill_footage
+  name: Redrilled footage
+  description: Footage drilled again after an unplanned sidetrack to regain lost depth.
+  formula: "depth regained − kickoff MD for unplanned sidetracks"
+  grain: wellbore
+  unit: ft
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.planned_vs_unplanned_sidetrack]
+- id: metric.daily_report_timeliness
+  name: Daily report timeliness
+  description: Share of daily drilling reports submitted by the deadline.
+  formula: "reports submitted by 08:00 D+1 ÷ total reports × 100"
+  grain: rig / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [rule.ddr_submission_deadline]
+- id: metric.daily_report_completeness
+  name: Daily report completeness
+  description: Share of daily reports passing all required-content checks.
+  formula: "reports with all required fields ÷ total reports × 100"
+  grain: rig / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [rule.daily_report_required_sections]
+- id: metric.duplicate_report_rate
+  name: Duplicate report rate
+  description: Share of report rows that are duplicates of an existing rig and report date; should be zero after dedupe.
+  formula: "(report rows − distinct rig-report dates) ÷ report rows × 100"
+  grain: rig / month
+  unit: "%"
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [rule.one_report_per_rig_day]
+- id: metric.reports_filed
+  name: Daily reports filed
+  description: Number of distinct daily reports filed by a rig in a period, after deduplication.
+  formula: "count of distinct (rig, report date)"
+  grain: rig / month
+  unit: reports
+  direction: target_band
+  owner_role: ops_manager
+  topic: drilling_performance
+  depends_on: [rule.one_report_per_rig_day, field.report_date]
+- id: metric.planned_vs_actual_section_days
+  name: Section days versus plan
+  description: Difference between actual and planned days for each hole section, locating where schedule was lost.
+  formula: "actual section days − planned P50 section days"
+  grain: hole section
+  unit: days
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.technical_limit_basis]
+- id: metric.learning_curve_rate
+  name: Learning curve improvement
+  description: Average reduction in days per 10,000 ft from one well to the next in a campaign.
+  formula: "slope of days per 10,000 ft versus well sequence number"
+  grain: campaign
+  unit: days/10,000 ft per well
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [metric.days_per_10k_ft]
+- id: metric.casing_set_depth_variance
+  name: Casing setting depth variance
+  description: Difference between actual and planned casing shoe depth.
+  formula: "actual shoe MD − planned shoe MD"
+  grain: casing string
+  unit: ft
+  direction: target_band
+  owner_role: drilling_engineer
+  topic: drilling_performance
+  depends_on: [rule.casing_point_selection]
+
+# ---------------------------------------------------------------- maintenance & downtime
+- id: metric.npt_pct
+  name: NPT percentage
+  description: Share of total time on the well lost to non-productive time; the headline operational efficiency KPI.
+  formula: "NPT hours ÷ (24 × distinct report days) × 100"
+  grain: wellbore
+  unit: "%"
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours, rule.distinct_report_days]
+- id: metric.npt_pct_rig_month
+  name: Rig NPT percentage by month
+  description: Monthly NPT share per rig, used in contractor performance reviews.
+  formula: "rig NPT hours in month ÷ rig operating hours in month × 100"
+  grain: rig / month
+  unit: "%"
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours]
+- id: metric.npt_events_count
+  name: NPT event count
+  description: Number of distinct NPT events (split parts joined by event id) in the period.
+  formula: "count of distinct NPT event ids"
+  grain: rig / month
+  unit: events
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.npt_event_split_at_report_day, rule.npt_event_dedup]
+- id: metric.npt_mean_event_duration
+  name: Mean NPT event duration
+  description: Average length of an NPT event; separates frequent small events from rare long ones.
+  formula: "NPT hours ÷ NPT event count"
+  grain: rig / quarter
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours, metric.npt_events_count]
+- id: metric.npt_hours_by_category
+  name: NPT hours by category
+  description: NPT hours split by manual category, the basis for Pareto charts.
+  formula: "sum of NPT hours grouped by NPT category"
+  grain: category / period
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours, rule.npt_categories_list]
+- id: metric.npt_category_share
+  name: NPT category share
+  description: Each category's share of total NPT hours.
+  formula: "category NPT hours ÷ total NPT hours × 100"
+  grain: category / period
+  unit: "%"
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours_by_category]
+- id: metric.npt_by_contractor
+  name: NPT by contractor (caused)
+  description: NPT hours where the drilling contractor is the responsible party, grouped by contractor.
+  formula: "sum of NPT hours where responsible party = Contractor, grouped by rig contractor"
+  grain: contractor / period
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours, rule.npt_by_contractor_caused]
+- id: metric.npt_on_contractor_rigs
+  name: NPT on contractor rigs
+  description: All NPT on a contractor's rigs regardless of responsibility; context for the caused-by measure.
+  formula: "sum of NPT hours grouped by the contractor owning the rig"
+  grain: contractor / period
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours]
+- id: metric.npt_by_responsible_party
+  name: NPT by responsible party
+  description: NPT hours split between Operator, Contractor, Service Company, Force Majeure and Under Review.
+  formula: "sum of NPT hours grouped by responsible party (null as Under Review)"
+  grain: responsible party / period
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours, rule.null_responsible_under_review]
+- id: metric.npt_under_review_hours
+  name: NPT under review
+  description: NPT hours with no agreed responsible party yet; a backlog measure for the responsibility process.
+  formula: "sum of NPT hours where responsible party is null or Under Review"
+  grain: rig / period
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.null_responsible, rule.null_responsible_under_review]
+- id: metric.npt_under_review_aged
+  name: Aged unassigned NPT
+  description: NPT events still under review more than 14 days after the event.
+  formula: "count of NPT events under review where today − event date > 14"
+  grain: rig
+  unit: events
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.null_responsible_under_review]
+- id: metric.npt_by_service_company
+  name: NPT by service company
+  description: NPT hours caused by each third-party service company (directional, mud, cementing, wireline).
+  formula: "sum of NPT hours where responsible party = Service Company, grouped by company"
+  grain: service company / period
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours, rule.responsible_party_values]
+- id: metric.downtime_pct
+  name: Downtime percentage
+  description: Share of time lost to unplanned breakdowns only (equipment, stuck pipe, well control).
+  formula: "downtime hours ÷ total hours × 100"
+  grain: rig / month
+  unit: "%"
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.downtime_hours, rule.downtime_unplanned_categories]
+- id: metric.equipment_failure_hours
+  name: Equipment failure hours
+  description: NPT hours coded Equipment Failure; the main maintenance-driven loss.
+  formula: "sum of NPT hours where category = Equipment Failure"
+  grain: rig / month
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours_by_category]
+- id: metric.stuck_pipe_hours
+  name: Stuck pipe hours
+  description: NPT hours coded Stuck Pipe, including recovery to the stuck depth.
+  formula: "sum of NPT hours where category = Stuck Pipe"
+  grain: rig / month
+  unit: h
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours_by_category, rule.stuck_pipe_npt_start]
+- id: metric.stuck_pipe_incidents
+  name: Stuck pipe incidents
+  description: Number of distinct stuck pipe events, by country, field or rig.
+  formula: "count of distinct NPT events with category = Stuck Pipe"
+  grain: country / year
+  unit: incidents
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: maintenance_downtime
+  depends_on: [metric.npt_events_count]
+- id: metric.stuck_pipe_per_100_wells
+  name: Stuck pipe incidents per 100 wells
+  description: Normalised stuck pipe frequency for benchmarking fields and contractors.
+  formula: "stuck pipe incidents ÷ wells drilled × 100"
+  grain: field / year
+  unit: incidents/100 wells
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: maintenance_downtime
+  depends_on: [metric.stuck_pipe_incidents]
+- id: metric.lost_circulation_hours
+  name: Lost circulation hours
+  description: NPT hours spent curing losses.
+  formula: "sum of NPT hours where category = Lost Circulation"
+  grain: wellbore
+  unit: h
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: maintenance_downtime
+  depends_on: [rule.lost_circulation_npt]
+- id: metric.mud_losses_volume
+  name: Mud losses volume
+  description: Barrels of drilling fluid lost to the formation; drives mud cost and indicates weak zones.
+  formula: "sum of downhole losses reported per day"
+  grain: hole section
+  unit: bbl
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: maintenance_downtime
+- id: metric.fishing_hours
+  name: Fishing hours
+  description: NPT hours spent retrieving junk or lost equipment from the hole.
+  formula: "sum of NPT hours where category = Fishing"
+  grain: wellbore
+  unit: h
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: maintenance_downtime
+  depends_on: [rule.fishing_decision_economics]
+- id: metric.fishing_success_rate
+  name: Fishing success rate
+  description: Share of fishing jobs that recover the fish without sidetracking.
+  formula: "fishing jobs with fish recovered ÷ fishing jobs × 100"
+  grain: field / year
+  unit: "%"
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: maintenance_downtime
+  depends_on: [rule.fishing_decision_economics]
+- id: metric.wellbore_instability_hours
+  name: Wellbore instability hours
+  description: NPT hours from tight hole, pack-off, cavings and hole collapse.
+  formula: "sum of NPT hours where category = Wellbore Instability"
+  grain: wellbore
+  unit: h
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours_by_category]
+- id: metric.wow_hours
+  name: Waiting on weather hours
+  description: NPT hours suspended because weather exceeded operating limits; reported offshore and land separately.
+  formula: "sum of NPT hours where category = Waiting on Weather"
+  grain: rig / month
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.waiting_on_weather_criteria, rule.offshore_vs_land_split]
+- id: metric.waiting_on_materials_hours
+  name: Waiting on materials hours
+  description: NPT hours waiting for tubulars, mud, spares or other materials.
+  formula: "sum of NPT hours where category = Waiting on Materials"
+  grain: rig / month
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.waiting_on_materials_responsibility]
+- id: metric.waiting_on_orders_hours
+  name: Waiting on orders hours
+  description: NPT hours waiting for operator decisions, approvals or instructions.
+  formula: "sum of NPT hours where category = Waiting on Orders"
+  grain: rig / month
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours_by_category]
+- id: metric.planned_maintenance_overrun_hours
+  name: Planned maintenance overrun
+  description: Hours by which scheduled maintenance windows overran; only the overrun counts as NPT.
+  formula: "sum of max(0, actual maintenance hours − scheduled window hours)"
+  grain: rig / month
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.planned_maintenance_not_npt]
+- id: metric.other_category_share
+  name: Other-category NPT share
+  description: Share of NPT hours coded Other; a data-quality indicator for classification.
+  formula: "NPT hours in Other ÷ total NPT hours × 100"
+  grain: rig / month
+  unit: "%"
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.npt_other_cap, metric.npt_hours_by_category]
+- id: metric.npt_reclassification_rate
+  name: NPT reclassification rate
+  description: Share of NPT events whose category or responsibility changed after sign-off.
+  formula: "events changed after sign-off ÷ total events × 100"
+  grain: rig / quarter
+  unit: "%"
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.npt_reclassification_audit]
+- id: metric.repeat_failure_rate
+  name: Repeat failure rate
+  description: Share of equipment failures on the same tag within 30 days of a previous failure; signals ineffective repairs.
+  formula: "failures within 30 days of prior failure on same tag ÷ total failures × 100"
+  grain: rig / quarter
+  unit: "%"
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.mtbf_failure_definition]
+- id: metric.mtbf
+  name: Mean time between failures
+  description: Average operating hours between failures for an equipment class.
+  formula: "total operating hours ÷ number of failures"
+  grain: equipment class / rig
+  unit: h
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.mtbf_failure_definition]
+- id: metric.mttr
+  name: Mean time to repair
+  description: Average time from failure to restoration of function.
+  formula: "total repair hours ÷ number of repairs"
+  grain: equipment class / rig
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+- id: metric.equipment_availability
+  name: Equipment availability
+  description: Share of required time that critical equipment was able to perform its function.
+  formula: "(required hours − downtime hours of the equipment) ÷ required hours × 100"
+  grain: equipment / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.mttr, metric.mtbf]
+- id: metric.pm_compliance
+  name: Preventive maintenance compliance
+  description: Share of preventive maintenance work orders completed by their due date.
+  formula: "PM work orders completed on time ÷ PM work orders due × 100"
+  grain: rig / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.preventive_maintenance_schedule]
+- id: metric.critical_pm_overdue
+  name: Overdue critical PM
+  description: Count of critical-equipment PM tasks overdue by more than 10% of their interval.
+  formula: "count of critical PM tasks where hours since last ≥ 1.1 × interval"
+  grain: rig
+  unit: tasks
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.preventive_maintenance_schedule, rule.critical_equipment_list]
+- id: metric.maintenance_backlog_hours
+  name: Maintenance backlog
+  description: Estimated labour hours of open maintenance work orders.
+  formula: "sum of estimated hours on open work orders"
+  grain: rig
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+- id: metric.planned_vs_corrective_ratio
+  name: Planned versus corrective maintenance ratio
+  description: Share of maintenance hours that were planned rather than breakdown repairs; mature programmes exceed 80%.
+  formula: "planned maintenance hours ÷ total maintenance hours × 100"
+  grain: rig / quarter
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+- id: metric.corrective_maintenance_cost
+  name: Corrective maintenance cost
+  description: Cost of repairs after equipment failures, by equipment tag.
+  formula: "sum of corrective work order cost grouped by equipment"
+  grain: equipment / year
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: maintenance_downtime
+  depends_on: [rule.corrective_maintenance_cost_coding]
+- id: metric.bop_downtime_hours
+  name: BOP-related downtime
+  description: NPT hours from BOP failures, repairs and failed tests.
+  formula: "sum of NPT hours where equipment = BOP or failed BOP test"
+  grain: rig / quarter
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.equipment_failure_hours]
+- id: metric.downhole_tool_failure_rate
+  name: Downhole tool failure rate
+  description: Failures of MWD, LWD, motors and RSS per 1,000 circulating hours.
+  formula: "downhole tool failures ÷ circulating hours × 1,000"
+  grain: service company / quarter
+  unit: failures/1,000 h
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: maintenance_downtime
+  depends_on: [rule.bha_component_hours]
+- id: metric.repair_rate_hours_used
+  name: Repair-rate allowance used
+  description: Contractor breakdown hours charged at repair rate against the monthly allowance.
+  formula: "contractor breakdown hours in month ÷ monthly allowance × 100"
+  grain: rig / month
+  unit: "%"
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: maintenance_downtime
+  depends_on: [rule.zero_rate_after_breakdown_allowance]
+- id: metric.zero_rate_hours
+  name: Zero-rate hours
+  description: Contractor breakdown hours beyond the allowance, billed at zero rate.
+  formula: "max(0, contractor breakdown hours − monthly allowance)"
+  grain: rig / month
+  unit: h
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: maintenance_downtime
+  depends_on: [rule.zero_rate_after_breakdown_allowance]
+- id: metric.npt_trend_mom
+  name: NPT month-on-month change
+  description: Change in NPT percentage versus the previous month, flagging deteriorating rigs.
+  formula: "NPT % this month − NPT % previous month"
+  grain: rig / month
+  unit: percentage points
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_pct_rig_month]
+- id: metric.major_npt_events
+  name: Major NPT events
+  description: Count of NPT events over 24 hours or USD 250,000, each needing an investigation.
+  formula: "count of NPT events where duration > 24 h or cost > 250,000 USD"
+  grain: rig / year
+  unit: events
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.npt_major_event_investigation]
+- id: metric.npt_action_closure_rate
+  name: NPT action closure rate
+  description: Share of actions from NPT reviews closed by their due date.
+  formula: "actions closed on time ÷ actions due × 100"
+  grain: rig / quarter
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.npt_review_cycle]
+- id: metric.npt_hours_report_day
+  name: NPT hours per report day
+  description: NPT hours on a given rig and report day after splitting events at the report-day boundary.
+  formula: "sum of NPT event part durations where report date = D"
+  grain: rig / report day
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [metric.npt_hours, rule.report_day, rule.npt_event_split_at_report_day]
+- id: metric.time_log_reconciliation_rate
+  name: Time log reconciliation rate
+  description: Share of daily reports whose time log sums to 24 hours within tolerance.
+  formula: "reports with time log = 24 ± 0.25 h ÷ total reports × 100"
+  grain: rig / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: maintenance_downtime
+  depends_on: [rule.time_breakdown_sums_24]
+
+# ---------------------------------------------------------------- well costs & budgets
+- id: metric.cost_per_foot_excl_mob
+  name: Cost per foot excluding mobilisation
+  description: Finance definition of cost per foot, removing rig mobilisation and demobilisation.
+  formula: "(well cost − mobilisation cost) ÷ footage"
+  grain: wellbore
+  unit: USD/ft
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.cost_per_foot, field.mobilisation_usd, rule.cost_per_foot_finance_excl_mob]
+- id: metric.cost_per_foot_all_in
+  name: All-in cost per foot
+  description: Operations definition of cost per foot including mobilisation.
+  formula: "(well cost + mobilisation cost) ÷ footage"
+  grain: wellbore
+  unit: USD/ft
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: well_costs
+  depends_on: [metric.cost_per_foot, field.mobilisation_usd, rule.cost_per_foot_ops_incl_mob]
+- id: metric.cost_per_foot_by_rig
+  name: Cost per foot by rig
+  description: Footage-weighted cost per foot across all wellbores drilled by a rig.
+  formula: "sum of wellbore cost ÷ sum of wellbore footage, per rig"
+  grain: rig / period
+  unit: USD/ft
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: well_costs
+  depends_on: [metric.cost_per_foot, rule.cost_per_foot_footage_basis]
+- id: metric.cost_per_lateral_foot
+  name: Cost per lateral foot
+  description: Well cost divided by lateral length; the common unconventional well benchmark.
+  formula: "well cost ÷ lateral length"
+  grain: wellbore
+  unit: USD/ft
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.lateral_length]
+- id: metric.total_well_cost
+  name: Total well cost
+  description: All costs booked to a wellbore, actual plus accruals.
+  formula: "sum of invoiced cost + open accruals for the wellbore"
+  grain: wellbore
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [field.cost_usd, rule.accrual_from_daily_report]
+- id: metric.afe_variance
+  name: AFE cost variance
+  description: Difference between actual or forecast well cost and the approved AFE.
+  formula: "actual (or estimate at completion) cost − AFE amount"
+  grain: wellbore
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.total_well_cost, rule.afe_revision_baseline]
+- id: metric.afe_variance_pct
+  name: AFE cost variance percent
+  description: Cost overrun as a share of the approved AFE.
+  formula: "(actual cost − AFE amount) ÷ AFE amount × 100"
+  grain: wellbore
+  unit: "%"
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.afe_variance]
+- id: metric.afe_spent_pct
+  name: AFE spent to date
+  description: Share of the approved AFE already spent, compared with progress to judge burn rate.
+  formula: "cost to date ÷ AFE amount × 100"
+  grain: wellbore / day
+  unit: "%"
+  direction: target_band
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.total_well_cost]
+- id: metric.cost_performance_index
+  name: Cost performance index
+  description: Ratio of budgeted cost of work done to actual cost; below 1.0 means overspending for the progress made.
+  formula: "planned cost for actual depth reached ÷ actual cost to date"
+  grain: wellbore
+  unit: ratio
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.total_well_cost, metric.percent_td_reached]
+- id: metric.estimate_at_completion
+  name: Estimate at completion
+  description: Forecast final well cost from cost to date plus remaining time and depth costs.
+  formula: "cost to date + remaining days × spread rate + remaining depth-dependent cost"
+  grain: wellbore / week
+  unit: USD
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: well_costs
+  depends_on: [rule.cost_forecast_weekly, metric.spread_rate]
+- id: metric.supplement_count
+  name: AFE supplements
+  description: Number of supplementary AFEs raised per well; a measure of estimate quality.
+  formula: "count of approved AFE supplements per wellbore"
+  grain: wellbore
+  unit: supplements
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.afe_supplement_threshold]
+- id: metric.wells_over_afe_pct
+  name: Wells over AFE
+  description: Share of wells whose final cost exceeded the original AFE.
+  formula: "wells with final cost > original AFE ÷ wells completed × 100"
+  grain: field / year
+  unit: "%"
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.afe_variance]
+- id: metric.contingency_used_pct
+  name: Contingency used
+  description: Share of the AFE contingency consumed.
+  formula: "max(0, actual cost − AFE base cost) ÷ AFE contingency × 100"
+  grain: wellbore
+  unit: "%"
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.afe_contingency]
+- id: metric.daily_cost
+  name: Daily well cost
+  description: Total cost incurred on a report day, from the daily report cost estimate.
+  formula: "sum of field cost estimates for the report day"
+  grain: wellbore / report day
+  unit: USD/day
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [field.cost_usd, field.report_date]
+- id: metric.spread_rate
+  name: Spread rate
+  description: Total daily cost of time-dependent services on the well; used to value NPT and forecasts.
+  formula: "rig day rate + daily third-party service, rental and logistics costs"
+  grain: wellbore / day
+  unit: USD/day
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.spread_rate_definition]
+- id: metric.npt_cost
+  name: NPT cost
+  description: Dollar value of non-productive time, used to prioritise improvement work.
+  formula: "NPT hours ÷ 24 × spread rate + direct event costs"
+  grain: wellbore
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.npt_hours, metric.spread_rate, rule.npt_cost_valuation]
+- id: metric.npt_cost_pct
+  name: NPT cost share
+  description: Share of total well cost attributable to NPT.
+  formula: "NPT cost ÷ total well cost × 100"
+  grain: wellbore
+  unit: "%"
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.npt_cost, metric.total_well_cost]
+- id: metric.ilt_cost
+  name: Invisible lost time cost
+  description: Value of time lost to slow productive operations.
+  formula: "ILT hours ÷ 24 × spread rate"
+  grain: wellbore
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.ilt_hours, metric.spread_rate]
+- id: metric.rig_day_rate_avg
+  name: Average rig day rate
+  description: Average operating day rate paid per rig; used to compare contract terms.
+  formula: "rig time cost ÷ operating days"
+  grain: rig / month
+  unit: USD/day
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.day_rate_tiers]
+- id: metric.effective_day_rate
+  name: Effective rig day rate
+  description: Rig cost per calendar day across all rate tiers, including standby and moves.
+  formula: "total rig invoice ÷ calendar days on contract"
+  grain: rig / month
+  unit: USD/day
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.day_rate_tiers]
+- id: metric.standby_days
+  name: Standby days
+  description: Days billed at standby rate while waiting on the operator.
+  formula: "sum of hours at standby rate ÷ 24"
+  grain: rig / month
+  unit: days
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.standby_rate_application]
+- id: metric.mobilisation_cost
+  name: Mobilisation cost
+  description: Cost to move a rig to the first well of a campaign, including transport, rig-up and permits.
+  formula: "sum of mobilisation cost lines for the campaign"
+  grain: campaign
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [field.mobilisation_usd, rule.mobilisation_allocation]
+- id: metric.mobilisation_share
+  name: Mobilisation share of well cost
+  description: Share of well cost that is mobilisation; high on short campaigns.
+  formula: "mobilisation cost ÷ total well cost × 100"
+  grain: wellbore
+  unit: "%"
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [field.mobilisation_usd, metric.total_well_cost]
+- id: metric.rig_move_cost
+  name: Inter-well rig move cost
+  description: Cost of moving the rig between wells within a campaign.
+  formula: "sum of move cost lines charged to the receiving well"
+  grain: rig move
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.inter_well_move_cost]
+- id: metric.spend_by_contractor
+  name: Spend by contractor
+  description: Total cost paid to each contractor or service company, with or without mobilisation as labelled.
+  formula: "sum of cost lines grouped by master contractor"
+  grain: contractor / period
+  unit: USD
+  direction: target_band
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [field.cost_usd, rule.contractor_name_master]
+- id: metric.cost_by_afe_category
+  name: Cost by AFE category
+  description: Actual cost split by standard AFE category for line-by-line comparison.
+  formula: "sum of cost lines grouped by AFE category"
+  grain: wellbore / category
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.afe_cost_categories]
+- id: metric.time_dependent_cost_share
+  name: Time-dependent cost share
+  description: Share of well cost driven by days rather than depth or quantities.
+  formula: "time-dependent cost ÷ total well cost × 100"
+  grain: wellbore
+  unit: "%"
+  direction: target_band
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.time_vs_depth_dependent_cost]
+- id: metric.tangible_cost
+  name: Tangible cost
+  description: Cost of equipment with salvage value such as casing, wellhead and tubing.
+  formula: "sum of cost lines coded tangible"
+  grain: wellbore
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.tangible_intangible_split]
+- id: metric.intangible_cost
+  name: Intangible drilling cost
+  description: Cost of rig time, services, mud, cement and other items with no salvage value.
+  formula: "sum of cost lines coded intangible"
+  grain: wellbore
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.tangible_intangible_split]
+- id: metric.casing_cost_per_foot
+  name: Casing cost per foot
+  description: Cost of casing and accessories per foot of casing run.
+  formula: "casing material and running cost ÷ total casing length run"
+  grain: wellbore
+  unit: USD/ft
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+- id: metric.mud_cost_per_foot
+  name: Mud cost per foot
+  description: Drilling fluid cost per foot drilled, including losses and disposal.
+  formula: "drilling fluid cost ÷ footage"
+  grain: hole section
+  unit: USD/ft
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.footage]
+- id: metric.bit_spend
+  name: Bit spend
+  description: Total spend on drill bits per well, including rentals and repairs.
+  formula: "sum of bit purchase, rental and repair costs"
+  grain: wellbore
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+- id: metric.lost_in_hole_cost
+  name: Lost-in-hole cost
+  description: Charges for tools and equipment lost downhole.
+  formula: "sum of lost-in-hole charges"
+  grain: wellbore
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.lost_in_hole_charges]
+- id: metric.back_charges_recovered
+  name: Back-charges recovered
+  description: Value of costs recovered from contractors for contractor-caused NPT.
+  formula: "sum of approved back-charge credit notes"
+  grain: contractor / year
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.back_charge_contractor]
+- id: metric.dry_hole_cost_metric
+  name: Dry hole cost
+  description: Cost to drill, evaluate and abandon a well, excluding completion.
+  formula: "total well cost − completion and testing cost"
+  grain: wellbore
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.dry_hole_cost, metric.total_well_cost]
+- id: metric.drilling_cost_share
+  name: Drilling share of well cost
+  description: Share of total well cost incurred in the drilling phase versus completion.
+  formula: "drilling phase cost ÷ total well cost × 100"
+  grain: wellbore
+  unit: "%"
+  direction: target_band
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.drilling_vs_completion_split]
+- id: metric.cost_per_day_on_well
+  name: Cost per day on well
+  description: Average total cost per day on the well.
+  formula: "total well cost ÷ days on well"
+  grain: wellbore
+  unit: USD/day
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.total_well_cost, metric.days_on_well]
+- id: metric.accrual_accuracy
+  name: Accrual accuracy
+  description: How closely month-end accruals matched the invoices later received.
+  formula: "1 − |invoice amount − accrued amount| ÷ invoice amount, × 100"
+  grain: vendor / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.accrual_from_daily_report]
+- id: metric.invoice_match_rate
+  name: Invoice first-time match rate
+  description: Share of invoices that match field tickets and contract rates without manual intervention.
+  formula: "invoices auto-matched ÷ invoices received × 100"
+  grain: vendor / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.field_ticket_matching]
+- id: metric.invoice_cycle_time
+  name: Invoice cycle time
+  description: Days from invoice receipt to approval for payment.
+  formula: "average of (approval date − receipt date)"
+  grain: vendor / month
+  unit: days
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+- id: metric.disputed_invoice_value
+  name: Disputed invoice value
+  description: Value of invoice lines currently in dispute with vendors.
+  formula: "sum of disputed invoice line amounts open at period end"
+  grain: vendor / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.invoice_dispute_window]
+- id: metric.unallocated_cost
+  name: Unallocated cost in suspense
+  description: Cost lines without a wellbore or campaign code, held in suspense.
+  formula: "sum of cost lines with no valid wellbore or campaign code"
+  grain: month
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.cost_missing_wellbore]
+- id: metric.partner_billing_amount
+  name: Partner billing amount
+  description: Well cost billed to joint-venture partners at their working interest.
+  formula: "gross well cost × partner working interest"
+  grain: partner / month
+  unit: USD
+  direction: target_band
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.joint_interest_billing]
+- id: metric.capex_drilling_spend
+  name: Drilling capex spend
+  description: Capital spend on drilling in the period versus budget.
+  formula: "sum of capitalised well cost in period"
+  grain: business unit / month
+  unit: USD
+  direction: target_band
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.capex_opex_well]
+- id: metric.abandonment_liability
+  name: Abandonment liability
+  description: Discounted estimated cost to plug and abandon drilled wells and restore sites.
+  formula: "sum over wells of discounted P&A and restoration estimate"
+  grain: field / year
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [rule.abandonment_provision]
+- id: metric.cost_per_boe_drilling
+  name: Drilling cost per barrel of oil equivalent
+  description: Well cost divided by the well's estimated ultimate recovery; links drilling cost to value.
+  formula: "total well cost ÷ estimated ultimate recovery (boe)"
+  grain: wellbore
+  unit: USD/boe
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.total_well_cost]
+- id: metric.cost_per_foot_normalised
+  name: Normalised cost per foot
+  description: Cost per foot adjusted for depth, hole size and well type for fair benchmarking.
+  formula: "cost per foot ÷ benchmark cost per foot for the same well type and depth band"
+  grain: wellbore
+  unit: ratio
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: well_costs
+  depends_on: [metric.cost_per_foot, rule.benchmark_normalisation]
+
+# ---------------------------------------------------------------- equipment & sensors
+- id: metric.latest_sensor_value
+  name: Latest sensor value
+  description: Most recent reading for a wellbore and tag, chosen by composite key; blank if the newest snapshot is invalid.
+  formula: "value at max(snapshot timestamp, snapshot key) per wellbore and tag"
+  grain: wellbore / tag
+  unit: tag unit
+  direction: target_band
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [field.sensor_value, field.snapshot_time, rule.sensor_latest, rule.sensor_latest_composite_key]
+- id: metric.latest_standpipe_pressure
+  name: Latest standpipe pressure
+  description: Current standpipe pressure per active wellbore, compared with the hydraulics model.
+  formula: "latest Good SPPA value per wellbore"
+  grain: wellbore
+  unit: psi
+  direction: target_band
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [metric.latest_sensor_value, rule.standpipe_pressure_alarm]
+- id: metric.data_age
+  name: Data age
+  description: Time since the last snapshot was received for a wellbore; flags stale feeds.
+  formula: "now − latest snapshot timestamp"
+  grain: wellbore
+  unit: min
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [field.snapshot_time, rule.sensor_data_gap]
+- id: metric.wellbores_in_alarm
+  name: Wellbores in alarm
+  description: Number of active wellbores whose latest good reading breaches a threshold for a tag.
+  formula: "count of wellbores where latest Good value > high limit or < low limit"
+  grain: tag / now
+  unit: wellbores
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.alarm_thresholds, rule.alarm_evaluation_latest_good]
+- id: metric.wellbores_in_gas_alarm
+  name: Wellbores in gas alarm
+  description: Active wellbores whose latest total gas reading exceeds the gas alarm level.
+  formula: "count of wellbores where latest Good GASA > gas alarm limit"
+  grain: now
+  unit: wellbores
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [metric.wellbores_in_alarm, rule.gas_alarm_levels]
+- id: metric.wellbores_sensor_fault
+  name: Wellbores with sensor fault
+  description: Active wellbores whose latest reading for a tag is blank or bad quality.
+  formula: "count of wellbores where latest value is null or quality ≠ Good"
+  grain: tag / now
+  unit: wellbores
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.sensor_latest_null_is_latest, rule.sensor_quality_flags]
+- id: metric.data_availability
+  name: Real-time data availability
+  description: Share of expected seconds for which a valid snapshot was received.
+  formula: "seconds with Good data ÷ seconds while wellbore active × 100"
+  grain: wellbore / day
+  unit: "%"
+  direction: higher_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.sensor_data_gap, rule.sensor_quality_flags]
+- id: metric.bad_quality_rate
+  name: Bad-quality data rate
+  description: Share of snapshots flagged Bad or Uncertain.
+  formula: "snapshots with quality Bad or Uncertain ÷ total snapshots × 100"
+  grain: tag / day
+  unit: "%"
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.sensor_quality_flags, rule.sensor_range_check]
+- id: metric.data_gap_count
+  name: Data gaps
+  description: Number of feed interruptions longer than 2 minutes.
+  formula: "count of intervals between consecutive snapshots > 2 min"
+  grain: wellbore / day
+  unit: gaps
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.sensor_data_gap]
+- id: metric.duplicate_snapshot_rate
+  name: Duplicate snapshot rate
+  description: Share of received snapshots that are resends of an existing snapshot.
+  formula: "duplicate snapshots ÷ total snapshots received × 100"
+  grain: wellbore / day
+  unit: "%"
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.sensor_resend_dedup]
+- id: metric.frozen_sensor_count
+  name: Frozen sensors
+  description: Tags detected as flatlined while related parameters changed.
+  formula: "count of tags flagged by flatline detection"
+  grain: rig / day
+  unit: tags
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.sensor_flatline_detection]
+- id: metric.calibration_compliance
+  name: Sensor calibration compliance
+  description: Share of critical sensors with a calibration within the required interval.
+  formula: "critical sensors calibrated within 90 days ÷ critical sensors × 100"
+  grain: rig / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.sensor_calibration_interval]
+- id: metric.alarm_rate
+  name: Alarm rate per console
+  description: Average number of alarms presented to an operator per hour.
+  formula: "alarms annunciated ÷ console hours"
+  grain: console / day
+  unit: alarms/h
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.alarm_rate_target]
+- id: metric.alarm_flood_pct
+  name: Time in alarm flood
+  description: Share of time with more than 10 alarms in a 10-minute window.
+  formula: "10-minute windows with > 10 alarms ÷ total windows × 100"
+  grain: console / week
+  unit: "%"
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.alarm_rate_target]
+- id: metric.chattering_alarm_count
+  name: Chattering alarms
+  description: Alarms that activate three or more times within one minute; candidates for deadband tuning.
+  formula: "count of alarm tags with ≥3 activations in 60 s"
+  grain: rig / week
+  unit: alarms
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.alarm_deadband]
+- id: metric.standing_alarm_count
+  name: Standing alarms
+  description: Alarms active continuously for more than 24 hours.
+  formula: "count of alarms active > 24 h"
+  grain: rig / day
+  unit: alarms
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.alarm_priority_levels]
+- id: metric.alarm_response_time
+  name: Alarm acknowledgement time
+  description: Median time from a high-priority alarm to operator acknowledgement.
+  formula: "median of (acknowledge time − alarm time) for High alarms"
+  grain: console / week
+  unit: s
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.alarm_priority_levels]
+- id: metric.rtoc_escalation_time
+  name: RTOC escalation time
+  description: Time from an RTOC-detected critical indicator to confirmed contact with the rig.
+  formula: "median of (rig contact time − detection time)"
+  grain: month
+  unit: min
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.rtoc_escalation]
+- id: metric.rtoc_interventions
+  name: RTOC interventions
+  description: Number of RTOC calls to the rig that led to a change in operation, with estimated time saved.
+  formula: "count of logged RTOC interventions accepted by the rig"
+  grain: rig / month
+  unit: interventions
+  direction: target_band
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.rtoc_escalation]
+- id: metric.pit_gain_volume
+  name: Pit gain volume
+  description: Active pit volume increase over the moving baseline; primary kick indicator.
+  formula: "current active pit volume − baseline active pit volume"
+  grain: wellbore / second
+  unit: bbl
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.pit_gain_alarm]
+- id: metric.flow_differential
+  name: Flow in versus flow out differential
+  description: Difference between return flow and pump-in flow; positive suggests influx, negative suggests losses.
+  formula: "(flow out − flow in) ÷ flow in × 100"
+  grain: wellbore / second
+  unit: "%"
+  direction: target_band
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.flow_out_alarm, rule.mud_pump_efficiency]
+- id: metric.background_gas
+  name: Background gas level
+  description: Typical total gas while drilling without connections or trips; the baseline for gas alarms.
+  formula: "rolling median of total gas over the last 100 ft drilled"
+  grain: wellbore / stand
+  unit: "%"
+  direction: target_band
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.gas_alarm_levels, rule.lag_time_correction]
+- id: metric.ecd_margin_to_frac
+  name: ECD margin to fracture gradient
+  description: Headroom between equivalent circulating density and the fracture gradient.
+  formula: "fracture gradient (ppg) − ECD (ppg)"
+  grain: wellbore / stand
+  unit: ppg
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: equipment_sensors
+  depends_on: [rule.ecd_monitoring, rule.pressure_gradient_conversion]
+- id: metric.overbalance
+  name: Overbalance
+  description: Difference between mud hydrostatic pressure and pore pressure at the bit.
+  formula: "0.052 × mud weight × TVD − pore pressure"
+  grain: wellbore / stand
+  unit: psi
+  direction: target_band
+  owner_role: drilling_engineer
+  topic: equipment_sensors
+  depends_on: [rule.pressure_gradient_conversion, rule.md_vs_tvd]
+- id: metric.hydrostatic_pressure
+  name: Hydrostatic pressure
+  description: Pressure exerted by the mud column at a given true vertical depth.
+  formula: "0.052 × mud weight (ppg) × TVD (ft)"
+  grain: wellbore / depth
+  unit: psi
+  direction: target_band
+  owner_role: drilling_engineer
+  topic: equipment_sensors
+  depends_on: [rule.pressure_gradient_conversion]
+- id: metric.overpull_max
+  name: Maximum overpull
+  description: Highest hookload above the free-rotating or free-pickup weight during a trip.
+  formula: "max(hookload − expected pick-up weight) over the trip"
+  grain: trip
+  unit: klbf
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: equipment_sensors
+  depends_on: [rule.hookload_overpull_alarm]
+- id: metric.friction_factor_open_hole
+  name: Open-hole friction factor
+  description: Back-calculated friction factor matching measured pick-up and slack-off weights; rising values mean poor hole cleaning.
+  formula: "friction factor that best fits measured hookloads in the torque and drag model"
+  grain: wellbore / stand
+  unit: ratio
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: equipment_sensors
+  depends_on: [rule.broomstick_torque_drag]
+- id: metric.stick_slip_index
+  name: Stick-slip severity index
+  description: Amplitude of downhole RPM fluctuation relative to average surface RPM.
+  formula: "(max downhole RPM − min downhole RPM) ÷ (2 × average surface RPM)"
+  grain: stand
+  unit: ratio
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: equipment_sensors
+  depends_on: [rule.stick_slip_threshold]
+- id: metric.shock_vibration_exceedance
+  name: Shock and vibration exceedance time
+  description: Share of drilling time with lateral or axial shocks above the tool's level-3 threshold.
+  formula: "on-bottom time above shock threshold ÷ on-bottom time × 100"
+  grain: bit run
+  unit: "%"
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: equipment_sensors
+- id: metric.hydraulic_hsi
+  name: Bit hydraulic horsepower per square inch
+  description: Hydraulic energy at the bit per unit of bit face area; used to optimise cleaning and ROP.
+  formula: "(bit pressure drop × flow rate ÷ 1,714) ÷ bit area"
+  grain: bit run
+  unit: hp/in²
+  direction: target_band
+  owner_role: drilling_engineer
+  topic: equipment_sensors
+- id: metric.annular_velocity
+  name: Annular velocity
+  description: Upward mud velocity in the annulus; must exceed cuttings slip velocity for hole cleaning.
+  formula: "24.5 × flow rate (gpm) ÷ (hole diameter² − pipe OD²)"
+  grain: hole section
+  unit: ft/min
+  direction: target_band
+  owner_role: drilling_engineer
+  topic: equipment_sensors
+- id: metric.mwd_survey_pass_rate
+  name: MWD survey pass rate
+  description: Share of MWD surveys passing quality-control checks.
+  formula: "surveys passing QC ÷ surveys taken × 100"
+  grain: wellbore
+  unit: "%"
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: equipment_sensors
+  depends_on: [rule.mwd_survey_qc]
+- id: metric.rig_state_drilling_hours
+  name: Sensor-derived drilling hours
+  description: Drilling hours computed from automatic rig-state detection, used to cross-check the daily report.
+  formula: "sum of time in rotary or slide drilling rig states"
+  grain: rig / report day
+  unit: h
+  direction: higher_is_better
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [rule.rig_state_detection]
+- id: metric.ddr_vs_sensor_hours_gap
+  name: Daily report versus sensor hours gap
+  description: Difference between drilling hours reported in the DDR and hours derived from sensor rig states.
+  formula: "DDR drilling hours − sensor-derived drilling hours"
+  grain: rig / report day
+  unit: h
+  direction: target_band
+  owner_role: rtoc_analyst
+  topic: equipment_sensors
+  depends_on: [metric.rig_state_drilling_hours, field.drilling_hours]
+- id: metric.bha_tool_hours_remaining
+  name: BHA tool hours remaining
+  description: Remaining circulating hours before a downhole tool reaches its vendor limit.
+  formula: "vendor maximum hours − accumulated circulating hours"
+  grain: tool serial
+  unit: h
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: equipment_sensors
+  depends_on: [rule.bha_component_hours]
+- id: metric.drill_line_ton_miles
+  name: Drill line ton-miles since last cut
+  description: Accumulated work on the drill line since the last slip and cut.
+  formula: "sum of ton-miles from trips, drilling and casing since last cut"
+  grain: rig
+  unit: ton-miles
+  direction: target_band
+  owner_role: ops_manager
+  topic: equipment_sensors
+  depends_on: [rule.drill_line_slip_and_cut]
+- id: metric.mud_weight_in_out_diff
+  name: Mud weight in versus out
+  description: Difference between mud weight going in and returning; a drop can indicate gas cutting.
+  formula: "mud weight in − mud weight out"
+  grain: wellbore / check
+  unit: ppg
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: equipment_sensors
+  depends_on: [rule.mud_property_check_frequency, rule.mud_weight_units]
+
+# ---------------------------------------------------------------- safety & compliance
+- id: metric.trir
+  name: Total recordable incident rate
+  description: Recordable injuries per 200,000 man-hours; the standard safety frequency rate in drilling.
+  formula: "recordable incidents × 200,000 ÷ man-hours worked"
+  grain: rig / rolling 12 months
+  unit: per 200,000 h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.recordable_incident_definition, rule.exposure_hours_basis]
+- id: metric.ltif
+  name: Lost time injury frequency
+  description: Lost time injuries per 1,000,000 man-hours (IOGP basis).
+  formula: "lost time injuries × 1,000,000 ÷ man-hours worked"
+  grain: rig / rolling 12 months
+  unit: per 1,000,000 h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.lti_definition, rule.exposure_hours_basis]
+- id: metric.dart_rate
+  name: DART rate
+  description: Days-away, restricted or transferred cases per 200,000 man-hours.
+  formula: "DART cases × 200,000 ÷ man-hours worked"
+  grain: rig / year
+  unit: per 200,000 h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.recordable_incident_definition, rule.exposure_hours_basis]
+- id: metric.days_since_lti
+  name: Days since last lost time injury
+  description: Calendar days since the last LTI on the rig.
+  formula: "today − date of last LTI"
+  grain: rig
+  unit: days
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.lti_definition]
+- id: metric.man_hours
+  name: Man-hours worked
+  description: Total exposure hours of all operator and contractor personnel at the wellsite.
+  formula: "sum over personnel of hours on site"
+  grain: rig / month
+  unit: h
+  direction: target_band
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.exposure_hours_basis]
+- id: metric.hipo_incidents
+  name: High-potential incidents
+  description: Incidents or near misses whose potential severity was major or catastrophic.
+  formula: "count of incidents with potential severity ≥ 4 on the risk matrix"
+  grain: rig / quarter
+  unit: incidents
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.incident_severity_matrix]
+- id: metric.near_miss_ratio
+  name: Near miss to incident ratio
+  description: Near misses reported per recordable incident; a higher ratio indicates a healthier reporting culture.
+  formula: "near misses reported ÷ recordable incidents"
+  grain: rig / year
+  unit: ratio
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.near_miss_reporting]
+- id: metric.observation_cards_per_crew
+  name: Safety observations per crew member
+  description: Safety observation cards submitted per person per month, a participation indicator.
+  formula: "observation cards ÷ average personnel on board"
+  grain: rig / month
+  unit: cards/person
+  direction: target_band
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.hse_observation_cards]
+- id: metric.stop_work_events
+  name: Stop work events
+  description: Number of times stop work authority was used.
+  formula: "count of logged stop work events"
+  grain: rig / month
+  unit: events
+  direction: target_band
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.stop_work_authority]
+- id: metric.dropped_objects_count
+  name: Dropped objects
+  description: Number of dropped object incidents, classified by potential severity with the DROPS calculator.
+  formula: "count of dropped object reports"
+  grain: rig / quarter
+  unit: incidents
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.dropped_objects_program]
+- id: metric.kick_count
+  name: Kick events
+  description: Number of well-control influxes requiring shut-in, by rig and period.
+  formula: "count of well-control events with shut-in"
+  grain: rig / year
+  unit: kicks
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [rule.kick_reporting]
+- id: metric.kicks_per_100_wells
+  name: Kicks per 100 wells
+  description: Normalised kick frequency for benchmarking.
+  formula: "kick events ÷ wells drilled × 100"
+  grain: field / year
+  unit: kicks/100 wells
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [metric.kick_count]
+- id: metric.kick_volume_avg
+  name: Average kick volume
+  description: Mean influx volume at shut-in; smaller volumes show faster detection.
+  formula: "sum of influx volumes ÷ kick events"
+  grain: rig / year
+  unit: bbl
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [metric.kick_count, rule.pit_gain_alarm]
+- id: metric.kick_detection_time
+  name: Kick detection to shut-in time
+  description: Time from first kick indicator to well shut in.
+  formula: "median of (shut-in time − first indicator time)"
+  grain: rig / year
+  unit: min
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [rule.shut_in_method]
+- id: metric.well_control_hours
+  name: Well control hours
+  description: NPT hours from shut-in until normal operations resume.
+  formula: "sum of NPT hours where category = Well Control"
+  grain: rig / year
+  unit: h
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [rule.well_control_npt, metric.npt_hours_by_category]
+- id: metric.kick_tolerance
+  name: Kick tolerance
+  description: Maximum influx volume that can be shut in and circulated out without fracturing the weakest point.
+  formula: "max influx volume such that shoe pressure ≤ formation integrity at the given kick intensity"
+  grain: hole section
+  unit: bbl
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [rule.kick_tolerance_minimum, rule.formation_integrity_test]
+- id: metric.maasp
+  name: Maximum allowable annular surface pressure
+  description: Highest annular surface pressure before the shoe fractures, used during well kill.
+  formula: "(formation integrity EMW − current mud weight) × 0.052 × shoe TVD"
+  grain: hole section
+  unit: psi
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [rule.formation_integrity_test, rule.pressure_gradient_conversion]
+- id: metric.bop_test_compliance
+  name: BOP test compliance
+  description: Share of BOP pressure tests completed within the regulatory interval.
+  formula: "BOP tests done within interval ÷ BOP tests due × 100"
+  grain: rig / quarter
+  unit: "%"
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [rule.bop_pressure_test_interval]
+- id: metric.bop_test_duration
+  name: BOP test duration
+  description: Hours to complete a full BOP pressure test; a flat-time improvement target.
+  formula: "BOP test end time − start time"
+  grain: BOP test
+  unit: h
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [rule.bop_pressure_test_interval]
+- id: metric.bop_test_failure_rate
+  name: BOP test failure rate
+  description: Share of BOP tests with at least one component failing to hold pressure.
+  formula: "BOP tests with failure ÷ BOP tests × 100"
+  grain: rig / year
+  unit: "%"
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [rule.bop_pressure_test_interval]
+- id: metric.well_control_drill_compliance
+  name: Well-control drill compliance
+  description: Share of required pit, trip and choke drills completed on schedule.
+  formula: "drills completed ÷ drills required × 100"
+  grain: crew / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.well_control_drills]
+- id: metric.drill_reaction_time
+  name: Pit drill reaction time
+  description: Time from simulated kick signal to crew in position and ready to shut in.
+  formula: "median of drill reaction times"
+  grain: crew / month
+  unit: s
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.well_control_drills]
+- id: metric.certification_compliance
+  name: Well-control certification compliance
+  description: Share of personnel in well-control-critical roles with valid certification.
+  formula: "personnel with valid certification ÷ personnel in critical roles × 100"
+  grain: rig / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.well_control_certification]
+- id: metric.casing_test_pass_rate
+  name: Casing pressure test pass rate
+  description: Share of casing pressure tests passing first time.
+  formula: "casing tests passed first time ÷ casing tests × 100"
+  grain: field / year
+  unit: "%"
+  direction: higher_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [rule.casing_pressure_test]
+- id: metric.remedial_cement_rate
+  name: Remedial cementing rate
+  description: Share of primary cement jobs needing a squeeze or remedial job.
+  formula: "cement jobs requiring remediation ÷ primary cement jobs × 100"
+  grain: field / year
+  unit: "%"
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [rule.cement_evaluation]
+- id: metric.spill_count
+  name: Reportable spills
+  description: Number of releases to the environment above the reporting threshold.
+  formula: "count of spills with volume ≥ reportable threshold"
+  grain: rig / year
+  unit: spills
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.spill_reporting_threshold]
+- id: metric.spill_volume
+  name: Spilled volume
+  description: Total volume of hydrocarbons and drilling fluids released to the environment.
+  formula: "sum of spill volumes"
+  grain: rig / year
+  unit: bbl
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.spill_reporting_threshold]
+- id: metric.regulatory_filing_timeliness
+  name: Regulatory filing timeliness
+  description: Share of regulatory notifications and reports filed within the statutory deadline.
+  formula: "filings on time ÷ filings due × 100"
+  grain: business unit / quarter
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.spud_notification, rule.well_completion_report, rule.regulatory_daily_report]
+- id: metric.permit_lead_time
+  name: Permit to drill lead time
+  description: Days from permit application submission to approval.
+  formula: "permit approval date − submission date"
+  grain: well
+  unit: days
+  direction: lower_is_better
+  owner_role: drilling_engineer
+  topic: safety_compliance
+  depends_on: [rule.drilling_permit_before_spud]
+- id: metric.regulatory_findings
+  name: Regulatory inspection findings
+  description: Number of incidents of non-compliance or findings from regulator inspections.
+  formula: "count of findings issued in inspections"
+  grain: rig / year
+  unit: findings
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+- id: metric.audit_finding_closure
+  name: Audit finding closure rate
+  description: Share of rig audit and inspection findings closed by their due date.
+  formula: "findings closed on time ÷ findings due × 100"
+  grain: rig / quarter
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.rig_acceptance_audit]
+- id: metric.permit_to_work_compliance
+  name: Permit to work compliance
+  description: Share of audited high-risk jobs with a correct permit to work in place.
+  formula: "audited jobs with compliant permits ÷ audited jobs × 100"
+  grain: rig / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.permit_to_work]
+- id: metric.sse_crew_share
+  name: Short service employee share
+  description: Share of crew who are short service employees; capped to limit inexperience risk.
+  formula: "short service employees on crew ÷ crew size × 100"
+  grain: crew / hitch
+  unit: "%"
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.short_service_employee]
+- id: metric.emergency_drill_compliance
+  name: Emergency drill compliance
+  description: Share of required fire, abandon and H2S drills completed on schedule.
+  formula: "emergency drills done ÷ emergency drills required × 100"
+  grain: rig / month
+  unit: "%"
+  direction: higher_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.emergency_drill_schedule]
+- id: metric.h2s_alarm_events
+  name: H2S alarm events
+  description: Number of H2S detector alarms at low and high levels.
+  formula: "count of H2S alarm activations by level"
+  grain: rig / month
+  unit: events
+  direction: lower_is_better
+  owner_role: rtoc_analyst
+  topic: safety_compliance
+  depends_on: [rule.h2s_alarm_levels]
+- id: metric.flared_gas_volume
+  name: Flared gas volume
+  description: Volume of gas flared during drilling and well testing, reported against permit limits.
+  formula: "sum of metered or estimated flared gas"
+  grain: well
+  unit: MMscf
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.flaring_venting_limits]
+- id: metric.drilling_waste_volume
+  name: Drilling waste generated
+  description: Volume of cuttings and spent fluid generated per foot drilled.
+  formula: "manifested waste volume ÷ footage"
+  grain: wellbore
+  unit: bbl/ft
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.waste_mud_disposal, metric.footage]
+- id: metric.safety_standdown_hours
+  name: Safety stand-down hours
+  description: NPT hours from unplanned safety stand-downs after incidents.
+  formula: "sum of NPT hours with sub-category Safety Stand-down"
+  grain: rig / year
+  unit: h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [rule.safety_npt_classification]
+- id: metric.contractor_trir
+  name: Contractor TRIR
+  description: Recordable incident rate for each contractor's personnel, used in prequalification and reviews.
+  formula: "contractor recordables × 200,000 ÷ contractor man-hours"
+  grain: contractor / year
+  unit: per 200,000 h
+  direction: lower_is_better
+  owner_role: ops_manager
+  topic: safety_compliance
+  depends_on: [metric.trir, rule.contractor_hse_prequalification]
