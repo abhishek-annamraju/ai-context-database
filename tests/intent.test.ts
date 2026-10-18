@@ -104,3 +104,73 @@ describe("intent session", () => {
     expect(p.confirmed_questions).toHaveLength(3);
   });
 });
+
+describe("discovery journey (Step 1)", () => {
+  const fresh = () => I.initIntent(pack, []);
+  it("every pack offers parts of the business that point at real questions", () => {
+    for (const p of packs) {
+      expect(p.subdomains?.length).toBeGreaterThanOrEqual(4);
+      for (const sd of p.subdomains!) for (const q of sd.questions) expect(p.candidate_questions.some((c) => c.id === q)).toBe(true);
+    }
+  });
+  it("starts with nothing assumed", () => {
+    const s = fresh();
+    expect(s.stage).toBe("areas");
+    expect(I.confirmedQuestions(pack, s)).toEqual([]);
+    expect(I.nextMeaningQuestion(pack, s)).toBeNull();
+  });
+  it("questions come from the chosen areas, best first", () => {
+    const s = I.setSubdomains(pack, fresh(), ["drilling_performance"]);
+    expect(I.questionsFor(pack, s).slice(0, 2).map((q) => q.text)).toEqual(["How much downtime did each rig have last month?", "Which wells are drilling right now?"]);
+    const both = I.setSubdomains(pack, s, ["drilling_performance", "equipment_sensors"]);
+    expect(I.questionsFor(pack, both).map((q) => q.id)).toContain("q11");
+  });
+  it("choosing areas is reversible", () => {
+    const s0 = fresh();
+    const back = I.setSubdomains(pack, I.setSubdomains(pack, s0, ["well_costs", "maintenance_downtime"]), []);
+    expect(back.termScore).toEqual(s0.termScore);
+    expect(back.personaScore).toEqual(s0.personaScore);
+  });
+  it("selecting and deselecting a question card is reversible", () => {
+    const s0 = fresh();
+    const s1 = I.toggleQuestion(pack, s0, "q01");
+    expect(I.isSelected(s1, "q01")).toBe(true);
+    const s2 = I.toggleQuestion(pack, s1, "q01");
+    expect(I.isSelected(s2, "q01")).toBe(false);
+    expect(s2.termScore).toEqual(s0.termScore);
+  });
+  it("your own question counts and can be removed", () => {
+    const s1 = I.addQuestion(pack, fresh(), "What is the cost per foot by rig?");
+    expect(I.confirmedQuestions(pack, s1)[0]).toMatchObject({ source: "pasted", terms: ["cost per foot"] });
+    expect(I.confirmedQuestions(pack, I.removeQuestion(pack, s1, "What is the cost per foot by rig?"))).toEqual([]);
+  });
+  it("a meaning question appears only when the answers make it relevant", () => {
+    const s = I.toggleQuestion(pack, fresh(), "q01");
+    expect(I.nextMeaningQuestion(pack, s)?.term).toBe("downtime");
+    const sensors = I.toggleQuestion(pack, fresh(), "q11");
+    expect(I.nextMeaningQuestion(pack, sensors)?.term).toBe("latest reading");
+  });
+  it("'it depends' keeps the ambiguity open and moves on", () => {
+    let s = I.toggleQuestion(pack, I.toggleQuestion(pack, fresh(), "q01"), "q06");
+    s = I.leaveOpen(s, "downtime");
+    expect(s.unresolved).toEqual(["downtime"]);
+    expect(I.nextMeaningQuestion(pack, s)?.term).not.toBe("downtime");
+    expect(I.profile(pack, s).unresolved_terms).toEqual(["downtime"]);
+    expect(I.pin(pack, s, "downtime", "unplanned_only").unresolved).toEqual([]);
+  });
+  it("asks at most three meaning questions", () => {
+    let s = fresh();
+    for (const q of ["q01", "q06", "q03", "q11", "q09", "q14"]) s = I.toggleQuestion(pack, s, q);
+    for (let i = 0; i < 5; i++) {
+      const a = I.nextMeaningQuestion(pack, s);
+      if (!a) break;
+      s = I.pin(pack, s, a.term, a.options[0].id);
+    }
+    expect(Object.keys(s.pinned).length).toBe(I.MAX_MEANING_QUESTIONS);
+    expect(I.nextMeaningQuestion(pack, s)).toBeNull();
+  });
+  it("the profile records focus areas", () => {
+    const s = I.setSubdomains(pack, fresh(), ["drilling_performance"]);
+    expect(I.profile(pack, s).subdomains).toEqual([{ id: "drilling_performance", label: "Drilling performance" }]);
+  });
+});

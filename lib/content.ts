@@ -10,6 +10,7 @@ export interface KeyTerm { term: string; synonyms: string[]; priority?: "high" |
 export interface AmbOption { id: string; label: string; definition: string; concept?: { key: string; payload: Record<string, unknown>; scope?: string } }
 export interface AmbiguousTerm { term: string; question: string; options: AmbOption[] }
 export interface CandidateQuestion { id: string; text: string; personas: string[]; terms: string[] }
+export interface Subdomain { id: string; label: string; icon: string; personas: string[]; terms: string[]; questions: string[] }
 export interface DocMeta { id: string; file: string; title: string; owner: string; kind: string; date?: string }
 export interface MessinessConfig {
   as_of?: string;
@@ -27,6 +28,7 @@ export interface DomainPack {
   key_terms: KeyTerm[];
   ambiguous_terms: AmbiguousTerm[];
   candidate_questions: CandidateQuestion[];
+  subdomains?: Subdomain[];
   extraction_hints?: Record<string, string>;
   fragment_types?: string[];
   documents: DocMeta[];

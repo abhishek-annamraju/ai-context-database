@@ -37,12 +37,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
   };
 
   const j = journey(progress, visited);
+  // Steps unlock as you go: show what you've reached plus the next one, not all nine upfront.
+  const current = j.steps.findIndex((s) => path === `/steps/${s.slug}`);
+  const reached = Math.max(current, ...j.steps.map((s, i) => (s.done || visited.includes(s.slug) ? i : -1)));
+  const shown = j.steps.slice(0, Math.min(j.steps.length, Math.max(1, reached + 2)));
+  const locked = j.steps.length - shown.length;
   const nav = (
     <nav aria-label="Steps" className="flex flex-col gap-0.5">
       <Link href="/" aria-current={path === "/" ? "page" : undefined} className={cx("min-h-[40px] rounded-lg px-3 py-2 text-sm", path === "/" ? "bg-brand text-white" : "text-ink-soft hover:bg-white")}>
         Overview
       </Link>
-      {j.steps.map((s) => {
+      {shown.map((s) => {
         const href = `/steps/${s.slug}`;
         const active = path === href;
         return (
@@ -56,6 +61,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </Link>
         );
       })}
+      {locked > 0 && <p className="px-3 pt-1 text-xs text-ink-faint">{locked} more {locked === 1 ? "step unlocks" : "steps unlock"} as you go</p>}
       {me?.user?.role === "admin" && (
         <Link href="/admin" className={cx("mt-2 min-h-[40px] rounded-lg px-3 py-2 text-sm", path === "/admin" ? "bg-brand text-white" : "text-ink-soft hover:bg-white")}>
           Admin
@@ -75,7 +81,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="text-xs text-ink-faint">Ridgeline Energy</div>
           </div>
         </Link>
-        <div className="mb-4"><Progress value={j.done / j.total} label={`${j.done} of ${j.total} steps done`} tone="ok" /></div>
+        <div className="mb-4"><Progress value={j.done / j.total} label={j.done ? `${j.done} ${j.done === 1 ? "step" : "steps"} done` : "Your journey"} tone="ok" /></div>
         {nav}
         <div className="mt-auto space-y-1.5 border-t border-paper-line pt-3 text-xs text-ink-soft">
           {me?.user && (
@@ -92,7 +98,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center justify-between gap-3">
           <Link href="/" className="font-serif font-semibold">Context Database</Link>
           <button aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((o) => !o)} className="min-h-[40px] rounded-lg border border-paper-line bg-white px-3 py-1.5 text-sm">
-            {open ? "Close" : `Steps · ${j.done}/${j.total}`}
+            {open ? "Close" : `Journey · ${j.done} done`}
           </button>
         </div>
         {open && <div id="mobile-nav" className="mt-3">{nav}<FeedbackWidget inline /></div>}

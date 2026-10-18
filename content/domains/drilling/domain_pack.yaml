@@ -46,7 +46,7 @@ ambiguous_terms:
     question: "Is *downtime* all lost time, or only unplanned breakdowns?"
     options:
       - {id: unplanned_only, label: Only unplanned breakdowns, definition: "Downtime = NPT in Equipment Failure, Stuck Pipe and Well Control only.", concept: {key: term.downtime, payload: {categories: [Equipment Failure, Stuck Pipe, Well Control]}}}
-      - {id: all_npt, label: All lost time, definition: "Downtime = every NPT event, including planned maintenance and waiting time.", concept: {key: term.downtime, payload: {categories: [Equipment Failure, Stuck Pipe, Well Control, Waiting on Weather, Waiting on Materials, Planned Maintenance]}}}
+      - {id: all_npt, label: "All time when the rig isn't drilling", definition: "Downtime = every NPT event, including planned maintenance and waiting time.", concept: {key: term.downtime, payload: {categories: [Equipment Failure, Stuck Pipe, Well Control, Waiting on Weather, Waiting on Materials, Planned Maintenance]}}}
   - term: report day
     question: "Does a *day* in your reports run midnight to midnight, or 06:00 to 06:00?"
     options:
@@ -94,12 +94,12 @@ ambiguous_terms:
       - {id: rows, label: Report rows, definition: "COUNT(*)."}
 
 candidate_questions:
-  - {id: q01, text: "Total downtime hours by rig last quarter", personas: [ops_manager], terms: [downtime]}
+  - {id: q01, text: "How much downtime did each rig have last month?", personas: [ops_manager], terms: [downtime]}
   - {id: q02, text: "NPT hours by contractor this year", personas: [ops_manager], terms: [NPT, NPT by contractor]}
-  - {id: q03, text: "Which wells are currently drilling?", personas: [ops_manager], terms: [currently drilling, well status]}
+  - {id: q03, text: "Which wells are drilling right now?", personas: [ops_manager], terms: [currently drilling, well status]}
   - {id: q04, text: "How much NPT is still under review?", personas: [ops_manager], terms: [unassigned responsibility, responsible party]}
   - {id: q05, text: "NPT hours on a given report day for a rig", personas: [ops_manager, drilling_engineer], terms: [report day, NPT]}
-  - {id: q06, text: "Cost per foot by wellbore for the finance pack", personas: [finance_analyst], terms: [cost per foot, mobilisation]}
+  - {id: q06, text: "What is our cost per foot by well?", personas: [finance_analyst], terms: [cost per foot, mobilisation]}
   - {id: q07, text: "Cost per foot by rig for the ops review", personas: [ops_manager], terms: [cost per foot, mobilisation]}
   - {id: q08, text: "Total footage drilled by each rig in Q2", personas: [drilling_engineer, ops_manager], terms: [footage, depth units]}
   - {id: q09, text: "Average ROP by bit type", personas: [drilling_engineer], terms: [average ROP, ROP]}
@@ -124,8 +124,23 @@ candidate_questions:
   - {id: q28, text: "Equipment failure hours per contractor rig", personas: [ops_manager], terms: [downtime]}
   - {id: q29, text: "Total jobs cost per wellbore excluding mobilisation", personas: [finance_analyst], terms: [mobilisation]}
   - {id: q30, text: "Average daily footage per rig", personas: [drilling_engineer], terms: [footage, depth units, duplicates]}
+  - {id: q31, text: "Which wells are behind schedule?", personas: [drilling_engineer, ops_manager], terms: [plan vs actual, days on well]}
+  - {id: q32, text: "Why did drilling performance drop last week?", personas: [drilling_engineer, ops_manager], terms: [ROP, NPT, report day]}
 
 # What each priority term makes Step 4 look for first.
+# Step 1 "Explore your business": the parts of the business, and the questions each one surfaces (best first).
+subdomains:
+  - {id: drilling_performance, label: Drilling performance, icon: chart, personas: [drilling_engineer, ops_manager], terms: [footage, ROP, well status, plan vs actual],
+     questions: [q01, q03, q06, q32, q31, q08, q09, q14, q23, q24, q17, q30, q27, q13, q18]}
+  - {id: maintenance_downtime, label: Maintenance & downtime, icon: wrench, personas: [ops_manager], terms: [downtime, NPT, responsible party, report day],
+     questions: [q01, q02, q04, q05, q22, q28, q21, q19, q15]}
+  - {id: well_costs, label: Well costs & budgets, icon: coins, personas: [finance_analyst], terms: [cost per foot, mobilisation, plan vs actual],
+     questions: [q06, q07, q16, q29, q25, q10]}
+  - {id: equipment_sensors, label: Equipment & sensors, icon: antenna, personas: [rtoc_analyst, drilling_engineer], terms: [latest sensor reading, alarm threshold],
+     questions: [q11, q12, q26, q28]}
+  - {id: safety_compliance, label: Safety & compliance, icon: shield, personas: [ops_manager, rtoc_analyst], terms: [responsible party, alarm threshold, NPT],
+     questions: [q20, q12, q04, q15]}
+
 extraction_hints:
   downtime: NPT categories and the downtime rule
   NPT by contractor: responsibility rules

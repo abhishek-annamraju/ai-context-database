@@ -10,7 +10,7 @@ AI Context Database captures this meaning and keeps it current, in nine steps:
 
 | # | Step | What happens |
 |---|---|---|
-| 1 | **Teach me what you need** | Paste (or speak) three questions → domain guess → swipe deck of likely questions → "same word, different meaning" pins → personas → live intent map → `intent_profile.json`. Pinned definitions become fragments. |
+| 1 | **Discover what you need** | A branching journey, one decision per screen: industry → parts of the business → the questions you'd ask (or your own, typed or spoken) → "same word, different meaning" for only the terms those questions hinge on (or "it depends on the report") → a summary of what was learned (with personas and an optional map) → on to the data. Saves `intent_profile.json`; pinned definitions become fragments. Non-energy domains are profiled, then run on the Ridgeline demo data. |
 | 2 | **Sources & coverage** | Tables, documents, wiki export and a metrics YAML as cards behind an MCP-style connector; preview + coverage strip of priority terms; terms no source covers. |
 | 3 | **Messiness report** | Generic checks (they never read the trap list): duplicates, unit mix, nulls, stale statuses, renamed values, re-sent rows, two documents disagreeing. |
 | 4 | **Context extraction** | Documents → typed fragments (`definition`, `rule`, `mapping`, `value_set`, `exception`, `tribal_fact`, `learned_rule`) with source span, owner, trust grade A–F, confidence, section, lean text (accepted only if it answers the same questions and adds no claims), stored in three stores, plus links. |
@@ -69,7 +69,7 @@ span. It is domain-specific by design; the LLM path replaces it for other domain
 - **AI:** Anthropic Claude via the official SDK (default `claude-opus-5-5`), with zod-checked structured outputs, prompt caching and server-side refusal fallbacks; OpenAI speech-to-text for voice input
 - **Access:** the login page is hidden for now. Every visitor goes straight in with their own guest workspace (`/api/auth/auto`). Admins and invitees sign in at `/login?admin=1`; set `REQUIRE_LOGIN=1` to bring the login page back. Guests together are capped at `GUEST_DAILY_TOTAL_USD` per day (default $5), on top of the $0.50 each.
 - **Data and accounts:** Postgres (Neon in production, plain Postgres locally). Source data lives in schema `ridgeline`, the context database in schema `ctx`, and accounts, guests, profiles, usage and feedback in `public`. Signed session cookies (HMAC); invite-only accounts plus guest login; usage tracking with cost estimates, per-person spending limits (HTTP 402 when reached) and an admin dashboard.
-- **Quality:** 322 Vitest tests, including real-Postgres service tests. 14 Playwright tests (Chromium) cover the nine-step walkthrough, the journey, keyboard swiping, predict-then-reveal, phone width (no horizontal scroll), reduced motion and the invite flow.
+- **Quality:** 334 Vitest tests, including real-Postgres service tests. 15 Playwright tests (Chromium) cover the nine-step walkthrough, steps unlocking as you go, keyboard discovery with Back, free-text domain finding, predict-then-reveal, phone width (no horizontal scroll), reduced motion and the invite flow.
 - **Experience:** a guided journey (sidebar checkmarks, one "Next step" action per page, a "what to do here" line, empty states that say what's missing); a predict-then-reveal moment before the accuracy ladder; nothing conveyed by colour alone; visible keyboard focus; reduced motion respected; phone layouts checked
 
 ## Run it locally
@@ -79,7 +79,7 @@ npm install
 cp .env.example .env.local        # set DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL/ADMIN_PASSWORD
 npm run db:setup                  # create tables + seed synthetic Ridgeline data (~2s)
 npm run ladder                    # precompute the accuracy ladder (~4s)
-npm run dev                       # http://localhost:3000 — opens straight on the overview (admin: /login?admin=1)
+npm run dev                       # http://localhost:3000 — opens straight on Step 1 (admin: /login?admin=1)
 ```
 
 Optional: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (voice input), `LIMIT_USER_USD`, `LIMIT_GUEST_USD`.
@@ -111,7 +111,7 @@ If the app shows an error or lands on **/setup**, that page lists what is missin
 
 ```
 app/                    pages (overview, steps/1–9, login, admin) and API routes
-components/             UI: shell, intent map, glow graph, charts, swipe card, voice button
+components/             UI: shell, intent map, glow graph, charts, scenes, icons, voice button
 lib/
   sim/                  seeded generator + the 8 planted traps + Postgres seeding
   engine/               intent, sources, messiness, recognizers, extract, lean, store,

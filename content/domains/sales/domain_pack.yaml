@@ -38,5 +38,11 @@ candidate_questions:
   - {id: s10, text: "Deals stuck in negotiation for 30+ days", personas: [sales_leader, revops], terms: []}
   - {id: s11, text: "First-touch attribution for won deals", personas: [marketing], terms: [closed won]}
   - {id: s12, text: "Renewal bookings vs new logo bookings", personas: [sales_leader], terms: [closed won]}
+subdomains:
+  - {id: pipeline, label: Pipeline & forecast, icon: funnel, personas: [sales_leader], terms: [fiscal year], questions: [s03, s10, s08]}
+  - {id: bookings, label: Bookings & quota, icon: target, personas: [sales_leader], terms: [closed won, fiscal year], questions: [s01, s09, s12]}
+  - {id: deals, label: Deals & quotes, icon: tag, personas: [revops], terms: [deal amount, closed won], questions: [s07, s04, s05]}
+  - {id: marketing, label: Marketing attribution, icon: megaphone, personas: [marketing], terms: [closed won], questions: [s06, s11]}
+  - {id: win_rate, label: Win rate & conversion, icon: chart, personas: [sales_leader, revops], terms: [closed won], questions: [s02, s08]}
 fragment_types: [definition, rule, mapping, value_set, exception, tribal_fact, learned_rule]
 documents: []

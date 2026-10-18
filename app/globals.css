@@ -24,7 +24,15 @@ body {
 }
 .glow-pulse { animation: glow-pulse 2.4s ease-in-out infinite; }
 
+/* Each discovery screen arrives with a short rise: tells you the screen changed (Level 2, 220ms). */
+@keyframes stage-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-stage-in { animation: stage-in 220ms ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
   .glow-pulse { animation: none; }
+  .animate-stage-in { animation: none; }
   * { transition-duration: 0ms !important; }
 }

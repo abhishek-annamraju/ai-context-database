@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { LadderChart } from "@/components/Charts";
 import { Badge, Card, PageHeader, Progress, Spinner, Stat } from "@/components/ui";
 import { useApp } from "@/lib/client/store";
@@ -18,6 +20,12 @@ export default function OverviewPage() {
   const { data } = useApi<Overview>("/api/overview");
   const { visited, ladderPrediction } = useApp();
   const j = journey(data, visited);
+  const router = useRouter();
+  const { hydrated } = useApp();
+  // First visit: start with the discovery journey itself, not a dashboard.
+  useEffect(() => {
+    if (data && hydrated && j.done === 0 && !visited.includes("intent") && !data.fragments) router.replace("/steps/intent");
+  }, [data, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
   const status = (slug: string): [string, "ok" | "neutral" | "warn"] => {
     if (!data) return ["…", "neutral"];
     switch (slug) {

@@ -1,26 +1,46 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function guest(page: Page) {
-  // No login page: the first visit starts a guest session and lands on the overview.
+  // No login page: the first visit starts a guest session and opens Step 1's first question.
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /memory for what business data means/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What industry do you work in?" })).toBeVisible();
+}
+
+async function discover(page: Page) {
+  await page.goto("/steps/intent");
+  await page.getByRole("button", { name: /Energy & Operations/ }).click();
+  await expect(page.getByRole("heading", { name: "Which parts of the business do you work with?" })).toBeVisible();
+  await page.getByRole("button", { name: /Drilling performance/ }).click();
+  await page.getByRole("button", { name: "Continue →" }).click();
+  await expect(page.getByRole("heading", { name: "What would you most like to know?" })).toBeVisible();
+  await page.getByRole("button", { name: "How much downtime did each rig have last month?" }).click();
+  await page.getByRole("button", { name: "Which wells are drilling right now?" }).click();
+  await expect(page.getByText(/These hinge on what your team means by/)).toBeVisible();
+  await page.getByRole("button", { name: "Continue →" }).click();
+  const meaning = page.getByRole("heading", { name: "Same word, different meaning" });
+  await expect(meaning).toBeVisible();
+  await page.getByLabel(/Only unplanned breakdowns/).check();
+  await page.getByRole("button", { name: "Continue →" }).click();
+  const learned = page.getByRole("heading", { name: "Here's what we've learned" });
+  await expect(meaning.or(learned)).toBeVisible();
+  while (await meaning.isVisible()) {
+    await page.getByLabel("It depends on the report").check();
+    await page.getByRole("button", { name: "Continue →" }).click();
+    await expect(meaning.or(learned)).toBeVisible();
+  }
+  await expect(learned).toBeVisible();
+  await expect(page.getByText(/downtime = only unplanned breakdowns/i)).toBeVisible();
+  await page.getByRole("button", { name: "Looks good →" }).click();
+  await expect(page.getByRole("heading", { name: "Now let's explore your data" })).toBeVisible();
 }
 
 test("guest walks through all nine steps", async ({ page }) => {
   await guest(page);
 
   // Step 1
-  await page.goto("/steps/intent");
-  await page.getByRole("button", { name: "Start" }).click();
-  await expect(page.getByText("Looks like drilling operations")).toBeVisible();
-  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Yes →" }).click();
-  await page.getByRole("button", { name: "← Not us" }).click();
-  await expect(page.getByText("Same word, different meaning")).toBeVisible();
-  await page.getByRole("button", { name: /Only unplanned breakdowns/ }).click();
-  await page.getByRole("button", { name: "Accept" }).first().click();
-  await expect(page.getByText(/^Because you care about/)).toBeVisible();
-  await page.getByRole("button", { name: "Save intent profile" }).click();
-  await expect(page.getByText(/Saved intent_profile.json/)).toBeVisible();
+  await discover(page);
+  await page.getByRole("link", { name: "Continue to data sources →" }).click();
+  await expect(page.getByRole("heading", { name: /Connect sources/ })).toBeVisible();
 
   // Step 2
   await page.goto("/steps/sources");
@@ -103,7 +123,8 @@ test("admin can invite and the invite creates an account", async ({ page, browse
   await p2.getByLabel("Email").fill(`sam+${Date.now()}@example.com`);
   await p2.getByLabel("Password").fill("correct horse battery");
   await p2.getByRole("button", { name: "Create account" }).click();
-  await expect(p2.getByRole("heading", { name: /memory for what business data means/i })).toBeVisible();
+  // A fresh account starts the journey at Step 1.
+  await expect(p2.getByRole("heading", { name: "What industry do you work in?" })).toBeVisible();
   await ctx.close();
 });
 
@@ -112,30 +133,46 @@ test("visitors go straight in, deep links included; /login is hidden", async ({ 
   await expect(page).toHaveURL(/\/steps\/health$/);
   await expect(page.getByRole("heading", { name: "Context health check" })).toBeVisible();
   await page.goto("/login");
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(steps\/intent)?$/);
 });
 
-test("journey: next-step action, progress and checkmarks", async ({ page }) => {
+test("journey: steps unlock as you go, with one next action and checkmarks", async ({ page }) => {
   await guest(page);
-  await expect(page.getByText("Start here")).toBeVisible();
-  await page.getByRole("link", { name: "Begin →" }).click();
-  await expect(page).toHaveURL(/\/steps\/intent$/);
+  const nav = page.getByRole("navigation", { name: "Steps" });
+  await expect(nav.getByRole("link", { name: /Sources/ })).toBeVisible();
+  await expect(nav.getByRole("link", { name: /Memory/ })).toHaveCount(0);
+  await expect(nav.getByText(/more steps unlock as you go/)).toBeVisible();
+  await discover(page);
   await page.goto("/steps/sources");
-  await expect(page.getByRole("link", { name: /Next: Step 3/ })).toBeVisible();
   await page.getByRole("link", { name: /Next: Step 3/ }).click();
   await expect(page.getByRole("heading", { name: "Messiness report" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Steps" }).getByText("(done)").first()).toBeAttached();
+  await expect(nav.getByText("(done)").first()).toBeAttached();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /memory for what business data means/i })).toBeVisible();
 });
 
-test("swipe deck works from the keyboard", async ({ page }) => {
+test("discovery works from the keyboard and Back keeps answers", async ({ page }) => {
   await guest(page);
-  await page.goto("/steps/intent");
-  await page.getByRole("button", { name: "Start" }).click();
-  const card = page.getByLabel(/^Question card:/);
-  await card.focus();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowLeft");
-  await expect(page.getByText(/^3 \/ 12$/)).toBeVisible();
+  const energy = page.getByRole("button", { name: /Energy & Operations/ });
+  await energy.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Which parts of the business do you work with?" })).toBeVisible();
+  const area = page.getByRole("button", { name: /Well costs/ });
+  await area.focus();
+  await page.keyboard.press("Space");
+  await expect(area).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "← Back" }).click();
+  await expect(page.getByRole("heading", { name: "What industry do you work in?" })).toBeVisible();
+  await energy.click();
+  await expect(page.getByRole("button", { name: /Well costs/ })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("something else: free text finds the closest world", async ({ page }) => {
+  await guest(page);
+  await page.getByRole("button", { name: /Something else/ }).click();
+  await page.getByLabel("Tell us about your business").fill("We track loan pull-through and rate locks by branch");
+  await page.getByRole("button", { name: "Find my world" }).click();
+  await expect(page.getByRole("button", { name: /Pull-through & conversion/ })).toBeVisible();
 });
 
 test("predict before the ladder is revealed", async ({ page }) => {
@@ -161,19 +198,16 @@ test.describe("phone width", () => {
   }
   test("mobile menu shows journey progress", async ({ page }) => {
     await guest(page);
-    await page.getByRole("button", { name: /Steps · \d\/9/ }).click();
+    await page.getByRole("button", { name: /Journey · \d+ done/ }).click();
     await expect(page.locator("#mobile-nav").getByRole("link", { name: /Sources/ })).toBeVisible();
   });
 });
 
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
-  test("glow pulse animation is off", async ({ page }) => {
+  test("step transitions are off", async ({ page }) => {
     await guest(page);
-    await page.goto("/steps/intent");
-    await page.getByRole("button", { name: "Start" }).click();
-    await page.getByRole("button", { name: "Yes →" }).click();
-    const name = await page.locator(".glow-pulse").first().evaluate((el) => getComputedStyle(el).animationName);
+    const name = await page.locator(".animate-stage-in").first().evaluate((el) => getComputedStyle(el).animationName);
     expect(name).toBe("none");
   });
 });

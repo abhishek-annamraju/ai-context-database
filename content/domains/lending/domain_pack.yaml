@@ -38,5 +38,11 @@ candidate_questions:
   - {id: l10, text: "Gross margin per loan by month", personas: [capital_markets], terms: [profitability]}
   - {id: l11, text: "Time spent per milestone", personas: [ops_lead], terms: [cycle time]}
   - {id: l12, text: "Lock-to-fund conversion by product", personas: [capital_markets], terms: [pull-through]}
+subdomains:
+  - {id: pipeline, label: Loan pipeline & cycle time, icon: chart, personas: [ops_lead], terms: [cycle time], questions: [l02, l05, l11]}
+  - {id: pull_through, label: Pull-through & conversion, icon: funnel, personas: [branch_manager, capital_markets], terms: [pull-through], questions: [l01, l12, l09]}
+  - {id: pricing_locks, label: Pricing & rate locks, icon: tag, personas: [capital_markets], terms: [], questions: [l03, l10, l12]}
+  - {id: profitability, label: Loan profitability, icon: coins, personas: [capital_markets, branch_manager], terms: [profitability], questions: [l04, l10]}
+  - {id: branches, label: Branch & officer performance, icon: building, personas: [branch_manager], terms: [], questions: [l06, l07, l01, l08]}
 fragment_types: [definition, rule, mapping, value_set, exception, tribal_fact, learned_rule]
 documents: []

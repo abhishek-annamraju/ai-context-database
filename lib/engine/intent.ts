@@ -9,8 +9,16 @@ import type { AmbiguousTerm, CandidateQuestion, DomainPack, Persona } from "../c
 
 export type Verdict = "yes" | "no" | "sort_of";
 
+export type Stage = "world" | "areas" | "questions" | "meaning" | "summary" | "next";
+
 export interface IntentState {
   domain: string;
+  /** Where the discovery journey is (Step 1 screens). */
+  stage?: Stage;
+  /** Parts of the business the person works with (pack subdomain ids). */
+  subdomains?: string[];
+  /** Ambiguous terms the person said "it depends" to: still to settle. */
+  unresolved?: string[];
   seeds: string[];
   swipes: Record<string, Verdict>;
   edits: Record<string, string>;
@@ -27,6 +35,8 @@ export interface IntentProfile {
   domain_name: string;
   app_name: string;
   personas: { id: string; name: string }[];
+  subdomains: { id: string; label: string }[];
+  unresolved_terms: string[];
   confirmed_questions: ConfirmedQuestion[];
   rejected_questions: string[];
   pinned_definitions: { term: string; option: string; label: string; definition: string; concept?: { key: string; payload: Record<string, unknown>; scope?: string } }[];
@@ -83,18 +93,88 @@ export const firstGuessLine = (p: DomainPack) => `Looks like ${p.name.toLowerCas
 const termSynonyms = (p: DomainPack, term: string) => [...(p.key_terms.find((t) => t.term === term)?.synonyms ?? []), term.toLowerCase()];
 
 export function initIntent(pack: DomainPack, seeds: string[]): IntentState {
-  const st: IntentState = {
-    domain: pack.domain, seeds: seeds.map((s) => s.trim()).filter(Boolean), swipes: {}, edits: {}, pinned: {}, personaDecisions: {}, customPersonas: [],
+  let st: IntentState = {
+    domain: pack.domain, stage: "areas", subdomains: [], unresolved: [], seeds: [], swipes: {}, edits: {}, pinned: {}, personaDecisions: {}, customPersonas: [],
     termScore: Object.fromEntries([...pack.key_terms.map((t) => t.term), ...pack.ambiguous_terms.map((a) => a.term)].map((t) => [t, 0])),
     personaScore: Object.fromEntries(pack.personas.map((p) => [p.id, 0])),
   };
-  for (const s of st.seeds) {
-    for (const term of Object.keys(st.termScore)) if (phraseHits(s, termSynonyms(pack, term))) st.termScore[term] += 1;
-    for (const p of pack.personas) st.personaScore[p.id] += 0.5 * phraseHits(s, p.keywords ?? []);
-    const best = [...pack.candidate_questions].sort((a, b) => sim(s, b.text) - sim(s, a.text))[0];
-    if (best && sim(s, best.text) > 0.25) for (const pid of best.personas) st.personaScore[pid] += 0.5;
-  }
+  for (const s of seeds) st = addQuestion(pack, st, s);
   return st;
+}
+
+/** A question in the person's own words: it shapes terms and personas like a selected card. */
+export function addQuestion(pack: DomainPack, st: IntentState, text: string, sign = 1): IntentState {
+  const s = text.trim();
+  if (!s) return st;
+  const next: IntentState = structuredClone(st);
+  if (sign > 0) {
+    if (next.seeds.includes(s)) return st;
+    next.seeds.push(s);
+  } else next.seeds = next.seeds.filter((x) => x !== s);
+  for (const term of Object.keys(next.termScore)) if (phraseHits(s, termSynonyms(pack, term))) next.termScore[term] += sign;
+  for (const p of pack.personas) next.personaScore[p.id] = (next.personaScore[p.id] ?? 0) + sign * 0.5 * phraseHits(s, p.keywords ?? []);
+  const best = [...pack.candidate_questions].sort((a, b) => sim(s, b.text) - sim(s, a.text))[0];
+  if (best && sim(s, best.text) > 0.25) for (const pid of best.personas) next.personaScore[pid] = (next.personaScore[pid] ?? 0) + sign * 0.5;
+  return next;
+}
+
+export const removeQuestion = (pack: DomainPack, st: IntentState, text: string) => addQuestion(pack, st, text, -1);
+
+const SUBDOMAIN_W = { persona: 1, term: 0.5 };
+
+/** Choose the parts of the business; their personas and terms gain weight (reversibly). */
+export function setSubdomains(pack: DomainPack, st: IntentState, ids: string[]): IntentState {
+  const next: IntentState = structuredClone(st);
+  const apply = (sid: string, sign: number) => {
+    const sd = pack.subdomains?.find((x) => x.id === sid);
+    if (!sd) return;
+    for (const p of sd.personas) next.personaScore[p] = (next.personaScore[p] ?? 0) + sign * SUBDOMAIN_W.persona;
+    for (const t of sd.terms) next.termScore[t] = (next.termScore[t] ?? 0) + sign * SUBDOMAIN_W.term;
+  };
+  for (const sid of next.subdomains ?? []) apply(sid, -1);
+  next.subdomains = ids.filter((id) => pack.subdomains?.some((x) => x.id === id));
+  for (const sid of next.subdomains) apply(sid, +1);
+  return next;
+}
+
+/** Questions surfaced by the chosen parts of the business, interleaved so each area shows its best first. */
+export function questionsFor(pack: DomainPack, st: IntentState): CandidateQuestion[] {
+  const lists = (st.subdomains ?? []).map((sid) => pack.subdomains?.find((x) => x.id === sid)?.questions ?? []);
+  const ids: string[] = [];
+  for (let i = 0; i < Math.max(0, ...lists.map((l) => l.length)); i++) for (const l of lists) if (l[i] && !ids.includes(l[i])) ids.push(l[i]);
+  const qs = ids.map((id) => pack.candidate_questions.find((q) => q.id === id)!).filter(Boolean);
+  return qs.length ? qs : pack.candidate_questions;
+}
+
+export const isSelected = (st: IntentState, qid: string) => st.swipes[qid] === "yes" || st.swipes[qid] === "sort_of";
+
+/** Select or deselect a question card. */
+export function toggleQuestion(pack: DomainPack, st: IntentState, qid: string): IntentState {
+  if (!isSelected(st, qid)) return swipe(pack, st, qid, "yes");
+  const q = pack.candidate_questions.find((c) => c.id === qid)!;
+  const w = st.swipes[qid] === "yes" ? 1 : 0.5;
+  const next: IntentState = structuredClone(st);
+  delete next.swipes[qid];
+  delete next.edits[qid];
+  for (const p of q.personas) next.personaScore[p] = (next.personaScore[p] ?? 0) - w;
+  for (const t of q.terms) next.termScore[t] = (next.termScore[t] ?? 0) - w;
+  return next;
+}
+
+/** "It depends on the report": keep the ambiguity open instead of pinning one meaning. */
+export function leaveOpen(st: IntentState, term: string): IntentState {
+  const pinned = { ...st.pinned };
+  delete pinned[term];
+  return { ...st, pinned, unresolved: [...new Set([...(st.unresolved ?? []), term])] };
+}
+
+export const MAX_MEANING_QUESTIONS = 3;
+
+/** The next "same word, different meaning" question, only while the answers keep making one relevant. */
+export function nextMeaningQuestion(pack: DomainPack, st: IntentState): AmbiguousTerm | null {
+  const asked = Object.keys(st.pinned).length + (st.unresolved ?? []).length;
+  if (asked >= MAX_MEANING_QUESTIONS) return null;
+  return nextAmbiguity(pack, st);
 }
 
 function cardScore(pack: DomainPack, st: IntentState, q: CandidateQuestion): number {
@@ -143,7 +223,7 @@ export function confirmedQuestions(pack: DomainPack, st: IntentState): Confirmed
 
 export function pendingAmbiguities(pack: DomainPack, st: IntentState): AmbiguousTerm[] {
   return pack.ambiguous_terms
-    .filter((a) => !(a.term in st.pinned) && (st.termScore[a.term] ?? 0) > 0)
+    .filter((a) => !(a.term in st.pinned) && !(st.unresolved ?? []).includes(a.term) && (st.termScore[a.term] ?? 0) > 0)
     .sort((a, b) => (st.termScore[b.term] ?? 0) - (st.termScore[a.term] ?? 0));
 }
 
@@ -156,7 +236,7 @@ export function nextAmbiguity(pack: DomainPack, st: IntentState): AmbiguousTerm 
 export function pin(pack: DomainPack, st: IntentState, term: string, optionId: string): IntentState {
   const a = pack.ambiguous_terms.find((x) => x.term === term);
   if (!a || !a.options.some((o) => o.id === optionId)) throw new Error(`unknown option ${term}:${optionId}`);
-  return { ...st, pinned: { ...st.pinned, [term]: optionId } };
+  return { ...st, pinned: { ...st.pinned, [term]: optionId }, unresolved: (st.unresolved ?? []).filter((t) => t !== term) };
 }
 
 export function pinnedDefinitions(pack: DomainPack, st: IntentState): IntentProfile["pinned_definitions"] {
@@ -194,9 +274,13 @@ export function acceptedPersonas(pack: DomainPack, st: IntentState): Persona[] {
 
 export function readiness(pack: DomainPack, st: IntentState): number {
   const confirmed = confirmedQuestions(pack, st).length;
-  const pinnedN = Object.keys(st.pinned).length;
-  const relevant = pendingAmbiguities(pack, st).length + pinnedN;
-  const r = 0.4 * Math.min(1, confirmed / 6) + 0.3 * (relevant ? pinnedN / relevant : 0) + 0.15 * Math.min(1, acceptedPersonas(pack, st).length) + 0.15 * Math.min(1, Object.keys(st.swipes).length / 10);
+  const settled = Object.keys(st.pinned).length + (st.unresolved ?? []).length;
+  const relevant = pendingAmbiguities(pack, st).length + settled;
+  const r =
+    0.15 * ((st.subdomains ?? []).length ? 1 : 0) +
+    0.35 * Math.min(1, confirmed / 3) +
+    0.3 * (relevant ? Math.min(1, settled / Math.min(relevant, MAX_MEANING_QUESTIONS)) : confirmed ? 1 : 0) +
+    0.2 * Math.min(1, acceptedPersonas(pack, st).length);
   return Math.round(r * 1000) / 1000;
 }
 
@@ -256,6 +340,8 @@ export function profile(pack: DomainPack, st: IntentState): IntentProfile {
   return {
     domain: pack.domain, domain_name: pack.name, app_name: pack.app_name,
     personas: acceptedPersonas(pack, st).map((p) => ({ id: p.id, name: p.name })),
+    subdomains: (st.subdomains ?? []).map((id) => ({ id, label: pack.subdomains?.find((x) => x.id === id)?.label ?? id })),
+    unresolved_terms: st.unresolved ?? [],
     confirmed_questions: confirmedQuestions(pack, st),
     rejected_questions: Object.entries(st.swipes).filter(([, v]) => v === "no").map(([k]) => k),
     pinned_definitions: pinnedDefinitions(pack, st),
