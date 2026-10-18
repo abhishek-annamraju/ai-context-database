@@ -1,0 +1,1454 @@
+# Drilling industry library: business terms and terminology (extends model.yaml concepts).
+# Pack key terms and ambiguous terms without a core item
+- id: term.downtime
+  name: downtime
+  definition: "Rig time lost to unplanned breakdowns or, more broadly, any time the rig is not making planned progress; in most operators it is a subset of NPT limited to equipment failure and hole-problem categories."
+  synonyms: [breakdown time, rig downtime, equipment downtime]
+  example: "Rig R-07 logged 14.5 h of downtime in March, all of it top-drive failure, out of 31 h total NPT."
+  misunderstanding: "Treated as a synonym for NPT, which double-counts waiting time and planned maintenance in downtime reports."
+  topic: maintenance_downtime
+- id: term.mobilisation
+  name: mobilisation
+  definition: "Moving a rig, its crew and equipment to a new well location and rigging it up ready to spud, together with the lump-sum or day-rate charges for that move."
+  synonyms: [mobilization, rig move, mob]
+  abbreviations: [MOB]
+  example: "Mobilisation of R-04 from Eagle North pad 3 to pad 5 took 4.5 days and cost USD 610,000."
+  misunderstanding: "Finance often excludes it from cost per foot while operations include it, so the same well shows two different unit costs."
+  topic: well_costs
+- id: term.duplicates
+  name: duplicates
+  definition: "Records loaded more than once, such as a daily drilling report resubmitted after correction or a sensor snapshot resent by the historian, that inflate sums and counts if not deduplicated."
+  synonyms: [duplicate reports, dupes, double loads, loaded twice]
+  example: "W-012-MB had 46 report rows but only 41 distinct report dates because five DDRs were resent after the morning call."
+  misunderstanding: "Assuming every duplicate is an error; a revised report legitimately supersedes the earlier version and the latest one must be kept."
+  topic: drilling_performance
+- id: term.npt_by_contractor
+  name: NPT by contractor
+  definition: "NPT hours grouped by service company, either restricted to events the contractor is accountable for or covering all NPT on that contractor's rigs."
+  synonyms: [contractor NPT, NPT per contractor, contractor lost time]
+  example: "Contractor-caused NPT for Atlas Drilling was 62 h in Q2, but all NPT on Atlas rigs was 188 h."
+  misunderstanding: "Charging all NPT on a contractor's rig to that contractor, including weather and operator-caused waiting."
+  topic: maintenance_downtime
+- id: term.currently_drilling
+  name: currently drilling
+  definition: "A well whose status is Drilling and, under most reporting standards, that has filed a daily report recently enough to prove it is still active."
+  synonyms: [active wells, drilling now, wells on hole]
+  example: "Status shows 23 wells Drilling, but only 17 have a DDR in the last 60 days, so 17 are reported as currently drilling."
+  misunderstanding: "Trusting the master-data status field, which is often not updated when a well is suspended or released."
+  topic: drilling_performance
+- id: term.unassigned_responsibility
+  name: unassigned responsibility
+  definition: "NPT events that have no responsible party recorded yet because the classification review has not been completed."
+  synonyms: [under review NPT, unallocated NPT, null responsible party]
+  example: "Of 412 NPT hours in August, 37 h had unassigned responsibility and were shown as Under Review."
+  misunderstanding: "Defaulting unassigned time to Operator, which understates contractor accountability until the review closes."
+  topic: maintenance_downtime
+- id: term.latest_reading
+  name: latest reading
+  definition: "The most recent sensor value for a tag and wellbore, determined by snapshot timestamp and key, which may be blank if the newest snapshot was invalidated."
+  synonyms: [current reading, latest value, last snapshot]
+  example: "The latest standpipe reading for W-021-MB at 14:02:11 is 3,420 psi."
+  misunderstanding: "Falling back silently to the last good value hides a sensor that has just failed."
+  topic: equipment_sensors
+- id: term.average_rop
+  name: average ROP
+  definition: "Rate of penetration aggregated over several intervals or runs, either as total footage divided by total drilling hours (weighted) or as the mean of individual run ROPs."
+  synonyms: [mean ROP, overall ROP, section ROP]
+  example: "Three bit runs drilled 3,000 ft in 60 h, so weighted average ROP is 50 ft/h even though the mean of run ROPs is 62 ft/h."
+  misunderstanding: "Averaging run ROPs lets a short fast run dominate; the weighted method is the industry default."
+  topic: drilling_performance
+- id: term.days_on_well
+  name: days on well
+  definition: "Elapsed rig days spent on a well or wellbore from spud (or rig acceptance) to rig release, counted as distinct report dates."
+  synonyms: [rig days, days on location, well duration]
+  example: "W-034-MB took 38 days on well against 32 AFE days."
+  misunderstanding: "Counting report rows instead of distinct dates, so resubmitted reports add phantom days."
+  topic: drilling_performance
+
+# Drilling performance
+- id: term.true_vertical_depth
+  name: True Vertical Depth
+  definition: "Vertical distance from the depth reference (usually rotary kelly bushing) to a point in the wellbore, ignoring the path length."
+  synonyms: [vertical depth]
+  abbreviations: [TVD]
+  example: "The lateral reached 18,200 ft MD at 8,950 ft TVD."
+  misunderstanding: "Comparing TVD on one well to MD on another; footage and cost per foot always use MD."
+  topic: drilling_performance
+- id: term.measured_depth
+  name: Measured Depth
+  definition: "Length of the wellbore measured along its actual path from the depth reference, the basis for footage and depth progress."
+  synonyms: [along-hole depth, AHD]
+  abbreviations: [MD]
+  example: "Midnight depth was 12,450 ft MD, 610 ft deeper than the previous report."
+  misunderstanding: "Assuming MD equals TVD; they diverge as soon as the well deviates from vertical."
+  topic: drilling_performance
+- id: term.total_depth
+  name: Total Depth
+  definition: "The final measured depth reached by a wellbore when drilling of that bore is finished."
+  synonyms: [final depth, TD reached]
+  abbreviations: [TD]
+  example: "W-018-MB reached TD at 15,870 ft MD on day 27."
+  misunderstanding: "Confusing planned target depth with actual TD reached."
+  topic: drilling_performance
+- id: term.depth_reference_datum
+  name: Depth Reference Datum
+  definition: "The fixed elevation from which all depths on a well are measured, such as rotary kelly bushing (RKB), drill floor or mean sea level."
+  synonyms: [depth datum, zero depth point]
+  abbreviations: [RKB, DF, MSL]
+  example: "Depths on W-040 are referenced to RKB, which is 32 ft above ground level."
+  misunderstanding: "Mixing datums after a rig change shifts every depth by the difference in RKB elevation."
+  topic: drilling_performance
+- id: term.kickoff_point
+  name: Kickoff Point
+  definition: "The measured depth at which a wellbore starts to deviate from the parent bore or from vertical, including the departure point of a sidetrack."
+  synonyms: [KOP depth, sidetrack point]
+  abbreviations: [KOP]
+  example: "ST1 was kicked off at 9,300 ft MD from the main bore after the fish could not be recovered."
+  misunderstanding: "Counting sidetrack footage from surface instead of from the KOP double-counts the shared upper hole."
+  topic: drilling_performance
+- id: term.sidetrack
+  name: Sidetrack
+  definition: "A new wellbore drilled from an existing bore, either to bypass an obstruction (fish, collapse) or to reach a new geological target."
+  synonyms: [ST, bypass, redrill]
+  example: "W-012-ST1 was drilled from 9,300 ft after the stuck BHA was abandoned in the main bore."
+  misunderstanding: "Treating a sidetrack as a new well; it is a new wellbore of the same well."
+  topic: drilling_performance
+- id: term.main_bore
+  name: Main Bore
+  definition: "The original wellbore of a well, from surface to its total depth, before any sidetrack or lateral."
+  synonyms: [original hole, motherbore, MB]
+  example: "W-012-MB is the main bore; W-012-ST1 is its first sidetrack."
+  topic: drilling_performance
+- id: term.hole_section
+  name: Hole Section
+  definition: "An interval of the well drilled with one bit size between two casing points, such as the 17-1/2 in, 12-1/4 in or 8-1/2 in section."
+  synonyms: [section, interval, phase]
+  example: "The 12-1/4 in section was planned at 6 days and took 8.5 days."
+  misunderstanding: "Comparing section performance across wells with different casing designs."
+  topic: drilling_performance
+- id: term.casing_point
+  name: Casing Point
+  definition: "The planned depth at which drilling of a hole section stops so casing can be run and cemented."
+  synonyms: [casing setting depth, shoe depth]
+  example: "The 9-5/8 in casing point was set at 7,850 ft MD, 50 ft into the competent shale."
+  topic: drilling_performance
+- id: term.bottom_hole_assembly
+  name: Bottom Hole Assembly
+  definition: "The lower part of the drill string from the bit up to the drill pipe, including motors or rotary steerables, MWD/LWD tools, stabilisers and drill collars."
+  synonyms: [BHA, assembly]
+  abbreviations: [BHA]
+  example: "BHA #4 was an 8-1/2 in PDC on a rotary steerable with gamma and resistivity LWD."
+  topic: drilling_performance
+- id: term.drill_string
+  name: Drill String
+  definition: "The full assembly of drill pipe, heavy-weight pipe and BHA that transmits rotation, weight and drilling fluid to the bit."
+  synonyms: [string, drill stem]
+  example: "The drill string weighed 245 klbf in the air at 14,000 ft."
+  topic: drilling_performance
+- id: term.weight_on_bit
+  name: Weight on Bit
+  definition: "The downward force applied to the bit, normally derived from the drop in hookload between off-bottom and on-bottom."
+  synonyms: [bit weight, WOB]
+  abbreviations: [WOB]
+  example: "The driller ran 25-30 klbf WOB at 140 RPM in the lateral."
+  misunderstanding: "Surface WOB overstates downhole WOB in high-friction deviated wells."
+  topic: drilling_performance
+- id: term.rotary_speed
+  name: Rotary Speed
+  definition: "Revolutions per minute of the drill string at surface; bit speed adds motor RPM when a mud motor is used."
+  synonyms: [RPM, string speed, surface RPM]
+  abbreviations: [RPM]
+  example: "Surface RPM was 60 with a motor adding 120, for 180 RPM at the bit."
+  topic: drilling_performance
+- id: term.mechanical_specific_energy
+  name: Mechanical Specific Energy
+  definition: "Energy spent to remove a unit volume of rock, computed from WOB, torque, RPM, ROP and bit area; used to detect inefficient drilling and dysfunction."
+  synonyms: [MSE, drilling efficiency energy]
+  abbreviations: [MSE]
+  example: "MSE rose from 45 to 120 kpsi while ROP fell, indicating bit balling."
+  topic: drilling_performance
+- id: term.connection_time
+  name: Connection Time
+  definition: "Time to add a stand or joint of drill pipe, commonly measured slips-to-slips or weight-to-weight."
+  synonyms: [slips-to-slips time, weight-to-weight time]
+  example: "Average slips-to-slips connection time on R-11 dropped from 4.8 to 3.1 minutes after crew training."
+  misunderstanding: "Slips-to-slips and weight-to-weight times are not comparable; the latter includes surveys and reaming."
+  topic: drilling_performance
+- id: term.tripping
+  name: Tripping
+  definition: "Pulling the drill string out of the hole (POOH) or running it back in (RIH), typically to change a bit or BHA."
+  synonyms: [trip, round trip, POOH, RIH]
+  example: "The round trip to change the bit took 18 h at 1,400 ft/h average trip speed."
+  topic: drilling_performance
+- id: term.trip_speed
+  name: Trip Speed
+  definition: "Average depth moved per hour while tripping, excluding stops for circulation or tight hole."
+  synonyms: [tripping rate, running speed]
+  example: "Trip speed in cased hole was 2,100 ft/h versus 900 ft/h in open hole."
+  topic: drilling_performance
+- id: term.flat_time
+  name: Flat Time
+  definition: "Time on the well when depth does not increase, such as tripping, casing, cementing, testing and NPT, shown as horizontal segments on the depth-days curve."
+  synonyms: [non-drilling time]
+  example: "Flat time made up 58% of the 32 days on W-022."
+  misunderstanding: "Flat time is not all lost time; casing and cementing are planned productive operations."
+  topic: drilling_performance
+- id: term.invisible_lost_time
+  name: Invisible Lost Time
+  definition: "Time lost to operations performed slower than the achievable benchmark, such as slow connections or trips, that is not recorded as NPT."
+  synonyms: [hidden lost time]
+  abbreviations: [ILT]
+  example: "Against a 3-minute connection benchmark, 210 connections at 5 minutes created 7 h of ILT."
+  misunderstanding: "ILT never appears in the NPT log, so NPT-only reviews miss it."
+  topic: drilling_performance
+- id: term.technical_limit
+  name: Technical Limit
+  definition: "The theoretical best duration for a well or operation if every activity were performed at the best demonstrated performance with no lost time."
+  synonyms: [technical limit time, best composite well]
+  example: "The technical limit for the pad wells is 18.5 days against a P50 of 24 days."
+  topic: drilling_performance
+- id: term.depth_vs_days_curve
+  name: Depth vs Days Curve
+  definition: "A chart of measured depth against elapsed days showing planned and actual progress for a well."
+  synonyms: [time-depth curve, drilling curve, D vs D]
+  example: "The actual curve crossed below plan on day 9 when the rig waited on a replacement mud pump."
+  topic: drilling_performance
+- id: term.dogleg_severity
+  name: Dogleg Severity
+  definition: "The rate of change of wellbore direction, combining inclination and azimuth change, normalised per 100 ft or per 30 m."
+  synonyms: [DLS, build rate severity]
+  abbreviations: [DLS]
+  example: "The curve section was planned at 10°/100 ft DLS and reached a maximum of 11.8°/100 ft."
+  misunderstanding: "DLS per 100 ft and per 30 m differ by about 1.6%, which matters when comparing against tool limits."
+  topic: drilling_performance
+- id: term.inclination
+  name: Inclination
+  definition: "Angle of the wellbore from vertical at a survey station, 0° being vertical and 90° horizontal."
+  synonyms: [inc, hole angle, deviation]
+  example: "The lateral was landed at 90.5° inclination."
+  topic: drilling_performance
+- id: term.azimuth
+  name: Azimuth
+  definition: "The compass direction of the wellbore at a survey station, measured clockwise from a north reference (true, grid or magnetic)."
+  synonyms: [hole direction, azi]
+  example: "The lateral was drilled at 179.2° grid azimuth."
+  misunderstanding: "Mixing magnetic and grid north without declination and convergence corrections."
+  topic: drilling_performance
+- id: term.directional_survey
+  name: Directional Survey
+  definition: "A measurement of inclination and azimuth at a measured depth, used to calculate the wellbore position."
+  synonyms: [survey station, survey]
+  example: "Surveys were taken every 94 ft at each connection in the lateral."
+  topic: drilling_performance
+- id: term.measurement_while_drilling
+  name: Measurement While Drilling
+  definition: "Downhole tools that transmit directional surveys and drilling parameters to surface in real time, usually by mud-pulse telemetry."
+  synonyms: [MWD]
+  abbreviations: [MWD]
+  example: "The MWD tool lost pulse detection at 11,200 ft, forcing a trip."
+  topic: drilling_performance
+- id: term.logging_while_drilling
+  name: Logging While Drilling
+  definition: "Downhole formation evaluation measurements such as gamma ray, resistivity and density acquired while drilling."
+  synonyms: [LWD]
+  abbreviations: [LWD]
+  example: "LWD gamma ray was used to geosteer the lateral within a 12 ft target window."
+  topic: drilling_performance
+- id: term.rotary_steerable_system
+  name: Rotary Steerable System
+  definition: "A downhole tool that steers the bit while the whole string rotates, avoiding slide drilling."
+  synonyms: [RSS, rotary steerable]
+  abbreviations: [RSS]
+  example: "Switching to an RSS raised lateral ROP from 85 to 140 ft/h."
+  topic: drilling_performance
+- id: term.mud_motor
+  name: Mud Motor
+  definition: "A positive displacement motor in the BHA that turns the bit using drilling fluid flow; a bent housing allows directional control."
+  synonyms: [PDM, downhole motor]
+  abbreviations: [PDM]
+  example: "A 1.5° bent-housing motor was used to build the curve at 9°/100 ft."
+  topic: drilling_performance
+- id: term.slide_drilling
+  name: Slide Drilling
+  definition: "Drilling with a steerable motor while the string does not rotate, to change hole direction."
+  synonyms: [sliding, oriented drilling]
+  example: "The curve was 40% slide by footage, with slide ROP of 35 ft/h versus 110 ft/h rotating."
+  topic: drilling_performance
+- id: term.geosteering
+  name: Geosteering
+  definition: "Adjusting the well path in real time using LWD data to keep the bore inside the target reservoir layer."
+  synonyms: [steering in zone]
+  example: "Geosteering kept 96% of the 9,800 ft lateral in the target zone."
+  topic: drilling_performance
+- id: term.lateral_length
+  name: Lateral Length
+  definition: "Measured length of the horizontal section of a well from the landing point to total depth."
+  synonyms: [horizontal length, completed lateral]
+  example: "W-041 has a 10,250 ft lateral length."
+  topic: drilling_performance
+- id: term.landing_point
+  name: Landing Point
+  definition: "The point where the curve section reaches the target inclination and enters the reservoir, marking the start of the lateral."
+  synonyms: [heel, landing]
+  example: "The well landed at 9,120 ft MD, 8,710 ft TVD."
+  topic: drilling_performance
+- id: term.pdc_bit
+  name: PDC Bit
+  definition: "A fixed-cutter drill bit with polycrystalline diamond compact cutters that shear rock, the dominant bit type in most sections."
+  synonyms: [fixed cutter bit, diamond bit]
+  abbreviations: [PDC]
+  example: "A 6-blade 16 mm PDC drilled the 8-1/2 in section in one run."
+  topic: drilling_performance
+- id: term.roller_cone_bit
+  name: Roller Cone Bit
+  definition: "A bit with rotating cones carrying steel teeth or tungsten carbide inserts that crush and gouge rock, used in hard or interbedded formations."
+  synonyms: [tricone bit, rock bit]
+  example: "A tricone insert bit was used for the 26 in surface hole through boulder beds."
+  topic: drilling_performance
+- id: term.iadc_dull_grading
+  name: IADC Dull Grading
+  definition: "The standard eight-field code describing bit wear when pulled: inner and outer cutter wear, dull characteristic, location, bearing, gauge, other characteristic and reason pulled."
+  synonyms: [dull grade, bit grading]
+  example: "The bit was graded 2-4-WT-S-X-I-CT-TD."
+  topic: drilling_performance
+- id: term.bit_run
+  name: Bit Run
+  definition: "One trip of a bit in the hole from the depth it started drilling to the depth it was pulled, the unit for footage, hours and ROP per bit."
+  synonyms: [run, bit trip]
+  example: "Bit run 5 drilled 3,420 ft in 41.5 h for 82 ft/h."
+  topic: drilling_performance
+- id: term.equivalent_circulating_density
+  name: Equivalent Circulating Density
+  definition: "The effective mud density at a depth while circulating, equal to static mud weight plus the annular friction pressure expressed as density."
+  synonyms: [ECD, dynamic mud weight]
+  abbreviations: [ECD]
+  example: "With 10.2 ppg mud, ECD at the shoe was 10.9 ppg at 650 gpm."
+  misunderstanding: "Checking only static mud weight against fracture gradient; ECD can cause losses even when mud weight is safe."
+  topic: drilling_performance
+- id: term.mud_weight
+  name: Mud Weight
+  definition: "The density of the drilling fluid, set to balance formation pore pressure without exceeding fracture gradient."
+  synonyms: [MW, mud density]
+  abbreviations: [MW, ppg]
+  example: "Mud weight was raised from 9.8 to 10.4 ppg after connection gas increased."
+  topic: drilling_performance
+- id: term.drilling_fluid
+  name: Drilling Fluid
+  definition: "The fluid circulated through the string and annulus to cool the bit, carry cuttings, control pressure and stabilise the hole."
+  synonyms: [mud, drilling mud]
+  example: "The 8-1/2 in section used an oil-based drilling fluid with 75:25 oil-water ratio."
+  topic: drilling_performance
+- id: term.oil_based_mud
+  name: Oil-Based Mud
+  definition: "A drilling fluid with oil or synthetic base as the continuous phase, used for shale inhibition and lubricity in demanding sections."
+  synonyms: [OBM, synthetic-based mud, SBM, invert emulsion]
+  abbreviations: [OBM, SBM]
+  example: "OBM losses cost USD 92,000 after 580 bbl were lost to a fault."
+  topic: drilling_performance
+- id: term.water_based_mud
+  name: Water-Based Mud
+  definition: "A drilling fluid with water as the continuous phase, typically cheaper and easier to dispose of than oil-based mud."
+  synonyms: [WBM]
+  abbreviations: [WBM]
+  example: "The surface and intermediate sections were drilled with an inhibitive WBM."
+  topic: drilling_performance
+- id: term.hole_cleaning
+  name: Hole Cleaning
+  definition: "Removal of drilled cuttings from the wellbore by flow rate, rotation and mud rheology; poor hole cleaning leads to packoffs and stuck pipe."
+  synonyms: [cuttings transport]
+  example: "The driller circulated two bottoms-up at 120 RPM before the trip to ensure hole cleaning."
+  topic: drilling_performance
+- id: term.pore_pressure
+  name: Pore Pressure
+  definition: "Pressure of fluids in the pore spaces of a formation, usually expressed as an equivalent mud weight."
+  synonyms: [formation pressure, PP]
+  example: "Pore pressure ramps to 11.2 ppg EMW below 10,500 ft in the overpressured shale."
+  topic: drilling_performance
+- id: term.fracture_gradient
+  name: Fracture Gradient
+  definition: "The pressure gradient at which the formation fractures and takes fluid, the upper limit of the mud weight window."
+  synonyms: [frac gradient, FG]
+  example: "The LOT at the 13-3/8 in shoe gave a 14.1 ppg fracture gradient."
+  topic: drilling_performance
+- id: term.mud_weight_window
+  name: Mud Weight Window
+  definition: "The safe range of mud density between pore pressure (or wellbore stability limit) and fracture gradient at a given depth."
+  synonyms: [drilling margin, pressure window]
+  example: "The window narrowed to 0.4 ppg in the depleted sand, so MPD was planned."
+  topic: drilling_performance
+- id: term.casing
+  name: Casing
+  definition: "Steel pipe run into a drilled section and cemented to isolate formations, support the hole and provide pressure integrity."
+  synonyms: [casing string, pipe]
+  example: "58 joints of 9-5/8 in 47 lb/ft L-80 casing were run to 7,850 ft."
+  topic: drilling_performance
+- id: term.liner
+  name: Liner
+  definition: "A casing string that does not extend to surface but hangs off inside the previous casing."
+  synonyms: [drilling liner, production liner]
+  example: "A 7 in liner was hung 300 ft inside the 9-5/8 in shoe."
+  topic: drilling_performance
+- id: term.cementing
+  name: Cementing
+  definition: "Pumping cement slurry into the annulus between casing and hole to bond and seal the casing."
+  synonyms: [cement job, primary cementing]
+  example: "The cement job pumped 420 bbl of lead and 180 bbl of tail slurry with full returns."
+  topic: drilling_performance
+- id: term.offset_well
+  name: Offset Well
+  definition: "A nearby previously drilled well whose data are used to plan and benchmark a new well."
+  synonyms: [analog well, reference well]
+  example: "Three offset wells on the same pad averaged 21 days spud to rig release."
+  topic: drilling_performance
+- id: term.rig_release
+  name: Rig Release
+  definition: "The date and time the rig is released from a well after completing all planned operations, ending its days on well."
+  synonyms: [release date, rig off]
+  example: "W-019 spud on 3 May and rig release was on 2 June at 18:00."
+  topic: drilling_performance
+- id: term.spud_to_td_days
+  name: Spud to TD Days
+  definition: "Elapsed days from spud to reaching total depth, a common drilling-only benchmark that excludes completion and rig-down."
+  synonyms: [spud-to-TD]
+  example: "Spud to TD on the last four pad wells fell from 19.5 to 14.2 days."
+  misunderstanding: "Comparing spud-to-TD with spud-to-rig-release figures from another operator."
+  topic: drilling_performance
+- id: term.pad_drilling
+  name: Pad Drilling
+  definition: "Drilling several wells from one surface location, moving the rig between slots by skidding or walking instead of full mobilisation."
+  synonyms: [multi-well pad, pad operations]
+  example: "The six-well pad saved 12 rig move days compared with single-well locations."
+  topic: drilling_performance
+- id: term.batch_drilling
+  name: Batch Drilling
+  definition: "Drilling the same hole section on all wells of a pad in sequence before moving to the next section, to reduce BHA and fluid changes."
+  synonyms: [batch sets]
+  example: "All six surface holes were batch drilled before the rig returned for the intermediate sections."
+  topic: drilling_performance
+- id: term.rig_state
+  name: Rig State
+  definition: "The operation the rig is performing at each moment, such as rotating, sliding, tripping, in slips or circulating, derived automatically from surface sensors."
+  synonyms: [rig activity code, operation state]
+  example: "Rig-state detection classified 6.2 h per day as in-slips time."
+  topic: drilling_performance
+- id: term.reaming
+  name: Reaming
+  definition: "Running the bit over an already drilled interval while rotating and circulating, to enlarge, clean or condition the hole."
+  synonyms: [back-reaming, wiper trip]
+  example: "Tight spots required reaming from 8,400 to 8,900 ft before running casing."
+  topic: drilling_performance
+- id: term.well_status_codes
+  name: Well Status Codes
+  definition: "The controlled list of lifecycle states for a well, typically Planned, Drilling, Suspended, Completed and Abandoned."
+  synonyms: [well lifecycle status]
+  example: "W-027 moved from Drilling to Suspended when the rig left to wait on a permit."
+  misunderstanding: "Status lags reality unless updated at each rig move and release."
+  topic: drilling_performance
+- id: term.drilling_program
+  name: Drilling Program
+  definition: "The detailed operational plan for a well listing sections, BHAs, fluids, casing, cementing and contingencies; the rig's instructions."
+  synonyms: [drilling programme, well program]
+  example: "The drilling program allowed 3 days for the 12-1/4 in section."
+  topic: drilling_performance
+- id: term.well_trajectory
+  name: Well Trajectory
+  definition: "The planned or actual three-dimensional path of a wellbore, described by surveys or a directional plan."
+  synonyms: [well path, directional plan]
+  example: "The actual trajectory stayed within 15 ft of plan through the curve."
+  topic: drilling_performance
+- id: term.anti_collision
+  name: Anti-Collision
+  definition: "Analysis of separation between a planned or drilling wellbore and nearby existing wells, using ellipses of uncertainty and separation factors."
+  synonyms: [collision avoidance, separation factor analysis]
+  example: "Drilling stopped when the separation factor to W-008 dropped below 1.5."
+  topic: safety_compliance
+- id: term.wellbore_instability
+  name: Wellbore Instability
+  definition: "Mechanical or chemical failure of the borehole wall, producing cavings, tight hole, washouts or collapse."
+  synonyms: [hole instability, borehole collapse]
+  example: "Splintery cavings at 10,800 ft signalled wellbore instability and mud weight was raised 0.3 ppg."
+  topic: drilling_performance
+- id: term.formation_top
+  name: Formation Top
+  definition: "The measured and vertical depth at which a geological formation is first encountered, used for casing points and geosteering."
+  synonyms: [geological top, marker]
+  example: "The Wolfcamp A top came in 42 ft TVD shallower than prognosed."
+  topic: drilling_performance
+- id: term.completion
+  name: Completion
+  definition: "Operations after drilling that prepare a well to produce or inject, such as running production tubing, perforating and stimulating."
+  synonyms: [well completion, completions]
+  example: "The well was handed over to the completions team for a 45-stage frac."
+  misunderstanding: "Completion costs are usually tracked on a separate AFE and should not enter drilling cost per foot."
+  topic: drilling_performance
+- id: term.plug_and_abandonment
+  name: Plug and Abandonment
+  definition: "Permanently sealing a well with cement plugs and barriers to regulatory standards and removing surface equipment."
+  synonyms: [P&A, abandonment, decommissioning]
+  abbreviations: [P&A]
+  example: "The dry hole W-031 was plugged and abandoned with three cement plugs."
+  topic: safety_compliance
+- id: term.workover
+  name: Workover
+  definition: "Remedial operations on an existing completed well to restore or increase production, often using a smaller workover rig."
+  synonyms: [well intervention, recompletion]
+  example: "A workover replaced the failed ESP on W-006 in 4 days."
+  topic: drilling_performance
+- id: term.on_bottom_time
+  name: On-Bottom Time
+  definition: "Time the bit is actually on bottom making hole, the denominator for on-bottom ROP."
+  synonyms: [on-bottom hours, drilling hours]
+  example: "On-bottom time was 14.2 h of the 24 h report day."
+  topic: drilling_performance
+- id: term.on_bottom_rop
+  name: On-Bottom ROP
+  definition: "Footage divided by hours with the bit on bottom, excluding connections and other off-bottom time."
+  synonyms: [instantaneous ROP, net ROP]
+  example: "On-bottom ROP was 142 ft/h while overall ROP including connections was 96 ft/h."
+  misunderstanding: "Comparing on-bottom ROP with gross ROP from another source."
+  topic: drilling_performance
+- id: term.gross_rop
+  name: Gross ROP
+  definition: "Footage divided by total time in the drilling phase including connections, surveys and reaming."
+  synonyms: [effective ROP, overall ROP]
+  example: "Gross ROP for the lateral was 61 ft/h against 118 ft/h on bottom."
+  topic: drilling_performance
+- id: term.leak_off_test
+  name: Leak-Off Test
+  definition: "A pressure test below a new casing shoe to find the pressure at which the formation starts to take fluid, establishing the fracture gradient for the next section."
+  synonyms: [LOT, formation integrity test, FIT]
+  abbreviations: [LOT, FIT]
+  example: "The FIT at the 9-5/8 in shoe was taken to 13.5 ppg EMW."
+  topic: safety_compliance
+- id: term.managed_pressure_drilling
+  name: Managed Pressure Drilling
+  definition: "Drilling with a closed, pressurised mud system and surface choke to control annular pressure precisely in narrow windows."
+  synonyms: [MPD]
+  abbreviations: [MPD]
+  example: "MPD held 10.6 ppg equivalent at bottom with 10.0 ppg mud in the narrow window."
+  topic: drilling_performance
+- id: term.rig_up_rig_down
+  name: Rig Up / Rig Down
+  definition: "Assembling the rig and its equipment at a location before spud, and disassembling it after release."
+  synonyms: [RU/RD, rig-up, rig-down]
+  abbreviations: [RU, RD]
+  example: "Rig down took 1.5 days and rig up at the next location took 2 days."
+  topic: well_costs
+- id: term.skidding
+  name: Skidding
+  definition: "Moving the rig on rails or a walking system between well slots on a pad or platform without disassembly."
+  synonyms: [walking, skid]
+  example: "Skidding to the next slot took 6 h instead of a 4-day rig move."
+  topic: drilling_performance
+- id: term.rig_acceptance
+  name: Rig Acceptance
+  definition: "The formal point when the operator accepts the rig as ready to work, often after an acceptance inspection, and the operating day rate starts."
+  synonyms: [rig on hire, commencement]
+  example: "R-09 was accepted at 14:00 on 2 April after the BOP test passed."
+  topic: well_costs
+- id: term.report_period
+  name: Report Period Time Breakdown
+  definition: "The allocation of the 24 hours of a report day to operation codes so that productive time, planned flat time and NPT sum to 24."
+  synonyms: [time breakdown, time log, hour codes]
+  example: "The time log showed 13.5 h drilling, 4 h tripping, 2 h circulating and 4.5 h NPT."
+  misunderstanding: "A time log that does not sum to 24 h usually means overlapping or missing entries."
+  topic: drilling_performance
+
+# Maintenance & downtime
+- id: term.npt_category
+  name: NPT Category
+  definition: "The classification of an NPT event from the NPT manual, such as Equipment Failure, Stuck Pipe, Well Control, Waiting on Weather, Waiting on Materials or Planned Maintenance."
+  synonyms: [lost time category, NPT code]
+  example: "The 6 h pump repair was coded NPT category Equipment Failure, subcategory Mud Pump."
+  misunderstanding: "Free-text categories split one cause into many spellings and break trend reports."
+  topic: maintenance_downtime
+- id: term.npt_event
+  name: NPT Event
+  definition: "A single recorded period of non-productive time with start, end, depth, category, description and responsible party."
+  synonyms: [lost time event, trouble event]
+  example: "NPT event 2024-0381 on R-07 lasted 9.25 h at 10,420 ft, Stuck Pipe, responsible Operator."
+  topic: maintenance_downtime
+- id: term.waiting_on_weather
+  name: Waiting on Weather
+  definition: "NPT when operations are suspended because wind, waves, lightning or temperature exceed safe operating limits."
+  synonyms: [WOW, weather downtime]
+  abbreviations: [WOW]
+  example: "The offshore rig logged 52 h WOW during the October storm."
+  misunderstanding: "Some contracts pay full day rate during WOW, others standby rate; the NPT is the same either way."
+  topic: maintenance_downtime
+- id: term.waiting_on_materials
+  name: Waiting on Materials
+  definition: "NPT when operations stop because required equipment, consumables or services have not arrived on location."
+  synonyms: [WOM, waiting on equipment, logistics delay]
+  abbreviations: [WOM]
+  example: "The rig spent 11 h waiting on materials for a late casing delivery."
+  topic: maintenance_downtime
+- id: term.equipment_failure
+  name: Equipment Failure
+  definition: "NPT caused by breakdown of rig or service equipment, such as the top drive, mud pumps, drawworks or downhole tools."
+  synonyms: [equipment breakdown, mechanical failure]
+  example: "Equipment failure accounted for 38% of R-03 NPT, mostly top drive."
+  topic: maintenance_downtime
+- id: term.stuck_pipe
+  name: Stuck Pipe
+  definition: "The drill string cannot be pulled, lowered or rotated, caused by differential sticking, packoff, wellbore geometry or collapse."
+  synonyms: [stuck string, pipe sticking]
+  example: "The BHA became stuck at 10,420 ft and was freed after 9 h of jarring."
+  misunderstanding: "Recording only the jarring time; the fishing, sidetrack and lost equipment that follow belong to the same incident."
+  topic: maintenance_downtime
+- id: term.differential_sticking
+  name: Differential Sticking
+  definition: "Stuck pipe caused by overbalance pressing the stationary string against permeable formation through the mud cake."
+  synonyms: [diff sticking, wall sticking]
+  example: "The string differentially stuck across the depleted sand after a 25-minute survey."
+  topic: maintenance_downtime
+- id: term.pack_off
+  name: Pack-Off
+  definition: "Cuttings or cavings accumulating around the string and blocking circulation, often leading to stuck pipe."
+  synonyms: [packoff, bridging]
+  example: "Standpipe pressure spiked 600 psi as the hole packed off while pulling out."
+  topic: maintenance_downtime
+- id: term.fishing
+  name: Fishing
+  definition: "Operations to recover equipment (the fish) lost or stuck in the well using specialised tools such as overshots and jars."
+  synonyms: [fishing job, fish recovery]
+  example: "Fishing for the twisted-off BHA took 3.5 days before the decision to sidetrack."
+  topic: maintenance_downtime
+- id: term.lost_circulation
+  name: Lost Circulation
+  definition: "Loss of drilling fluid into the formation, partial or total, through natural fractures, vugs or induced fractures."
+  synonyms: [losses, lost returns, mud losses]
+  example: "Total losses at 6,200 ft required 14 h of LCM pills before returns were regained."
+  topic: maintenance_downtime
+- id: term.washout
+  name: Washout
+  definition: "Erosion of a hole in the drill string from high-velocity fluid, or an enlarged borehole section caused by erosion."
+  synonyms: [string washout, hole washout]
+  example: "A 200 psi drop in standpipe pressure revealed a washout in joint 112."
+  topic: maintenance_downtime
+- id: term.twist_off
+  name: Twist-Off
+  definition: "Mechanical failure of the drill string by torsional overload or fatigue, leaving part of the string in the hole."
+  synonyms: [string parted, drill pipe failure]
+  example: "A twist-off at a fatigued connection left 640 ft of BHA in the hole."
+  topic: maintenance_downtime
+- id: term.planned_maintenance
+  name: Planned Maintenance
+  definition: "Scheduled maintenance on rig equipment performed at agreed intervals or during planned windows."
+  synonyms: [scheduled maintenance, PM]
+  example: "The 8 h planned maintenance on the top drive was done while waiting on cement."
+  misunderstanding: "Whether planned maintenance counts as NPT or downtime differs by operator and must be pinned."
+  topic: maintenance_downtime
+- id: term.corrective_maintenance
+  name: Corrective Maintenance
+  definition: "Unscheduled repair work to restore failed equipment to operating condition."
+  synonyms: [breakdown maintenance, repair]
+  example: "Corrective maintenance on mud pump #2 cost USD 48,000 in parts and labour."
+  topic: maintenance_downtime
+- id: term.preventive_maintenance
+  name: Preventive Maintenance
+  definition: "Maintenance performed on a time or run-hour basis before failure to reduce the likelihood of breakdown."
+  synonyms: [PM routine, interval maintenance]
+  example: "Preventive maintenance on the drawworks brakes is due every 500 operating hours."
+  topic: maintenance_downtime
+- id: term.condition_based_maintenance
+  name: Condition-Based Maintenance
+  definition: "Maintenance triggered by measured equipment condition, such as vibration, temperature or oil analysis, rather than fixed intervals."
+  synonyms: [CBM, predictive maintenance]
+  abbreviations: [CBM]
+  example: "Rising gearbox vibration triggered a condition-based bearing change on the top drive."
+  topic: maintenance_downtime
+- id: term.work_order
+  name: Work Order
+  definition: "A maintenance management record authorising and tracking a maintenance task, its labour, parts and cost against an equipment item."
+  synonyms: [WO, maintenance order, job card]
+  abbreviations: [WO]
+  example: "Work order 4000187 in SAP PM covered the swivel packing replacement."
+  topic: maintenance_downtime
+- id: term.maintenance_backlog
+  name: Maintenance Backlog
+  definition: "Approved maintenance work orders that are overdue or not yet completed, usually expressed in hours or crew-weeks."
+  synonyms: [overdue maintenance, backlog]
+  example: "R-05 carried a 320-hour maintenance backlog, 40 h of it on critical equipment."
+  topic: maintenance_downtime
+- id: term.mean_time_between_failures
+  name: Mean Time Between Failures
+  definition: "Average operating time between successive failures of a repairable equipment item."
+  synonyms: [MTBF]
+  abbreviations: [MTBF]
+  example: "Top-drive MTBF across the fleet improved from 610 to 890 operating hours."
+  topic: maintenance_downtime
+- id: term.mean_time_to_repair
+  name: Mean Time to Repair
+  definition: "Average time from equipment failure to restoration of service, including diagnosis and parts waiting."
+  synonyms: [MTTR, mean repair time]
+  abbreviations: [MTTR]
+  example: "Mud-pump MTTR was 5.2 h when spares were on site and 31 h when they were not."
+  topic: maintenance_downtime
+- id: term.critical_equipment
+  name: Critical Equipment
+  definition: "Rig equipment whose failure stops operations or creates a safety risk, such as BOPs, top drive, drawworks and mud pumps, managed with stricter maintenance."
+  synonyms: [safety-critical equipment, SCE]
+  abbreviations: [SCE]
+  example: "All critical equipment work orders must be closed before the rig is accepted."
+  topic: maintenance_downtime
+- id: term.top_drive
+  name: Top Drive
+  definition: "A motor suspended in the derrick that rotates the drill string from the top, replacing the rotary table and kelly."
+  synonyms: [TDS, top drive system]
+  abbreviations: [TDS]
+  example: "Top drive failures caused 22 h of NPT on R-07 in Q3."
+  topic: maintenance_downtime
+- id: term.drawworks
+  name: Drawworks
+  definition: "The hoisting winch of the rig that reels the drilling line to raise and lower the travelling block and drill string."
+  synonyms: [hoist, winch]
+  example: "A drawworks brake fault stopped tripping for 4 h."
+  topic: maintenance_downtime
+- id: term.mud_pump
+  name: Mud Pump
+  definition: "A high-pressure reciprocating pump that circulates drilling fluid down the string; liners, pistons and valves are frequent wear items."
+  synonyms: [triplex pump, slush pump]
+  example: "Mud pump #1 was changed to 6 in liners to deliver 700 gpm."
+  topic: maintenance_downtime
+- id: term.iron_roughneck
+  name: Iron Roughneck
+  definition: "A hydraulic machine on the drill floor that makes up and breaks out drill-pipe connections."
+  synonyms: [automated roughneck, torque wrench]
+  example: "An iron roughneck fault added 1.5 minutes to every connection until repaired."
+  topic: maintenance_downtime
+- id: term.root_cause_analysis
+  name: Root Cause Analysis
+  definition: "A structured investigation, such as 5-Whys or TapRooT, to identify the underlying cause of an NPT event or incident and corrective actions."
+  synonyms: [RCA, failure investigation]
+  abbreviations: [RCA]
+  example: "The RCA for the twist-off found a mis-torqued connection and missing inspection records."
+  topic: maintenance_downtime
+- id: term.repair_rate
+  name: Repair Rate
+  definition: "A reduced contractual day rate, or zero rate, paid while the contractor repairs its own equipment beyond an allowance."
+  synonyms: [zero rate, breakdown rate]
+  example: "After 24 free repair hours per month, R-03 drops to zero rate during equipment repair."
+  topic: well_costs
+- id: term.repair_allowance
+  name: Repair Allowance
+  definition: "Hours per month of contractor equipment repair still paid at operating rate under a drilling contract."
+  synonyms: [maintenance allowance, free repair hours]
+  example: "The contract allows 24 h repair time per month at full rate."
+  topic: well_costs
+- id: term.waiting_on_cement
+  name: Waiting on Cement
+  definition: "Time after a cement job waiting for the slurry to reach compressive strength before further operations."
+  synonyms: [WOC]
+  abbreviations: [WOC]
+  example: "The program allowed 12 h WOC after the surface casing job."
+  misunderstanding: "Planned WOC is productive flat time; only WOC beyond plan due to a problem is NPT."
+  topic: maintenance_downtime
+- id: term.waiting_on_orders
+  name: Waiting on Orders
+  definition: "Time the rig stands by awaiting decisions or instructions from the operator, such as a geological decision or permit."
+  synonyms: [WOO, waiting on decision]
+  abbreviations: [WOO]
+  example: "The rig spent 7 h waiting on orders while geology decided whether to extend the lateral."
+  topic: maintenance_downtime
+- id: term.downhole_tool_failure
+  name: Downhole Tool Failure
+  definition: "Failure of MWD, LWD, RSS, motor or other BHA components that forces a trip or loss of capability."
+  synonyms: [DTF, BHA failure]
+  example: "An RSS electronics failure forced a 20 h trip at 13,100 ft."
+  topic: maintenance_downtime
+- id: term.npt_responsibility_review
+  name: NPT Responsibility Review
+  definition: "The periodic meeting between operator and contractors that agrees the category and responsible party for each NPT event."
+  synonyms: [NPT review meeting, trouble time review]
+  example: "The monthly review reassigned 18 h of mud-pump NPT from Operator to Contractor."
+  topic: maintenance_downtime
+- id: term.spare_parts
+  name: Critical Spares
+  definition: "Spare parts kept on site or in a nearby yard for equipment whose failure would stop the rig."
+  synonyms: [critical spares, rig spares]
+  example: "Keeping a spare top-drive IBOP on site cut repair time from 30 h to 3 h."
+  topic: maintenance_downtime
+- id: term.operating_hours
+  name: Operating Hours
+  definition: "Accumulated running hours of an equipment item, used for interval maintenance and reliability measures."
+  synonyms: [run hours, hour meter]
+  example: "Mud pump #2 has 4,820 operating hours since its last overhaul."
+  topic: maintenance_downtime
+- id: term.category_iv_inspection
+  name: Category IV Inspection
+  definition: "Major periodic inspection of hoisting and well-control equipment, typically every five years, involving full disassembly and recertification per API RP 8B and API 53."
+  synonyms: [CAT IV, five-yearly inspection]
+  example: "The BOP stack was out of service for 21 days for its CAT IV inspection."
+  topic: maintenance_downtime
+- id: term.hole_problems
+  name: Hole Problems
+  definition: "The NPT group covering wellbore-related trouble such as losses, tight hole, packoff, stuck pipe and instability, as opposed to equipment failure."
+  synonyms: [wellbore problems, downhole trouble]
+  example: "Hole problems were 61% of NPT in the intermediate section."
+  topic: maintenance_downtime
+- id: term.rig_move_delay
+  name: Rig Move Delay
+  definition: "Time beyond plan spent moving the rig, caused by road permits, weather, crane availability or equipment damage."
+  synonyms: [move overrun]
+  example: "A road permit delay added 2 days to the planned 4-day rig move."
+  topic: maintenance_downtime
+
+# Well costs & budgets
+- id: term.authorization_for_expenditure
+  name: Authorization for Expenditure
+  definition: "The approved budget document for a well or wellbore, giving estimated cost by category and planned days, signed by the operator and partners before spending."
+  synonyms: [AFE budget, well budget]
+  abbreviations: [AFE]
+  example: "The AFE for W-034 was USD 7.8 million over 32 days."
+  misunderstanding: "The AFE is an approval limit, not a forecast; the latest estimate may differ while the AFE stays fixed."
+  topic: well_costs
+- id: term.supplemental_afe
+  name: Supplemental AFE
+  definition: "An additional authorization raised when the expected cost of a well will exceed the original AFE by more than the allowed tolerance."
+  synonyms: [AFE supplement, AFE revision, supplemental authorization]
+  example: "The sidetrack required a USD 1.4 million supplemental AFE approved by partners."
+  topic: well_costs
+- id: term.day_rate
+  name: Day Rate
+  definition: "The contractual daily charge for the rig and its crew while operating, the largest single drilling cost on most wells."
+  synonyms: [operating rate, rig rate]
+  example: "R-11 is contracted at USD 32,500 per day operating rate."
+  misunderstanding: "The rig day rate is not the spread rate; services, fuel and logistics add 1.5-3 times as much."
+  topic: well_costs
+- id: term.standby_rate
+  name: Standby Rate
+  definition: "A reduced day rate paid when the rig is on location and crewed but not operating at the operator's request."
+  synonyms: [standby with crew, stacked rate]
+  example: "During the permit delay R-04 earned standby rate of USD 24,000 per day."
+  topic: well_costs
+- id: term.moving_rate
+  name: Moving Rate
+  definition: "The day rate paid while the rig is being moved between locations, when mobilisation is not lump-sum."
+  synonyms: [move rate, rig move rate]
+  example: "The rig move took 3 days at a moving rate of USD 28,000."
+  topic: well_costs
+- id: term.spread_rate
+  name: Spread Rate
+  definition: "The total daily cost of all rig and service activity on a well, including rig, services, rentals, fuel, catering and logistics."
+  synonyms: [spread cost, daily spread, burn rate]
+  example: "The spread rate on the offshore well was USD 410,000 per day, so each NPT hour cost about USD 17,000."
+  topic: well_costs
+- id: term.demobilisation
+  name: Demobilisation
+  definition: "Rigging down and moving the rig and equipment off the last location at the end of a contract or campaign, with its associated charges."
+  synonyms: [demob, demobilization]
+  example: "Demobilisation of R-02 at end of contract was a lump sum of USD 450,000."
+  topic: well_costs
+- id: term.intangible_drilling_cost
+  name: Intangible Drilling Cost
+  definition: "Drilling costs with no salvage value, such as rig time, mud, cement, services and labour, distinct from tangible equipment costs."
+  synonyms: [IDC, intangibles]
+  abbreviations: [IDC]
+  example: "Intangibles were 78% of the USD 7.1 million well cost."
+  topic: well_costs
+- id: term.tangible_cost
+  name: Tangible Cost
+  definition: "Costs for physical equipment that remains in the well or has salvage value, such as casing, wellhead and tubing."
+  synonyms: [tangibles, tangible equipment cost]
+  example: "Casing and wellhead tangible costs totalled USD 1.2 million."
+  topic: well_costs
+- id: term.dry_hole_cost
+  name: Dry Hole Cost
+  definition: "The cost to drill a well to total depth and plug it, excluding completion, used in exploration economics."
+  synonyms: [DHC, drilling cost to TD]
+  example: "The dry hole cost estimate for the exploration well was USD 11.5 million."
+  topic: well_costs
+- id: term.completed_well_cost
+  name: Completed Well Cost
+  definition: "Total cost of drilling and completing a well ready for production."
+  synonyms: [D&C cost, drill and complete cost]
+  example: "Completed well cost averaged USD 8.9 million across the program."
+  topic: well_costs
+- id: term.cost_code
+  name: Cost Code
+  definition: "A code in the operator's chart of accounts used to classify well spend, such as rig day rate, mud, cement or directional services."
+  synonyms: [account code, cost element, GL code]
+  example: "Mud costs are booked to cost code 8310 on the drilling AFE."
+  topic: well_costs
+- id: term.field_ticket
+  name: Field Ticket
+  definition: "A service company's signed record of work performed and materials used on location, the basis for its invoice."
+  synonyms: [service ticket, delivery ticket]
+  example: "The cementing field ticket listed 1,250 sacks and 8 h of pumping equipment."
+  topic: well_costs
+- id: term.cost_accrual
+  name: Cost Accrual
+  definition: "Recording an estimated cost for work done but not yet invoiced, so well cost is complete in the period it was incurred."
+  synonyms: [accrued cost, accrual]
+  example: "USD 640,000 was accrued for directional services in September pending invoices."
+  topic: well_costs
+- id: term.daily_cost_estimate
+  name: Daily Cost Estimate
+  definition: "The operator's field estimate of costs incurred each report day, entered on the DDR before invoices arrive."
+  synonyms: [field estimate, daily cost]
+  example: "The DDR daily cost estimate was USD 96,400 including USD 32,500 rig day rate."
+  misunderstanding: "Field estimates are not actuals; finance reconciles them to invoices later."
+  topic: well_costs
+- id: term.cumulative_well_cost
+  name: Cumulative Well Cost
+  definition: "Running total of cost on a well from first charges to the current report day."
+  synonyms: [cum cost, cost to date]
+  example: "Cumulative well cost reached USD 5.2 million on day 24, 4% under plan."
+  topic: well_costs
+- id: term.estimate_at_completion
+  name: Estimate at Completion
+  definition: "The forecast total cost of the well when finished, equal to cost to date plus estimated cost to complete."
+  synonyms: [EAC, forecast final cost]
+  abbreviations: [EAC]
+  example: "After the stuck pipe event the EAC rose to USD 8.4 million against a USD 7.8 million AFE."
+  topic: well_costs
+- id: term.cost_variance
+  name: Cost Variance
+  definition: "Difference between actual or forecast cost and the AFE or plan, in currency or percent."
+  synonyms: [budget variance, over/under AFE]
+  example: "W-034 finished with a +USD 600,000 (+7.7%) cost variance."
+  topic: well_costs
+- id: term.p50_estimate
+  name: P50 Estimate
+  definition: "A probabilistic time or cost estimate with a 50% chance of being exceeded; P10 and P90 bound the optimistic and pessimistic outcomes."
+  synonyms: [P10/P50/P90, probabilistic estimate]
+  abbreviations: [P50]
+  example: "The well was estimated at 28 days P50, 23 days P10 and 36 days P90."
+  misunderstanding: "Petroleum convention defines P90 as the value with 90% probability of not being exceeded in time and cost; some teams invert it."
+  topic: well_costs
+- id: term.contingency
+  name: Contingency
+  definition: "An allowance in time or cost added to the base estimate to cover expected but unspecified problems."
+  synonyms: [risk allowance, contingency budget]
+  example: "The AFE included 10% contingency, USD 710,000."
+  topic: well_costs
+- id: term.day_rate_contract
+  name: Day-Rate Contract
+  definition: "A drilling contract where the operator pays the rig contractor per day and carries the risk of slow progress."
+  synonyms: [daywork contract, IADC daywork]
+  example: "All land rigs are on IADC daywork contracts with performance incentives."
+  topic: well_costs
+- id: term.footage_contract
+  name: Footage Contract
+  definition: "A drilling contract paid per foot drilled, transferring performance risk to the contractor."
+  synonyms: [per-foot contract]
+  example: "The shallow surface holes were drilled on a footage contract at USD 38 per ft."
+  topic: well_costs
+- id: term.turnkey_contract
+  name: Turnkey Contract
+  definition: "A contract where the contractor delivers a well to an agreed depth or specification for a fixed price."
+  synonyms: [lump-sum well, turnkey well]
+  example: "The water-injection well was drilled turnkey for USD 2.9 million."
+  topic: well_costs
+- id: term.performance_incentive
+  name: Performance Incentive
+  definition: "A contractual bonus or penalty tied to drilling metrics such as days versus plan, NPT or footage per day."
+  synonyms: [performance bonus, incentive scheme]
+  example: "R-11 earned a USD 75,000 bonus for finishing 3 days ahead of the technical limit target."
+  topic: well_costs
+- id: term.rental_tools
+  name: Rental Tools
+  definition: "Equipment hired by the day or job, such as jars, stabilisers and fishing tools, charged on the well cost."
+  synonyms: [rentals, hired equipment]
+  example: "Rental tools cost USD 4,800 per day on the lateral section."
+  topic: well_costs
+- id: term.lost_in_hole_charge
+  name: Lost-in-Hole Charge
+  definition: "The replacement cost charged by a service company when its downhole equipment is lost or damaged beyond repair in the well."
+  synonyms: [LIH charge, LIH]
+  abbreviations: [LIH]
+  example: "The LWD string left in the hole triggered a USD 1.1 million LIH charge."
+  topic: well_costs
+- id: term.third_party_services
+  name: Third-Party Services
+  definition: "Services supplied by companies other than the rig contractor, such as directional drilling, mud, cementing, logging and casing running."
+  synonyms: [service contractors, ancillary services]
+  example: "Third-party services were 46% of the well's intangible cost."
+  topic: well_costs
+- id: term.capex_opex
+  name: CAPEX vs OPEX
+  definition: "Classification of spend as capital expenditure (new wells, sidetracks for new targets) or operating expenditure (repairs, routine workovers)."
+  synonyms: [capital vs operating cost]
+  example: "The sidetrack to a new target was capitalised; the fishing job on a producer was expensed as OPEX."
+  topic: well_costs
+- id: term.joint_interest_billing
+  name: Joint Interest Billing
+  definition: "Billing partners in a joint venture for their working-interest share of well costs."
+  synonyms: [JIB, partner billing, cash call]
+  abbreviations: [JIB]
+  example: "The 30% partner received a JIB of USD 2.34 million for W-034."
+  topic: well_costs
+- id: term.working_interest
+  name: Working Interest
+  definition: "A partner's percentage share of the costs and operating rights in a well or lease."
+  synonyms: [WI, participating interest]
+  abbreviations: [WI]
+  example: "Ridgeline holds 70% working interest in the Eagle North block."
+  topic: well_costs
+- id: term.committed_cost
+  name: Committed Cost
+  definition: "Spend contractually committed through purchase orders or call-offs but not yet incurred or invoiced."
+  synonyms: [commitments, open PO value]
+  example: "Committed cost for long-lead casing was USD 1.9 million before spud."
+  topic: well_costs
+- id: term.long_lead_items
+  name: Long-Lead Items
+  definition: "Equipment with long manufacturing or delivery times, such as wellheads, special casing and liner hangers, ordered before the well is approved."
+  synonyms: [LLI, long lead equipment]
+  example: "Wellheads were ordered as long-lead items 20 weeks before spud."
+  topic: well_costs
+- id: term.cost_per_day
+  name: Cost per Day
+  definition: "Well cost divided by days on well, a benchmark of spread efficiency independent of depth."
+  synonyms: [daily cost rate, USD/day]
+  example: "Cost per day averaged USD 184,000 on the pad wells."
+  topic: well_costs
+- id: term.rig_rate_escalation
+  name: Rig Rate Escalation
+  definition: "Contractual adjustment of the rig day rate for changes in labour, fuel or index costs over the contract term."
+  synonyms: [escalation clause, rate adjustment]
+  example: "A 4% labour escalation raised the day rate from USD 31,250 to USD 32,500 in January."
+  topic: well_costs
+- id: term.invoice_reconciliation
+  name: Invoice Reconciliation
+  definition: "Matching contractor invoices against field tickets, purchase orders, DDR days and contract rates before approval."
+  synonyms: [three-way match, invoice validation]
+  example: "Reconciliation found 1.5 days billed at operating rate that the DDR showed as repair time."
+  topic: well_costs
+- id: term.fuel_cost
+  name: Fuel Cost
+  definition: "Diesel or gas consumed by rig engines and generators, typically supplied by the operator and charged to the well."
+  synonyms: [diesel cost, rig fuel]
+  example: "The rig burned 2,400 gal of diesel per day, about USD 8,600."
+  topic: well_costs
+- id: term.cost_per_foot_benchmark
+  name: Cost per Foot Benchmark
+  definition: "A reference cost per foot from offset wells or industry studies used to judge whether a well's unit cost is competitive."
+  synonyms: [unit cost benchmark]
+  example: "The basin benchmark is USD 520/ft; W-034 came in at USD 488/ft excluding mobilisation."
+  topic: well_costs
+
+# Equipment & sensors
+- id: term.hookload
+  name: Hookload
+  definition: "The total weight hanging from the hook, measured at the deadline anchor, reflecting string weight minus buoyancy, friction and weight on bit."
+  synonyms: [hook load, string weight]
+  abbreviations: [HKLD]
+  example: "Hookload rose from 210 to 285 klbf while pulling, indicating 75 klbf overpull."
+  topic: equipment_sensors
+- id: term.standpipe_pressure
+  name: Standpipe Pressure
+  definition: "Pump pressure measured in the standpipe on the rig floor, equal to the total circulating pressure loss in the system."
+  synonyms: [SPP, pump pressure]
+  abbreviations: [SPP]
+  example: "Standpipe pressure dropped from 3,400 to 3,150 psi at constant flow, suggesting a washout."
+  topic: equipment_sensors
+- id: term.surface_torque
+  name: Surface Torque
+  definition: "Torque measured at the top drive while rotating the string, used to detect friction, stick-slip and tight hole."
+  synonyms: [rotary torque, top drive torque]
+  example: "Surface torque oscillated between 12 and 22 kft-lbf, indicating stick-slip."
+  topic: equipment_sensors
+- id: term.block_position
+  name: Block Position
+  definition: "Height of the travelling block measured by a drawworks encoder, the raw input for bit depth and hole depth tracking."
+  synonyms: [block height, BPOS]
+  example: "Block position fell from 92 to 4 ft as the stand was drilled down."
+  topic: equipment_sensors
+- id: term.bit_depth
+  name: Bit Depth
+  definition: "Current measured depth of the bit, distinct from hole depth when the bit is off bottom."
+  synonyms: [bit MD, bit position]
+  example: "During the trip bit depth was 6,300 ft while hole depth stayed 12,450 ft."
+  misunderstanding: "Using bit depth as progress during trips makes the well appear to lose depth."
+  topic: equipment_sensors
+- id: term.flow_in_flow_out
+  name: Flow In / Flow Out
+  definition: "Mud flow rate pumped into the well and returning from it; a gain in flow out is an early kick indicator, a loss indicates lost circulation."
+  synonyms: [flow differential, delta flow]
+  example: "Flow out rose 8% above flow in with pumps constant, triggering a flow check."
+  topic: equipment_sensors
+- id: term.pit_volume
+  name: Pit Volume
+  definition: "Total active mud volume in the surface pits, monitored for gains or losses."
+  synonyms: [active pit volume, PVT, pit gain]
+  abbreviations: [PVT]
+  example: "A 10 bbl pit gain in 5 minutes triggered the kick alarm."
+  topic: equipment_sensors
+- id: term.total_gas
+  name: Total Gas
+  definition: "Hydrocarbon gas content in the returning mud measured by the mud logger's gas detector, in percent or gas units."
+  synonyms: [mud gas, gas units]
+  example: "Total gas peaked at 18% on bottoms-up after the trip."
+  topic: equipment_sensors
+- id: term.background_gas
+  name: Background Gas
+  definition: "The steady baseline level of gas in the mud while drilling, against which connection and trip gas peaks are judged."
+  synonyms: [BG gas]
+  example: "Background gas was 1.2% with connection gas peaks of 4%."
+  topic: equipment_sensors
+- id: term.connection_gas
+  name: Connection Gas
+  definition: "Gas peaks seen after pumps stop for a connection, indicating the well is near balance."
+  synonyms: [CG]
+  example: "Rising connection gas from 3% to 9% led the engineer to raise mud weight."
+  topic: equipment_sensors
+- id: term.h2s_detector
+  name: H2S Detector
+  definition: "Fixed or portable sensor measuring hydrogen sulphide concentration in ppm, with alarms at regulatory exposure limits."
+  synonyms: [hydrogen sulphide sensor, gas detector]
+  example: "The shaker-house H2S detector alarmed at 10 ppm and the crew mustered."
+  topic: safety_compliance
+- id: term.witsml
+  name: WITSML
+  definition: "The Energistics XML standard for exchanging wellsite data such as logs, trajectories and rig activity between rig systems and operators."
+  synonyms: [Wellsite Information Transfer Standard Markup Language, WITS]
+  example: "Real-time logs are streamed from the rig to the RTOC over WITSML 1.4.1."
+  topic: equipment_sensors
+- id: term.sensor_tag
+  name: Sensor Tag
+  definition: "The unique identifier of a measured signal in the historian, such as a channel for standpipe pressure on a given rig."
+  synonyms: [tag, channel, mnemonic]
+  example: "Tag R07.SPP.PV holds standpipe pressure for rig R-07."
+  topic: equipment_sensors
+- id: term.sampling_rate
+  name: Sampling Rate
+  definition: "How often a sensor value is recorded, such as 1 Hz for surface data or one value per foot for depth-indexed logs."
+  synonyms: [scan rate, data frequency]
+  example: "Surface sensors are sampled at 1 s, then stored as 10 s averages."
+  topic: equipment_sensors
+- id: term.data_historian
+  name: Data Historian
+  definition: "A time-series database that stores high-frequency sensor data from rig control systems, such as AVEVA PI."
+  synonyms: [historian, PI server]
+  example: "The historian holds two years of 1-second hookload data for every rig."
+  topic: equipment_sensors
+- id: term.bad_quality_flag
+  name: Bad Quality Flag
+  definition: "A status attached to a sensor value marking it as unreliable because of communication loss, out-of-range input or sensor fault."
+  synonyms: [quality code, bad value, invalid reading]
+  example: "Values flagged Bad were excluded from the hookload trend."
+  topic: equipment_sensors
+- id: term.sensor_calibration
+  name: Sensor Calibration
+  definition: "Checking and adjusting a sensor against a known reference so its readings are accurate, with recorded dates and offsets."
+  synonyms: [calibration, zeroing]
+  example: "The hookload sensor was recalibrated against test weights after a 6 klbf offset was found."
+  topic: equipment_sensors
+- id: term.sensor_drift
+  name: Sensor Drift
+  definition: "A slow change in a sensor's output over time that is not caused by the measured quantity."
+  synonyms: [drift, zero drift]
+  example: "The pit level sensor drifted 3 bbl over 12 h with no fluid transfers."
+  topic: equipment_sensors
+- id: term.flatline
+  name: Flatline
+  definition: "A sensor that reports an identical value for an unrealistic period, indicating a frozen transmitter or communication loss."
+  synonyms: [stuck value, frozen reading]
+  example: "Standpipe pressure flatlined at 2,987 psi for 40 minutes while pumps cycled."
+  topic: equipment_sensors
+- id: term.sensor_spike
+  name: Sensor Spike
+  definition: "A sudden isolated outlier value inconsistent with neighbouring readings, often from electrical noise."
+  synonyms: [spike, outlier, glitch]
+  example: "A single 9,999 psi spike on SPP was filtered as an outlier."
+  topic: equipment_sensors
+- id: term.sensor_snapshot
+  name: Sensor Snapshot
+  definition: "A set of sensor values captured at one timestamp for a wellbore, identified by snapshot time and snapshot key."
+  synonyms: [snap, snapshot record]
+  example: "Snapshot 2024-09-30 14:02:11 for W-021-MB held 12 tags."
+  topic: equipment_sensors
+- id: term.alarm_deadband
+  name: Alarm Deadband
+  definition: "The margin a value must move back past the threshold before an alarm clears, preventing chattering alarms."
+  synonyms: [hysteresis, deadband]
+  example: "The gas alarm sets at 5% and clears below 4.5% with a 0.5% deadband."
+  topic: equipment_sensors
+- id: term.high_high_alarm
+  name: High-High Alarm
+  definition: "The second, more severe alarm level above the high alarm, usually requiring immediate action or triggering shutdown."
+  synonyms: [HH alarm, critical alarm]
+  example: "H2S high alarm is 10 ppm and high-high is 20 ppm with automatic muster."
+  topic: equipment_sensors
+- id: term.alarm_flooding
+  name: Alarm Flooding
+  definition: "More alarms than an operator can handle in a period, typically more than 10 per 10 minutes, hiding critical alarms."
+  synonyms: [alarm flood, nuisance alarms]
+  example: "Alarm flooding during the trip produced 140 alarms in 10 minutes."
+  topic: equipment_sensors
+- id: term.alarm_acknowledgement
+  name: Alarm Acknowledgement
+  definition: "The operator action confirming an alarm has been seen, recorded with user and time."
+  synonyms: [ack, acknowledged alarm]
+  example: "The RTOC analyst acknowledged the pit gain alarm 45 s after it set."
+  topic: equipment_sensors
+- id: term.in_alarm
+  name: In Alarm
+  definition: "State of a tag whose latest valid value is beyond its alarm threshold and has not cleared."
+  synonyms: [alarming, active alarm]
+  example: "Three wellbores were in gas alarm at 14:00."
+  misunderstanding: "A tag with a blank latest value is not in alarm; it is in sensor fault."
+  topic: equipment_sensors
+- id: term.stick_slip
+  name: Stick-Slip
+  definition: "Torsional vibration where the bit alternately stops and accelerates, causing cutter damage and tool failures."
+  synonyms: [torsional vibration]
+  example: "Stick-slip index exceeded 100% and RPM was raised to 160 to mitigate it."
+  topic: equipment_sensors
+- id: term.shock_and_vibration
+  name: Shock and Vibration
+  definition: "Downhole axial, lateral and torsional accelerations measured by MWD tools, monitored to protect the BHA."
+  synonyms: [S&V, downhole vibration]
+  example: "Lateral shocks above level 3 for 10 minutes required WOB to be reduced."
+  topic: equipment_sensors
+- id: term.mud_logging
+  name: Mud Logging
+  definition: "Wellsite service recording cuttings lithology, gas and drilling parameters against depth."
+  synonyms: [surface logging, mudlogger]
+  example: "The mud logging unit reported 30% sandstone and gas shows at 9,840 ft."
+  topic: equipment_sensors
+- id: term.pump_strokes
+  name: Pump Strokes per Minute
+  definition: "Stroke rate of each mud pump, converted with liner size and efficiency to flow rate."
+  synonyms: [SPM, strokes]
+  abbreviations: [SPM]
+  example: "Two pumps at 110 SPM with 6 in liners delivered about 680 gpm."
+  topic: equipment_sensors
+- id: term.trip_tank
+  name: Trip Tank
+  definition: "A small calibrated tank used to measure fill-up and displacement volumes during trips to detect swab or losses."
+  synonyms: [trip tank volume]
+  example: "The trip tank showed 4 bbl less fill than calculated, so the well was flow-checked."
+  topic: safety_compliance
+- id: term.data_latency
+  name: Data Latency
+  definition: "Delay between a measurement on the rig and its availability in the RTOC or warehouse."
+  synonyms: [lag, delay]
+  example: "Satellite latency put RTOC data 12 s behind the rig floor."
+  topic: equipment_sensors
+- id: term.unit_of_measure_mapping
+  name: Unit of Measure Mapping
+  definition: "Conversion and normalisation of sensor and report units, such as metres to feet, bar to psi or tonnes to klbf, to one standard."
+  synonyms: [UoM mapping, unit conversion]
+  example: "The metric rig's hookload in tonnes was multiplied by 2.2046 to klbf."
+  topic: equipment_sensors
+- id: term.edr
+  name: Electronic Drilling Recorder
+  definition: "The rig-site system that acquires, displays and records surface drilling sensor data for the driller and remote users."
+  synonyms: [EDR, rig data acquisition system]
+  abbreviations: [EDR]
+  example: "The EDR on R-07 records 42 channels at 1 Hz."
+  topic: equipment_sensors
+- id: term.drilling_control_system
+  name: Drilling Control System
+  definition: "The integrated controls and PLCs that operate the top drive, drawworks, pumps and pipe handling on modern rigs."
+  synonyms: [DCS, rig control system]
+  abbreviations: [DCS]
+  example: "The DCS logs every drawworks command with a timestamp."
+  topic: equipment_sensors
+
+# Safety & compliance
+- id: term.well_control
+  name: Well Control
+  definition: "Maintaining pressure control of a well to prevent influx, and detecting, shutting in and circulating out any kick that occurs."
+  synonyms: [pressure control, WC]
+  example: "The well control event on W-019 was handled with a hard shut-in and the driller's method."
+  topic: safety_compliance
+- id: term.blowout
+  name: Blowout
+  definition: "An uncontrolled release of formation fluids from a well after failure of well-control barriers."
+  synonyms: [uncontrolled flow]
+  example: "The blowout contingency plan names the well-control specialist and relief-well rig."
+  topic: safety_compliance
+- id: term.blowout_preventer
+  name: Blowout Preventer
+  definition: "A stack of rams and annular preventers on the wellhead that can seal the well around pipe, shear pipe or close an open hole."
+  synonyms: [BOP, BOP stack]
+  abbreviations: [BOP]
+  example: "The 13-5/8 in 10k BOP stack has an annular, pipe rams, blind-shear rams and a choke line."
+  topic: safety_compliance
+- id: term.bop_test
+  name: BOP Test
+  definition: "Low and high pressure testing of BOP components and well-control equipment at installation and at regulatory intervals, typically every 14 or 21 days."
+  synonyms: [BOP pressure test, BOP function test]
+  example: "The 14-day BOP test held 250 psi low and 5,000 psi high for 5 minutes each."
+  topic: safety_compliance
+- id: term.shut_in
+  name: Shut-In
+  definition: "Closing the BOP to stop flow from the well after a kick is detected, then recording shut-in pressures."
+  synonyms: [shut in the well, hard shut-in, soft shut-in]
+  example: "After the 12 bbl gain the well was shut in with 420 psi SIDPP and 610 psi SICP."
+  topic: safety_compliance
+- id: term.kill_mud_weight
+  name: Kill Mud Weight
+  definition: "The mud density needed to balance formation pressure after a kick, calculated from shut-in drillpipe pressure."
+  synonyms: [kill weight mud, KMW]
+  abbreviations: [KMW]
+  example: "Kill mud weight was 10.9 ppg, up from 10.2 ppg."
+  topic: safety_compliance
+- id: term.kick_tolerance
+  name: Kick Tolerance
+  definition: "The maximum influx volume that can be shut in and circulated out without fracturing the weakest formation, usually at the last casing shoe."
+  synonyms: [KT, kick margin]
+  example: "Kick tolerance in the 8-1/2 in section was 35 bbl, above the 25 bbl minimum."
+  topic: safety_compliance
+- id: term.maasp
+  name: Maximum Allowable Annular Surface Pressure
+  definition: "The highest surface annular pressure that can be applied without fracturing the casing shoe or exceeding equipment limits."
+  synonyms: [MAASP, MASP]
+  abbreviations: [MAASP]
+  example: "MAASP was updated to 1,150 psi after the mud weight increase."
+  topic: safety_compliance
+- id: term.well_barrier
+  name: Well Barrier
+  definition: "An envelope of one or more elements, such as fluid column, casing, cement and BOP, that prevents uncontrolled flow; two independent barriers are required during drilling."
+  synonyms: [barrier element, barrier envelope]
+  example: "The primary barrier is the mud column; the secondary is the BOP and casing."
+  topic: safety_compliance
+- id: term.well_integrity
+  name: Well Integrity
+  definition: "Application of technical, operational and organisational measures to reduce the risk of uncontrolled release of fluids over the well's life."
+  synonyms: [WI management]
+  example: "Sustained casing pressure on W-005 was raised as a well integrity issue."
+  topic: safety_compliance
+- id: term.permit_to_work
+  name: Permit to Work
+  definition: "A formal written system authorising hazardous work such as hot work, confined space entry or work on energised systems, with controls and sign-offs."
+  synonyms: [PTW, work permit]
+  abbreviations: [PTW]
+  example: "Welding on the shaker skid required a hot-work PTW and gas test."
+  topic: safety_compliance
+- id: term.job_safety_analysis
+  name: Job Safety Analysis
+  definition: "A step-by-step review of a task identifying hazards and controls before it is performed."
+  synonyms: [JSA, job hazard analysis, JHA]
+  abbreviations: [JSA]
+  example: "A JSA was held before running casing with the new tong system."
+  topic: safety_compliance
+- id: term.stop_work_authority
+  name: Stop Work Authority
+  definition: "The right and obligation of every person on site to stop any task they believe is unsafe without fear of reprisal."
+  synonyms: [SWA, stop the job]
+  abbreviations: [SWA]
+  example: "A floorhand used stop work authority when the elevator latch failed to close."
+  topic: safety_compliance
+- id: term.lost_time_injury
+  name: Lost Time Injury
+  definition: "A work-related injury that prevents the person from working on the next scheduled shift."
+  synonyms: [LTI, lost workday case]
+  abbreviations: [LTI]
+  example: "R-05 has gone 412 days without an LTI."
+  misunderstanding: "Lost time injuries are safety events, not NPT; the operational lost time is recorded separately."
+  topic: safety_compliance
+- id: term.trir
+  name: Total Recordable Incident Rate
+  definition: "Number of recordable injuries (fatalities, lost time, restricted work, medical treatment) per 200,000 work hours in US practice or per million hours elsewhere."
+  synonyms: [TRIR, TRCF]
+  abbreviations: [TRIR]
+  example: "Fleet TRIR was 0.42 per 200,000 h in 2024."
+  misunderstanding: "Comparing rates with different hour bases (200,000 vs 1,000,000) differs by a factor of five."
+  topic: safety_compliance
+- id: term.near_miss
+  name: Near Miss
+  definition: "An unplanned event that did not cause injury, damage or loss but had the potential to do so."
+  synonyms: [near hit, close call]
+  example: "A dropped wrench landing near a floorhand was reported as a near miss."
+  topic: safety_compliance
+- id: term.dropped_object
+  name: Dropped Object
+  definition: "Any object falling from its previous position, static or dynamic, classified by potential energy using the DROPS calculator."
+  synonyms: [DROPS event, falling object]
+  example: "A 2 kg pin falling 30 ft from the derrick was a high-potential dropped object."
+  topic: safety_compliance
+- id: term.high_potential_incident
+  name: High-Potential Incident
+  definition: "An incident or near miss that could reasonably have resulted in a fatality or life-changing injury, requiring formal investigation."
+  synonyms: [HiPo, HIPO]
+  example: "The swinging-load event was classified as a HiPo and investigated within 72 h."
+  topic: safety_compliance
+- id: term.management_of_change
+  name: Management of Change
+  definition: "A formal process to assess, approve and communicate changes to equipment, procedures, programs or personnel before implementation."
+  synonyms: [MOC]
+  abbreviations: [MOC]
+  example: "Changing the casing point by 400 ft required an MOC signed by the drilling superintendent."
+  topic: safety_compliance
+- id: term.simops
+  name: Simultaneous Operations
+  definition: "Two or more operations at the same location at the same time, such as drilling and production on a pad, requiring a SIMOPS plan."
+  synonyms: [SIMOPS, concurrent operations]
+  abbreviations: [SIMOPS]
+  example: "The SIMOPS plan restricted crane lifts over producing wells while drilling."
+  topic: safety_compliance
+- id: term.emergency_response_plan
+  name: Emergency Response Plan
+  definition: "The documented organisation, procedures and resources for responding to emergencies such as well-control events, fires, H2S releases and medical evacuations."
+  synonyms: [ERP, emergency plan]
+  abbreviations: [ERP]
+  example: "The ERP was drilled with a full H2S muster and medevac exercise."
+  topic: safety_compliance
+- id: term.well_control_certification
+  name: Well Control Certification
+  definition: "Accredited well-control training and assessment required for drilling supervisors and crew, such as IADC WellSharp or IWCF."
+  synonyms: [IWCF, WellSharp, well control ticket]
+  example: "All drillers and toolpushers must hold valid supervisor-level IWCF certificates."
+  topic: safety_compliance
+- id: term.incident_of_non_compliance
+  name: Incident of Non-Compliance
+  definition: "A regulator's citation for violating a regulation, which may require corrective action, shut-in or civil penalties."
+  synonyms: [INC, regulatory citation, notice of violation]
+  abbreviations: [INC]
+  example: "The inspector issued an INC for an overdue BOP test record."
+  topic: safety_compliance
+- id: term.spill
+  name: Spill
+  definition: "An unplanned release of oil, drilling fluid, chemicals or produced water to the environment, reportable above regulatory volume thresholds."
+  synonyms: [release, discharge, loss of containment]
+  example: "A 3 bbl OBM spill on the pad was contained and reported within 24 h."
+  topic: safety_compliance
+- id: term.drill_cuttings_disposal
+  name: Drill Cuttings Disposal
+  definition: "Treatment and disposal of drilled cuttings and spent fluids by approved methods such as thermal desorption, injection or licensed landfill."
+  synonyms: [waste management, cuttings handling]
+  example: "Oil-on-cuttings was kept below 1% before offshore discharge."
+  topic: safety_compliance
+- id: term.safety_case
+  name: Safety Case
+  definition: "A structured argument with evidence, required in some jurisdictions, that major accident hazards on an installation have been identified and reduced to ALARP."
+  synonyms: [safety case regime]
+  example: "The rig's safety case was accepted by the regulator before mobilisation to the North Sea."
+  topic: safety_compliance
+- id: term.bridging_document
+  name: Bridging Document
+  definition: "A document aligning the operator's and the drilling contractor's safety management systems for a specific contract."
+  synonyms: [HSE interface document, bridging procedure]
+  example: "The bridging document specifies that the operator's MOC process governs program changes."
+  topic: safety_compliance
+- id: term.alarp
+  name: ALARP
+  definition: "As Low As Reasonably Practicable: the principle that risks must be reduced until further reduction is grossly disproportionate to its benefit."
+  synonyms: [as low as reasonably practicable, SFAIRP]
+  abbreviations: [ALARP]
+  example: "Adding a second shear ram was judged necessary to reach ALARP for the HPHT well."
+  topic: safety_compliance
+- id: term.hpht
+  name: High Pressure High Temperature
+  definition: "Wells with expected bottomhole pressure above 10,000 psi or temperature above 300 °F (150 °C), requiring special equipment and procedures."
+  synonyms: [HPHT, HP/HT]
+  abbreviations: [HPHT]
+  example: "The deep exploration well was classed HPHT at 14,500 psi and 340 °F."
+  topic: safety_compliance
+- id: term.flow_check
+  name: Flow Check
+  definition: "Stopping pumps and observing the well for flow to confirm whether a kick is occurring."
+  synonyms: [flow test, check for flow]
+  example: "A 15-minute flow check after the drilling break showed the well static."
+  topic: safety_compliance
+- id: term.regulatory_inspection
+  name: Regulatory Inspection
+  definition: "An inspection by a government regulator, such as BSEE, HSE UK or a state oil and gas commission, of rig equipment, records and practices."
+  synonyms: [regulator inspection, compliance audit]
+  example: "The state inspection reviewed BOP test charts and H2S monitors on R-09."
+  topic: safety_compliance

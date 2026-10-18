@@ -1,0 +1,1785 @@
+# Drilling industry library: document classes a drilling operator keeps (extends model.yaml documents).
+# Well planning & engineering
+- id: doc.basis_of_design
+  name: Well basis of design
+  description: "Engineering document fixing the well objectives, subsurface inputs, design loads and assumptions that every later program must follow; produced by the drilling engineer and approved before detailed design."
+  sections: [Well objectives, Subsurface data, Design criteria, Casing and cementing basis, Well control basis, Assumptions and deviations]
+  owner_role: drilling_engineer
+  criticality: critical
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 180
+  synonyms: [BoD, well design basis]
+- id: doc.geological_prognosis
+  name: Geological prognosis
+  description: "Geologist's forecast of formation tops, lithology, hazards and targets along the planned well path, used to set casing points and drilling parameters."
+  sections: [Location and targets, Stratigraphic column, Formation tops, Drilling hazards, Offset correlation, Sampling program]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance]
+  freshness_days: 90
+  synonyms: [geoprog, well prognosis]
+- id: doc.pore_pressure_prediction
+  name: Pore pressure and fracture gradient prediction
+  description: "Geomechanics study predicting pore pressure, fracture gradient and wellbore stability limits with depth, defining the mud weight window per section."
+  sections: [Input data, Methodology, Pore pressure profile, Fracture gradient profile, Mud weight window, Uncertainty]
+  owner_role: drilling_engineer
+  criticality: critical
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 180
+  synonyms: [PPFG report, geomechanics study]
+- id: doc.wellbore_stability_study
+  name: Wellbore stability study
+  description: "Analysis of rock strength and in-situ stresses to recommend mud weights, trajectories and practices that avoid collapse and losses."
+  sections: [Stress model, Rock properties, Stability analysis, Recommended mud weights, Trajectory sensitivity, Mitigations]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance]
+  freshness_days: 365
+- id: doc.casing_design_report
+  name: Casing design report
+  description: "Load cases and calculations for burst, collapse and tension that justify the selected casing sizes, grades and connections with design factors."
+  sections: [Casing scheme, Load cases, Burst analysis, Collapse analysis, Axial and triaxial checks, Connection selection]
+  owner_role: drilling_engineer
+  criticality: critical
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 180
+- id: doc.cementing_program
+  name: Cementing program
+  description: "Service company and operator plan for each cement job: slurry designs, volumes, spacers, pumping schedule and acceptance criteria."
+  sections: [Job objectives, Slurry design, Volumes and excess, Pumping schedule, Lab test results, Evaluation criteria]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 90
+- id: doc.mud_program
+  name: Drilling fluids program
+  description: "Mud company plan for fluid type, density, rheology and additives per hole section, aligned with the pressure window and stability study."
+  sections: [Fluid system by section, Density schedule, Rheology targets, Solids control, Losses contingency, Waste handling]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, well_costs]
+  freshness_days: 90
+  synonyms: [mud program, fluids program]
+- id: doc.directional_plan
+  name: Directional well plan
+  description: "Planned trajectory with survey stations, targets, dogleg limits and tool selection, produced by the directional drilling contractor and approved by the drilling engineer."
+  sections: [Targets, Planned trajectory, Survey program, Dogleg limits, BHA recommendations, Target tolerances]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance]
+  freshness_days: 30
+  synonyms: [well path plan, DD plan]
+- id: doc.anti_collision_report
+  name: Anti-collision report
+  description: "Separation analysis between the planned well and offset wells with ellipses of uncertainty, separation factors and required actions."
+  sections: [Offset wells, Error models, Separation factors, Minimum separation points, Risk ranking, Required actions]
+  owner_role: drilling_engineer
+  criticality: critical
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 30
+- id: doc.bit_program
+  name: Bit and BHA program
+  description: "Recommended bit types, BHA configurations and drilling parameters per section based on offset performance."
+  sections: [Offset bit performance, Bit selection, BHA designs, Parameter roadmap, Expected ROP, Contingency bits]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance]
+  freshness_days: 90
+- id: doc.hydraulics_program
+  name: Hydraulics and hole cleaning program
+  description: "Flow rate, nozzle selection, ECD and hole cleaning calculations per section to keep within the pressure window and clean the hole."
+  sections: [Pump capacity, Nozzle selection, ECD profile, Hole cleaning index, Surge and swab limits, Recommendations]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance]
+  freshness_days: 90
+- id: doc.torque_drag_analysis
+  name: Torque and drag analysis
+  description: "Modelling of string torque, drag and buckling for drilling, tripping and casing runs, with friction factor calibration from offsets."
+  sections: [Model inputs, Friction factors, Drilling loads, Tripping loads, Casing run loads, Equipment limits]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance, equipment_sensors]
+  freshness_days: 90
+- id: doc.offset_well_review
+  name: Offset well review
+  description: "Compilation of performance, problems and lessons from nearby wells used to plan and benchmark a new well."
+  sections: [Offset selection, Time and depth summary, NPT and hole problems, Bit and BHA performance, Lessons learned, Implications for plan]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance, maintenance_downtime]
+  freshness_days: 180
+  synonyms: [offset analysis]
+- id: doc.drill_well_on_paper
+  name: Drill-the-well-on-paper workshop record
+  description: "Record of the pre-spud workshop where rig and office teams step through each operation, agreeing risks, actions and technical-limit targets."
+  sections: [Attendees, Operation-by-operation review, Risks identified, Technical limit targets, Actions, Sign-off]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 90
+  synonyms: [DWOP, DTWOP]
+- id: doc.well_time_estimate
+  name: Probabilistic time and cost estimate
+  description: "P10/P50/P90 duration and cost model for a well built from offset activity durations and risk events, feeding the AFE."
+  sections: [Activity breakdown, Duration distributions, Risk events, Results P10 P50 P90, Cost conversion, Assumptions]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, well_costs]
+  freshness_days: 90
+- id: doc.technical_limit_study
+  name: Technical limit study
+  description: "Analysis of best-demonstrated performance per activity to set a technical-limit well time and identify removable lost time."
+  sections: [Activity benchmarks, Best composite well, Invisible lost time, Target setting, Improvement actions]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance]
+  freshness_days: 365
+- id: doc.well_schematic
+  name: Wellbore schematic
+  description: "Diagram of the as-planned or as-built well showing hole sizes, casing, cement tops, completion and depths for each wellbore."
+  sections: [Header and datum, Casing strings, Cement tops, Completion components, Depth annotations, Revision history]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 30
+  synonyms: [well diagram, WBD]
+- id: doc.drill_string_design
+  name: Drill string design
+  description: "Selection and verification of drill pipe, HWDP and collars against tension, torque, fatigue and buckling limits for the planned well."
+  sections: [String components, Tensile margins, Torsional limits, Fatigue assessment, Buckling check, Inspection requirements]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance, maintenance_downtime]
+  freshness_days: 180
+- id: doc.kick_tolerance_calculation
+  name: Kick tolerance calculation
+  description: "Per-section calculation of the maximum influx volume that can be safely circulated out, checked against company minimums."
+  sections: [Inputs, Shoe strength, Influx assumptions, Kick tolerance by depth, Compliance with minimums]
+  owner_role: drilling_engineer
+  criticality: critical
+  areas: [safety_compliance, drilling_performance]
+  freshness_days: 30
+- id: doc.rig_selection_study
+  name: Rig selection and capability assessment
+  description: "Comparison of candidate rigs against well requirements for hook load, pumps, BOP rating, pipe handling and move capability."
+  sections: [Well requirements, Candidate rigs, Capability gap analysis, Cost comparison, Recommendation]
+  owner_role: ops_manager
+  criticality: high
+  areas: [drilling_performance, well_costs]
+  freshness_days: 365
+- id: doc.drilling_campaign_plan
+  name: Drilling campaign plan
+  description: "Multi-well plan sequencing wells, rigs and pads over the year with spud dates, rig moves and long-lead procurement."
+  sections: [Well sequence, Rig assignment, Spud schedule, Rig moves, Long-lead items, Risks]
+  owner_role: ops_manager
+  criticality: high
+  areas: [drilling_performance, well_costs]
+  freshness_days: 30
+  synonyms: [drilling schedule, rig line-up]
+- id: doc.rig_schedule
+  name: Rig schedule
+  description: "Rolling schedule of each rig's current well, next wells, move dates and contract end dates, maintained by operations."
+  sections: [Rig list, Current operations, Next wells, Move windows, Contract milestones]
+  owner_role: ops_manager
+  criticality: high
+  areas: [drilling_performance]
+  freshness_days: 7
+- id: doc.sidetrack_proposal
+  name: Sidetrack proposal
+  description: "Justification and outline plan for a sidetrack, including kickoff point, trajectory, cost and impact on targets, for management approval."
+  sections: [Reason for sidetrack, Kickoff point selection, Trajectory, Time and cost estimate, Risks, Approval]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, well_costs]
+  freshness_days: 30
+- id: doc.drilling_contingency_plan
+  name: Drilling contingency plan
+  description: "Pre-agreed responses to foreseeable hole problems such as losses, stuck pipe, shallow gas and tool failures, with triggers and decision owners."
+  sections: [Risk scenarios, Trigger criteria, Response steps, Equipment on standby, Decision authority]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, maintenance_downtime, safety_compliance]
+  freshness_days: 90
+- id: doc.completion_program
+  name: Completion program
+  description: "Plan for running the completion, perforating and stimulating the well after drilling, including equipment lists and pressure tests."
+  sections: [Completion design, Equipment list, Running procedure, Pressure tests, Perforation and stimulation, Handover]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, well_costs]
+  freshness_days: 90
+- id: doc.suspension_program
+  name: Well suspension program
+  description: "Procedure and barrier design to temporarily suspend a well safely until re-entry, with monitoring requirements."
+  sections: [Well status, Barrier design, Procedure, Pressure tests, Monitoring plan, Re-entry notes]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [safety_compliance, drilling_performance]
+  freshness_days: 180
+- id: doc.abandonment_program
+  name: Plug and abandonment program
+  description: "Design of permanent barriers, cement plugs and casing removal to abandon a well to regulatory standards."
+  sections: [Well history, Barrier requirements, Plug design, Procedure, Verification tests, Regulatory approvals]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [safety_compliance, well_costs]
+  freshness_days: 180
+  synonyms: [P&A program]
+- id: doc.wellhead_specification
+  name: Wellhead and tree specification
+  description: "Specification of wellhead sections, pressure ratings, hangers and seals for the well, used for procurement and installation."
+  sections: [Pressure and temperature rating, Wellhead stack-up, Hangers and seals, Test requirements, Interfaces]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 365
+- id: doc.surveying_program
+  name: Wellbore surveying program
+  description: "Survey tool selection, survey frequency, error models and QC criteria that keep wellbore positional uncertainty within limits."
+  sections: [Survey tools, Survey frequency, Error models, QC criteria, Gyro requirements, Definitive survey process]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 180
+- id: doc.mpd_operations_manual
+  name: Managed pressure drilling operations manual
+  description: "Procedures, pressure schedules and roles for drilling, connections and tripping with an MPD system."
+  sections: [System description, Pressure schedules, Connection procedure, Tripping procedure, Influx management, Roles]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 365
+- id: doc.coring_program
+  name: Coring program
+  description: "Plan for cutting, handling and analysing core, specifying intervals, core barrel, handling and laboratory analyses."
+  sections: [Objectives, Coring intervals, Equipment, Handling procedure, Laboratory program]
+  owner_role: drilling_engineer
+  criticality: low
+  areas: [drilling_performance]
+  freshness_days: 180
+- id: doc.formation_evaluation_program
+  name: Formation evaluation program
+  description: "Plan for LWD, wireline logging, pressure testing and sampling per section agreed between geology and drilling."
+  sections: [Objectives, LWD suite, Wireline runs, Pressure and sampling points, Contingencies]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance]
+  freshness_days: 90
+  synonyms: [logging program]
+
+# Well execution reports
+- id: doc.end_of_well_report
+  name: End of well report
+  description: "Comprehensive report after rig release summarising time, depth, cost, NPT, lessons and as-built data for a wellbore."
+  sections: [Well summary, Time and depth analysis, Cost summary, NPT analysis, Section reviews, Lessons learned, As-built data]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, well_costs, maintenance_downtime]
+  freshness_days: 365
+  synonyms: [EOWR, final well report]
+- id: doc.post_well_lookback
+  name: Post-well lookback
+  description: "Structured review comparing plan with actual time, cost and performance, and agreeing actions for the next wells."
+  sections: [Plan vs actual time, Plan vs actual cost, Key events, What went well, What to improve, Actions]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance, well_costs]
+  freshness_days: 365
+  synonyms: [after action review, lookback]
+- id: doc.lessons_learned_register
+  name: Lessons learned register
+  description: "Searchable register of lessons from wells and incidents with category, recommendation, owner and status."
+  sections: [Lesson, Context, Recommendation, Owner, Status, Applicability]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance, maintenance_downtime, safety_compliance]
+  freshness_days: 30
+- id: doc.bit_record
+  name: Bit record
+  description: "Per-wellbore record of every bit run with size, type, serial, depth in and out, hours, parameters and dull grade."
+  sections: [Bit details, Depth in and out, Hours and footage, Parameters, Dull grade, Reason pulled]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance]
+  freshness_days: 1
+  synonyms: [bit run summary]
+- id: doc.bha_run_report
+  name: BHA run report
+  description: "Directional contractor report for each BHA run listing components, run statistics, performance and any failures."
+  sections: [BHA components, Run statistics, Directional performance, Vibration summary, Failures, Recommendations]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance, maintenance_downtime]
+  freshness_days: 7
+- id: doc.directional_survey_report
+  name: Directional survey listing
+  description: "Survey stations with MD, inclination, azimuth and calculated TVD, northing, easting and dogleg, issued daily and as a definitive final listing."
+  sections: [Header and references, Survey stations, Calculated positions, Dogleg severity, QC flags, Definitive status]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 1
+  synonyms: [survey report, definitive survey]
+- id: doc.daily_mud_report
+  name: Daily mud report
+  description: "Mud engineer's daily record of fluid properties, volumes, losses, additions and cost."
+  sections: [Fluid properties, Volumes and losses, Products used, Solids control, Daily and cumulative cost, Recommendations]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance, well_costs]
+  freshness_days: 1
+  synonyms: [mud check report]
+- id: doc.cement_job_report
+  name: Cement job report
+  description: "Post-job record of a cementing operation with pumped volumes, pressures, returns and comparison to the program."
+  sections: [Job summary, Fluids pumped, Pressure chart, Returns and losses, Deviations from program, Evaluation]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 7
+- id: doc.casing_tally
+  name: Casing and pipe tally
+  description: "Joint-by-joint list of casing or tubing with lengths, serials and running order used to place shoe and accessories at the right depths."
+  sections: [Joint list, Measured lengths, Accessories, Running order, Total length, Shoe depth check]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance]
+  freshness_days: 7
+  synonyms: [pipe tally]
+- id: doc.casing_running_report
+  name: Casing running report
+  description: "Record of a casing run with make-up torques, running speed, fill-up, problems encountered and final setting depth."
+  sections: [Run summary, Make-up torque log, Running issues, Final setting depth, Equipment used]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance]
+  freshness_days: 7
+- id: doc.final_mud_log
+  name: Final mud log
+  description: "Depth-based log from the mud logging unit showing lithology, ROP, gas readings and shows over the whole well."
+  sections: [Header, Lithology column, ROP track, Gas track, Shows, Remarks]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance, equipment_sensors]
+  freshness_days: 365
+  synonyms: [mud log, master log]
+- id: doc.wireline_logging_report
+  name: Wireline logging report
+  description: "Service company report on wireline logging runs with tools, intervals, data quality and operational time."
+  sections: [Run summary, Tool strings, Logged intervals, Data quality, Operational time, Deliverables]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance]
+  freshness_days: 7
+- id: doc.geosteering_report
+  name: Geosteering report
+  description: "Daily geosteering interpretation showing position in the target zone, steering decisions and in-zone percentage."
+  sections: [Model update, Position in zone, Steering decisions, In-zone statistics, Outlook]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance]
+  freshness_days: 1
+- id: doc.daily_geology_report
+  name: Daily geology report
+  description: "Wellsite geologist's daily summary of formations drilled, tops picked, shows and samples."
+  sections: [Formations drilled, Tops picked, Lithology description, Shows, Samples taken]
+  owner_role: drilling_engineer
+  criticality: low
+  areas: [drilling_performance]
+  freshness_days: 1
+- id: doc.formation_test_report
+  name: Formation pressure test report
+  description: "Results of formation pressure tests and fluid sampling with pressures, mobilities and gradients."
+  sections: [Test points, Pressures and mobilities, Gradients, Samples, Data quality]
+  owner_role: drilling_engineer
+  criticality: low
+  areas: [drilling_performance]
+  freshness_days: 30
+- id: doc.lot_fit_report
+  name: Leak-off and formation integrity test report
+  description: "Record of the pressure test below a new casing shoe with chart, result in equivalent mud weight and impact on kick tolerance."
+  sections: [Test setup, Pressure chart, Result EMW, Comparison with plan, Updated MAASP]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [safety_compliance, drilling_performance]
+  freshness_days: 30
+  synonyms: [LOT report, FIT report]
+- id: doc.section_handover_note
+  name: Section handover note
+  description: "Shift or crew-change handover summarising section status, open risks and next operations for the incoming supervisor."
+  sections: [Current status, Operations completed, Open risks, Next operations, Equipment issues]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 14
+  synonyms: [crew change handover]
+- id: doc.well_handover_certificate
+  name: Well handover certificate
+  description: "Signed certificate transferring a well from drilling to completions or production, listing barriers, status and outstanding items."
+  sections: [Well identification, Well status, Barriers in place, Pressure test results, Outstanding items, Signatures]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance, drilling_performance]
+  freshness_days: 365
+- id: doc.completion_report
+  name: Completion report
+  description: "As-run record of the completion with equipment depths, tests and stimulation results."
+  sections: [Summary, Equipment depths, Pressure tests, Stimulation summary, Time and cost]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance, well_costs]
+  freshness_days: 365
+- id: doc.abandonment_report
+  name: Abandonment report
+  description: "As-executed record of plugging and abandonment showing plug depths, tests and final well status, filed with the regulator."
+  sections: [Summary, Plugs set, Verification tests, Cut and pull, Final schematic, Regulatory filing]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 365
+
+# Performance reporting & well master data
+- id: doc.morning_call_minutes
+  name: Morning call minutes
+  description: "Notes from the daily operations call between rig and town covering the last 24 h, plan for the next 24 h, issues and decisions."
+  sections: [Rig-by-rig status, Last 24 h, Next 24 h plan, Issues and decisions, Actions]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [drilling_performance, maintenance_downtime]
+  freshness_days: 1
+  synonyms: [morning meeting notes, ops call notes]
+- id: doc.weekly_drilling_summary
+  name: Weekly drilling summary
+  description: "Weekly roll-up of progress, footage, NPT, safety and cost per rig for operations management."
+  sections: [Fleet overview, Progress by rig, NPT highlights, Safety highlights, Cost status, Look-ahead]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [drilling_performance, maintenance_downtime, well_costs]
+  freshness_days: 7
+- id: doc.monthly_performance_report
+  name: Monthly drilling performance report
+  description: "Monthly KPI pack with footage, ROP, days per 10,000 ft, NPT percentage, cost per foot and safety statistics by rig and field."
+  sections: [Executive summary, Footage and ROP, Days vs plan, NPT analysis, Cost per foot, Safety statistics, Actions]
+  owner_role: ops_manager
+  criticality: high
+  areas: [drilling_performance, maintenance_downtime, well_costs, safety_compliance]
+  freshness_days: 30
+  synonyms: [monthly KPI pack]
+- id: doc.rig_scorecard
+  name: Rig performance scorecard
+  description: "Periodic ranking of rigs against agreed KPIs such as connection time, trip speed, NPT and safety, used in contractor reviews."
+  sections: [KPI definitions, Rig rankings, Trend charts, Best practices, Improvement targets]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [drilling_performance, maintenance_downtime]
+  freshness_days: 30
+- id: doc.connection_trip_performance_report
+  name: Connection and tripping performance report
+  description: "Analysis of slips-to-slips, weight-to-weight and trip speeds by crew and rig derived from rig-state data, highlighting invisible lost time."
+  sections: [Data sources, Connection times by crew, Trip speeds, Invisible lost time, Recommendations]
+  owner_role: drilling_engineer
+  criticality: low
+  areas: [drilling_performance, equipment_sensors]
+  freshness_days: 7
+- id: doc.drilling_benchmark_study
+  name: Drilling benchmarking study
+  description: "Comparison of the operator's well times and costs against peers or industry databases, normalised for depth and complexity."
+  sections: [Peer group, Normalisation method, Time benchmarks, Cost benchmarks, Gaps, Conclusions]
+  owner_role: drilling_engineer
+  criticality: low
+  areas: [drilling_performance, well_costs]
+  freshness_days: 365
+- id: doc.depth_days_chart
+  name: Depth versus days chart
+  description: "Chart of planned and actual depth against days for a well, updated daily and annotated with NPT events and casing points."
+  sections: [Planned curve, Actual curve, Casing points, NPT annotations, Technical limit line]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance]
+  freshness_days: 1
+  synonyms: [time-depth curve]
+- id: doc.well_master_data_register
+  name: Well master data register
+  description: "Authoritative list of wells and wellbores with identifiers, UWI or API numbers, field, location, status and key dates."
+  sections: [Well identifiers, Wellbore list, Field and block, Surface location, Status and dates, Change log]
+  owner_role: ops_manager
+  criticality: critical
+  areas: [drilling_performance, well_costs]
+  freshness_days: 7
+  synonyms: [well header register, well master]
+- id: doc.wellbore_naming_standard
+  name: Well and wellbore naming standard
+  description: "Rules for naming and numbering wells, main bores and sidetracks so every system uses the same identifiers."
+  sections: [Scope, Well naming, Wellbore suffixes, Sidetrack numbering, Legacy mappings, Examples]
+  owner_role: ops_manager
+  criticality: high
+  areas: [drilling_performance]
+  freshness_days: 730
+- id: doc.depth_datum_sheet
+  name: Depth reference datum sheet
+  description: "Record of ground level, RKB elevation and datum offsets for each rig on each well, needed to reconcile depths across rigs and surveys."
+  sections: [Ground elevation, Rig RKB height, Datum offsets, Survey reference, Revision history]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [drilling_performance]
+  freshness_days: 365
+- id: doc.spud_notice
+  name: Spud notice
+  description: "Notification to partners and regulators that a well has been spudded, with date, time, rig and location."
+  sections: [Well identification, Spud date and time, Rig, Surface location, Planned TD]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [drilling_performance, safety_compliance]
+  freshness_days: 365
+- id: doc.rig_release_notice
+  name: Rig release notice
+  description: "Notification that the rig has been released from a well, closing days on well and triggering final cost reconciliation."
+  sections: [Well identification, Release date and time, Final depth, Well status, Next location]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [drilling_performance, well_costs]
+  freshness_days: 365
+- id: doc.well_status_change_notice
+  name: Well status change notice
+  description: "Record of a well's lifecycle status change, such as Drilling to Suspended, with reason and effective date, used to keep master data current."
+  sections: [Well identification, Previous status, New status, Effective date, Reason, Approval]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [drilling_performance]
+  freshness_days: 30
+- id: doc.operation_code_standard
+  name: Operation and time code standard
+  description: "Controlled list of phase, operation and activity codes used to break down the 24 h of a report day, including productive versus NPT classes."
+  sections: [Phase codes, Operation codes, Activity codes, NPT codes, Mapping to KPIs, Change control]
+  owner_role: ops_manager
+  criticality: high
+  areas: [drilling_performance, maintenance_downtime]
+  freshness_days: 365
+  synonyms: [time code list, activity code standard]
+- id: doc.ddr_data_dictionary
+  name: Daily report data dictionary
+  description: "Definitions, units and allowed values for every field in the daily drilling report system, used by report writers and analysts."
+  sections: [Header fields, Depth and time fields, Operations fields, NPT fields, Cost fields, Validation rules]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [drilling_performance, maintenance_downtime, well_costs]
+  freshness_days: 365
+- id: doc.kpi_definitions
+  name: Drilling KPI definitions
+  description: "Agreed formulas, grains and inclusions for drilling KPIs such as ROP, NPT percentage, cost per foot and days per 10,000 ft."
+  sections: [KPI list, Formulas, Inclusions and exclusions, Data sources, Owners, Revision history]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, well_costs, maintenance_downtime]
+  freshness_days: 365
+  synonyms: [metrics catalogue]
+- id: doc.drilling_data_quality_report
+  name: Drilling data quality report
+  description: "Periodic check of report completeness, duplicates, unit errors and stale statuses in drilling data, with corrections required."
+  sections: [Completeness, Duplicate reports, Unit inconsistencies, Stale statuses, Corrections log]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [drilling_performance, maintenance_downtime]
+  freshness_days: 30
+- id: doc.rig_move_plan
+  name: Rig move plan
+  description: "Plan for moving a rig between locations with route survey, load list, trucking or vessel schedule, permits and rig-up sequence."
+  sections: [Route survey, Load list, Transport schedule, Permits, Rig-down and rig-up sequence, Risks]
+  owner_role: ops_manager
+  criticality: high
+  areas: [drilling_performance, well_costs, safety_compliance]
+  freshness_days: 30
+- id: doc.rig_move_report
+  name: Rig move report
+  description: "Record of an executed rig move comparing actual with planned duration and cost, with delays and their causes."
+  sections: [Move summary, Plan vs actual duration, Delays, Cost, Lessons]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [well_costs, maintenance_downtime]
+  freshness_days: 30
+
+# Maintenance & downtime
+- id: doc.npt_event_report
+  name: NPT event report
+  description: "Detailed report for a significant NPT event, describing what happened, duration, depth, cost impact, category and responsibility."
+  sections: [Event summary, Timeline, Category and subcategory, Responsible party, Cost impact, Immediate actions]
+  owner_role: ops_manager
+  criticality: high
+  areas: [maintenance_downtime]
+  freshness_days: 7
+  synonyms: [trouble time report]
+- id: doc.monthly_npt_report
+  name: Monthly NPT report
+  description: "Monthly analysis of NPT hours and cost by category, rig, contractor and responsibility, with trends and top events."
+  sections: [NPT summary, By category, By rig and contractor, Responsibility split, Top events, Actions]
+  owner_role: ops_manager
+  criticality: high
+  areas: [maintenance_downtime, well_costs]
+  freshness_days: 30
+- id: doc.npt_responsibility_register
+  name: NPT responsibility register
+  description: "Register of NPT events with agreed responsible party and review status, maintained through the monthly operator-contractor review."
+  sections: [Event list, Proposed responsibility, Agreed responsibility, Review status, Disputes]
+  owner_role: ops_manager
+  criticality: high
+  areas: [maintenance_downtime, well_costs]
+  freshness_days: 30
+- id: doc.root_cause_analysis_report
+  name: Root cause analysis report
+  description: "Formal investigation report for a major NPT or equipment event identifying causal factors, root causes and corrective actions."
+  sections: [Event description, Sequence of events, Causal factors, Root causes, Corrective actions, Verification]
+  owner_role: ops_manager
+  criticality: high
+  areas: [maintenance_downtime, safety_compliance]
+  freshness_days: 90
+  synonyms: [RCA report, failure investigation report]
+- id: doc.equipment_failure_report
+  name: Equipment failure report
+  description: "Report of a rig or service equipment failure with failure mode, downtime, repair actions and recurrence risk."
+  sections: [Equipment details, Failure description, Downtime, Repair performed, Failure mode, Recurrence prevention]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime, equipment_sensors]
+  freshness_days: 30
+- id: doc.stuck_pipe_report
+  name: Stuck pipe incident report
+  description: "Report on a stuck pipe event covering warning signs, sticking mechanism, freeing attempts, outcome and lost time and cost."
+  sections: [Warning signs, Sticking mechanism, Freeing actions, Outcome, Time and cost lost, Lessons]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [maintenance_downtime, drilling_performance]
+  freshness_days: 90
+- id: doc.fishing_report
+  name: Fishing job report
+  description: "Record of fishing operations with fish description, tools used, runs, recovery and decision to continue or sidetrack."
+  sections: [Fish description, Fishing tools, Runs and results, Time and cost, Decision]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [maintenance_downtime, well_costs]
+  freshness_days: 30
+- id: doc.lost_circulation_report
+  name: Lost circulation report
+  description: "Record of a losses event with depth, loss rates, treatments pumped, volumes lost and cost."
+  sections: [Loss event, Loss rates, Treatments, Volumes lost, Cost, Outcome]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [maintenance_downtime, well_costs]
+  freshness_days: 30
+- id: doc.downhole_tool_failure_report
+  name: Downhole tool failure report
+  description: "Service company and operator investigation of an MWD, LWD, RSS or motor failure with teardown findings and run conditions."
+  sections: [Tool and run details, Failure symptoms, Run conditions, Teardown findings, Root cause, Actions]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [maintenance_downtime, equipment_sensors]
+  freshness_days: 60
+- id: doc.planned_maintenance_schedule
+  name: Planned maintenance schedule
+  description: "Calendar of preventive maintenance tasks per rig and equipment item by interval or run hours, generated from the maintenance system."
+  sections: [Equipment list, Task intervals, Due dates, Planned windows, Resource needs]
+  owner_role: ops_manager
+  criticality: high
+  areas: [maintenance_downtime]
+  freshness_days: 7
+  synonyms: [PM schedule]
+- id: doc.maintenance_work_order
+  name: Maintenance work order
+  description: "Authorisation and record of a maintenance task with equipment, labour, parts, cost, start and completion dates."
+  sections: [Equipment, Task description, Labour, Parts used, Cost, Completion sign-off]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime, well_costs]
+  freshness_days: 1
+  synonyms: [work order, job card]
+- id: doc.maintenance_backlog_report
+  name: Maintenance backlog report
+  description: "Weekly report of overdue and open maintenance work by rig, priority and criticality."
+  sections: [Backlog by rig, Critical equipment overdue, Ageing, Resource plan, Actions]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime]
+  freshness_days: 7
+- id: doc.equipment_register
+  name: Rig equipment register
+  description: "Asset register of rig equipment with tag, make, model, serial, rating, location and maintenance plan, kept in the maintenance system."
+  sections: [Equipment hierarchy, Identification, Ratings, Location, Maintenance plan, Certification status]
+  owner_role: ops_manager
+  criticality: high
+  areas: [maintenance_downtime, equipment_sensors]
+  freshness_days: 90
+  synonyms: [asset register]
+- id: doc.critical_equipment_list
+  name: Safety and production critical equipment list
+  description: "List of equipment whose failure would stop operations or cause a major accident, with performance standards and test intervals."
+  sections: [Equipment list, Criticality basis, Performance standards, Test intervals, Responsible person]
+  owner_role: ops_manager
+  criticality: critical
+  areas: [maintenance_downtime, safety_compliance]
+  freshness_days: 365
+  synonyms: [SCE list]
+- id: doc.critical_spares_list
+  name: Critical spares list
+  description: "List of spare parts held on the rig or in the yard for critical equipment, with minimum stock and lead times."
+  sections: [Part list, Equipment served, Minimum stock, Lead time, Location]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime]
+  freshness_days: 90
+- id: doc.oem_service_bulletin
+  name: OEM service bulletin
+  description: "Manufacturer notice of a defect, required inspection or upgrade for an equipment model, tracked until actioned on every affected unit."
+  sections: [Affected equipment, Issue description, Required action, Deadline, Compliance tracking]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime, safety_compliance]
+  freshness_days: 90
+  synonyms: [safety alert, product bulletin]
+- id: doc.equipment_certificate
+  name: Equipment certificate of conformity
+  description: "Certificate showing an equipment item meets its design standard and has been inspected, tested or recertified, with validity dates."
+  sections: [Equipment identification, Standard, Inspection results, Validity, Issuing body]
+  owner_role: ops_manager
+  criticality: high
+  areas: [maintenance_downtime, safety_compliance]
+  freshness_days: 365
+- id: doc.cat_iv_inspection_report
+  name: Category IV inspection report
+  description: "Report of the five-yearly teardown inspection and recertification of hoisting or well-control equipment."
+  sections: [Scope, Disassembly findings, Repairs, Tests, Recertification, Next due date]
+  owner_role: ops_manager
+  criticality: high
+  areas: [maintenance_downtime, safety_compliance]
+  freshness_days: 1825
+- id: doc.rig_inspection_report
+  name: Rig inspection and audit report
+  description: "Independent or operator inspection of a rig's equipment condition, maintenance records and safety systems, with findings by priority."
+  sections: [Scope, Equipment condition, Maintenance system review, Safety systems, Findings by priority, Close-out plan]
+  owner_role: ops_manager
+  criticality: high
+  areas: [maintenance_downtime, safety_compliance]
+  freshness_days: 365
+  synonyms: [rig audit]
+- id: doc.rig_acceptance_checklist
+  name: Rig acceptance checklist
+  description: "Checklist completed before the operator accepts the rig, covering equipment tests, certificates, crew competence and open audit items."
+  sections: [Equipment function tests, Certificates, BOP test, Crew competence, Open findings, Acceptance sign-off]
+  owner_role: ops_manager
+  criticality: high
+  areas: [maintenance_downtime, safety_compliance, well_costs]
+  freshness_days: 180
+- id: doc.drilling_line_record
+  name: Drilling line slip and cut record
+  description: "Log of ton-miles accumulated on the drilling line and each slip and cut performed, against the program."
+  sections: [Line details, Ton-miles accumulated, Slip and cut events, Program limits, Next due]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime, safety_compliance]
+  freshness_days: 7
+  synonyms: [ton-mile record]
+- id: doc.equipment_maintenance_log
+  name: Equipment maintenance log
+  description: "Running log of maintenance, repairs and readings for a major equipment item such as the top drive or a mud pump."
+  sections: [Equipment, Date, Work performed, Parts, Hours, Technician]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime]
+  freshness_days: 7
+- id: doc.reliability_report
+  name: Equipment reliability report
+  description: "Quarterly analysis of failures, MTBF, MTTR and downtime by equipment class across the fleet."
+  sections: [Failure counts, MTBF and MTTR, Downtime by equipment, Bad actors, Improvement actions]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime, equipment_sensors]
+  freshness_days: 90
+- id: doc.fmeca
+  name: Failure modes effects and criticality analysis
+  description: "Systematic analysis of how equipment can fail, the effect and criticality of each failure, used to set maintenance strategy."
+  sections: [System boundaries, Failure modes, Effects, Criticality ranking, Recommended tasks]
+  owner_role: ops_manager
+  criticality: low
+  areas: [maintenance_downtime]
+  freshness_days: 730
+  synonyms: [FMECA, FMEA]
+- id: doc.maintenance_strategy
+  name: Rig maintenance strategy
+  description: "Policy setting the mix of preventive, condition-based and run-to-failure maintenance per equipment class and the KPIs to monitor it."
+  sections: [Objectives, Equipment classes, Maintenance approach, Spares policy, KPIs, Governance]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime]
+  freshness_days: 730
+- id: doc.condition_monitoring_report
+  name: Condition monitoring report
+  description: "Vibration, thermography or oil analysis results for rotating equipment with condition ratings and recommended actions."
+  sections: [Equipment surveyed, Measurements, Condition rating, Trend, Recommendations]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime, equipment_sensors]
+  freshness_days: 30
+- id: doc.weather_operating_limits
+  name: Weather operating limits
+  description: "Limits on wind, sea state, lightning and temperature for each operation, defining when work stops and waiting on weather begins."
+  sections: [Operations covered, Wind limits, Sea state limits, Lightning policy, Temperature limits, Decision authority]
+  owner_role: ops_manager
+  criticality: high
+  areas: [maintenance_downtime, safety_compliance]
+  freshness_days: 365
+- id: doc.weather_forecast
+  name: Site weather forecast
+  description: "Daily site-specific forecast from a meteorological provider used to plan weather-sensitive operations."
+  sections: [Synopsis, Wind forecast, Sea state, Lightning risk, Operational windows]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime]
+  freshness_days: 1
+- id: doc.contractor_performance_review
+  name: Contractor performance review
+  description: "Quarterly review of a drilling or service contractor's safety, NPT, quality and cost performance against contract KPIs."
+  sections: [Safety performance, NPT and quality, Cost performance, Scorecard, Agreed actions]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime, well_costs, safety_compliance]
+  freshness_days: 90
+  synonyms: [QBR, quarterly business review]
+- id: doc.service_quality_report
+  name: Service quality incident report
+  description: "Record of a service failure by a third-party contractor, such as a failed cement job or late delivery, for NPT allocation and contractor review."
+  sections: [Service, Failure description, Impact, Responsibility, Corrective action]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [maintenance_downtime, well_costs]
+  freshness_days: 30
+- id: doc.repair_time_statement
+  name: Contractor repair time statement
+  description: "Monthly statement of contractor equipment repair hours against the repair allowance, determining hours charged at repair or zero rate."
+  sections: [Repair events, Hours per event, Allowance used, Rate applied, Agreement]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [maintenance_downtime, well_costs]
+  freshness_days: 30
+- id: doc.wire_rope_inspection
+  name: Wire rope and lifting gear inspection record
+  description: "Periodic inspection records for wire ropes, slings, shackles and lifting gear with pass or fail status and next due date."
+  sections: [Item register, Inspection results, Defects, Quarantine, Next due]
+  owner_role: ops_manager
+  criticality: high
+  areas: [maintenance_downtime, safety_compliance]
+  freshness_days: 180
+- id: doc.drill_pipe_inspection_report
+  name: Drill pipe inspection report
+  description: "Inspection of drill pipe, HWDP and BHA components to DS-1 or API RP 7G-2 with classification and rejects."
+  sections: [Inspection standard, Items inspected, Classification results, Rejects, Recommendations]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [maintenance_downtime, drilling_performance]
+  freshness_days: 180
+
+# Well costs & budgets
+- id: doc.afe
+  name: Authorization for expenditure
+  description: "Approved budget for a well or wellbore with cost estimate by category, planned days and partner approvals; the reference for plan vs actual cost."
+  sections: [Well details, Scope of work, Cost estimate by category, Planned days, Contingency, Approvals]
+  owner_role: finance_analyst
+  criticality: critical
+  areas: [well_costs, drilling_performance]
+  freshness_days: 365
+  synonyms: [AFE, well budget]
+- id: doc.supplemental_afe
+  name: Supplemental AFE
+  description: "Request and approval for additional funds when a well's forecast exceeds the original AFE tolerance, explaining the cause."
+  sections: [Original AFE, Reason for supplement, Revised estimate, Variance explanation, Partner approvals]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs]
+  freshness_days: 90
+  synonyms: [AFE supplement]
+- id: doc.afe_cost_estimate_workbook
+  name: AFE cost estimate workbook
+  description: "Detailed workbook building the AFE from day rates, service rates, materials and durations per phase."
+  sections: [Assumptions, Rig and spread costs, Services, Materials, Phase durations, Summary]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs, drilling_performance]
+  freshness_days: 90
+- id: doc.drilling_contract
+  name: Drilling contract
+  description: "Contract with a drilling contractor setting rig specification, rates, repair allowances, responsibilities, indemnities and term, often on the IADC daywork form."
+  sections: [Term and rig specification, Rates and payment, Repair allowance, Responsibilities, Indemnities and insurance, Termination]
+  owner_role: finance_analyst
+  criticality: critical
+  areas: [well_costs, maintenance_downtime]
+  freshness_days: 365
+  synonyms: [IADC daywork contract, rig contract]
+- id: doc.master_service_agreement
+  name: Master service agreement
+  description: "Framework contract with a service company covering general terms, liabilities and insurance, under which call-offs are issued."
+  sections: [Scope, General terms, Liabilities and indemnities, Insurance, HSE requirements, Pricing schedules]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs, safety_compliance]
+  freshness_days: 365
+  synonyms: [MSA]
+- id: doc.rate_schedule
+  name: Contract rate schedule
+  description: "Price list attached to a contract with operating, standby, moving, repair and personnel rates and escalation terms."
+  sections: [Operating rate, Standby and moving rates, Repair rate, Personnel rates, Consumables, Escalation]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs]
+  freshness_days: 365
+  synonyms: [rate sheet, price book]
+- id: doc.rig_invoice
+  name: Rig contractor invoice
+  description: "Monthly invoice from the drilling contractor listing days at each rate, extras and reimbursables per well."
+  sections: [Period, Days by rate, Extras, Reimbursables, Well allocation, Total due]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs]
+  freshness_days: 30
+- id: doc.service_invoice
+  name: Service company invoice
+  description: "Invoice from a third-party service company backed by field tickets and priced against the contract rate schedule."
+  sections: [Service period, Field ticket references, Line items, Contract rates applied, Well and cost code, Total]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 30
+- id: doc.mobilisation_invoice
+  name: Mobilisation invoice
+  description: "Invoice for rig or equipment mobilisation or demobilisation, lump-sum or at moving rate, allocated to a well or campaign."
+  sections: [Move details, Lump sum or rate basis, Third-party transport, Allocation, Total]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 90
+- id: doc.field_ticket
+  name: Field ticket
+  description: "Signed wellsite record of services and materials delivered, the evidence used to approve service invoices."
+  sections: [Service performed, Equipment and personnel, Materials used, Hours, Wellsite signature]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 1
+  synonyms: [service ticket, delivery ticket]
+- id: doc.purchase_order
+  name: Purchase order
+  description: "Commitment to buy goods or services for a well with quantities, prices, delivery and cost code."
+  sections: [Supplier, Items and quantities, Prices, Delivery, Cost allocation, Approvals]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 30
+  synonyms: [PO, call-off order]
+- id: doc.daily_cost_report
+  name: Daily cost report
+  description: "Daily field estimate of costs incurred by cost code with cumulative cost against AFE, produced with the DDR."
+  sections: [Daily costs by code, Cumulative cost, AFE comparison, Accrual notes, Supervisor sign-off]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs]
+  freshness_days: 1
+- id: doc.monthly_well_cost_report
+  name: Monthly well cost report
+  description: "Monthly report of actual, accrued and forecast cost per well and AFE with variance explanations."
+  sections: [Cost by well, Actuals and accruals, Forecast to complete, Variance to AFE, Explanations]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs]
+  freshness_days: 30
+- id: doc.cost_accrual_schedule
+  name: Cost accrual schedule
+  description: "Month-end schedule of estimated costs for work performed but not yet invoiced, by well, vendor and cost code."
+  sections: [Vendor, Well and cost code, Basis of estimate, Accrued amount, Reversal]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 30
+- id: doc.afe_vs_actual_report
+  name: AFE vs actual report
+  description: "Comparison of approved AFE cost and days against actual and forecast for each wellbore, flagging overruns beyond tolerance."
+  sections: [AFE cost and days, Actual cost and days, Forecast, Variance, Overrun flags, Commentary]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs, drilling_performance]
+  freshness_days: 30
+- id: doc.afe_closeout_report
+  name: AFE close-out report
+  description: "Final reconciliation of a well's AFE after all invoices are received, with final cost, variance and capitalisation."
+  sections: [Final cost, Variance analysis, Outstanding items, Capitalisation, Close approval]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 365
+  synonyms: [final well cost report]
+- id: doc.cost_per_foot_report
+  name: Cost per foot report
+  description: "Unit cost per wellbore, rig and field with stated inclusion or exclusion of mobilisation and the footage basis used."
+  sections: [Definition used, Cost basis, Footage basis, Results by wellbore, Results by rig, Benchmarks]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs, drilling_performance]
+  freshness_days: 30
+- id: doc.joint_interest_billing_statement
+  name: Joint interest billing statement
+  description: "Monthly statement billing each partner its working-interest share of well costs."
+  sections: [Partner, Working interest, Costs by AFE, Partner share, Prior adjustments, Amount due]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 30
+  synonyms: [JIB statement]
+- id: doc.cash_call
+  name: Cash call
+  description: "Request to joint-venture partners to advance their share of forecast spending for the coming period."
+  sections: [Period, Forecast spend, Partner shares, Due date, Payment instructions]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 30
+- id: doc.partner_ballot
+  name: Partner well ballot
+  description: "Proposal sent to joint-venture partners to approve a well, sidetrack or AFE, recording each partner's consent or non-consent."
+  sections: [Proposal, Cost estimate, Election options, Partner responses, Outcome]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 90
+  synonyms: [AFE ballot, well proposal ballot]
+- id: doc.annual_drilling_budget
+  name: Annual drilling capital budget
+  description: "Approved yearly capital budget for the drilling program by field, rig and well, with phasing by quarter."
+  sections: [Program summary, Wells by field, Rig costs, Phasing, Assumptions, Approvals]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs]
+  freshness_days: 365
+- id: doc.capital_forecast
+  name: Capital spend forecast
+  description: "Rolling forecast of drilling spend for the remaining year against budget, updated monthly with schedule changes."
+  sections: [Budget, Actuals to date, Forecast by month, Changes since last forecast, Risks and opportunities]
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs]
+  freshness_days: 30
+- id: doc.chart_of_cost_codes
+  name: Well cost code chart
+  description: "List of cost codes used on drilling AFEs and invoices, with descriptions, tangible or intangible classification and mapping to GL accounts."
+  sections: [Code list, Descriptions, Tangible or intangible, GL mapping, Change log]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 365
+- id: doc.capitalisation_policy
+  name: Well cost capitalisation policy
+  description: "Accounting policy defining which drilling, sidetrack and workover costs are capitalised or expensed, and how dry holes are treated."
+  sections: [Scope, Capital criteria, Expense criteria, Sidetracks and workovers, Dry hole treatment, Examples]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 730
+- id: doc.cost_allocation_policy
+  name: Shared cost allocation policy
+  description: "Rules for allocating mobilisation, pad and shared service costs across wells and wellbores."
+  sections: [Shared cost types, Allocation bases, Mobilisation allocation, Pad cost allocation, Examples]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 730
+- id: doc.lost_in_hole_claim
+  name: Lost-in-hole claim
+  description: "Service company claim for equipment lost or damaged downhole, with replacement value, depreciation and contract basis."
+  sections: [Equipment lost, Circumstances, Contract clause, Replacement value, Depreciation, Settlement]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs, maintenance_downtime]
+  freshness_days: 90
+  synonyms: [LIH claim]
+- id: doc.rental_tool_register
+  name: Rental tool register
+  description: "Register of rental equipment on each well with on-hire and off-hire dates and daily rates, to stop charges after use."
+  sections: [Tool list, Supplier, On-hire date, Off-hire date, Daily rate, Well allocation]
+  owner_role: finance_analyst
+  criticality: low
+  areas: [well_costs]
+  freshness_days: 7
+- id: doc.fuel_consumption_report
+  name: Fuel consumption report
+  description: "Daily and monthly diesel or gas usage per rig with cost and emissions, from tank dips or flow meters."
+  sections: [Fuel received, Fuel consumed, Stock, Cost, Emissions estimate]
+  owner_role: finance_analyst
+  criticality: low
+  areas: [well_costs, safety_compliance]
+  freshness_days: 7
+- id: doc.performance_incentive_statement
+  name: Performance incentive statement
+  description: "Calculation of contractor bonuses or penalties against agreed KPIs for a well or period."
+  sections: [KPIs and targets, Actual performance, Bonus or penalty, Approvals]
+  owner_role: finance_analyst
+  criticality: low
+  areas: [well_costs, drilling_performance]
+  freshness_days: 90
+- id: doc.tender_evaluation
+  name: Tender evaluation report
+  description: "Technical and commercial evaluation of bids for a rig or service contract leading to an award recommendation."
+  sections: [Scope, Bidders, Technical evaluation, Commercial evaluation, Risk assessment, Recommendation]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 730
+  synonyms: [bid evaluation]
+- id: doc.invoice_dispute_log
+  name: Invoice dispute log
+  description: "Log of invoices queried or disputed with reason, amount, counterparty and resolution."
+  sections: [Invoice, Dispute reason, Amount disputed, Status, Resolution]
+  owner_role: finance_analyst
+  criticality: low
+  areas: [well_costs]
+  freshness_days: 30
+- id: doc.standby_notice
+  name: Rig standby notice
+  description: "Formal notice to a contractor placing a rig on standby rate, with effective time and expected duration."
+  sections: [Rig, Effective time, Reason, Expected duration, Rate applied]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [well_costs, maintenance_downtime]
+  freshness_days: 30
+- id: doc.tubular_inventory_report
+  name: Tubular and materials inventory report
+  description: "Stock of casing, tubing, wellheads and consumables by yard and well allocation, with values and transfers."
+  sections: [Item list, Quantities by location, Allocation to wells, Value, Transfers]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 30
+- id: doc.material_transfer_note
+  name: Material transfer note
+  description: "Record of materials moved between wells, yards or rigs so costs follow the material to the correct AFE."
+  sections: [Materials, From, To, Quantities, Value, Approval]
+  owner_role: finance_analyst
+  criticality: low
+  areas: [well_costs]
+  freshness_days: 30
+  synonyms: [MTN]
+- id: doc.jv_audit_report
+  name: Joint venture audit report
+  description: "Partner audit of operator charges to the joint account, with exceptions and agreed adjustments."
+  sections: [Audit scope, Sample tested, Exceptions, Operator responses, Agreed adjustments]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs]
+  freshness_days: 365
+- id: doc.control_of_well_insurance
+  name: Control of well insurance certificate
+  description: "Evidence of insurance cover for well-control events, redrilling and pollution, required by partners and regulators."
+  sections: [Insured wells, Coverage limits, Deductibles, Validity, Insurer]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs, safety_compliance]
+  freshness_days: 365
+- id: doc.decommissioning_estimate
+  name: Decommissioning liability estimate
+  description: "Estimate of future plug and abandonment and site restoration costs per well for provisioning and regulatory bonding."
+  sections: [Well inventory, P&A cost assumptions, Restoration costs, Timing, Provision amount]
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [well_costs, safety_compliance]
+  freshness_days: 365
+  synonyms: [ARO estimate]
+- id: doc.surface_use_agreement
+  name: Surface use agreement
+  description: "Agreement with the landowner for access, pad construction and damages compensation at a well location."
+  sections: [Parties, Location, Access and pad, Compensation, Restoration obligations]
+  owner_role: finance_analyst
+  criticality: low
+  areas: [well_costs, safety_compliance]
+  freshness_days: 730
+- id: doc.logistics_cost_report
+  name: Logistics cost report
+  description: "Costs of trucking, vessels, helicopters and warehousing allocated to wells and rigs."
+  sections: [Transport modes, Usage, Cost by well, Cost by rig, Savings opportunities]
+  owner_role: finance_analyst
+  criticality: low
+  areas: [well_costs]
+  freshness_days: 30
+
+# Equipment & sensors / real-time operations
+- id: doc.sensor_tag_register
+  name: Sensor tag register
+  description: "Master list of historian tags per rig with signal description, unit, range, sampling rate and source system."
+  sections: [Tag name, Signal description, Engineering unit, Range, Sampling rate, Source system]
+  owner_role: rtoc_analyst
+  criticality: high
+  areas: [equipment_sensors]
+  freshness_days: 90
+  synonyms: [tag list, channel list]
+- id: doc.sensor_calibration_certificate
+  name: Sensor calibration certificate
+  description: "Certificate recording the calibration of a rig sensor such as hookload, standpipe pressure or pit level, with reference, offsets and validity."
+  sections: [Sensor identification, Reference standard, As-found readings, As-left readings, Validity date, Technician]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors, safety_compliance]
+  freshness_days: 180
+- id: doc.sensor_calibration_schedule
+  name: Sensor calibration schedule
+  description: "Schedule of due calibrations for every critical rig sensor, tracked to completion."
+  sections: [Sensor list, Calibration interval, Last calibrated, Next due, Status]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors]
+  freshness_days: 30
+- id: doc.alarm_philosophy
+  name: Alarm management philosophy
+  description: "Principles for designing, prioritising and managing alarms, aligned with ISA-18.2 or EEMUA 191, including acceptable alarm rates."
+  sections: [Purpose, Alarm definition, Prioritisation, Alarm rates, Rationalisation process, Performance monitoring]
+  owner_role: rtoc_analyst
+  criticality: high
+  areas: [equipment_sensors, safety_compliance]
+  freshness_days: 730
+- id: doc.alarm_rationalisation_register
+  name: Alarm rationalisation register
+  description: "Register documenting each alarm's cause, consequence, priority, setpoint, deadband and operator response."
+  sections: [Alarm tag, Cause, Consequence, Priority, Setpoint and deadband, Operator response]
+  owner_role: rtoc_analyst
+  criticality: high
+  areas: [equipment_sensors, safety_compliance]
+  freshness_days: 365
+  synonyms: [master alarm database]
+- id: doc.well_alarm_limits_sheet
+  name: Well-specific alarm limits sheet
+  description: "Alarm setpoints for gas, pit volume, flow, pressure and torque set for a particular well and section, issued by the drilling engineer to the RTOC."
+  sections: [Well and section, Gas limits, Pit and flow limits, Pressure limits, Torque and drag limits, Effective date]
+  owner_role: rtoc_analyst
+  criticality: high
+  areas: [equipment_sensors, safety_compliance]
+  freshness_days: 30
+- id: doc.rtoc_shift_log
+  name: RTOC shift log
+  description: "Real-time operations centre log of events, alarms, advisories and communications with the rig during a shift."
+  sections: [Shift details, Wells monitored, Events and alarms, Advisories issued, Communications, Open items]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors, safety_compliance]
+  freshness_days: 1
+- id: doc.rtoc_handover_report
+  name: RTOC shift handover report
+  description: "Summary handed to the incoming RTOC shift with well status, active alarms, data issues and pending actions."
+  sections: [Well status, Active alarms, Data feed issues, Pending actions, Notes]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors]
+  freshness_days: 1
+- id: doc.rtoc_escalation_procedure
+  name: RTOC escalation procedure
+  description: "Procedure defining what the RTOC does when it detects a kick indicator, dysfunction or data loss, and whom it calls within what time."
+  sections: [Trigger events, Response times, Escalation contacts, Communication protocol, Documentation]
+  owner_role: rtoc_analyst
+  criticality: critical
+  areas: [equipment_sensors, safety_compliance]
+  freshness_days: 365
+- id: doc.real_time_data_quality_report
+  name: Real-time data quality report
+  description: "Periodic report on availability, gaps, flatlines, spikes and calibration status of rig data feeds."
+  sections: [Feed availability, Gaps and outages, Flatlines and spikes, Calibration status, Actions]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors]
+  freshness_days: 7
+- id: doc.witsml_interface_spec
+  name: WITSML data exchange specification
+  description: "Specification of the WITSML objects, mnemonics, units and frequencies exchanged between rig contractors, service companies and the operator."
+  sections: [Data objects, Mnemonics, Units, Frequencies, Server endpoints, Responsibilities]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors]
+  freshness_days: 365
+- id: doc.historian_configuration
+  name: Historian configuration record
+  description: "Configuration of historian tags including compression, exception deviation, scan class and archive settings."
+  sections: [Tag configuration, Compression settings, Scan classes, Archive policy, Change log]
+  owner_role: rtoc_analyst
+  criticality: low
+  areas: [equipment_sensors]
+  freshness_days: 180
+- id: doc.edr_configuration_sheet
+  name: Rig data acquisition configuration sheet
+  description: "Rig-specific setup of the electronic drilling recorder: sensors connected, scaling, units and depth tracking settings."
+  sections: [Sensors connected, Scaling factors, Units, Depth tracking, Verification]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors]
+  freshness_days: 90
+- id: doc.rig_instrumentation_audit
+  name: Rig instrumentation audit
+  description: "Audit of rig sensors and data acquisition against operator requirements, verifying presence, calibration and data accuracy."
+  sections: [Required sensors, Sensors found, Calibration check, Data accuracy tests, Findings]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors, maintenance_downtime]
+  freshness_days: 365
+- id: doc.sensor_commissioning_report
+  name: Sensor commissioning report
+  description: "Record of installing and testing a new sensor or data link on a rig before its data are trusted."
+  sections: [Equipment installed, Loop checks, Range verification, Data link test, Acceptance]
+  owner_role: rtoc_analyst
+  criticality: low
+  areas: [equipment_sensors]
+  freshness_days: 365
+- id: doc.sensor_fault_log
+  name: Sensor fault log
+  description: "Log of sensor faults, bad-quality periods and repairs per rig and tag, used to explain gaps and blank latest readings."
+  sections: [Tag, Fault start, Fault end, Symptom, Repair action]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors, maintenance_downtime]
+  freshness_days: 7
+- id: doc.data_feed_outage_report
+  name: Data feed outage report
+  description: "Report of loss of real-time data from a rig due to network, satellite or acquisition failure, with duration and impact."
+  sections: [Rig, Outage period, Cause, Data recovered, Impact on monitoring]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors]
+  freshness_days: 30
+- id: doc.gas_monitoring_log
+  name: Gas monitoring log
+  description: "Record of total gas, connection gas, trip gas and H2S readings with alarm events during drilling."
+  sections: [Depth and time, Background gas, Connection and trip gas, H2S readings, Alarm events]
+  owner_role: rtoc_analyst
+  criticality: high
+  areas: [equipment_sensors, safety_compliance]
+  freshness_days: 1
+- id: doc.kick_detection_setup
+  name: Kick detection system setup record
+  description: "Configuration of flow, pit and trip tank monitoring and alarm logic used to detect influx, verified before each section."
+  sections: [Sensors used, Alarm logic, Setpoints, Verification test, Sign-off]
+  owner_role: rtoc_analyst
+  criticality: critical
+  areas: [equipment_sensors, safety_compliance]
+  freshness_days: 30
+- id: doc.vibration_monitoring_report
+  name: Drilling dynamics report
+  description: "Analysis of downhole and surface vibration data, stick-slip and shocks per run, with parameter recommendations."
+  sections: [Run summary, Vibration levels, Stick-slip, Shock events, Parameter recommendations]
+  owner_role: drilling_engineer
+  criticality: low
+  areas: [equipment_sensors, drilling_performance]
+  freshness_days: 7
+- id: doc.drilling_optimisation_advisory
+  name: Drilling optimisation advisory
+  description: "RTOC recommendation to the rig to change parameters such as WOB, RPM or flow based on real-time analysis."
+  sections: [Observation, Analysis, Recommendation, Expected benefit, Rig response]
+  owner_role: rtoc_analyst
+  criticality: low
+  areas: [equipment_sensors, drilling_performance]
+  freshness_days: 1
+- id: doc.unit_of_measure_standard
+  name: Unit of measure standard
+  description: "Standard units for depth, pressure, weight, flow and density, with approved conversion factors for metric and imperial data."
+  sections: [Standard units, Conversion factors, Precision, Source system mappings, Exceptions]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors, drilling_performance]
+  freshness_days: 730
+- id: doc.ot_cybersecurity_assessment
+  name: Rig OT cybersecurity assessment
+  description: "Assessment of cyber risks to rig control and data acquisition networks with required controls."
+  sections: [Network architecture, Assets, Threats, Vulnerabilities, Required controls]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors, safety_compliance]
+  freshness_days: 365
+- id: doc.sensor_data_retention_policy
+  name: Sensor data retention policy
+  description: "Policy for how long raw and aggregated sensor data are retained, archived and deleted."
+  sections: [Data classes, Retention periods, Archive tiers, Deletion, Legal holds]
+  owner_role: rtoc_analyst
+  criticality: low
+  areas: [equipment_sensors]
+  freshness_days: 730
+- id: doc.downhole_memory_data_report
+  name: Downhole memory data report
+  description: "Processed high-frequency data downloaded from MWD or vibration subs after a run, used for failure and dynamics analysis."
+  sections: [Tool and run, Data recovered, Key observations, Comparison with real-time, Conclusions]
+  owner_role: drilling_engineer
+  criticality: low
+  areas: [equipment_sensors, maintenance_downtime]
+  freshness_days: 30
+- id: doc.pressure_gauge_calibration_record
+  name: Pressure gauge calibration record
+  description: "Calibration and test records for standpipe, choke and BOP test gauges and chart recorders."
+  sections: [Gauge identification, Range, Calibration results, Due date, Certificate reference]
+  owner_role: rtoc_analyst
+  criticality: medium
+  areas: [equipment_sensors, safety_compliance]
+  freshness_days: 180
+- id: doc.real_time_dashboard_spec
+  name: Real-time dashboard specification
+  description: "Specification of RTOC displays: wells, channels, latest-value logic, alarm colouring and refresh rates."
+  sections: [Users, Displays, Channels, Latest value logic, Alarm display, Refresh rates]
+  owner_role: rtoc_analyst
+  criticality: low
+  areas: [equipment_sensors]
+  freshness_days: 180
+
+# Safety & compliance
+- id: doc.well_control_manual
+  name: Well control manual
+  description: "Company manual defining well-control policy, barrier requirements, kick detection, shut-in and kill procedures, and equipment standards."
+  sections: [Policy, Barrier requirements, Kick detection, Shut-in procedures, Kill methods, Equipment standards]
+  owner_role: ops_manager
+  criticality: critical
+  areas: [safety_compliance]
+  freshness_days: 730
+- id: doc.well_control_bridging_document
+  name: Well control bridging document
+  description: "Document reconciling operator and contractor well-control procedures for a specific rig and well."
+  sections: [Responsibilities, Procedures adopted, Shut-in method, Communication, Drills]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 365
+- id: doc.bop_test_record
+  name: BOP test record
+  description: "Chart and report of each BOP pressure and function test with components tested, pressures held and pass or fail."
+  sections: [Test type, Components tested, Low and high pressures, Hold times, Chart, Result and sign-off]
+  owner_role: ops_manager
+  criticality: critical
+  areas: [safety_compliance, maintenance_downtime]
+  freshness_days: 14
+  synonyms: [BOP test chart]
+- id: doc.kill_sheet
+  name: Kill sheet
+  description: "Pre-recorded and updated well data and calculations used to circulate out a kick, including pump rates, pressures and kill mud weight."
+  sections: [Well data, Slow circulating rates, Capacities, Kill mud weight, Pressure schedule]
+  owner_role: ops_manager
+  criticality: critical
+  areas: [safety_compliance]
+  freshness_days: 1
+- id: doc.well_control_incident_report
+  name: Well control incident report
+  description: "Report of a kick or well-control event with detection, shut-in data, kill operations and lessons."
+  sections: [Event summary, Detection, Shut-in data, Kill operations, Root cause, Lessons]
+  owner_role: ops_manager
+  criticality: critical
+  areas: [safety_compliance, maintenance_downtime]
+  freshness_days: 90
+- id: doc.well_control_drill_record
+  name: Well control drill record
+  description: "Record of pit, trip, choke and stripping drills with crew response times against targets."
+  sections: [Drill type, Crew, Response time, Target, Observations]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 7
+- id: doc.h2s_contingency_plan
+  name: H2S contingency plan
+  description: "Plan for wells where hydrogen sulphide may be encountered, covering detection, alarms, breathing apparatus, muster and notification."
+  sections: [H2S risk assessment, Detection and alarms, Protective equipment, Muster and evacuation, Notifications, Training]
+  owner_role: ops_manager
+  criticality: critical
+  areas: [safety_compliance, equipment_sensors]
+  freshness_days: 365
+- id: doc.emergency_response_plan
+  name: Emergency response plan
+  description: "Site and corporate plan for responding to blowouts, fires, H2S releases, injuries and evacuations, with roles and contacts."
+  sections: [Organisation, Scenarios, Response procedures, Contacts, Medevac, Exercises]
+  owner_role: ops_manager
+  criticality: critical
+  areas: [safety_compliance]
+  freshness_days: 365
+  synonyms: [ERP]
+- id: doc.hse_plan
+  name: Well HSE plan
+  description: "Well or campaign plan of hazards, controls, permits, training and HSE targets agreed between operator and contractors."
+  sections: [Scope, Hazards and controls, Permits, Training, HSE targets, Monitoring]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 365
+- id: doc.hse_bridging_document
+  name: HSE bridging document
+  description: "Interface document aligning operator and contractor HSE management systems for a contract."
+  sections: [Management systems, Responsibilities, Permit system, Incident reporting, MOC, Communication]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 365
+- id: doc.safety_case
+  name: Installation safety case
+  description: "Regulatory submission demonstrating that major accident hazards on a rig are identified and controlled to ALARP."
+  sections: [Installation description, Major hazards, Barriers, Safety critical elements, Emergency arrangements, ALARP demonstration]
+  owner_role: ops_manager
+  criticality: critical
+  areas: [safety_compliance]
+  freshness_days: 1825
+- id: doc.permit_to_work
+  name: Permit to work
+  description: "Authorisation for hazardous work such as hot work, confined space or electrical isolation, listing controls, gas tests and sign-offs."
+  sections: [Work description, Hazards, Isolations, Gas tests, Authorisations, Close-out]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 1
+  synonyms: [PTW, work permit]
+- id: doc.job_safety_analysis
+  name: Job safety analysis
+  description: "Step-by-step hazard analysis for a task with controls and responsible persons, reviewed at the pre-job meeting."
+  sections: [Task steps, Hazards, Controls, Responsible person, Crew sign-on]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [safety_compliance]
+  freshness_days: 1
+  synonyms: [JSA, JHA]
+- id: doc.toolbox_talk_record
+  name: Toolbox talk record
+  description: "Record of pre-shift or pre-job safety meetings with topics discussed and attendees."
+  sections: [Date and shift, Topics, Hazards discussed, Attendees]
+  owner_role: ops_manager
+  criticality: low
+  areas: [safety_compliance]
+  freshness_days: 1
+- id: doc.incident_report
+  name: HSE incident report
+  description: "Initial report of an injury, spill, dropped object, equipment damage or near miss, with immediate actions and classification."
+  sections: [Event description, Classification, People involved, Immediate actions, Potential severity, Notifications]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 1
+- id: doc.incident_investigation_report
+  name: Incident investigation report
+  description: "Formal investigation of a recordable or high-potential incident with causes, findings and corrective actions."
+  sections: [Summary, Investigation team, Sequence of events, Causes, Findings, Corrective actions]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 90
+- id: doc.near_miss_report
+  name: Near miss report
+  description: "Report of an event that could have caused harm but did not, used for learning and trend analysis."
+  sections: [What happened, Potential outcome, Immediate action, Suggested prevention]
+  owner_role: ops_manager
+  criticality: low
+  areas: [safety_compliance]
+  freshness_days: 1
+- id: doc.monthly_hse_statistics
+  name: Monthly HSE statistics report
+  description: "Monthly safety and environmental statistics such as man-hours, LTIs, TRIR, near misses, spills and stop-work events by rig."
+  sections: [Exposure hours, Injury statistics, Rates, Leading indicators, Environmental events, Trends]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 30
+- id: doc.application_permit_to_drill
+  name: Application for permit to drill
+  description: "Regulatory application to drill a well with location, design, casing, cementing and BOP information; drilling may not start until approved."
+  sections: [Operator and well, Surface and bottom location, Well design, Casing and cement, BOP equipment, Approval conditions]
+  owner_role: drilling_engineer
+  criticality: critical
+  areas: [safety_compliance, drilling_performance]
+  freshness_days: 365
+  synonyms: [APD, drilling permit]
+- id: doc.permit_modification_request
+  name: Permit modification request
+  description: "Regulatory request to change an approved permit, such as a revised casing point, sidetrack or bottom-hole location."
+  sections: [Approved permit, Proposed change, Justification, Revised design, Approval]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 90
+  synonyms: [sundry notice, APM]
+- id: doc.regulatory_well_activity_report
+  name: Regulatory well activity report
+  description: "Periodic report filed with the regulator summarising well operations, tests and status during drilling."
+  sections: [Well identification, Operations summary, Tests performed, Incidents, Status]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 7
+  synonyms: [WAR]
+- id: doc.regulatory_completion_report
+  name: Regulatory well completion report
+  description: "Statutory filing after a well is completed or abandoned with final depths, casing, cement, tests and status."
+  sections: [Well identification, Final depths, Casing and cement, Tests, Completion or abandonment status]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 365
+- id: doc.regulatory_inspection_record
+  name: Regulatory inspection record
+  description: "Record of a regulator's site inspection with items checked, findings and any citations issued."
+  sections: [Inspector and date, Items inspected, Findings, Citations, Corrective actions]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 90
+- id: doc.non_compliance_response
+  name: Notice of non-compliance response
+  description: "Operator's response to a regulatory citation with root cause, corrective action and evidence of closure."
+  sections: [Citation, Root cause, Corrective action, Evidence, Submission]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 30
+- id: doc.moc_record
+  name: Management of change record
+  description: "Record of a proposed change to equipment, procedure, program or personnel with risk assessment, approvals and implementation."
+  sections: [Change description, Reason, Risk assessment, Approvals, Implementation, Close-out]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance, drilling_performance]
+  freshness_days: 30
+  synonyms: [MOC]
+- id: doc.dispensation_request
+  name: Standards dispensation request
+  description: "Request to deviate from a company standard, such as a barrier or kick tolerance requirement, with risk assessment and mitigation."
+  sections: [Standard affected, Proposed deviation, Risk assessment, Mitigations, Validity period, Approval]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 90
+  synonyms: [deviation request, waiver]
+- id: doc.well_risk_register
+  name: Well risk register
+  description: "Register of technical, HSE and cost risks for a well with likelihood, consequence, mitigation and owner."
+  sections: [Risk description, Likelihood, Consequence, Mitigation, Owner, Status]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [safety_compliance, drilling_performance, well_costs]
+  freshness_days: 30
+- id: doc.hazid_report
+  name: HAZID report
+  description: "Record of a hazard identification workshop for a well, rig or operation with hazards, causes, consequences and actions."
+  sections: [Scope, Team, Hazards identified, Causes and consequences, Safeguards, Actions]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [safety_compliance]
+  freshness_days: 365
+- id: doc.simops_plan
+  name: SIMOPS plan
+  description: "Plan controlling simultaneous drilling, completion, production or construction activities at one site."
+  sections: [Activities, Interaction matrix, Controls, Responsibilities, Communication, Stop criteria]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 90
+- id: doc.lifting_plan
+  name: Lifting plan
+  description: "Plan for critical or routine lifts with load, crane, rigging, exclusion zones and competent persons."
+  sections: [Load details, Crane and rigging, Lift category, Exclusion zone, Personnel, Approval]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [safety_compliance]
+  freshness_days: 30
+- id: doc.dropped_objects_survey
+  name: Dropped objects survey
+  description: "Inspection of the derrick and elevated areas for potential dropped objects, secondary retention and corrosion."
+  sections: [Areas inspected, Items found, Securing method, Corrective actions, Next survey]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [safety_compliance, maintenance_downtime]
+  freshness_days: 90
+  synonyms: [DROPS survey]
+- id: doc.well_integrity_test_report
+  name: Well integrity test report
+  description: "Casing pressure tests, inflow tests and barrier verification results with charts and acceptance criteria."
+  sections: [Barrier tested, Test method, Pressures and durations, Acceptance criteria, Result, Chart]
+  owner_role: drilling_engineer
+  criticality: critical
+  areas: [safety_compliance]
+  freshness_days: 30
+  synonyms: [barrier verification record, casing test report]
+- id: doc.independent_well_examination
+  name: Independent well examination report
+  description: "Review of well design and operations by an independent competent examiner, required under some regulatory regimes."
+  sections: [Scope, Design review, Operations review, Findings, Recommendations]
+  owner_role: drilling_engineer
+  criticality: medium
+  areas: [safety_compliance]
+  freshness_days: 365
+- id: doc.environmental_permit
+  name: Environmental permit
+  description: "Regulatory permit for discharges, emissions, water use or waste at a drilling site, with conditions and reporting duties."
+  sections: [Permit holder, Activities covered, Conditions, Limits, Reporting duties, Validity]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 365
+- id: doc.waste_manifest
+  name: Waste manifest
+  description: "Chain-of-custody record for drilling waste such as cuttings and spent mud from site to licensed disposal facility."
+  sections: [Waste type, Quantity, Generator, Transporter, Receiving facility, Signatures]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [safety_compliance]
+  freshness_days: 7
+- id: doc.spill_report
+  name: Spill report
+  description: "Report of an unplanned release with substance, volume, location, containment and regulatory notification."
+  sections: [Substance and volume, Location, Cause, Containment and clean-up, Notifications, Follow-up]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 1
+- id: doc.chemical_register
+  name: Chemical register and safety data sheets
+  description: "Inventory of chemicals and mud products on the rig with safety data sheets, hazards and storage requirements."
+  sections: [Product list, Hazard classification, Quantities, Storage location, Safety data sheets]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [safety_compliance]
+  freshness_days: 90
+  synonyms: [SDS register, COSHH register]
+- id: doc.competency_matrix
+  name: Crew competency matrix
+  description: "Matrix of positions against required certificates such as well control, H2S and first aid, with expiry dates per person."
+  sections: [Positions, Required certificates, Person, Expiry dates, Gaps]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 30
+  synonyms: [training matrix]
+- id: doc.personnel_on_board_list
+  name: Personnel on board list
+  description: "Current list of everyone on the rig or location with company, role and muster station, used for emergency accounting."
+  sections: [Name, Company, Role, Muster station, Arrival date]
+  owner_role: ops_manager
+  criticality: high
+  areas: [safety_compliance]
+  freshness_days: 1
+  synonyms: [POB list]
+- id: doc.stop_work_log
+  name: Stop work authority log
+  description: "Log of stop-work interventions with reason, resolution and time lost, used as a leading safety indicator."
+  sections: [Date and time, Reason, Who stopped, Resolution, Time lost]
+  owner_role: ops_manager
+  criticality: low
+  areas: [safety_compliance, maintenance_downtime]
+  freshness_days: 30
+- id: doc.site_survey_report
+  name: Site and shallow hazard survey
+  description: "Survey of the well location for shallow gas, boulders, faults, pipelines and seabed or ground conditions before rig placement."
+  sections: [Survey scope, Geophysical data, Shallow hazards, Seabed or ground conditions, Recommendations]
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [safety_compliance, drilling_performance]
+  freshness_days: 730
+- id: doc.hse_audit_report
+  name: HSE audit report
+  description: "Audit of a rig or contractor's HSE management system with nonconformities and corrective action plan."
+  sections: [Audit scope, Criteria, Findings, Nonconformities, Corrective action plan]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [safety_compliance]
+  freshness_days: 365
+- id: doc.contractor_hse_prequalification
+  name: Contractor HSE prequalification
+  description: "Assessment of a contractor's safety record, systems and insurance before it may bid or work."
+  sections: [Safety statistics, Management system, Training, Insurance, Approval status]
+  owner_role: ops_manager
+  criticality: medium
+  areas: [safety_compliance, well_costs]
+  freshness_days: 365
