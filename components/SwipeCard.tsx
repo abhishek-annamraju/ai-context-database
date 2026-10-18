@@ -1,12 +1,17 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Verdict } from "@/lib/engine/intent";
 
 /**
  * A question card you can swipe (right = yes, left = not us, up = sort of) or answer
  * with the buttons / arrow keys. Pointer capture keeps the drag alive off the card.
  */
-export function SwipeCard({ text, meta, onVerdict }: { text: string; meta?: string; onVerdict: (v: Verdict) => void }) {
+export function SwipeCard({ text, meta, onVerdict, autoFocus }: { text: string; meta?: string; onVerdict: (v: Verdict) => void; autoFocus?: boolean }) {
+  const self = useRef<HTMLDivElement>(null);
+  // Keep keyboard users on the deck: the next card takes focus after a swipe.
+  useEffect(() => {
+    if (autoFocus) self.current?.focus({ preventScroll: true });
+  }, [autoFocus]);
   const [d, setD] = useState({ x: 0, y: 0 });
   const start = useRef<{ x: number; y: number } | null>(null);
   const last = useRef({ x: 0, y: 0 });
@@ -14,6 +19,7 @@ export function SwipeCard({ text, meta, onVerdict }: { text: string; meta?: stri
   const v = decide(d.x, d.y);
   return (
     <div
+      ref={self}
       tabIndex={0}
       aria-label={`Question card: ${text}. Right arrow yes, left arrow not us, up arrow sort of.`}
       onKeyDown={(e) => {

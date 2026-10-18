@@ -1,4 +1,5 @@
 "use client";
+import { StepFooter } from "@/components/StepFooter";
 import { useEffect, useMemo, useState } from "react";
 import { IntentMap } from "@/components/IntentMap";
 import { SwipeCard } from "@/components/SwipeCard";
@@ -56,7 +57,7 @@ export default function IntentPage() {
   if (!intent) {
     return (
       <>
-        <PageHeader step={1} title="Teach me what you need" intro="Start with something real, not a form. Paste three questions your team asks, or connect a source and I'll read its tables." />
+        <PageHeader step={1} title="Teach me what you need" intro="Start with something real, not a form: three questions your team actually asks." todo="Paste or say three questions, then press Start." />
         <Card className="max-w-2xl">
           <div className="mb-4 flex gap-1 rounded-lg bg-paper p-1 text-sm" role="tablist">
             <button role="tab" aria-selected={mode === "paste"} onClick={() => setMode("paste")} className={`flex-1 rounded-md py-1.5 ${mode === "paste" ? "bg-white shadow-sm" : "text-ink-soft"}`}>Paste questions</button>
@@ -74,6 +75,7 @@ export default function IntentPage() {
           <ErrorNote error={error} />
           <div className="mt-4 flex justify-end"><Button variant="primary" onClick={start} disabled={busy || (mode === "paste" && !text.trim())}>{busy ? "Reading…" : "Start"}</Button></div>
         </Card>
+        <StepFooter slug="intent" hint="Save the intent profile to finish this step." />
       </>
     );
   }
@@ -96,7 +98,7 @@ export default function IntentPage() {
 
   return (
     <>
-      <PageHeader step={1} title="Teach me what you need" intro={<span className="font-medium text-ink">{I.firstGuessLine(pack)}</span>}>
+      <PageHeader step={1} title="Teach me what you need" intro={<span className="font-medium text-ink">{I.firstGuessLine(pack)}</span>} todo="Swipe the cards, answer the meaning question, accept a persona, then save.">
         <Button variant="ghost" onClick={() => (set({ intent: null }), setSaved(null))}>Start over</Button>
       </PageHeader>
       {ranking.length > 1 && (
@@ -113,7 +115,7 @@ export default function IntentPage() {
           <Card title="Swipe deck" action={<span className="text-xs text-ink-faint">{Math.min(swiped + 1, I.DECK_SIZE)} / {I.DECK_SIZE}</span>}>
             {card ? (
               <>
-                <SwipeCard key={card.id} text={card.text} meta={`Asked by ${card.personas.map((p) => pack.personas.find((x) => x.id === p)?.name).join(", ")}`} onVerdict={doSwipe} />
+                <SwipeCard key={card.id} autoFocus={swiped > 0} text={card.text} meta={`Asked by ${card.personas.map((p) => pack.personas.find((x) => x.id === p)?.name).join(", ")}`} onVerdict={doSwipe} />
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button variant="danger" onClick={() => doSwipe("no")}>← Not us</Button>
                   <Button onClick={() => doSwipe("sort_of")}>↑ Sort of</Button>
@@ -189,6 +191,7 @@ export default function IntentPage() {
         </div>
         <details className="mt-3 text-xs"><summary className="cursor-pointer text-ink-soft">intent_profile.json</summary><pre className="mt-2 max-h-80 overflow-auto rounded-lg bg-paper p-3">{JSON.stringify(I.profile(pack, intent), null, 2)}</pre></details>
       </Card>
+      <StepFooter slug="intent" hint="Save the intent profile to finish this step." />
     </>
   );
 }

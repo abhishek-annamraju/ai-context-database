@@ -74,6 +74,18 @@ describe("usage and spending limits (real Postgres)", () => {
     await q("UPDATE users SET limit_usd = 1 WHERE id = $1", [uid]);
     await assertWithinLimit(uid);
   });
+  it("caps all guests together per day", async () => {
+    const a = await newUser("guest"), b = await newUser("guest");
+    process.env.GUEST_DAILY_TOTAL_USD = "0.7";
+    try {
+      await recordUsage({ userId: a, provider: "anthropic", model: "claude-opus-5-5", purpose: "test", costUsd: 0.4 });
+      await recordUsage({ userId: b, provider: "anthropic", model: "claude-opus-5-5", purpose: "test", costUsd: 0.4 });
+      // b is under its own $0.50 limit, but guests together are over the cap
+      await expect(assertWithinLimit(b)).rejects.toBeInstanceOf(SpendLimitError);
+    } finally {
+      delete process.env.GUEST_DAILY_TOTAL_USD;
+    }
+  });
   it("members get a bigger default limit", async () => {
     expect(await limitUsd(await newUser("member"))).toBe(5);
   });

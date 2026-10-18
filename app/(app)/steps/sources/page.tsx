@@ -1,4 +1,5 @@
 "use client";
+import { StepFooter } from "@/components/StepFooter";
 import { useState } from "react";
 import { Badge, Card, DataTable, ErrorNote, PageHeader, Progress, Spinner } from "@/components/ui";
 import { api } from "@/lib/client/api";
@@ -20,7 +21,7 @@ export default function SourcesPage() {
   };
   return (
     <>
-      <PageHeader step={2} title="Connect sources & see what's inside" intro="Every source is a card, connected through an MCP-style connector. Open one to preview it and see which of your priority terms it covers — and which it misses." />
+      <PageHeader step={2} title="Connect sources & see what's inside" intro="Every source is a card behind an MCP-style connector. Open one to see which of your terms it covers, and which it misses." todo="Open a few source cards and look for gaps." />
       <ErrorNote error={error} />
       {!data ? <Spinner /> : (
         <>
@@ -54,6 +55,7 @@ export default function SourcesPage() {
           )}
         </>
       )}
+      <StepFooter slug="sources" />
     </>
   );
 }

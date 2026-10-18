@@ -61,13 +61,19 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
   );
 }
 
-export function PageHeader({ step, title, intro, children }: { step?: number; title: string; intro?: ReactNode; children?: ReactNode }) {
+export function PageHeader({ step, title, intro, todo, children }: { step?: number; title: string; intro?: ReactNode; todo?: string; children?: ReactNode }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-3xl">
         {step && <div className="text-xs font-semibold uppercase tracking-widest text-glow">Step {step}</div>}
         <h1 className="font-serif text-3xl font-semibold text-ink">{title}</h1>
         {intro && <p className="mt-2 text-ink-soft">{intro}</p>}
+        {todo && (
+          <p className="mt-3 inline-flex items-start gap-2 rounded-lg bg-glow-soft px-3 py-1.5 text-sm text-amber-950">
+            <span aria-hidden>→</span>
+            <span><span className="sr-only">What to do here: </span>{todo}</span>
+          </p>
+        )}
       </div>
       {children && <div className="flex gap-2">{children}</div>}
     </header>

@@ -1,4 +1,5 @@
 "use client";
+import { NeedsContext, StepFooter } from "@/components/StepFooter";
 import Link from "next/link";
 import { useState } from "react";
 import { AskBox } from "@/components/AskBox";
@@ -59,7 +60,8 @@ export default function LearningPage() {
 
   return (
     <>
-      <PageHeader step={8} title="Feedback & human-in-the-loop learning" intro="Thumbs down with a hint (“should be about 336 rows”, “range 1,500–2,000”). The system tries 3–5 SQL variants, keeps the one matching your hint and proposes it as a learned rule for your approval. Links used in a right answer get thicker; in a wrong one, thinner. A small mismatch updates a fragment as a new version; a big one branches it with its own scope." />
+      <PageHeader step={8} title="Feedback & human-in-the-loop learning" intro="A thumbs-down with a hint becomes a candidate rule: variants are tried, the one that matches is proposed, you approve it." todo="Rate the last answer. If it's wrong, add a hint like “should be 8 rows”." />
+      <NeedsContext />
       <AskBox />
       {a && (
         <Card className="mt-5" title={<>Last answer: <span className="font-sans text-base font-normal">{a.status === "abstained" ? "abstained" : a.summary}</span></>}>
@@ -128,6 +130,7 @@ export default function LearningPage() {
           ) : <p className="text-sm text-ink-soft">Compute the ladder in <Link href="/steps/memory" className="text-brand underline">Step 9</Link> to see this experiment.</p>}
         </Card>
       </div>
+      <StepFooter slug="learning" hint="Rate an answer to finish this step." />
     </>
   );
 }

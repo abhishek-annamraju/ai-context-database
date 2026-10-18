@@ -373,7 +373,7 @@ export async function overview(uid: string) {
   return {
     profile: prof ? { readiness: prof.readiness, personas: prof.personas.length, questions: prof.confirmed_questions.length, pinned: prof.pinned_definitions.length, closing: prof.closing_line } : null,
     fragments: frag?.n ?? 0, pending: frag?.pending ?? 0, frontOfMind: frag?.front ?? 0,
-    loadedDocs: meta.loaded_docs.length, resolved: meta.resolved_conflicts.length, corrections: meta.corrections,
+    loadedDocs: meta.loaded_docs.length, resolved: meta.resolved_conflicts.length, corrections: meta.corrections, consolidated: !!meta.last_consolidated_at,
     queries: queries?.n ?? 0, up: queries?.up ?? 0, down: queries?.down ?? 0,
     ladder: ladder ? { first: ladder.rungs[0], last: ladder.rungs[ladder.rungs.length - 1], rungs: ladder.rungs } : null,
   };

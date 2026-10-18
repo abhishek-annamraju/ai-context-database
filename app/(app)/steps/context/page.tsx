@@ -1,4 +1,5 @@
 "use client";
+import { StepFooter } from "@/components/StepFooter";
 import { useMemo, useState } from "react";
 import { EdgeLegend, GlowGraph } from "@/components/GlowGraph";
 import { HBar } from "@/components/Charts";
@@ -69,7 +70,7 @@ export default function ContextPage() {
 
   return (
     <>
-      <PageHeader step={4} title="Context extraction" intro="Each source becomes small typed pieces of meaning — fragments — with a source, owner, trust grade (A–F), confidence and the section they belong to. Each keeps its original next to a shorter same-meaning version, accepted only if it still answers the same questions and adds no new claims." />
+      <PageHeader step={4} title="Context extraction" intro="Each document becomes small typed pieces of meaning (fragments), each with a source, owner, trust grade and a shorter same-meaning version." todo="Choose sources and press Extract." />
       <ErrorNote error={error} />
       {loading && !data ? <Spinner /> : !data?.loadedDocs.length ? (
         <>
@@ -112,6 +113,7 @@ export default function ContextPage() {
           <div className="mt-6">{extractor}</div>
         </>
       )}
+      <StepFooter slug="context" hint="Extract fragments to finish this step." />
     </>
   );
 }

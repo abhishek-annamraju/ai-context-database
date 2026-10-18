@@ -8,6 +8,7 @@ export function LadderChart({ rungs }: { rungs: { name: string; accuracy: number
   const y = (v: number) => pad.t + ih * (1 - v);
   const bw = (iw / rungs.length) * 0.55;
   return (
+    <figure>
     <svg viewBox={`0 0 ${w} ${h}`} className="h-auto w-full" role="img" aria-label="Accuracy ladder">
       {[0, 0.25, 0.5, 0.75, 1].map((v) => (
         <g key={v}>
@@ -22,7 +23,7 @@ export function LadderChart({ rungs }: { rungs: { name: string; accuracy: number
             <rect x={x(i) - bw / 2} y={y(r.accuracy)} width={bw} height={ih * r.accuracy} rx={3} fill={dip ? "#fca5a5" : i === rungs.length - 1 ? "#f59e0b" : "#cbd9e8"}>
               <title>{`${r.name}: ${r.correct}/${r.total}`}</title>
             </rect>
-            <text x={x(i)} y={y(r.accuracy) - 6} fontSize={10.5} textAnchor="middle" fill="#292524" fontWeight={600}>{Math.round(r.accuracy * 100)}%</text>
+            <text x={x(i)} y={y(r.accuracy) - 6} fontSize={10.5} textAnchor="middle" fill="#292524" fontWeight={600}>{dip ? "▼ " : ""}{Math.round(r.accuracy * 100)}%</text>
             <text x={x(i)} y={h - pad.b + 14} fontSize={10} textAnchor="end" fill="#57534e" transform={`rotate(-38 ${x(i)} ${h - pad.b + 14})`}>{r.name}</text>
           </g>
         );
@@ -30,6 +31,10 @@ export function LadderChart({ rungs }: { rungs: { name: string; accuracy: number
       <polyline points={rungs.map((r, i) => `${x(i)},${y(r.accuracy)}`).join(" ")} fill="none" stroke="#1e3a5f" strokeWidth={2} />
       {rungs.map((r, i) => <circle key={i} cx={x(i)} cy={y(r.accuracy)} r={3.5} fill="#1e3a5f" />)}
     </svg>
+    <figcaption className="sr-only">
+      {rungs.map((r, i) => `${r.name}: ${r.correct} of ${r.total}${i > 0 && r.accuracy < rungs[i - 1].accuracy ? " (a dip)" : ""}`).join("; ")}
+    </figcaption>
+    </figure>
   );
 }
 
@@ -43,8 +48,8 @@ export function Heatmap({ rows, rungs }: { rows: { id: string; question: string;
           <tr>
             <th className="sticky left-0 bg-paper-card" />
             {rungs.map((r) => (
-              <th key={r} className="h-28 align-bottom" style={{ width: cell }}>
-                <div className="w-4 origin-bottom-left translate-x-3 -rotate-45 whitespace-nowrap font-normal text-ink-soft">{r}</div>
+              <th key={r} scope="col" className="h-36 align-bottom" style={{ width: cell }}>
+                <div className="w-4 origin-bottom-left translate-x-3 -rotate-[60deg] whitespace-nowrap font-normal text-ink-soft">{r}</div>
               </th>
             ))}
             <th className="pl-3 text-left font-medium text-ink-soft">Fixed by</th>
@@ -56,7 +61,15 @@ export function Heatmap({ rows, rungs }: { rows: { id: string; question: string;
               <td className="sticky left-0 max-w-[260px] truncate bg-paper-card pr-3 text-ink-soft" title={r.question}>{r.id} · {r.question}</td>
               {r.perRung.map((ok, i) => {
                 const first = ok && (i === 0 || !r.perRung[i - 1]);
-                return <td key={i} style={{ width: cell, height: cell }} className="p-[1px]"><div title={`${rungs[i]}: ${ok ? "correct" : "wrong"}`} className="h-3.5 w-3.5 rounded-sm" style={{ background: first ? "#f59e0b" : ok ? "#86efac" : "#f1efea" }} /></td>;
+                const label = `${rungs[i]}: ${first ? "fixed here" : ok ? "correct" : "wrong"}`;
+                return (
+                  <td key={i} style={{ width: cell, height: cell }} className="p-[1px]">
+                    <div title={label} className="grid h-3.5 w-3.5 place-items-center rounded-sm text-[9px] leading-none" style={{ background: first ? "#f59e0b" : ok ? "#86efac" : "#f1efea", color: first ? "#fff" : "#166534" }}>
+                      <span aria-hidden>{first ? "★" : ok ? "✓" : ""}</span>
+                      <span className="sr-only">{label}</span>
+                    </div>
+                  </td>
+                );
               })}
               <td className="whitespace-nowrap pl-3 text-ink-soft">{r.fixedBy ?? "—"}</td>
             </tr>

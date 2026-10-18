@@ -1,8 +1,9 @@
 "use client";
+import { NeedsContext, StepFooter } from "@/components/StepFooter";
 import Link from "next/link";
 import { AskBox } from "@/components/AskBox";
 import { EdgeLegend, GlowGraph } from "@/components/GlowGraph";
-import { Badge, Card, Empty, PageHeader, Stat } from "@/components/ui";
+import { Badge, Card, PageHeader, Stat } from "@/components/ui";
 import { useApp } from "@/lib/client/store";
 import { useApi } from "@/lib/client/useApi";
 import type { Fragment, Link as L } from "@/lib/engine/types";
@@ -18,9 +19,9 @@ export default function RetrievalPage() {
   const lit = (a?.lit ?? []).filter((l) => l.glow >= 0.3 || l.front);
   return (
     <>
-      <PageHeader step={6} title="Query routing & retrieval" intro="Watch the route: the question is classified, sent to a store and section, matched fragments light up, and the glow spreads along links to related fragments, fading with distance. Front-of-mind fragments are always included." />
+      <PageHeader step={6} title="Query routing & retrieval" intro="See how a question is classified, routed, and how glow spreads from matched fragments to related ones." todo="Ask a question or pick an example." />
+      <NeedsContext />
       <AskBox />
-      {ctx && !ctx.fragments.length && <div className="mt-4"><Empty title="No fragments yet">Extract context in <Link className="text-brand underline" href="/steps/context">Step 4</Link> first — without it, only the schema is available.</Empty></div>}
       {a && (
         <>
           <div className="mt-5 grid gap-3 sm:grid-cols-4">
@@ -52,6 +53,7 @@ export default function RetrievalPage() {
           </Card>
         </>
       )}
+      <StepFooter slug="retrieval" hint="Ask a question to finish this step." />
     </>
   );
 }

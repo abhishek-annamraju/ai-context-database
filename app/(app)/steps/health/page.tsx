@@ -1,4 +1,5 @@
 "use client";
+import { StepFooter } from "@/components/StepFooter";
 import { useState } from "react";
 import { Badge, Button, Card, Code, ErrorNote, PageHeader, Spinner, Stat } from "@/components/ui";
 import { api } from "@/lib/client/api";
@@ -19,7 +20,7 @@ export default function HealthPage() {
 
   return (
     <>
-      <PageHeader step={5} title="Context health check" intro="Conflicts are tested, not guessed: both definitions run on sample data and their outputs are compared. Also flagged: stale, too short or too long fragments, orphans with no links, tables nobody has explained, and low-confidence fragments for you to accept or reject." />
+      <PageHeader step={5} title="Context health check" intro="Conflicts are tested, not guessed: both definitions run on sample data and the outputs are compared." todo="Fix the top items: start with the cost-per-foot conflict." />
       <ErrorNote error={error} />
       {loading && !data ? <Spinner label="Running health rules" /> : data && (
         <>
@@ -75,6 +76,7 @@ export default function HealthPage() {
           </div>
         </>
       )}
+      <StepFooter slug="health" hint="Resolve the cost-per-foot conflict to finish this step." />
     </>
   );
 }

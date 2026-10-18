@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function guest(page: Page) {
-  await page.goto("/login");
-  await page.getByRole("button", { name: "Continue as guest" }).click();
+  // No login page: the first visit starts a guest session and lands on the overview.
+  await page.goto("/");
   await expect(page.getByRole("heading", { name: /memory for what business data means/i })).toBeVisible();
 }
 
@@ -74,6 +74,8 @@ test("guest walks through all nine steps", async ({ page }) => {
 
   // Step 9
   await page.goto("/steps/memory");
+  await page.getByRole("button", { name: "Accuracy goes down" }).click();
+  await expect(page.getByText(/Right: it goes down/)).toBeVisible();
   await page.getByRole("button", { name: "Run consolidation" }).click();
   await expect(page.getByText("Moved in the last consolidation")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("The ladder: accuracy after each step")).toBeVisible();
@@ -81,7 +83,7 @@ test("guest walks through all nine steps", async ({ page }) => {
 });
 
 test("admin can invite and the invite creates an account", async ({ page, browser }) => {
-  await page.goto("/login");
+  await page.goto("/login?admin=1");
   await page.getByLabel("Email").fill(process.env.ADMIN_EMAIL || "admin@example.com");
   await page.getByLabel("Password").fill(process.env.ADMIN_PASSWORD || "admin");
   await page.getByRole("button", { name: "Sign in" }).last().click();
@@ -94,7 +96,7 @@ test("admin can invite and the invite creates an account", async ({ page, browse
 
   const ctx = await browser.newContext();
   const p2 = await ctx.newPage();
-  await p2.goto("/login");
+  await p2.goto("/login?admin=1");
   await p2.getByRole("tab", { name: "Use an invite" }).click();
   await p2.getByLabel("Invite code").fill(code);
   await p2.getByLabel("Your name").fill("Sam");
@@ -105,7 +107,73 @@ test("admin can invite and the invite creates an account", async ({ page, browse
   await ctx.close();
 });
 
-test("pages require a session", async ({ page }) => {
+test("visitors go straight in, deep links included; /login is hidden", async ({ page }) => {
   await page.goto("/steps/health");
-  await expect(page).toHaveURL(/\/login/);
+  await expect(page).toHaveURL(/\/steps\/health$/);
+  await expect(page.getByRole("heading", { name: "Context health check" })).toBeVisible();
+  await page.goto("/login");
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("journey: next-step action, progress and checkmarks", async ({ page }) => {
+  await guest(page);
+  await expect(page.getByText("Start here")).toBeVisible();
+  await page.getByRole("link", { name: "Begin →" }).click();
+  await expect(page).toHaveURL(/\/steps\/intent$/);
+  await page.goto("/steps/sources");
+  await expect(page.getByRole("link", { name: /Next: Step 3/ })).toBeVisible();
+  await page.getByRole("link", { name: /Next: Step 3/ }).click();
+  await expect(page.getByRole("heading", { name: "Messiness report" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Steps" }).getByText("(done)").first()).toBeAttached();
+});
+
+test("swipe deck works from the keyboard", async ({ page }) => {
+  await guest(page);
+  await page.goto("/steps/intent");
+  await page.getByRole("button", { name: "Start" }).click();
+  const card = page.getByLabel(/^Question card:/);
+  await card.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByText(/^3 \/ 12$/)).toBeVisible();
+});
+
+test("predict before the ladder is revealed", async ({ page }) => {
+  await guest(page);
+  await page.goto("/steps/memory");
+  await expect(page.getByText("Before you look")).toBeVisible();
+  await expect(page.getByText("Heatmap: which document fixed which question")).toHaveCount(0);
+  await page.getByRole("button", { name: "Accuracy goes up" }).click();
+  await expect(page.getByText(/Not quite: it goes down/)).toBeVisible();
+  await expect(page.getByText("Heatmap: which document fixed which question")).toBeVisible();
+});
+
+test.describe("phone width", () => {
+  test.use({ viewport: { width: 375, height: 800 } });
+  for (const path of ["/", "/steps/intent", "/steps/sources", "/steps/context", "/steps/retrieval", "/steps/memory"]) {
+    test(`no horizontal page scroll on ${path}`, async ({ page }) => {
+      await guest(page);
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    });
+  }
+  test("mobile menu shows journey progress", async ({ page }) => {
+    await guest(page);
+    await page.getByRole("button", { name: /Steps · \d\/9/ }).click();
+    await expect(page.locator("#mobile-nav").getByRole("link", { name: /Sources/ })).toBeVisible();
+  });
+});
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+  test("glow pulse animation is off", async ({ page }) => {
+    await guest(page);
+    await page.goto("/steps/intent");
+    await page.getByRole("button", { name: "Start" }).click();
+    await page.getByRole("button", { name: "Yes →" }).click();
+    const name = await page.locator(".glow-pulse").first().evaluate((el) => getComputedStyle(el).animationName);
+    expect(name).toBe("none");
+  });
 });

@@ -67,8 +67,10 @@ span. It is domain-specific by design; the LLM path replaces it for other domain
 - **Front end:** Next.js 14 (App Router), React, TypeScript, Tailwind CSS, zustand (synced to the server via `/api/state`), Fraunces + Inter via `next/font`
 - **Back end:** Next.js API routes on Node.js, plus a privacy layer (`lib/privacy/scrub.ts`) that scrubs emails, phones, cards, IPs and people's names before any AI call
 - **AI:** Anthropic Claude via the official SDK (default `claude-opus-5-5`), with zod-checked structured outputs, prompt caching and server-side refusal fallbacks; OpenAI speech-to-text for voice input
+- **Access:** the login page is hidden for now. Every visitor goes straight in with their own guest workspace (`/api/auth/auto`). Admins and invitees sign in at `/login?admin=1`; set `REQUIRE_LOGIN=1` to bring the login page back. Guests together are capped at `GUEST_DAILY_TOTAL_USD` per day (default $5), on top of the $0.50 each.
 - **Data and accounts:** Postgres (Neon in production, plain Postgres locally). Source data lives in schema `ridgeline`, the context database in schema `ctx`, and accounts, guests, profiles, usage and feedback in `public`. Signed session cookies (HMAC); invite-only accounts plus guest login; usage tracking with cost estimates, per-person spending limits (HTTP 402 when reached) and an admin dashboard.
-- **Quality:** Vitest, 316 tests including real-Postgres service tests; Playwright with Chromium, covering a full nine-step walkthrough, the invite flow and auth guards
+- **Quality:** 322 Vitest tests, including real-Postgres service tests. 14 Playwright tests (Chromium) cover the nine-step walkthrough, the journey, keyboard swiping, predict-then-reveal, phone width (no horizontal scroll), reduced motion and the invite flow.
+- **Experience:** a guided journey (sidebar checkmarks, one "Next step" action per page, a "what to do here" line, empty states that say what's missing); a predict-then-reveal moment before the accuracy ladder; nothing conveyed by colour alone; visible keyboard focus; reduced motion respected; phone layouts checked
 
 ## Run it locally
 
@@ -77,7 +79,7 @@ npm install
 cp .env.example .env.local        # set DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL/ADMIN_PASSWORD
 npm run db:setup                  # create tables + seed synthetic Ridgeline data (~2s)
 npm run ladder                    # precompute the accuracy ladder (~4s)
-npm run dev                       # http://localhost:3000 — sign in as admin or continue as guest
+npm run dev                       # http://localhost:3000 — opens straight on the overview (admin: /login?admin=1)
 ```
 
 Optional: `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (voice input), `LIMIT_USER_USD`, `LIMIT_GUEST_USD`.

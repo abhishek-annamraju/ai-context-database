@@ -1,13 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE, verifySession } from "@/lib/auth/token";
+import { entryUrl, loginRequired } from "@/lib/auth/mode";
 
-/** Pages need a valid session; API routes check for themselves and return JSON errors. */
+/**
+ * Pages need a session. Without one, visitors go straight in as a guest (or to /login when
+ * REQUIRE_LOGIN=1). API routes check for themselves and return JSON errors.
+ */
 export async function middleware(req: NextRequest) {
-  const session = await verifySession(req.cookies.get(COOKIE)?.value);
   const { pathname } = req.nextUrl;
-  if (!session) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(pathname)}`, req.url));
+  // Login is hidden, but still reachable for admins and invites at /login?admin=1.
+  if (pathname === "/login" && !loginRequired() && !req.nextUrl.searchParams.has("admin")) return NextResponse.redirect(new URL("/", req.url));
+  if (pathname === "/login") return NextResponse.next();
+  const session = await verifySession(req.cookies.get(COOKIE)?.value);
+  if (!session) return NextResponse.redirect(new URL(entryUrl(pathname), req.url));
   if (pathname.startsWith("/admin") && session.role !== "admin") return NextResponse.redirect(new URL("/", req.url));
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/((?!api|login|_next|favicon.ico|images|.*\\.(?:png|svg|jpg|webp|ico)).*)"] };
+export const config = { matcher: ["/((?!api|_next|favicon.ico|images|.*\\.(?:png|svg|jpg|webp|ico)).*)"] };

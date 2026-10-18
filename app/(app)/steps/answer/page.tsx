@@ -1,4 +1,5 @@
 "use client";
+import { NeedsContext, StepFooter } from "@/components/StepFooter";
 import Link from "next/link";
 import { AskBox } from "@/components/AskBox";
 import { Badge, Button, Card, Code, DataTable, PageHeader } from "@/components/ui";
@@ -15,7 +16,8 @@ export default function AnswerPage() {
   const SCOPE_PERSONA: Record<string, string> = { finance: "finance_analyst", ops: "ops_manager" };
   return (
     <>
-      <PageHeader step={7} title="Answer, checks & “I don't know”" intro="SQL is generated from the lit fragments and run read-only, then checked: is the row count sane, are values in the expected range, is it allowed? When the context is too thin, or the top fragments conflict without a resolution, the system asks instead of guessing." />
+      <PageHeader step={7} title="Answer, checks & “I don't know”" intro="SQL from the lit fragments, run read-only and checked, or an honest “I don't know” when the context is thin or conflicting." todo="Ask a question, then try one of the red ones the data can't answer." />
+      <NeedsContext />
       <AskBox showUnanswerable />
       {a && (
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
@@ -66,6 +68,7 @@ export default function AnswerPage() {
           </div>
         </div>
       )}
+      <StepFooter slug="answer" hint="Ask a question to finish this step." />
     </>
   );
 }

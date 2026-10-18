@@ -52,8 +52,23 @@ export class SpendLimitError extends Error {
   }
 }
 
+/** All guests together, today (UTC). Guests are created automatically, so cap their total too. */
+export async function guestSpendTodayUsd(): Promise<number> {
+  const r = await one<{ s: number }>(
+    `SELECT COALESCE(SUM(e.cost_usd), 0) AS s FROM usage_events e JOIN users u ON u.id = e.user_id
+     WHERE u.role = 'guest' AND e.created_at >= date_trunc('day', now() AT TIME ZONE 'utc') AT TIME ZONE 'utc'`,
+  );
+  return r?.s ?? 0;
+}
+
 export async function assertWithinLimit(userId: string | null) {
   if (!userId) return;
   const [spent, limit] = await Promise.all([spentUsd(userId), limitUsd(userId)]);
   if (spent >= limit) throw new SpendLimitError(spent, limit);
+  const u = await one<{ role: string }>("SELECT role FROM users WHERE id = $1", [userId]);
+  if (u?.role === "guest") {
+    const cap = Number(process.env.GUEST_DAILY_TOTAL_USD ?? 5);
+    const total = await guestSpendTodayUsd();
+    if (total >= cap) throw new SpendLimitError(total, cap);
+  }
 }
