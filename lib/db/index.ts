@@ -11,11 +11,20 @@ declare global {
   var __ctxPool: Pool | undefined;
 }
 
+/** DATABASE_URL, or the names Vercel's Neon / Postgres integrations set. */
 export function databaseUrl(): string {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not set");
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL_UNPOOLED || process.env.POSTGRES_PRISMA_URL;
+  if (!url) throw new Error("DATABASE_URL is not set (also checked POSTGRES_URL, DATABASE_URL_UNPOOLED, POSTGRES_PRISMA_URL)");
   return url;
 }
+
+export const hasDatabaseUrl = () => {
+  try {
+    return !!databaseUrl();
+  } catch {
+    return false;
+  }
+};
 
 export function pool(): Pool {
   if (!globalThis.__ctxPool) {
