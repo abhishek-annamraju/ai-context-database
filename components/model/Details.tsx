@@ -389,7 +389,9 @@ export function ImportExport() {
           Choose a file
           <input type="file" accept=".yaml,.yml,.json" className="sr-only" aria-label="Choose a model file" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(await f.text()), setPreview(null); }} />
         </label>
-        <div className="mt-3"><Field label="Model file contents" multiline value={text} onChange={(v) => (setText(v), setPreview(null))} /></div>
+        {text.length > 200_000
+          ? <p className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-paper-line bg-paper px-3 py-2 text-sm text-ink" role="status">Model file loaded ({(text.length / 1e6).toFixed(1)} MB, too large to show here).<button onClick={() => (setText(""), setPreview(null))} className="font-medium text-brand-deep hover:underline">Clear</button></p>
+          : <div className="mt-3"><Field label="Model file contents" multiline value={text} onChange={(v) => (setText(v), setPreview(null))} /></div>}
         <div className="mt-3 flex gap-3">
           <Button variant="secondary" disabled={!text.trim() || busy} onClick={async () => setPreview(await call({ op: "import_preview", text }))}>Preview changes</Button>
           <Button variant="primary" disabled={!preview || !!preview.errors.length || preview.empty || busy} onClick={async () => { const r = await call({ op: "import_apply", text }); if (r) (setMsg("Imported. Review the changes, then approve."), setText(""), setPreview(null), await reload()); }}>Apply import</Button>

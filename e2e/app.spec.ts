@@ -373,7 +373,7 @@ test("Step 2: six cards open their collections and the drawer shows every dimens
     await expect(drawer.getByText(text).first()).toBeVisible();
   }
   await drawer.getByRole("tab", { name: "Overview" }).click();
-  await drawer.getByLabel("Owner").fill("Operations Manager");
+  await drawer.getByLabel("Owner").fill("Drilling Engineer");
   await drawer.getByRole("button", { name: "Save changes" }).click();
   await expect(drawer.getByText(/✓ Updated "Downtime"/)).toBeVisible();
   await drawer.getByRole("tab", { name: "History" }).click();
@@ -422,7 +422,7 @@ test("Step 2: Wis proposes, review blocks then approves, versions, import previe
   const yaml = await (await page.request.get("/api/model?export=yaml")).text();
   expect(yaml).toContain("kind: context-model");
   await page.goto("/steps/model?view=io");
-  await page.getByLabel("Model file contents").fill(yaml.replace("name: Daily drilling report", "name: Daily drilling report (DDR)"));
+  await page.getByLabel("Choose a model file").setInputFiles({ name: "model.yaml", mimeType: "text/yaml", buffer: Buffer.from(yaml.replace("name: Daily drilling report\n", "name: Daily drilling report (DDR)\n")) });
   await page.getByRole("button", { name: "Preview changes" }).click();
   await expect(page.getByText(/Daily drilling report \(DDR\): .*name/)).toBeVisible();
 

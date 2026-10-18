@@ -40,6 +40,27 @@ describe("seeding from the domain and Step 1 (not from documents)", () => {
       expect(m.links.every((l) => m.items.some((i) => i.id === l.src) && m.items.some((i) => i.id === l.dst))).toBe(true);
     });
   }
+  for (const domain of ["drilling", "lending", "sales"]) {
+    it(`${domain}: starts complete, with 200+ industry items per card and every dimension filled by default`, () => {
+      const m = seed(domain);
+      for (const f of CARDS) expect(m.items.filter((i) => i.family === f).length, f).toBeGreaterThanOrEqual(200);
+      const ids = m.items.map((i) => i.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const it of m.items) {
+        expect(missingRequired(it), it.id).toEqual([]);
+        expect(it.meaning?.definition && it.description && it.owner && it.label, it.id).toBeTruthy();
+        expect(it.meaning?.examples?.length && it.meaning?.synonyms?.length && it.meaning?.assumptions?.length, it.id).toBeTruthy();
+        expect(it.scope?.roles?.length && it.scope?.conditions?.length && it.scope?.defaultScope, it.id).toBeTruthy();
+        expect(it.importance?.risk && it.importance?.frequency && it.importance?.impact?.length, it.id).toBeTruthy();
+        expect(it.time?.validFrom && it.time?.reviewEveryDays && it.time?.changeFrequency, it.id).toBeTruthy();
+        expect(it.usage?.searchTerms?.length && it.usage?.applyWhen?.length && it.usage?.answerFormat, it.id).toBeTruthy();
+        expect(it.learning?.reviewTriggers?.length && it.evidence?.gaps?.length, it.id).toBeTruthy();
+      }
+      // Defaults don't make readiness noisy: no missing definitions or owners anywhere.
+      const r = readiness(m, { questions: [], evidence: {}, extracted: false, now: "2024-10-01" });
+      expect(r.findings.filter((f) => f.kind === "missing_definition" || f.kind === "missing_owner" || f.kind === "undefined_dependency")).toEqual([]);
+    });
+  }
   it("Step 1 shapes it: pinned meanings resolve, open ones stay open, questions mark what's required", () => {
     const { pack, profile } = stepOne("drilling");
     const m = seed("drilling");

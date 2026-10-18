@@ -17,8 +17,8 @@ const Body = z.discriminatedUnion("op", [
   z.object({ op: z.literal("draft"), label: z.string().max(120).optional() }),
   z.object({ op: z.literal("approve"), acknowledged: z.array(z.string().max(400)).max(500).default([]), note: z.string().max(1000).optional() }),
   z.object({ op: z.literal("restore"), version: z.number().int() }),
-  z.object({ op: z.literal("import_preview"), text: z.string().max(2_000_000) }),
-  z.object({ op: z.literal("import_apply"), text: z.string().max(2_000_000) }),
+  z.object({ op: z.literal("import_preview"), text: z.string().max(25_000_000) }),
+  z.object({ op: z.literal("import_apply"), text: z.string().max(25_000_000) }),
   z.object({ op: z.literal("template_updates"), create: z.boolean().default(false) }),
   z.object({ op: z.literal("launch") }),
 ]);

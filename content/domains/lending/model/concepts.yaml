@@ -1,0 +1,1469 @@
+# Industry library: mortgage lending business terms (extends model.yaml concepts).
+- id: term.loan_amount
+  name: loan amount
+  definition: The base principal borrowed on the note, excluding financed upfront fees such as the FHA UFMIP or VA funding fee unless stated as the total loan amount.
+  synonyms: [loan size, base loan amount, principal amount, note amount]
+  example: A purchase at 450,000 USD with 10% down has a base loan amount of 405,000 USD; with financed UFMIP on an FHA loan the total loan amount is higher.
+  misunderstanding: Legacy LOS extracts sometimes store the amount in thousands (405 instead of 405000), which silently understates averages and totals.
+  topic: branches
+- id: term.product
+  name: product
+  definition: The loan program a file is originated under, defined by agency or investor, amortization, term and rate type, such as Conventional 30-year fixed, FHA 30, VA, Jumbo 7/6 ARM.
+  synonyms: [loan program, loan product, program code, conventional 30, jumbo, fha]
+  example: The branch took 112 Conventional 30 applications, 41 FHA 30 and 9 Jumbo 7/6 ARM applications in March.
+  misunderstanding: Product is not the same as channel or investor; a Conventional 30 can be originated in Retail or Broker and sold to Fannie Mae or a private aggregator.
+  topic: pricing_locks
+- id: term.dti
+  name: DTI
+  definition: Debt-to-income ratio, the borrower's monthly debt payments divided by gross monthly qualifying income, reported as a front-end (housing only) and back-end (all debts) ratio.
+  synonyms: [debt-to-income, debt to income ratio, back-end ratio, total debt ratio]
+  abbreviations: [DTI]
+  example: With 9,000 USD gross monthly income and 3,780 USD of total monthly debt including the new PITI, the back-end DTI is 42%.
+  misunderstanding: Underwriting usually means the back-end ratio; the front-end housing ratio is much lower and should not be compared to agency DTI limits.
+  topic: pipeline
+- id: term.front_end_ratio
+  name: Front-End Ratio
+  definition: Proposed monthly housing payment (principal, interest, taxes, insurance, HOA and mortgage insurance) divided by gross monthly qualifying income.
+  synonyms: [housing ratio, housing expense ratio, top ratio, PITI ratio]
+  example: A 2,520 USD monthly PITIA on 9,000 USD of income gives a 28% front-end ratio.
+  misunderstanding: It excludes car, student and card debts, which only enter the back-end DTI.
+  topic: pipeline
+- id: term.ltv
+  name: Loan-to-Value Ratio
+  definition: First-lien loan amount divided by the lesser of the purchase price or appraised value, expressed as a percentage.
+  synonyms: [loan to value, LTV ratio]
+  abbreviations: [LTV]
+  example: A 360,000 USD loan on a home bought for 400,000 USD and appraised at 410,000 USD has a 90% LTV.
+  misunderstanding: For purchases the denominator is the lower of price and value, not the appraised value alone.
+  topic: pricing_locks
+- id: term.cltv
+  name: Combined Loan-to-Value
+  definition: The sum of all liens secured by the property (first mortgage plus any second mortgage or drawn HELOC) divided by the property value.
+  synonyms: [combined LTV, total LTV]
+  abbreviations: [CLTV]
+  example: A 320,000 USD first plus a 40,000 USD second on a 400,000 USD home gives a 90% CLTV and an 80% LTV.
+  misunderstanding: CLTV uses the drawn HELOC balance, whereas HCLTV uses the full HELOC credit line.
+  topic: pricing_locks
+- id: term.hcltv
+  name: High Combined Loan-to-Value
+  definition: Combined loan-to-value calculated using the full available credit line of any HELOC rather than the drawn balance.
+  synonyms: [HELOC CLTV, high CLTV]
+  abbreviations: [HCLTV]
+  example: An 80,000 USD HELOC line with only 20,000 USD drawn raises HCLTV well above CLTV on the same file.
+  topic: pricing_locks
+- id: term.fico_score
+  name: Representative Credit Score
+  definition: The credit score used for qualifying and pricing, normally the middle of three bureau scores for each borrower and the lowest of those middles across borrowers.
+  synonyms: [FICO, qualifying score, middle score, decision score]
+  example: Bureau scores of 702, 718 and 731 give a representative score of 718; with a co-borrower at 694 the loan prices at 694.
+  misunderstanding: It is not the average score; using an average overstates credit quality and misprices LLPAs.
+  topic: pricing_locks
+- id: term.loan_estimate
+  name: Loan Estimate
+  definition: The three-page TRID disclosure of estimated loan terms and closing costs that must be delivered or mailed within three business days of receiving an application.
+  synonyms: [LE, initial disclosure, TRID estimate]
+  abbreviations: [LE]
+  example: The application was taken Monday, so the Loan Estimate had to go out by Thursday under the general business day definition.
+  misunderstanding: Delivery timing counts business days (any day except Sundays and federal holidays for this rule), not the lender's office business days.
+  topic: pipeline
+- id: term.closing_disclosure
+  name: Closing Disclosure
+  definition: The five-page TRID disclosure of final loan terms and costs that the borrower must receive at least three business days before consummation.
+  synonyms: [CD, final disclosure]
+  abbreviations: [CD]
+  example: The CD was received Tuesday, so the earliest closing date was Friday under the precise business day count.
+  misunderstanding: A changed APR beyond tolerance, a product change or an added prepayment penalty restarts the three-day wait; most other changes do not.
+  topic: pipeline
+- id: term.trid
+  name: TRID
+  definition: The TILA-RESPA Integrated Disclosure rule (Regulation Z 1026.19) governing the Loan Estimate, Closing Disclosure, timing and fee tolerances for most closed-end consumer mortgages.
+  synonyms: [Know Before You Owe, integrated disclosure rule]
+  abbreviations: [TRID]
+  example: Compliance flagged 14 files last month for TRID timing defects where the LE was issued on day four.
+  misunderstanding: TRID does not apply to HELOCs, reverse mortgages or chattel-secured manufactured homes.
+  topic: pipeline
+- id: term.trid_application
+  name: TRID Application Trigger
+  definition: Receipt of six pieces of information (name, income, SSN, property address, estimated value and loan amount sought) which starts the Loan Estimate clock.
+  synonyms: [six pieces of information, application date for TRID]
+  example: The borrower gave the property address on day two of a prequal, so the TRID application date is day two and the LE was due by day five.
+  misunderstanding: The LOS application date is often the 1003 creation date, which can precede or lag the regulatory trigger.
+  topic: pipeline
+- id: term.intent_to_proceed
+  name: Intent to Proceed
+  definition: The borrower's expressed intent to continue with the loan after receiving the Loan Estimate; lenders may not collect fees other than a credit report fee before it.
+  synonyms: [ITP, intent to proceed date]
+  abbreviations: [ITP]
+  example: The appraisal could not be ordered and paid for until the borrower signed the intent to proceed on 3 May.
+  topic: pull_through
+- id: term.changed_circumstance
+  name: Changed Circumstance
+  definition: An event permitted under TRID that allows a revised Loan Estimate or CD to reset fee tolerance baselines, such as a borrower-requested change, new information or a rate lock.
+  synonyms: [COC, change of circumstance, valid change]
+  abbreviations: [COC]
+  example: Locking the rate on day 12 is a changed circumstance, so a revised LE with the locked discount points was sent within three business days.
+  misunderstanding: A revised LE must be issued within three business days of learning of the change; late redisclosure forfeits the reset.
+  topic: pipeline
+- id: term.tolerance_cure
+  name: Tolerance Cure
+  definition: A lender credit or refund given when final charges exceed TRID tolerances (zero tolerance or 10% aggregate), due within 60 days of consummation.
+  synonyms: [cure, tolerance violation refund, lender cure]
+  example: The appraisal fee rose from 550 to 650 USD without a valid changed circumstance, so a 100 USD zero-tolerance cure was credited at closing.
+  misunderstanding: Cures are a real cost to the loan P&L and should not be netted out of fee income as if they were pricing concessions.
+  topic: profitability
+- id: term.zero_tolerance_fee
+  name: Zero Tolerance Fee
+  definition: A charge that cannot increase from the Loan Estimate to closing, including lender fees, transfer taxes and services from providers the borrower could not shop for.
+  synonyms: [zero tolerance charge, 0% tolerance]
+  example: The origination fee of 1,195 USD on the LE is zero tolerance and must match the CD.
+  topic: pipeline
+- id: term.ten_percent_tolerance
+  name: Ten Percent Tolerance
+  definition: The TRID bucket where recording fees and fees for providers chosen from the lender's list may rise in total by no more than 10% over the LE.
+  synonyms: [10% tolerance bucket, aggregate tolerance]
+  example: Ten-percent bucket fees were 2,000 USD on the LE and 2,290 USD on the CD, so 90 USD must be cured.
+  misunderstanding: The test is on the sum of the bucket, not each fee individually.
+  topic: pipeline
+- id: term.hmda
+  name: HMDA
+  definition: The Home Mortgage Disclosure Act and Regulation C, requiring covered lenders to collect and report loan-level data on applications, originations and purchased loans.
+  synonyms: [Home Mortgage Disclosure Act, Regulation C, Reg C]
+  abbreviations: [HMDA]
+  example: The 2024 HMDA submission covered 18,420 records and was filed through the CFPB platform by 1 March 2025.
+  topic: pipeline
+- id: term.hmda_lar
+  name: HMDA LAR
+  definition: The Loan Application Register, one record per covered application or purchased loan with about 110 data points, filed annually and quarterly for large filers.
+  synonyms: [loan application register, LAR]
+  abbreviations: [LAR]
+  example: The LAR scrub found 63 records where the action taken date was earlier than the application date.
+  misunderstanding: The LAR counts each application once by final action; duplicate application rows in the LOS must be collapsed before filing.
+  topic: pipeline
+- id: term.hmda_action_taken
+  name: HMDA Action Taken
+  definition: The Regulation C code for the final disposition of an application, from 1 originated through 8 preapproval request approved but not accepted.
+  synonyms: [action taken code, disposition code]
+  example: The withdrawn file was coded action taken 4, and the file closed for missing documents was coded 5.
+  misunderstanding: Withdrawn (4) and closed for incompleteness (5) are distinct; using one for both distorts both denial and withdrawal rates.
+  topic: pull_through
+- id: term.urla
+  name: Uniform Residential Loan Application
+  definition: The standard Fannie Mae Form 1003 / Freddie Mac Form 65 used to capture borrower, property, employment, asset and liability data.
+  synonyms: [1003, Form 1003, loan application, URLA]
+  abbreviations: [URLA]
+  example: The redesigned URLA captures each borrower in a separate section, so the LOS shows two 1003 borrower records.
+  topic: pipeline
+- id: term.reg_z
+  name: Regulation Z
+  definition: The CFPB regulation implementing the Truth in Lending Act, covering APR and finance charge disclosure, ability to repay, LO compensation and HOEPA.
+  synonyms: [Reg Z, Truth in Lending, TILA]
+  example: The LO compensation plan was revised to remove any variation based on loan terms to comply with Regulation Z.
+  topic: pipeline
+- id: term.respa
+  name: RESPA
+  definition: The Real Estate Settlement Procedures Act and Regulation X, covering settlement service referrals, kickbacks (Section 8), escrow accounts and servicing transfers.
+  synonyms: [Regulation X, Reg X, Section 8]
+  abbreviations: [RESPA]
+  example: Marketing services agreements with real estate brokers are reviewed annually for RESPA Section 8 risk.
+  topic: branches
+- id: term.ecoa
+  name: Equal Credit Opportunity Act
+  definition: The fair lending law implemented by Regulation B prohibiting credit discrimination and requiring adverse action notices within 30 days of a decision.
+  synonyms: [Reg B, Regulation B, ECOA]
+  abbreviations: [ECOA]
+  example: The denied application received its adverse action notice on day 22, inside the ECOA 30-day window.
+  topic: pull_through
+- id: term.adverse_action_notice
+  name: Adverse Action Notice
+  definition: A written notice to an applicant that credit was denied or offered on materially different terms, stating principal reasons and credit score disclosures.
+  synonyms: [AAN, denial letter, statement of credit denial]
+  example: Adverse action notices for 37 denials in September cited DTI and insufficient collateral as the principal reasons.
+  topic: pull_through
+- id: term.ability_to_repay
+  name: Ability to Repay
+  definition: The Regulation Z requirement that a lender make a reasonable, good-faith determination, using verified income, assets and debts, that the borrower can repay the loan.
+  synonyms: [ATR, ATR rule]
+  abbreviations: [ATR]
+  example: The file was a non-QM bank statement loan, so the underwriter documented ATR with 24 months of statements.
+  topic: pipeline
+- id: term.qualified_mortgage
+  name: Qualified Mortgage
+  definition: A loan meeting Regulation Z QM criteria (price-based APR limits, points and fees cap, no risky features) that receives a presumption of ATR compliance.
+  synonyms: [QM, general QM, safe harbor QM]
+  abbreviations: [QM]
+  example: The 3% points-and-fees test failed by 410 USD, so the loan was no longer QM and moved to the non-QM pricing grid.
+  misunderstanding: Safe harbor versus rebuttable presumption depends on APR spread over APOR, not on whether the loan is agency eligible.
+  topic: pipeline
+- id: term.points_and_fees
+  name: Points and Fees
+  definition: The QM and HOEPA measure of upfront charges, including origination charges and LO compensation, capped at 3% for loans of about 130,000 USD or more (indexed annually).
+  synonyms: [QM points and fees test, 3% test]
+  example: On a 300,000 USD loan the points and fees cap was 9,000 USD; the file came in at 7,850 USD.
+  topic: pipeline
+- id: term.apr
+  name: Annual Percentage Rate
+  definition: The cost of credit as a yearly rate, including the note rate and prepaid finance charges, disclosed on the LE and CD.
+  synonyms: [APR]
+  abbreviations: [APR]
+  example: A 6.625% note rate with 1.25 points and 1,500 USD of lender fees produced a 6.812% APR.
+  misunderstanding: APR is a disclosure measure, not the rate the borrower pays; pricing and margin are always quoted on the note rate.
+  topic: pricing_locks
+- id: term.apor
+  name: Average Prime Offer Rate
+  definition: The weekly benchmark APR published by the FFIEC by product and term, used to test HPML, QM safe harbor and HMDA rate spread.
+  synonyms: [APOR]
+  abbreviations: [APOR]
+  example: The APR exceeded APOR by 1.62 percentage points, so the first-lien loan was a higher-priced mortgage loan.
+  topic: pricing_locks
+- id: term.hpml
+  name: Higher-Priced Mortgage Loan
+  definition: A closed-end first-lien loan whose APR exceeds APOR by 1.5 points or more (2.5 for jumbo, 3.5 for subordinate liens), triggering escrow and appraisal requirements.
+  synonyms: [HPML, higher priced loan]
+  abbreviations: [HPML]
+  example: The HPML flag required a mandatory escrow account for five years and a second appraisal on the flip purchase.
+  topic: pipeline
+- id: term.hoepa
+  name: High-Cost Mortgage
+  definition: A loan covered by HOEPA because its APR or points and fees exceed set thresholds, subject to strict restrictions and counselling; most lenders prohibit them.
+  synonyms: [HOEPA loan, Section 32 loan, high-cost loan]
+  abbreviations: [HOEPA]
+  example: The compliance engine blocked doc drawing because the loan tripped the HOEPA points-and-fees trigger.
+  topic: pipeline
+- id: term.application_date
+  name: Application Date
+  definition: The date an application is considered taken, which may differ between the LOS create date, the TRID six-pieces date and the HMDA application date.
+  synonyms: [app date, application taken date]
+  example: Monthly application counts use the TRID application date, so files created on 31 March but completed on 2 April count in April.
+  misunderstanding: Using the LOS record create date inflates counts with prequals and duplicates that never became applications.
+  topic: pipeline
+- id: term.duplicate_application
+  name: Duplicate Application
+  definition: Two or more LOS records representing the same borrower and property transaction, typically from re-imports, channel transfers or a restarted file.
+  synonyms: [dupe file, duplicate loan record]
+  example: Matching on borrower_ref and property address found 212 duplicate applications in 2024, most from Broker-to-Retail transfers.
+  misunderstanding: A borrower who withdraws and later reapplies on a different property is not a duplicate.
+  topic: pipeline
+- id: term.milestone
+  name: Milestone
+  definition: A defined stage in the LOS workflow (Started, Submitted to Processing, Submitted to Underwriting, Approved, Clear to Close, Docs Out, Funded) with an entry timestamp.
+  synonyms: [loan milestone, workflow stage, loan status step]
+  example: The file entered the Underwriting milestone on 12 June and Clear to Close on 24 June.
+  misunderstanding: A file can re-enter a milestone after a resubmission; cycle time should use the first or last entry consistently.
+  topic: pipeline
+- id: term.processing
+  name: Processing
+  definition: The stage in which a processor orders verifications, appraisal, title and flood, collects documents and packages the file for underwriting.
+  synonyms: [loan processing, setup and processing]
+  example: Average time in Processing was 6.2 business days in Q3, up from 4.9 in Q2.
+  topic: pipeline
+- id: term.underwriting
+  name: Underwriting
+  definition: The credit decision stage where an underwriter reviews income, assets, credit, collateral and AUS findings and issues an approval, suspense or denial.
+  synonyms: [UW, credit review, underwriting review]
+  abbreviations: [UW]
+  example: There were 342 files sitting in Underwriting on Friday, with an average age of 3.1 business days since submission.
+  topic: pipeline
+- id: term.conditional_approval
+  name: Conditional Approval
+  definition: An underwriting approval subject to listed conditions that must be satisfied before docs or funding.
+  synonyms: [approved with conditions, initial approval, CA]
+  example: The conditional approval carried 11 conditions including a VOE and an updated bank statement.
+  topic: pipeline
+- id: term.clear_to_close
+  name: Clear to Close
+  definition: The milestone at which all prior-to-document conditions are cleared and the file is released to closing to draw documents.
+  synonyms: [CTC, final approval]
+  abbreviations: [CTC]
+  example: The branch had 58 files clear to close with a scheduled closing in the next five business days.
+  topic: pipeline
+- id: term.suspense
+  name: Suspense
+  definition: An underwriting status where a decision cannot be made because critical information is missing or inconsistent.
+  synonyms: [suspended, suspended file, UW suspense]
+  example: The file was suspended because the borrower's employment could not be verified and the AUS findings changed after a credit refresh.
+  misunderstanding: Suspense is not a denial and is not reported to HMDA as an action until the file is resolved.
+  topic: pipeline
+- id: term.prior_to_doc_condition
+  name: Prior-to-Doc Condition
+  definition: An underwriting condition that must be cleared before closing documents can be drawn.
+  synonyms: [PTD condition, prior to docs]
+  abbreviations: [PTD]
+  example: The final title commitment and hazard insurance binder were PTD conditions.
+  topic: pipeline
+- id: term.prior_to_funding_condition
+  name: Prior-to-Funding Condition
+  definition: A condition that may be satisfied after closing documents are signed but before funds are disbursed.
+  synonyms: [PTF condition, prior to funding]
+  abbreviations: [PTF]
+  example: A final verbal verification of employment within 10 business days of the note date was a PTF condition.
+  topic: pipeline
+- id: term.aus
+  name: Automated Underwriting System
+  definition: Agency or investor software that evaluates a loan's credit risk and eligibility and returns findings and documentation requirements.
+  synonyms: [AUS, DU, LPA, GUS]
+  abbreviations: [AUS]
+  example: The loan ran through DU and received Approve/Eligible with a 2-year income documentation requirement.
+  topic: pipeline
+- id: term.approve_eligible
+  name: Approve/Eligible
+  definition: The Desktop Underwriter recommendation meaning the loan meets Fannie Mae credit risk and eligibility requirements, subject to verification.
+  synonyms: [A/E, DU approve, LPA accept]
+  example: 87% of conventional submissions in Q2 returned Approve/Eligible on the first run.
+  topic: pipeline
+- id: term.refer_with_caution
+  name: Refer with Caution
+  definition: An AUS recommendation that the loan is not eligible for automated approval and needs a manual underwrite or is ineligible for that agency.
+  synonyms: [refer, caution, ineligible finding]
+  example: The FHA file received a Refer from TOTAL Scorecard, so it was assigned to a senior underwriter for manual review.
+  topic: pipeline
+- id: term.manual_underwrite
+  name: Manual Underwrite
+  definition: An underwriting decision made by an underwriter against written guidelines without relying on an AUS approval.
+  synonyms: [manual UW, manual approval]
+  example: Manual underwrites take on average 2.4 more business days and are capped at 43% DTI with compensating factors.
+  topic: pipeline
+- id: term.appraisal
+  name: Appraisal
+  definition: A licensed appraiser's opinion of market value of the subject property, ordered through an AMC to satisfy appraiser independence rules.
+  synonyms: [valuation, URAR, home appraisal, 1004]
+  example: The appraisal came in at 395,000 USD against a 410,000 USD contract, raising LTV from 80% to 83%.
+  topic: pipeline
+- id: term.appraisal_waiver
+  name: Appraisal Waiver
+  definition: An agency offer to accept the lender-submitted value without a full appraisal, based on prior data and risk models.
+  synonyms: [value acceptance, PIW, property inspection waiver, ACE]
+  example: The rate-term refinance received a value acceptance offer, removing the appraisal milestone and 9 days of cycle time.
+  topic: pipeline
+- id: term.amc
+  name: Appraisal Management Company
+  definition: A firm that manages the appraiser panel and appraisal ordering on behalf of lenders, providing independence between loan production and the appraiser.
+  synonyms: [AMC, appraisal vendor]
+  abbreviations: [AMC]
+  example: Appraisal turn time through the primary AMC averaged 11 calendar days in rural counties.
+  topic: pipeline
+- id: term.title_commitment
+  name: Title Commitment
+  definition: The title insurer's preliminary report listing current vesting, liens and exceptions, and committing to issue a lender's policy once requirements are met.
+  synonyms: [preliminary title, title report, prelim]
+  example: The title commitment showed an unreleased 2015 HELOC that had to be paid off at closing.
+  topic: pipeline
+- id: term.flood_certification
+  name: Flood Certification
+  definition: The standard flood hazard determination showing whether the property lies in a FEMA special flood hazard area, requiring flood insurance if so.
+  synonyms: [flood cert, SFHDF, flood determination]
+  example: The flood cert placed the property in Zone AE, so a flood policy became a PTD condition.
+  topic: pipeline
+- id: term.verification_of_employment
+  name: Verification of Employment
+  definition: Confirmation of the borrower's employment and income through written, verbal or electronic sources such as The Work Number.
+  synonyms: [VOE, VVOE, verbal VOE]
+  abbreviations: [VOE, VVOE]
+  example: The verbal VOE was dated 8 business days before the note date, inside the 10-day agency requirement.
+  topic: pipeline
+- id: term.tri_merge_credit_report
+  name: Tri-Merge Credit Report
+  definition: A mortgage credit report combining data and scores from Equifax, Experian and TransUnion for each borrower.
+  synonyms: [tri-merge, merged credit report, mortgage credit report]
+  example: The tri-merge returned scores of 702, 718 and 731 and showed a 30-day late from 2022.
+  topic: pipeline
+- id: term.reserves
+  name: Reserves
+  definition: Liquid assets remaining after closing, expressed as months of the proposed housing payment.
+  synonyms: [post-closing reserves, months of PITI]
+  example: The jumbo guideline required 12 months of reserves; the borrower had 18 months after the down payment.
+  topic: pipeline
+- id: term.mortgage_insurance
+  name: Private Mortgage Insurance
+  definition: Insurance protecting the lender on conventional loans above 80% LTV, paid monthly, upfront (single premium) or lender-paid.
+  synonyms: [PMI, MI, BPMI, LPMI]
+  abbreviations: [PMI, MI]
+  example: At 95% LTV and a 740 score the monthly borrower-paid MI factor was 0.31% annually.
+  topic: pricing_locks
+- id: term.fha_mip
+  name: FHA Mortgage Insurance Premium
+  definition: The FHA's upfront (1.75%, usually financed) and annual mortgage insurance premiums charged on FHA-insured loans.
+  synonyms: [MIP, UFMIP, annual MIP]
+  abbreviations: [MIP, UFMIP]
+  example: A 300,000 USD base FHA loan carries 5,250 USD of UFMIP, for a total loan amount of 305,250 USD.
+  misunderstanding: MIP is not PMI; it is set by HUD, not by a private insurer, and for most loans lasts the life of the loan.
+  topic: pricing_locks
+- id: term.va_funding_fee
+  name: VA Funding Fee
+  definition: A one-time fee paid to the Department of Veterans Affairs on VA-guaranteed loans, varying by down payment and prior use, usually financed into the loan.
+  synonyms: [VA fee, funding fee]
+  example: A first-use VA purchase with no down payment carried a 2.15% funding fee of 7,525 USD on a 350,000 USD loan.
+  misunderstanding: Veterans with a service-connected disability rating are exempt, so the fee is not present on every VA loan.
+  topic: pricing_locks
+- id: term.purchase_transaction
+  name: Purchase Transaction
+  definition: A loan used to buy a property, as opposed to refinancing an existing lien; timing is driven by the contract closing date.
+  synonyms: [purchase money loan, purchase, home purchase loan]
+  example: Purchase transactions were 78% of September applications as refinance demand fell with rates above 7%.
+  topic: pipeline
+- id: term.rate_term_refinance
+  name: Rate-and-Term Refinance
+  definition: A refinance that pays off the existing mortgage to change the rate or term with no more than minimal cash back to the borrower.
+  synonyms: [no cash-out refinance, limited cash-out refinance, rate/term refi]
+  example: The rate-term refinance lowered the rate from 7.5% to 6.25% and allowed up to 2,000 USD cash back.
+  topic: pipeline
+- id: term.cash_out_refinance
+  name: Cash-Out Refinance
+  definition: A refinance in which the new loan exceeds the payoff and closing costs, returning equity to the borrower, typically with lower max LTV and higher LLPAs.
+  synonyms: [cash-out refi, equity refinance]
+  example: The borrower took 60,000 USD cash out at 75% LTV, adding a 1.375 point cash-out LLPA.
+  topic: pricing_locks
+- id: term.streamline_refinance
+  name: Streamline Refinance
+  definition: A government refinance (FHA Streamline or VA IRRRL) with reduced documentation and often no appraisal, requiring a net tangible benefit.
+  synonyms: [FHA streamline, IRRRL, VA streamline]
+  abbreviations: [IRRRL]
+  example: The IRRRL closed in 19 business days because no appraisal or income verification was needed.
+  topic: pipeline
+- id: term.occupancy_type
+  name: Occupancy Type
+  definition: How the borrower will use the property, primary residence, second home or investment property, which drives eligibility, LTV limits and pricing.
+  synonyms: [occupancy, property use]
+  example: The investment property occupancy added a 2.125 point LLPA at 75% LTV.
+  misunderstanding: A second home must be suitable for year-round use and not rented full time; a rented vacation home is an investment property.
+  topic: pricing_locks
+- id: term.property_type
+  name: Property Type
+  definition: The structure securing the loan, such as single-family detached, PUD, condominium, 2-4 unit or manufactured home.
+  synonyms: [dwelling type, unit type]
+  example: Condominiums with LTV above 75% carry a 0.75 point attached-condo LLPA on conventional pricing.
+  topic: pricing_locks
+- id: term.condo_project_approval
+  name: Condo Project Approval
+  definition: Review of a condominium project's budget, insurance, owner occupancy and litigation to confirm it meets agency or FHA eligibility.
+  synonyms: [condo review, project approval, condo questionnaire]
+  example: The project failed the condo review because one entity owned 28% of the units, delaying closing by 12 days.
+  topic: pipeline
+- id: term.escrow_account
+  name: Escrow Account
+  definition: An account held by the servicer to pay property taxes and insurance from monthly impound collections.
+  synonyms: [impound account, escrows, impounds]
+  example: Waiving escrows on an 85% LTV loan was not allowed, and on an 80% LTV conventional loan it carried a 0.25 point fee.
+  topic: pipeline
+- id: term.closing
+  name: Closing
+  definition: The signing of the note, security instrument and closing documents by the borrower, also called consummation under TRID.
+  synonyms: [settlement, consummation, signing]
+  example: The branch closed 64 loans in the last week of the month, 38% of the monthly total.
+  misunderstanding: Closing is not funding; in dry-funding states disbursement can lag closing by several days.
+  topic: pipeline
+- id: term.funding_date
+  name: Funding Date
+  definition: The date loan proceeds are disbursed from the warehouse line to the settlement agent, ending the origination cycle.
+  synonyms: [disbursement date, funded date]
+  example: The loan closed on 27 September and funded on 1 October after the three-day rescission period.
+  topic: pipeline
+- id: term.right_of_rescission
+  name: Right of Rescission
+  definition: The three-business-day right of a borrower refinancing a primary residence with a non-purchasing lender to cancel the transaction after closing.
+  synonyms: [rescission period, three-day right to cancel]
+  example: A refinance signed Thursday could not fund before the following Tuesday because Saturday counts but Sunday does not.
+  misunderstanding: Purchase loans have no rescission period.
+  topic: pipeline
+- id: term.wet_funding
+  name: Wet Funding
+  definition: A state practice in which loan proceeds must be disbursed at or very near signing.
+  synonyms: [wet funding state, table funding]
+  example: In wet-funding states the lender wires funds the day before closing, so warehouse interest starts earlier.
+  topic: pipeline
+- id: term.dry_funding
+  name: Dry Funding
+  definition: A state practice in which documents are signed first and funds are disbursed after the lender reviews the signed package, often days later.
+  synonyms: [dry funding state, escrow state]
+  example: California and Washington are dry-funding states, which lengthens the closing-to-funding interval.
+  topic: pipeline
+- id: term.post_closing
+  name: Post-Closing
+  definition: The function that reviews the closed loan file, clears trailing documents and prepares the file for investor delivery and purchase.
+  synonyms: [post closing review, shipping]
+  example: Post-closing turn time averaged 4 business days from funding to file shipped to the investor.
+  topic: pipeline
+- id: term.trailing_documents
+  name: Trailing Documents
+  definition: Documents received after closing, mainly the recorded security instrument and the final title policy, which investors require within set deadlines.
+  synonyms: [trailing docs, final documents, recorded docs]
+  example: 312 loans had a final title policy outstanding beyond 120 days, risking investor fees.
+  topic: pipeline
+- id: term.quality_control
+  name: Quality Control
+  definition: Independent re-verification and review of a sample of closed loans (and prefunding samples) to detect defects, fraud and guideline breaches as agencies require.
+  synonyms: [QC, post-closing QC, loan review]
+  abbreviations: [QC]
+  example: The monthly QC sample of 10% of closings found a 1.8% critical defect rate, mostly income calculation errors.
+  topic: pipeline
+- id: term.prefunding_qc
+  name: Prefunding Quality Control
+  definition: A review of a targeted sample of loans after clear to close but before funding to catch defects while they can still be fixed.
+  synonyms: [prefund QC, pre-funding review]
+  example: Prefunding QC targets 5 files per underwriter per month, weighted to high-DTI and self-employed borrowers.
+  topic: pipeline
+- id: term.loan_defect
+  name: Loan Defect
+  definition: A breach of investor or agency requirements found in QC or by the investor; critical defects make the loan ineligible as delivered.
+  synonyms: [defect, finding, eligibility defect]
+  example: The investor review found a critical defect because rental income was counted without a two-year history.
+  topic: profitability
+- id: term.stale_file
+  name: Stale File
+  definition: An application still in In Process status with no milestone or activity for longer than a set threshold, commonly 30 to 45 days.
+  synonyms: [aged file, dormant file, zombie loan]
+  example: 146 of 1,120 In Process files had no milestone in 45 days and were excluded from the active pipeline count.
+  misunderstanding: Stale files inflate pipeline totals and depress pull-through denominators; they should be withdrawn or closed for incompleteness.
+  topic: pipeline
+- id: term.pipeline_aging
+  name: Pipeline Aging
+  definition: Distribution of open applications by days since application or since entering the current milestone.
+  synonyms: [aged pipeline, aging buckets]
+  example: Pipeline aging showed 22% of files more than 30 business days past application.
+  topic: pipeline
+- id: term.withdrawn
+  name: Withdrawn
+  definition: A final status for an application the borrower chose not to pursue before a credit decision or after approval.
+  synonyms: [withdrawn application, borrower withdrawal, cancelled by borrower]
+  example: 18% of September applications were withdrawn, the top reason being a better rate elsewhere.
+  topic: pull_through
+- id: term.denied
+  name: Denied
+  definition: A final status for an application declined by underwriting, requiring an adverse action notice.
+  synonyms: [declined, denial, turned down]
+  example: The branch denied 41 applications in Q2, 63% for excessive DTI.
+  topic: pull_through
+- id: term.incomplete_file
+  name: File Closed for Incompleteness
+  definition: An application closed because the applicant did not provide requested information after written notice, HMDA action taken code 5.
+  synonyms: [closed incomplete, NOI file, incomplete]
+  example: After a notice of incompleteness went unanswered for 30 days, the file was closed as incomplete.
+  topic: pull_through
+- id: term.preapproval
+  name: Preapproval
+  definition: A written commitment, after credit review, to lend up to a stated amount subject to finding a property and satisfactory appraisal and title.
+  synonyms: [pre-approval, TBD approval, credit approval]
+  example: The branch issued 220 preapprovals in April; 96 became purchase applications within 60 days.
+  misunderstanding: Preapproval requests are reportable under HMDA only when denied or approved but not accepted, and should not count as applications in pull-through.
+  topic: pull_through
+- id: term.prequalification
+  name: Prequalification
+  definition: An informal estimate of how much a borrower could borrow, based on stated information without full underwriting.
+  synonyms: [prequal, pre-qual]
+  example: Prequalification letters are excluded from application counts in the pipeline report.
+  topic: pull_through
+- id: term.tbd_property
+  name: TBD Property Address
+  definition: An application with no identified subject property, typically a preapproval where the address is recorded as To Be Determined.
+  synonyms: [TBD address, to be determined property]
+  example: The LOS had 380 open files with a TBD address; none had triggered a Loan Estimate.
+  topic: pipeline
+- id: term.mers_min
+  name: MERS MIN
+  definition: The 18-digit Mortgage Identification Number assigned when a loan is registered on the MERS system, tracking servicing and beneficial ownership transfers.
+  synonyms: [MIN, mortgage identification number]
+  abbreviations: [MIN]
+  example: The MIN was registered at closing and transferred to the investor on purchase.
+  topic: pipeline
+- id: term.note_date
+  name: Note Date
+  definition: The date shown on the promissory note, normally the closing date, used for document expiry tests and investor delivery deadlines.
+  synonyms: [closing date on note, consummation date]
+  example: Credit documents must be dated within 120 days of the note date.
+  topic: pipeline
+- id: term.document_expiration
+  name: Document Expiration
+  definition: Agency limits on the age of credit, income and asset documents relative to the note date, commonly 120 days.
+  synonyms: [credit doc expiry, aged documents]
+  example: The paystubs expired four days before the rescheduled closing, adding a new condition.
+  topic: pipeline
+- id: term.closing_cost
+  name: Closing Costs
+  definition: All charges paid at closing other than down payment, including lender fees, title, recording, prepaid interest, escrows and transfer taxes.
+  synonyms: [settlement costs, cash to close components]
+  example: Closing costs on the 400,000 USD purchase totalled 11,850 USD including 3,200 USD of prepaids.
+  topic: pipeline
+- id: term.cash_to_close
+  name: Cash to Close
+  definition: The net funds the borrower must bring to closing after down payment, closing costs, deposits, seller credits and lender credits.
+  synonyms: [funds to close, cash due at closing]
+  example: The CD showed 52,400 USD cash to close after a 6,000 USD seller credit.
+  topic: pipeline
+- id: term.seller_concession
+  name: Seller Concession
+  definition: Closing costs paid by the seller on the buyer's behalf, capped by interested party contribution limits by LTV and occupancy.
+  synonyms: [seller credit, interested party contribution, IPC]
+  example: At 92% LTV the conventional IPC limit was 6%, so the 15,000 USD seller credit on a 300,000 USD price was allowed.
+  topic: pipeline
+- id: term.gift_funds
+  name: Gift Funds
+  definition: Money given by an acceptable donor toward down payment or closing costs, documented with a gift letter and evidence of transfer.
+  synonyms: [gift, gift letter]
+  example: The parents gave 40,000 USD in gift funds, wired directly to the title company.
+  topic: pipeline
+- id: term.self_employed_borrower
+  name: Self-Employed Borrower
+  definition: A borrower with 25% or more ownership in a business, whose income is calculated from tax returns and a cash flow analysis.
+  synonyms: [self employed, business owner borrower]
+  example: Self-employed borrowers averaged 4.5 more business days in underwriting.
+  topic: pipeline
+- id: term.non_qm
+  name: Non-QM Loan
+  definition: A loan that does not meet Qualified Mortgage criteria, such as bank statement, DSCR or interest-only loans, sold to private investors at higher rates.
+  synonyms: [non-qualified mortgage, alt-doc, non-agency]
+  example: Non-QM was 6% of units but 11% of gain on sale dollars in Q3.
+  topic: pricing_locks
+- id: term.dscr_loan
+  name: DSCR Loan
+  definition: A non-QM investor loan qualified on the property's rental income divided by its PITIA rather than on the borrower's personal income.
+  synonyms: [debt service coverage loan, investor cash flow loan]
+  abbreviations: [DSCR]
+  example: The rental generated 2,800 USD against a 2,350 USD PITIA, a DSCR of 1.19, above the 1.0 minimum.
+  topic: pricing_locks
+- id: term.underwriting_turn_time
+  name: Underwriting Turn Time
+  definition: Time from a file's submission to underwriting to the initial credit decision, a key capacity measure for operations.
+  synonyms: [UW turn time, time to decision, initial UW turn]
+  example: Initial UW turn time was 1.8 business days against a 2-day service level.
+  topic: pipeline
+- id: term.condition_turn_time
+  name: Condition Turn Time
+  definition: Time from a condition being submitted as cleared to the underwriter signing it off.
+  synonyms: [conditions turn time, resubmission turn time]
+  example: Condition turn time ran 26 hours on average, with spikes to 60 hours at month-end.
+  topic: pipeline
+- id: term.days_to_close
+  name: Days to Close
+  definition: Calendar or business days from application to closing (signing), distinct from days to fund in dry-funding states.
+  synonyms: [application to close, time to close]
+  example: Average days to close for purchases was 31 calendar days, matching typical contract timelines.
+  misunderstanding: Days to close and days to fund differ by the rescission period and dry-funding delays.
+  topic: pipeline
+- id: term.business_day_trid
+  name: TRID Business Day
+  definition: Under TRID, the general definition is a day the creditor's offices are open for business; the precise definition is all calendar days except Sundays and federal legal holidays.
+  synonyms: [precise business day, general business day]
+  example: CD receipt timing uses the precise definition, so Saturday counts toward the three-day waiting period.
+  misunderstanding: The internal reporting business day (weekdays in Eastern time) is not the regulatory definition and should not be used for compliance tests.
+  topic: pipeline
+- id: term.pipeline_snapshot
+  name: Pipeline Snapshot
+  definition: A point-in-time extract of all open applications with their status and current milestone, used for trend reporting of pipeline levels.
+  synonyms: [pipeline extract, daily pipeline]
+  example: The month-end pipeline snapshot showed 1,084 active files, 9% lower than August.
+  topic: pipeline
+- id: term.fallout
+  name: Fallout
+  definition: Applications or locked loans that do not fund, the complement of pull-through, whether from withdrawal, denial, incompleteness or expiry.
+  synonyms: [loan fallout, pipeline fallout, attrition]
+  example: Lock fallout was 22% in September, meaning 78 of every 100 locked loans funded.
+  misunderstanding: Fallout must use the same denominator as pull-through; mixing application fallout with lock pull-through gives numbers that do not add to 100%.
+  topic: pull_through
+- id: term.lock_pull_through
+  name: Lock Pull-Through
+  definition: Share of rate-locked loans that ultimately fund, the measure capital markets uses to size hedges.
+  synonyms: [lock-to-fund ratio, closing ratio on locks]
+  example: Lock pull-through for purchase locks was 84% against 68% for refinance locks in a falling rate month.
+  topic: pull_through
+- id: term.application_pull_through
+  name: Application Pull-Through
+  definition: Share of applications (by TRID application date cohort) that ultimately fund, the measure branch and sales leadership use for conversion.
+  synonyms: [app-to-fund ratio, application conversion, closing ratio]
+  example: Application pull-through for the March cohort was 61% once all files had reached a final status.
+  misunderstanding: Measuring it on a recent cohort before files resolve understates it because many files are still open.
+  topic: pull_through
+- id: term.pull_through_cohort
+  name: Pull-Through Cohort
+  definition: The group of applications or locks sharing a start period whose final outcomes are tracked to compute pull-through without mixing timing.
+  synonyms: [vintage, application vintage, lock cohort]
+  example: The Q1 lock cohort is fully resolved by late May because 60-day locks plus extensions have expired.
+  topic: pull_through
+- id: term.pull_through_adjusted_pipeline
+  name: Pull-Through Adjusted Pipeline
+  definition: Locked pipeline volume multiplied by the expected pull-through probability of each loan, used to size hedge coverage and forecast fundings.
+  synonyms: [PTA pipeline, expected closings, risk-adjusted pipeline]
+  example: 410 million USD of locks with modelled pull-through of 76% gives a 312 million USD pull-through adjusted pipeline.
+  topic: pull_through
+- id: term.pull_through_model
+  name: Pull-Through Model
+  definition: A statistical estimate of each locked loan's probability of funding based on milestone, rate movement since lock, purpose, channel and days to expiry.
+  synonyms: [fallout model, closing probability model]
+  example: The model assigns 96% to clear-to-close locks but 54% to locks still in processing when rates have dropped 25 bps.
+  topic: pull_through
+- id: term.app_to_lock_ratio
+  name: Application-to-Lock Ratio
+  definition: Share of applications that obtain a rate lock, showing how many borrowers commit to pricing.
+  synonyms: [lock rate, lock conversion]
+  example: 72% of applications locked within 30 days of application in Q2.
+  topic: pull_through
+- id: term.withdrawal_reason
+  name: Withdrawal Reason
+  definition: The coded reason an application was withdrawn, such as rate shopping, purchase contract cancelled, borrower no longer interested or delay.
+  synonyms: [cancellation reason, fallout reason]
+  example: Withdrawals for a better rate elsewhere doubled to 31% after a 40 bps rate rally.
+  topic: pull_through
+- id: term.rate_shopping
+  name: Rate Shopping
+  definition: A borrower applying or locking with multiple lenders and choosing the best offer, a major source of lock fallout when rates fall.
+  synonyms: [shopping the loan, comparison shopping]
+  example: Refinance locks show more rate shopping, with fallout rising 2 points for every 10 bps rally.
+  topic: pull_through
+- id: term.competitive_loss
+  name: Competitive Loss
+  definition: An application lost to another lender, usually on price, service speed or a lower fee quote.
+  synonyms: [lost to competitor, competitive fallout]
+  example: CRM tagging showed 46 competitive losses in August, 30 of them on refinance price.
+  topic: pull_through
+- id: term.denial_rate
+  name: Denial Rate
+  definition: Denied applications divided by applications reaching a credit decision, a fair lending and credit quality indicator.
+  synonyms: [decline rate, denial ratio]
+  example: The branch denial rate was 9.4% overall and 14.1% for FHA.
+  misunderstanding: HMDA denial rate analysis excludes withdrawn and incomplete files from the denominator.
+  topic: pull_through
+- id: term.approval_rate
+  name: Approval Rate
+  definition: Approved applications (originated plus approved not accepted) divided by applications with a credit decision.
+  synonyms: [approval ratio]
+  example: The Q3 approval rate for conventional purchase applications was 91%.
+  topic: pull_through
+- id: term.approved_not_accepted
+  name: Approved Not Accepted
+  definition: An application approved by the lender that the borrower did not proceed with, HMDA action taken code 2.
+  synonyms: [approved but not accepted, ANA]
+  example: 23 files were approved not accepted after the borrowers' purchase contracts fell through.
+  topic: pull_through
+- id: term.lead
+  name: Lead
+  definition: A potential borrower contact from a referral, web inquiry or purchased list who has not yet applied.
+  synonyms: [prospect, inquiry]
+  example: The consumer direct team worked 4,200 leads in June and converted 310 into applications.
+  topic: pull_through
+- id: term.lead_to_application
+  name: Lead-to-Application Conversion
+  definition: Share of leads that become applications, the top-of-funnel conversion measure.
+  synonyms: [lead conversion, contact-to-app]
+  example: Lead-to-application conversion for realtor referrals was 38% against 7% for internet leads.
+  topic: pull_through
+- id: term.funnel_stage
+  name: Funnel Stage
+  definition: A step in the conversion funnel from lead to application, lock, approval, clear to close and funding, used to locate where loans fall out.
+  synonyms: [conversion stage, funnel step]
+  example: The biggest drop in the funnel was between application and lock, where 28% of files stalled.
+  topic: pull_through
+- id: term.floating_loan
+  name: Floating Loan
+  definition: An application where the borrower has chosen not to lock yet, so the rate will be set at market when locked.
+  synonyms: [float, unlocked loan, floating]
+  example: 31% of the active pipeline was floating, mostly purchase files without a firm closing date.
+  topic: pricing_locks
+- id: term.unlocked_pipeline
+  name: Unlocked Pipeline
+  definition: Active applications without a current rate lock, carrying no interest rate risk for the lender but low pull-through predictability.
+  synonyms: [floating pipeline, unlocked loans]
+  example: The unlocked pipeline was 180 million USD, excluded from hedge coverage calculations.
+  topic: pull_through
+- id: term.lock_to_fund_days
+  name: Lock-to-Fund Days
+  definition: Days from the rate lock date to funding, which determines the lock period borrowers need and hedge horizon.
+  synonyms: [lock to close time, lock duration used]
+  example: Median lock-to-fund was 34 days, so most borrowers chose 45-day locks.
+  topic: pull_through
+- id: term.renegotiation
+  name: Lock Renegotiation
+  definition: Repricing an existing lock to a better rate when the market improves, usually with a worst-case or penalty mechanism to protect the lender.
+  synonyms: [renegotiated lock, reprice down, lock re-price]
+  example: The loan officer requested a renegotiation after rates fell 30 bps; policy allowed a reprice at market plus 0.25 points.
+  misunderstanding: A renegotiation is not a free float-down; uncontrolled renegotiations erode margin and hedge effectiveness.
+  topic: pull_through
+- id: term.float_down
+  name: Float-Down Option
+  definition: A lock feature allowing a one-time reduction to current market pricing if rates improve by a set threshold, usually for an upfront fee or worse starting price.
+  synonyms: [float down, one-time float down]
+  example: The 60-day lock with float-down cost 0.25 points and allowed a single reprice if rates improved 25 bps.
+  topic: pricing_locks
+- id: term.rate_lock
+  name: Rate Lock
+  definition: A commitment to the borrower to hold a specific note rate and price for a set lock period, creating an interest rate lock commitment for the lender.
+  synonyms: [lock, locked rate, rate commitment]
+  example: The borrower locked 6.375% at 0.5 points for 45 days on 2 September.
+  misunderstanding: A loan may have several lock records (extensions, relocks, cancellations); only the latest lock version reflects current terms.
+  topic: pricing_locks
+- id: term.lock_period
+  name: Lock Period
+  definition: The number of days a rate lock is held, commonly 15, 30, 45, 60 or 90, with longer periods carrying worse price.
+  synonyms: [lock term, lock days]
+  example: A 60-day lock priced 0.25 points worse than a 30-day lock on the same rate.
+  topic: pricing_locks
+- id: term.lock_expiration_date
+  name: Lock Expiration Date
+  definition: The date the rate lock ends; a loan must fund (or for some investors, be purchased) by this date or be extended or relocked.
+  synonyms: [lock expiry, lock expiry date, expiration]
+  example: 46 locks expire in the next 7 days, 12 of them still in underwriting.
+  topic: pricing_locks
+- id: term.lock_extension
+  name: Lock Extension
+  definition: Prolonging an existing lock for a number of days for a fee in price, without changing the locked rate.
+  synonyms: [extension, extended lock]
+  example: The 7-day extension cost 0.125 points, charged to the branch because the delay was in processing.
+  topic: pricing_locks
+- id: term.extension_fee
+  name: Extension Fee
+  definition: The price charge, typically 1 to 2 bps per day, for extending a rate lock, paid by the borrower, the branch or absorbed as a concession.
+  synonyms: [lock extension cost, extension charge]
+  example: Extension fees totalled 182,000 USD in Q3, 61% charged to the loan officer's P&L.
+  topic: profitability
+- id: term.relock
+  name: Relock
+  definition: Establishing a new lock after the previous lock expired or was cancelled, usually priced at the worse of current market or original price.
+  synonyms: [re-lock, relocked loan]
+  example: The lock expired on day 47, so the relock took worst-case pricing of 0.375 points worse than the original.
+  topic: pricing_locks
+- id: term.worst_case_pricing
+  name: Worst-Case Pricing
+  definition: A relock policy charging the worse of current market price or the original lock price, to stop borrowers profiting from letting locks lapse.
+  synonyms: [worse-of pricing, relock policy]
+  example: Under worst-case pricing a relock within 30 days of cancellation takes the worse of the two prices.
+  topic: pricing_locks
+- id: term.lock_confirmation
+  name: Lock Confirmation
+  definition: The document confirming locked rate, price, lock period, expiration date and adjustments sent to the loan officer and borrower.
+  synonyms: [lock confirm, lock agreement]
+  example: The lock confirmation showed base price 100.875 with total adjustments of -1.125.
+  topic: pricing_locks
+- id: term.irlc
+  name: Interest Rate Lock Commitment
+  definition: The lender's commitment to a borrower at a locked rate, treated as a derivative and marked to market on the balance sheet.
+  synonyms: [IRLC, lock commitment]
+  abbreviations: [IRLC]
+  example: IRLC fair value rose 2.1 million USD at quarter-end as rates fell after locks were taken.
+  topic: pricing_locks
+- id: term.lock_desk
+  name: Lock Desk
+  definition: The capital markets team that registers, extends, relocks and cancels locks and enforces pricing and exception policy.
+  synonyms: [secondary lock desk, pricing desk]
+  example: The lock desk closes at 5 pm Eastern; locks requested after cutoff price on the next rate sheet.
+  topic: pricing_locks
+- id: term.lock_cutoff
+  name: Lock Cutoff Time
+  definition: The daily time after which new locks are not accepted on the current rate sheet.
+  synonyms: [lock desk hours, cutoff time]
+  example: Requests received at 5:04 pm missed the cutoff and were locked at the next morning's pricing.
+  topic: pricing_locks
+- id: term.intraday_reprice
+  name: Intraday Reprice
+  definition: An updated rate sheet issued during the day when market moves exceed a threshold, replacing earlier pricing.
+  synonyms: [reprice, midday reprice, rate sheet change]
+  example: MBS fell 40 ticks by noon, triggering an intraday reprice worsening price by 0.375.
+  topic: pricing_locks
+- id: term.rate_sheet
+  name: Rate Sheet
+  definition: The daily price grid by product, note rate and lock period, before loan-level adjustments.
+  synonyms: [pricing sheet, daily pricing]
+  example: The morning rate sheet showed 6.5% at 100.25 for a 30-day Conventional 30 lock.
+  topic: pricing_locks
+- id: term.base_price
+  name: Base Price
+  definition: The price for a given note rate, product and lock period from the rate sheet before LLPAs and other adjustments, quoted per 100 of loan amount.
+  synonyms: [base pricing, sheet price]
+  example: A base price of 101.000 is 1 point of rebate before adjustments.
+  topic: pricing_locks
+- id: term.par_rate
+  name: Par Rate
+  definition: The note rate at which the final borrower price is 100, meaning no discount points and no lender credit.
+  synonyms: [par, zero point rate]
+  example: The par rate was 6.625%; buying down to 6.375% cost 0.875 points.
+  topic: pricing_locks
+- id: term.discount_points
+  name: Discount Points
+  definition: Upfront borrower charges, each equal to 1% of the loan amount, paid to obtain a note rate below par.
+  synonyms: [points, buydown points]
+  example: Two discount points on a 300,000 USD loan cost 6,000 USD and lowered the rate by about 0.5%.
+  misunderstanding: Discount points are price, not fee income; finance reporting sometimes books them as fees, which double counts revenue with gain on sale.
+  topic: pricing_locks
+- id: term.lender_credit
+  name: Lender Credit
+  definition: A credit toward the borrower's closing costs funded by choosing a note rate above par, shown as negative points.
+  synonyms: [rebate credit, negative points, premium pricing]
+  example: At 7.0% the lender offered a 2,400 USD lender credit toward closing costs.
+  topic: pricing_locks
+- id: term.llpa
+  name: Loan-Level Price Adjustment
+  definition: Agency risk-based price adjustments by credit score, LTV, purpose, occupancy, property type and features, applied to the base price.
+  synonyms: [LLPA, pricing adjustment, risk-based adjustment]
+  abbreviations: [LLPA]
+  example: A 700 score at 85% LTV carried a 1.125 point LLPA under the 2023 Fannie Mae grid.
+  topic: pricing_locks
+- id: term.pricing_engine
+  name: Product and Pricing Engine
+  definition: Software that determines eligible products and calculates loan-level pricing from investor rate sheets and adjustments.
+  synonyms: [PPE, pricing engine, Optimal Blue]
+  abbreviations: [PPE]
+  example: The PPE returned 14 eligible products and priced the best execution at 101.125.
+  topic: pricing_locks
+- id: term.pricing_exception
+  name: Pricing Exception
+  definition: An approved deviation from rate sheet pricing to win or keep a loan, recorded as a concession charged to the LO, branch or company.
+  synonyms: [price exception, concession, price improvement]
+  example: Pricing exceptions averaged 6 bps of volume in Q3, concentrated in three branches.
+  topic: profitability
+- id: term.lo_concession
+  name: Loan Officer Concession
+  definition: A price improvement funded from the loan officer's or branch's share of margin rather than the company's.
+  synonyms: [LO concession, branch concession]
+  example: The LO gave a 0.25 point concession on a competitive refinance, reducing her comp by 0.125 points under the plan.
+  topic: profitability
+- id: term.conforming_loan_limit
+  name: Conforming Loan Limit
+  definition: The maximum original principal balance eligible for purchase by Fannie Mae and Freddie Mac, set annually by FHFA, 766,550 USD for one unit in 2024 baseline areas.
+  synonyms: [agency loan limit, conforming limit]
+  example: A 790,000 USD loan in a baseline county exceeded the conforming loan limit and priced as jumbo.
+  topic: pricing_locks
+- id: term.high_balance
+  name: High-Balance Loan
+  definition: A conforming loan above the baseline limit but within the higher limit for designated high-cost areas.
+  synonyms: [super conforming, high-cost area loan]
+  example: The 950,000 USD Los Angeles loan was high-balance conforming and carried a 0.25 point adjustment.
+  topic: pricing_locks
+- id: term.jumbo_loan
+  name: Jumbo Loan
+  definition: A loan above the conforming limit for its area, priced and underwritten to investor or portfolio guidelines.
+  synonyms: [non-conforming loan, jumbo]
+  example: Jumbo loans were 9% of units but 21% of funded volume in Q2.
+  topic: pricing_locks
+- id: term.government_loan
+  name: Government Loan
+  definition: A loan insured or guaranteed by FHA, VA or USDA, typically securitized in Ginnie Mae MBS.
+  synonyms: [govy loan, FHA/VA/USDA, government-insured]
+  example: Government loans were 34% of units and carried higher servicing release premiums.
+  topic: pricing_locks
+- id: term.conventional_loan
+  name: Conventional Loan
+  definition: A loan not insured or guaranteed by a government agency, usually conforming to Fannie Mae or Freddie Mac guidelines.
+  synonyms: [conventional, agency conventional, conforming]
+  example: Conventional 30-year fixed was the largest product at 48% of applications.
+  topic: pricing_locks
+- id: term.arm
+  name: Adjustable-Rate Mortgage
+  definition: A loan whose rate is fixed for an initial period then adjusts periodically at the index plus margin, subject to caps.
+  synonyms: [ARM, variable rate mortgage, hybrid ARM]
+  abbreviations: [ARM]
+  example: The 7/6 ARM is fixed for seven years then adjusts every six months at 30-day SOFR plus 2.75%.
+  topic: pricing_locks
+- id: term.arm_margin
+  name: ARM Margin
+  definition: The fixed percentage added to the index to set an ARM's fully indexed rate after the initial period.
+  synonyms: [index margin, note margin]
+  example: With SOFR at 5.30% and a 2.75% ARM margin the fully indexed rate is 8.05%, subject to caps.
+  misunderstanding: The ARM margin is a note term, unrelated to the lender's profit margin in bps.
+  topic: pricing_locks
+- id: term.arm_caps
+  name: ARM Rate Caps
+  definition: Limits on ARM rate changes at first adjustment, each subsequent adjustment and over the loan's life, written as e.g. 5/1/5.
+  synonyms: [caps, interest rate caps, cap structure]
+  example: A 5/1/5 cap on a 6% start rate allows up to 11% at first adjustment and caps lifetime at 11%.
+  topic: pricing_locks
+- id: term.sofr
+  name: SOFR
+  definition: The Secured Overnight Financing Rate, the benchmark index for new agency ARMs after LIBOR was retired, usually as a 30-day average.
+  synonyms: [30-day average SOFR, secured overnight financing rate]
+  abbreviations: [SOFR]
+  example: New ARMs index to the 30-day average SOFR published by the New York Fed.
+  topic: pricing_locks
+- id: term.best_efforts
+  name: Best Efforts Delivery
+  definition: A loan sale commitment where the lender must deliver the loan to the investor only if it funds, with no pair-off penalty if it falls out.
+  synonyms: [best efforts, best-efforts commitment]
+  example: Jumbo loans were sold best efforts at 100.75, about 30 bps below mandatory execution.
+  topic: pricing_locks
+- id: term.mandatory_delivery
+  name: Mandatory Delivery
+  definition: A commitment to deliver a set principal amount at an agreed price by a date; shortfalls are paired off at market, so the lender hedges its pipeline.
+  synonyms: [mandatory commitment, mandatory execution]
+  example: Mandatory execution added 28 bps of gain on sale over best efforts in Q3 after hedge costs.
+  topic: pricing_locks
+- id: term.tba_mbs
+  name: TBA MBS
+  definition: To-be-announced agency mortgage-backed securities trades specifying coupon, agency, term and settlement month, used for pipeline hedging and loan delivery.
+  synonyms: [TBA, forward MBS, TBA trade]
+  abbreviations: [TBA, MBS]
+  example: The desk sold 50 million USD of UMBS 6.0 October TBAs to hedge new locks.
+  topic: pricing_locks
+- id: term.pipeline_hedge
+  name: Pipeline Hedge
+  definition: Forward sales of TBA MBS or options sized to the pull-through adjusted locked pipeline to offset interest rate risk until loans are sold.
+  synonyms: [hedging, hedge position, interest rate hedge]
+  example: The hedge was 92% of the pull-through adjusted pipeline, inside the 85 to 105% policy band.
+  topic: pricing_locks
+- id: term.hedge_coverage_ratio
+  name: Hedge Coverage Ratio
+  definition: Hedge notional divided by the pull-through adjusted locked pipeline plus unsold closed loans.
+  synonyms: [hedge ratio, coverage ratio]
+  example: A falling pull-through after a rally left the hedge coverage at 118%, over-hedged by 40 million USD.
+  topic: pricing_locks
+- id: term.pair_off
+  name: Pair-Off
+  definition: Settling an undelivered portion of a forward commitment or TBA trade by an offsetting trade, producing a pair-off gain or fee.
+  synonyms: [pair off fee, pair-off gain or loss]
+  example: Fallout left 6 million USD undelivered on a mandatory commitment, costing 48,000 USD in pair-off.
+  topic: pricing_locks
+- id: term.aot
+  name: Assignment of Trade
+  definition: Transferring a lender's TBA hedge trade to an investor along with the loans so the investor delivers into the trade, capturing better execution.
+  synonyms: [AOT, trade assignment]
+  abbreviations: [AOT]
+  example: Using AOT on the agency-eligible pool added about 8 bps over cash window pricing.
+  topic: pricing_locks
+- id: term.cash_window
+  name: Cash Window
+  definition: Fannie Mae and Freddie Mac programs that buy individual loans for cash at posted prices, an alternative to pooling into MBS.
+  synonyms: [agency cash window, whole loan cash sale]
+  example: Small-balance loans were sold through the cash window because pooling was uneconomic.
+  topic: pricing_locks
+- id: term.investor_commitment
+  name: Investor Commitment
+  definition: An agreement with an investor to sell loans at a set price within a commitment period, on a best efforts or mandatory basis.
+  synonyms: [forward commitment, sale commitment]
+  example: The desk took a 25 million USD 30-day mandatory commitment with an aggregator at 101.40.
+  topic: pricing_locks
+- id: term.best_execution
+  name: Best Execution
+  definition: Selecting, for each loan, the investor and delivery method that yields the highest net price including servicing value and fees.
+  synonyms: [best ex, execution analysis]
+  example: Best execution routed 70% of conventional volume to agency MBS servicing-released via an aggregator.
+  topic: pricing_locks
+- id: term.servicing_release_premium
+  name: Servicing Release Premium
+  definition: The amount an investor pays above the loan's price for the right to service it when the lender sells servicing released.
+  synonyms: [SRP, servicing premium]
+  abbreviations: [SRP]
+  example: The SRP on a 400,000 USD FHA loan was 1.35%, or 5,400 USD.
+  topic: profitability
+- id: term.servicing_retained
+  name: Servicing Retained
+  definition: Selling a loan while keeping the servicing rights, capitalizing a mortgage servicing right instead of receiving an SRP.
+  synonyms: [retained servicing, SR]
+  example: Retaining servicing on agency loans capitalized an MSR at 1.1% of balance.
+  topic: profitability
+- id: term.msr
+  name: Mortgage Servicing Right
+  definition: The contractual right to service a loan for a fee, recorded as an asset whose value depends on prepayment speeds and rates.
+  synonyms: [MSR, servicing asset]
+  abbreviations: [MSR]
+  example: The MSR portfolio was valued at 4.2 times the 25 bps servicing fee.
+  topic: profitability
+- id: term.guarantee_fee
+  name: Guarantee Fee
+  definition: The fee Fannie Mae or Freddie Mac charge, in bps of balance, for guaranteeing timely payment on MBS; lenders may buy it up or down.
+  synonyms: [g-fee, guaranty fee]
+  example: A g-fee buydown of 5 bps raised the cash price by about 0.25 points.
+  topic: pricing_locks
+- id: term.purchase_advice
+  name: Purchase Advice
+  definition: The investor's statement showing loans purchased, price, SRP, fees and adjustments, used to reconcile sale proceeds.
+  synonyms: [investor purchase statement, funding advice]
+  example: The purchase advice showed a 0.125 late delivery fee deducted from the expected price.
+  topic: profitability
+- id: term.investor_suspense
+  name: Investor Suspense
+  definition: A loan delivered to an investor whose purchase is held because of a document or eligibility issue.
+  synonyms: [purchase suspense, investor condition]
+  example: 37 loans worth 13.9 million USD were in investor suspense for missing final title policies.
+  topic: profitability
+- id: term.early_payment_default
+  name: Early Payment Default
+  definition: A loan that becomes 60 or more days delinquent within the first few payments after sale, giving the investor a repurchase or indemnity remedy.
+  synonyms: [EPD]
+  abbreviations: [EPD]
+  example: Two EPDs in Q2 cost 31,000 USD in investor indemnification.
+  topic: profitability
+- id: term.early_payoff
+  name: Early Payoff
+  definition: A loan paid off within a short period after sale, often 120 to 180 days, requiring the lender to refund the SRP or premium.
+  synonyms: [EPO, premium recapture]
+  abbreviations: [EPO]
+  example: The rally triggered 19 EPOs, clawing back 74,000 USD of SRP and LO comp.
+  topic: profitability
+- id: term.repurchase_request
+  name: Repurchase Request
+  definition: An investor's demand that the lender buy back a loan because of a defect, fraud or EPD.
+  synonyms: [buyback, repurchase demand, putback]
+  example: The repurchase request cited misrepresented occupancy on an investment property.
+  topic: profitability
+- id: term.repurchase_reserve
+  name: Repurchase Reserve
+  definition: A liability set aside for expected losses from repurchases and indemnifications on sold loans.
+  synonyms: [rep and warrant reserve, loan loss reserve for sold loans]
+  example: Finance accrued 2 bps of funded volume to the repurchase reserve each month.
+  topic: profitability
+- id: term.agency
+  name: Agency
+  definition: Fannie Mae, Freddie Mac or Ginnie Mae, the government-sponsored or government entities that buy or guarantee most US mortgages.
+  synonyms: [GSE, agencies, Fannie, Freddie, Ginnie]
+  example: Agency execution covered 88% of funded volume.
+  topic: pricing_locks
+- id: term.aggregator
+  name: Aggregator
+  definition: A large correspondent investor that buys closed loans from smaller lenders and securitizes or resells them.
+  synonyms: [correspondent investor, whole loan buyer]
+  example: The top aggregator bought 41% of loans servicing released in Q3.
+  topic: pricing_locks
+- id: term.investor_overlay
+  name: Investor Overlay
+  definition: An investor requirement stricter than agency guidelines, such as a higher minimum credit score or lower DTI.
+  synonyms: [overlay, credit overlay]
+  example: The aggregator's 640 FHA score overlay excluded 12 files the agency would accept.
+  topic: pricing_locks
+- id: term.warehouse_line
+  name: Warehouse Line
+  definition: A short-term credit facility a lender uses to fund loans until they are sold to investors.
+  synonyms: [warehouse facility, warehouse lending]
+  example: The 300 million USD warehouse line carried SOFR plus 1.85% with a 25-day average dwell.
+  topic: profitability
+- id: term.warehouse_dwell
+  name: Warehouse Dwell Time
+  definition: Days a funded loan sits on the warehouse line before investor purchase.
+  synonyms: [dwell days, days on warehouse, funding to purchase days]
+  example: Average warehouse dwell rose from 18 to 27 days because of trailing doc delays.
+  topic: profitability
+- id: term.net_carry
+  name: Net Carry
+  definition: Interest earned on a funded loan at the note rate minus warehouse interest paid while the loan awaits sale.
+  synonyms: [carry income, warehouse carry, interest spread income]
+  example: With a 7% note rate and a 7.15% warehouse cost, net carry was slightly negative.
+  topic: profitability
+- id: term.gain_on_sale
+  name: Gain on Sale
+  definition: Sale proceeds (price plus SRP) minus the loan's principal and any price paid to the borrower, typically in bps of loan amount.
+  synonyms: [GOS, secondary gain, sale gain]
+  abbreviations: [GOS]
+  example: A loan sold at 102.10 including SRP after a 0.5 point lender credit produced 160 bps of gain on sale.
+  misunderstanding: Some reports include hedge results and others do not; always state whether gain on sale is before or after hedge P&L.
+  topic: profitability
+- id: term.hedge_gain_loss
+  name: Hedge Gain or Loss
+  definition: Profit or loss on TBA and option hedges, which offsets price changes on the locked pipeline and unsold loans.
+  synonyms: [hedge P&L, hedging result]
+  example: Rates rose 35 bps, producing a 3.4 million USD hedge gain offsetting pipeline value losses.
+  topic: profitability
+- id: term.secondary_marketing_income
+  name: Secondary Marketing Income
+  definition: Total income from selling loans, including gain on sale, SRP, hedge results, pair-offs and lock fees, less extension and concession costs.
+  synonyms: [secondary income, capital markets revenue]
+  example: Secondary marketing income was 2.71% of funded volume in Q3.
+  topic: profitability
+- id: term.revenue_bps
+  name: Revenue in Basis Points
+  definition: Loan revenue divided by funded loan amount, expressed in basis points, the standard way to compare profitability across loan sizes.
+  synonyms: [revenue bps, total production revenue bps]
+  example: Total revenue was 9,750 USD on a 300,000 USD loan, or 325 bps.
+  topic: profitability
+- id: term.basis_point
+  name: Basis Point
+  definition: One hundredth of a percent (0.01%), used to express margins, prices and fees relative to loan amount.
+  synonyms: [bp, bps, bip]
+  abbreviations: [bp, bps]
+  example: 25 bps on a 400,000 USD loan is 1,000 USD.
+  misunderstanding: A point (1% of loan amount) is 100 bps; confusing points and bps causes hundredfold errors.
+  topic: profitability
+- id: term.gross_margin
+  name: Gross Production Margin
+  definition: Loan revenue (gain on sale plus fees) in bps of funded volume before origination costs, the capital markets view of margin.
+  synonyms: [gross margin, gross revenue margin]
+  example: Gross margin was 312 bps in Retail and 180 bps in Broker.
+  topic: profitability
+- id: term.net_margin
+  name: Net Production Margin
+  definition: Loan revenue minus fully loaded origination costs, in bps of funded volume, the finance view of profitability.
+  synonyms: [net margin, pretax margin, net production income bps]
+  example: Revenue of 312 bps against costs of 296 bps gave a net margin of 16 bps.
+  topic: profitability
+- id: term.cost_to_originate
+  name: Cost to Originate
+  definition: Total production expenses (compensation, occupancy, technology, vendor fees, allocated overhead) per funded loan.
+  synonyms: [fully loaded cost per loan, production cost per loan, cost per loan]
+  example: The MBA peer average cost to originate was about 11,000 USD per loan in 2023.
+  misunderstanding: Direct loan-level costs alone understate the true cost; overhead and corporate allocations must be included for net margin.
+  topic: profitability
+- id: term.lo_compensation
+  name: Loan Officer Compensation
+  definition: Pay to loan officers, usually basis points of funded volume, which under Regulation Z may vary with volume but not with loan terms.
+  synonyms: [LO comp, commission, originator compensation]
+  example: The LO earned 100 bps on a 350,000 USD funded loan, or 3,500 USD.
+  topic: branches
+- id: term.lender_paid_compensation
+  name: Lender-Paid Compensation
+  definition: Originator compensation paid by the lender out of loan pricing rather than directly by the borrower; dual compensation is prohibited.
+  synonyms: [LPC, lender paid comp]
+  abbreviations: [LPC]
+  example: The broker was paid 2.25% lender-paid compensation and could not charge the borrower an origination fee.
+  topic: profitability
+- id: term.borrower_paid_compensation
+  name: Borrower-Paid Compensation
+  definition: Originator compensation paid directly by the borrower, mostly in the broker channel, which excludes any lender payment on the same loan.
+  synonyms: [BPC, borrower paid comp]
+  abbreviations: [BPC]
+  example: The broker elected 1.5% borrower-paid compensation, shown as an origination charge on the LE.
+  topic: profitability
+- id: term.origination_fee
+  name: Origination Fee
+  definition: The lender's charge for originating the loan, a flat fee or percentage shown in section A of the LE and CD.
+  synonyms: [lender fee, admin fee, underwriting fee]
+  example: The flat origination fee of 1,295 USD was booked to fee income at funding.
+  topic: profitability
+- id: term.fee_income
+  name: Fee Income
+  definition: Lender fees collected at closing (origination, underwriting, processing, admin), separate from price-based revenue.
+  synonyms: [loan fees, origination fee revenue]
+  example: Fee income averaged 1,180 USD per loan, about 38 bps.
+  topic: profitability
+- id: term.funded_volume
+  name: Funded Volume
+  definition: Total loan amount of loans funded in a period, the denominator for bps margins and the main production measure.
+  synonyms: [production volume, funded dollars, funded amount]
+  example: Funded volume in Q3 was 1.42 billion USD on 4,180 units.
+  misunderstanding: Units and volume tell different stories; a shift to jumbo loans raises volume without more units.
+  topic: profitability
+- id: term.funded_units
+  name: Funded Units
+  definition: Count of loans funded in a period, used for per-loan revenue, cost and productivity.
+  synonyms: [unit count, closed units, loan count]
+  example: The branch funded 92 units in September against a plan of 100.
+  topic: branches
+- id: term.loan_level_pnl
+  name: Loan-Level P&L
+  definition: The profit and loss statement for a single loan combining gain on sale, fees, LO comp, concessions, cures, extension costs and allocated expenses.
+  synonyms: [loan P&L, per-loan profitability]
+  example: The loan-level P&L showed 3,900 USD gain on sale, 1,195 USD fees and 4,300 USD of direct costs.
+  topic: profitability
+- id: term.branch_pnl
+  name: Branch P&L
+  definition: Profit and loss for a branch, combining revenue on its funded loans with branch direct expenses and allocated corporate overhead.
+  synonyms: [branch profitability, branch income statement]
+  example: Branch B-03 earned 41 bps net in Q3 after a 22 bps corporate allocation.
+  topic: branches
+- id: term.overhead_allocation
+  name: Overhead Allocation
+  definition: Assignment of shared corporate costs (operations, technology, compliance, executive) to channels, branches or loans by a driver such as units or volume.
+  synonyms: [corporate allocation, shared cost allocation]
+  example: Allocating overhead by units instead of volume shifted 14 bps of cost onto low-balance branches.
+  topic: profitability
+- id: term.breakeven_volume
+  name: Breakeven Volume
+  definition: Funded volume or units at which revenue covers fixed and variable costs for a branch or company.
+  synonyms: [breakeven units, breakeven production]
+  example: The branch needs 38 units a month to break even at current revenue per loan.
+  topic: branches
+- id: term.mark_to_market
+  name: Mark-to-Market
+  definition: Revaluing IRLCs, closed unsold loans and hedges at current market prices for financial reporting.
+  synonyms: [MTM, fair value mark]
+  example: Month-end mark-to-market recognized 1.8 million USD of pipeline gains before loans were sold.
+  topic: profitability
+- id: term.revenue_recognition_timing
+  name: Revenue Recognition Timing
+  definition: Whether loan revenue is reported at lock (fair value of IRLC), at funding or at investor sale, which changes the period loans appear in.
+  synonyms: [revenue timing, recognition point]
+  example: Finance reports revenue at funding while GAAP books IRLC value at lock, so monthly totals differ.
+  topic: profitability
+- id: term.total_loan_production_expense
+  name: Total Loan Production Expense
+  definition: The MBA-defined total of personnel, occupancy, equipment and other direct and allocated expenses of loan production.
+  synonyms: [production expense, TLPE]
+  example: Total loan production expense was 11,600 USD per loan in the MBA annual report.
+  topic: profitability
+- id: term.channel
+  name: Channel
+  definition: The route by which a loan is originated, Retail, Consumer Direct, Wholesale (broker) or Correspondent, each with different revenue and cost structures.
+  synonyms: [origination channel, business channel]
+  example: Retail produced 62% of volume, Broker 28% and Consumer Direct 10%.
+  topic: branches
+- id: term.retail_channel
+  name: Retail Channel
+  definition: Loans originated by the lender's own loan officers in branches, with the highest revenue and cost per loan.
+  synonyms: [distributed retail, branch retail]
+  example: Retail margins were 120 bps above Broker because borrowers pay for the LO relationship.
+  topic: branches
+- id: term.consumer_direct
+  name: Consumer Direct
+  definition: A centralized channel originating loans through call centers and digital leads rather than local branches.
+  synonyms: [call center channel, direct to consumer, DTC]
+  example: Consumer Direct handled 90% of refinance recapture leads from the servicing portfolio.
+  topic: branches
+- id: term.wholesale_channel
+  name: Wholesale Channel
+  definition: Loans originated by independent mortgage brokers and underwritten and funded by the lender in its own name.
+  synonyms: [broker channel, TPO, wholesale]
+  example: The wholesale channel funded 410 loans from 160 active brokers in September.
+  topic: branches
+- id: term.correspondent_channel
+  name: Correspondent Channel
+  definition: Buying closed loans from other lenders that funded them in their own names, delegated or non-delegated.
+  synonyms: [correspondent, correspondent lending]
+  example: Correspondent volume earned 40 to 60 bps, far below retail, but with minimal fixed cost.
+  topic: branches
+- id: term.mortgage_broker
+  name: Mortgage Broker
+  definition: A licensed intermediary who takes applications and places loans with wholesale lenders for compensation.
+  synonyms: [broker, TPO originator]
+  example: The top 10 brokers produced 46% of wholesale volume.
+  topic: branches
+- id: term.loan_officer
+  name: Loan Officer
+  definition: A licensed mortgage loan originator who takes applications, counsels borrowers on products and pricing, and manages the relationship to closing.
+  synonyms: [LO, MLO, mortgage loan originator, originator]
+  abbreviations: [LO, MLO]
+  example: The branch has 14 loan officers, 11 of them active producers this quarter.
+  topic: branches
+- id: term.nmls_id
+  name: NMLS ID
+  definition: The unique identifier assigned by the Nationwide Multistate Licensing System to each licensed loan originator and company, required on loan documents.
+  synonyms: [NMLS number, unique identifier, NMLSR ID]
+  example: The LO's NMLS ID 1234567 must appear on the 1003, note and security instrument.
+  topic: branches
+- id: term.safe_act
+  name: SAFE Act
+  definition: The Secure and Fair Enforcement for Mortgage Licensing Act requiring registration or state licensing, testing and continuing education for loan originators.
+  synonyms: [SAFE Act licensing, MLO licensing]
+  example: Two new hires could not take applications in Texas until their SAFE Act state licenses were approved.
+  topic: branches
+- id: term.lo_comp_rule
+  name: Loan Originator Compensation Rule
+  definition: Regulation Z provisions prohibiting originator pay based on loan terms or proxies for them, and banning dual compensation and steering.
+  synonyms: [LO comp rule, Reg Z comp rule]
+  example: Paying higher bps on loans with prepayment penalties would violate the LO compensation rule.
+  misunderstanding: Comp may vary by volume or unit count but not by rate, product margin or fee level.
+  topic: branches
+- id: term.active_loan_officer
+  name: Active Loan Officer
+  definition: A loan officer employed for the full period and past ramp who is expected to produce, used as the denominator for productivity.
+  synonyms: [producing LO, active originator]
+  example: Of 152 LOs on payroll, 131 were active; 21 were in their 90-day ramp or on leave.
+  misunderstanding: Counting new hires in ramp as active depresses per-LO productivity and flags them unfairly against the monthly minimum.
+  topic: branches
+- id: term.lo_productivity
+  name: Loan Officer Productivity
+  definition: Funded units or volume per active loan officer per month, the main production efficiency measure for retail.
+  synonyms: [units per LO, LO production, production per originator]
+  example: Retail LO productivity was 2.6 units per month in Q3, against an MBA peer median of about 2.3.
+  topic: branches
+- id: term.monthly_minimum
+  name: Monthly Production Minimum
+  definition: The minimum funded units or volume a loan officer must produce each month under the comp plan or employment terms.
+  synonyms: [production minimum, monthly minimum, floor]
+  example: The plan sets a minimum of 3 funded units per month; 17 active LOs fell short in August.
+  topic: branches
+- id: term.production_plan
+  name: Production Plan
+  definition: Monthly targets for applications, funded units and volume per branch and loan officer, used for pacing and compensation.
+  synonyms: [plan, target, budget, production target]
+  example: The Q4 production plan for B-03 is 210 funded units and 74 million USD.
+  topic: branches
+- id: term.pace_to_plan
+  name: Pace to Plan
+  definition: Month-to-date production projected to month-end (by business days elapsed) compared with the plan.
+  synonyms: [pace, run rate vs plan, behind plan]
+  example: Halfway through the month B-07 had 38 units, pacing to 76 against a plan of 90.
+  topic: branches
+- id: term.ramp_period
+  name: Ramp Period
+  definition: The initial months after a loan officer is hired during which production targets and minimums are reduced or waived.
+  synonyms: [new hire ramp, ramp-up]
+  example: New LOs have a 90-day ramp and are excluded from the monthly minimum until month four.
+  topic: branches
+- id: term.draw_against_commission
+  name: Draw Against Commission
+  definition: A guaranteed advance paid to a loan officer and recovered from future commissions.
+  synonyms: [draw, recoverable draw, commission advance]
+  example: A 4,000 USD monthly draw was recovered from commissions once the LO's production exceeded it.
+  topic: branches
+- id: term.comp_clawback
+  name: Compensation Clawback
+  definition: Recovery of loan officer commission when a loan pays off early or defaults early and the investor recaptures the premium.
+  synonyms: [chargeback, commission clawback]
+  example: Three early payoffs triggered 6,200 USD of commission chargebacks for the LO.
+  topic: branches
+- id: term.loan_processor
+  name: Loan Processor
+  definition: The operations role that gathers documents, orders third-party services and prepares the file for underwriting and closing.
+  synonyms: [processor, loan coordinator]
+  example: Each processor carries about 35 active files, above the 30-file target.
+  topic: pipeline
+- id: term.loan_officer_assistant
+  name: Loan Officer Assistant
+  definition: A staff member supporting a loan officer with intake, document collection and borrower updates, often unlicensed.
+  synonyms: [LOA, sales assistant]
+  abbreviations: [LOA]
+  example: Top producers with an LOA averaged 6.1 units per month against 2.3 without.
+  topic: branches
+- id: term.referral_partner
+  name: Referral Partner
+  definition: A real estate agent, builder, financial planner or other professional who sends purchase borrowers to a loan officer.
+  synonyms: [realtor partner, referral source, business partner]
+  example: Realtor referrals were the source of 58% of retail purchase applications.
+  topic: branches
+- id: term.purchase_share
+  name: Purchase Share
+  definition: Purchase loans as a share of applications or fundings, an indicator of resilience when refinance demand drops.
+  synonyms: [purchase mix, purchase percentage]
+  example: Purchase share rose to 81% of funded units as refinances dried up.
+  topic: branches
+- id: term.recapture_rate
+  name: Recapture Rate
+  definition: Share of serviced borrowers who refinance or buy and stay with the lender rather than paying off to another lender.
+  synonyms: [retention rate, portfolio recapture]
+  example: The servicing portfolio recapture rate was 24% of payoffs in Q2.
+  topic: branches
+- id: term.lead_source
+  name: Lead Source
+  definition: The origin of a borrower inquiry, such as referral, past client, web, purchased lead or builder, used to measure conversion and cost per acquisition.
+  synonyms: [referral source, marketing source]
+  example: Past-client leads converted at 41%, purchased internet leads at 4%.
+  topic: branches
+- id: term.loan_officer_attrition
+  name: Loan Officer Attrition
+  definition: Loan officers leaving the company during a period as a share of average headcount, which drives lost pipeline and recruiting cost.
+  synonyms: [LO turnover, originator attrition]
+  example: Annualized LO attrition was 28%, with departing LOs taking 9 million USD of pipeline.
+  topic: branches
+- id: term.top_producer
+  name: Top Producer
+  definition: A loan officer in the top tier of funded volume or units, often eligible for higher comp tiers and assistant support.
+  synonyms: [top originator, high producer]
+  example: The top 20% of producers generated 54% of retail funded volume.
+  topic: branches
+- id: term.tiered_compensation
+  name: Tiered Compensation Plan
+  definition: A comp structure where the bps rate rises at monthly or quarterly volume thresholds, allowed under the LO comp rule because it varies with volume, not terms.
+  synonyms: [tiered comp, volume tier]
+  example: The plan pays 80 bps up to 2 million USD per month and 100 bps above it.
+  topic: branches
+- id: term.branch_manager_override
+  name: Branch Manager Override
+  definition: Compensation paid to a branch manager in bps of the branch's total funded volume on top of personal production.
+  synonyms: [override, manager override]
+  example: The branch manager earned a 15 bps override on 24 million USD of branch volume.
+  topic: branches
+- id: term.net_branch
+  name: Net Branch
+  definition: A branch model where the branch manager's compensation equals branch revenue minus all branch expenses, under the lender's license.
+  synonyms: [net branch model, P&L branch]
+  example: In the net branch model, branch B-12 bears its own rent, staff and marketing out of revenue.
+  topic: branches
+- id: term.market_share
+  name: Market Share
+  definition: The lender's share of originations in a geography or segment, usually measured from public HMDA data.
+  synonyms: [share of market, HMDA market share]
+  example: HMDA data showed the company at 3.4% of purchase originations in the county, rank 6.
+  topic: branches
+- id: term.loan_officer_scorecard
+  name: Loan Officer Scorecard
+  definition: A periodic report per loan officer of applications, pull-through, funded units, volume, margin, concessions and plan attainment.
+  synonyms: [LO scorecard, originator scorecard, LO dashboard]
+  example: The scorecard showed strong volume but 18 bps of concessions, double the branch average.
+  topic: branches
+- id: term.plan_attainment
+  name: Plan Attainment
+  definition: Actual funded units or volume divided by the plan for the same period.
+  synonyms: [percent to plan, attainment, volume vs plan]
+  example: B-05 reached 108% plan attainment in Q3 while B-09 reached 71%.
+  topic: branches
