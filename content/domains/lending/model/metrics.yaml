@@ -1,0 +1,2184 @@
+# Lending industry library: metrics. Extends model.yaml; generic domain knowledge, not company documents.
+- id: metric.active_pipeline_units
+  name: Active pipeline units
+  description: Number of live files the operation is working; the basic capacity and workload measure.
+  formula: count of distinct applications with status In Process and a milestone in the last 45 days, as of the
+    snapshot date
+  grain: branch / day
+  unit: loans
+  direction: target_band
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.stale_pipeline, rule.distinct_applications, field.application_status]
+- id: metric.active_pipeline_volume
+  name: Active pipeline volume
+  description: Dollar value of work in process; drives funding and warehouse forecasts.
+  formula: sum of loan_amount_usd over active pipeline applications, with thousands-entered amounts converted to
+    dollars
+  grain: branch / day
+  unit: USD
+  direction: target_band
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [metric.active_pipeline_units, field.loan_amount_usd, rule.units_policy]
+- id: metric.stale_pipeline_units
+  name: Stale pipeline units
+  description: Files that look open but are not being worked; should be cleaned up or closed.
+  formula: count of applications with status In Process and no milestone entered in the last 45 days
+  grain: branch / day
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.stale_file_definition, rule.stale_pipeline]
+- id: metric.stale_pipeline_share
+  name: Stale pipeline share
+  description: Share of the reported pipeline that is not genuinely active; a hygiene indicator.
+  formula: stale In Process files ÷ all In Process files × 100
+  grain: branch / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [metric.stale_pipeline_units, metric.active_pipeline_units]
+- id: metric.applications_taken
+  name: Applications taken
+  description: Top-of-funnel volume and the denominator of application-based pull-through.
+  formula: count of distinct applications by application date (TRID six-item date), excluding prequalifications
+  grain: branch / month
+  unit: loans
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.distinct_applications, rule.preapproval_not_application, field.application_date]
+- id: metric.application_volume
+  name: Application dollar volume
+  description: Dollar size of the top of the funnel.
+  formula: sum of loan_amount_usd for distinct applications taken in the period
+  grain: branch / month
+  unit: USD
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [metric.applications_taken, field.loan_amount_usd]
+- id: metric.funded_units
+  name: Funded units
+  description: Core production output; basis for plan attainment and cost per loan.
+  formula: count of loans with funding date in the period
+  grain: branch / month
+  unit: loans
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [term.funded]
+- id: metric.funded_volume
+  name: Funded volume
+  description: Dollar production; the denominator of margin in bps.
+  formula: sum of base loan amount (USD) of loans funded in the period
+  grain: branch / month
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: pipeline
+  depends_on: [metric.funded_units, field.loan_amount_usd, rule.bps_convention]
+- id: metric.average_funded_loan_amount
+  name: Average funded loan amount
+  description: Loan size; larger loans earn more revenue per unit of fixed cost.
+  formula: funded volume ÷ funded units
+  grain: branch / month
+  unit: USD
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.funded_volume, metric.funded_units]
+- id: metric.average_application_loan_amount
+  name: Average application loan amount
+  description: Mix indicator for the top of the funnel; sensitive to thousands-unit errors.
+  formula: sum of loan_amount_usd ÷ count of distinct applications in the period
+  grain: channel / branch / month
+  unit: USD
+  direction: target_band
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.application_volume, metric.applications_taken, rule.loan_amount_thousands_detection]
+- id: metric.closed_units
+  name: Closed units
+  description: Signed loans; differs from funded on refinances because of rescission.
+  formula: count of loans with closing (consummation) date in the period
+  grain: branch / month
+  unit: loans
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [process.loan_lifecycle]
+- id: metric.closed_not_funded_units
+  name: Closed not funded
+  description: Loans in rescission or awaiting funding conditions; spikes indicate funding desk delays.
+  formula: count of loans with closing date on or before the as-of date and no funding date
+  grain: day
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [metric.closed_units, rule.funding_conditions_cleared]
+- id: metric.clear_to_close_units
+  name: Clear-to-close pipeline
+  description: Near-term funding pipeline used for weekly funding forecasts.
+  formula: count of active applications whose latest milestone is Clear to Close or Docs Out
+  grain: branch / day
+  unit: loans
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.milestone_sequence]
+- id: metric.submitted_to_uw_units
+  name: Submissions to underwriting
+  description: Daily underwriting intake that determines staffing.
+  formula: count of applications whose first entry into Submitted to Underwriting falls on the business day (Eastern)
+  grain: business day
+  unit: loans
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.milestone_first_entry_counts, rule.utc_to_eastern, rule.business_day]
+- id: metric.underwriting_queue_depth
+  name: Underwriting queue depth
+  description: Backlog awaiting underwriters; leading indicator of turn-time breaches.
+  formula: count of files submitted to underwriting with no initial decision at the snapshot time
+  grain: day
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [metric.submitted_to_uw_units, rule.credit_decision_sla]
+- id: metric.condition_queue_depth
+  name: Conditions review queue
+  description: Backlog in the most frequent underwriting touch.
+  formula: count of resubmitted files awaiting underwriter condition review
+  grain: day
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.condition_categories]
+- id: metric.pipeline_by_milestone
+  name: Pipeline by milestone
+  description: Shape of the pipeline; a bulge at one stage reveals a bottleneck.
+  formula: count of active applications grouped by latest milestone
+  grain: milestone / day
+  unit: loans
+  direction: target_band
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.milestone_sequence, metric.active_pipeline_units]
+- id: metric.stuck_file_count
+  name: Stuck files
+  description: Files at risk of missing closing dates.
+  formula: count of active files whose time in the current milestone exceeds the stage SLA in business days
+  grain: branch / day
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.stuck_file_alert]
+- id: metric.stuck_file_rate
+  name: Stuck file rate
+  description: Normalised measure of pipeline flow problems.
+  formula: stuck files ÷ active pipeline units × 100
+  grain: branch / week
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [metric.stuck_file_count, metric.active_pipeline_units]
+- id: metric.withdrawn_units
+  name: Withdrawn applications
+  description: Volume lost to borrower withdrawal; reason mix shows controllable fallout.
+  formula: count of distinct applications whose action taken date for withdrawal falls in the period, grouped by
+    withdrawal reason
+  grain: reason / month
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pull_through
+  depends_on: [rule.withdrawn_reason_required, field.application_status]
+- id: metric.denied_units
+  name: Denied applications
+  description: Credit fallout; must be monitored for fair-lending patterns.
+  formula: count of distinct applications denied in the period, by primary denial reason
+  grain: reason / month
+  unit: loans
+  direction: target_band
+  owner_role: ops_lead
+  topic: pull_through
+  depends_on: [rule.denial_vs_withdrawal, rule.hmda_denial_reasons]
+- id: metric.closed_incomplete_units
+  name: Files closed for incompleteness
+  description: Files that died for lack of documents; signals weak processing follow-up.
+  formula: count of applications closed incomplete in the period
+  grain: branch / month
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pull_through
+  depends_on: [rule.incomplete_application_notice]
+- id: metric.funding_forecast
+  name: Funding forecast
+  description: Expected fundings used for warehouse, staffing and investor commitments.
+  formula: sum over active pipeline of loan amount × milestone pull-through probability for files with scheduled
+    closing in the week
+  grain: week
+  unit: USD
+  direction: target_band
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [metric.active_pipeline_volume, rule.pull_through_by_milestone]
+- id: metric.application_to_funding_days
+  name: Application to funding cycle time
+  description: End-to-end speed of the operation; key borrower and realtor satisfaction driver.
+  formula: business days from application date to funding date, excluding the start day
+  grain: loan
+  unit: business days
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [term.cycle_time, rule.cycle_time_start_end, rule.business_day]
+- id: metric.median_application_to_funding
+  name: Median days to fund
+  description: Robust central cycle time that is not distorted by a few very old files.
+  formula: median of application-to-funding business days across loans funded in the period
+  grain: branch / month
+  unit: business days
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [metric.application_to_funding_days]
+- id: metric.application_to_funding_calendar_days
+  name: Application to funding calendar days
+  description: Calendar view used in borrower communication and lock-period planning.
+  formula: calendar days from application date to funding date
+  grain: loan
+  unit: days
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [term.cycle_time]
+- id: metric.application_to_submission_days
+  name: Application to underwriting submission
+  description: Processing speed and document collection effectiveness.
+  formula: business days from application date to first entry into Submitted to Underwriting
+  grain: loan
+  unit: business days
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.milestone_first_entry_counts]
+- id: metric.submission_to_initial_decision_days
+  name: Underwriting initial turn time
+  description: Underwriter responsiveness; target 2 business days or less.
+  formula: business days from first submission to underwriting to the initial decision timestamp
+  grain: loan
+  unit: business days
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.credit_decision_sla]
+- id: metric.condition_turn_time
+  name: Condition review turn time
+  description: Speed of the most frequent underwriting touch.
+  formula: business hours from condition resubmission to underwriter sign-off
+  grain: resubmission
+  unit: business hours
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.condition_categories]
+- id: metric.approval_to_ctc_days
+  name: Conditional approval to clear to close
+  description: Time spent clearing conditions; long values indicate poor initial submissions.
+  formula: business days from conditional approval to clear to close
+  grain: loan
+  unit: business days
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.milestone_sequence]
+- id: metric.ctc_to_closing_days
+  name: Clear to close to closing
+  description: Closing scheduling efficiency, bounded below by the CD three-day rule.
+  formula: business days from clear to close to consummation
+  grain: loan
+  unit: business days
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.closing_disclosure_three_day]
+- id: metric.closing_to_funding_days
+  name: Closing to funding
+  description: Funding desk speed; refinances include the rescission period.
+  formula: business days from consummation to funding date
+  grain: loan
+  unit: business days
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.right_of_rescission_refi]
+- id: metric.funding_to_purchase_days
+  name: Funding to investor purchase
+  description: Warehouse dwell time; drives carry cost and warehouse capacity.
+  formula: calendar days from funding date to investor purchase date
+  grain: loan
+  unit: days
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: profitability
+  depends_on: [rule.warehouse_aging_limit, entity.investor]
+- id: metric.appraisal_turn_time
+  name: Appraisal turn time
+  description: Often the longest vendor dependency in cycle time.
+  formula: business days from appraisal order to receipt of the completed report
+  grain: appraisal order
+  unit: business days
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.appraisal_order_timing]
+- id: metric.title_turn_time
+  name: Title commitment turn time
+  description: Vendor performance indicator for closing readiness.
+  formula: business days from title order to commitment received
+  grain: title order
+  unit: business days
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.title_commitment_review]
+- id: metric.le_turn_time_hours
+  name: Initial disclosure turn time
+  description: Speed of disclosure issuance against the three-business-day limit.
+  formula: hours from TRID application date-time to initial Loan Estimate sent
+  grain: loan
+  unit: hours
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.loan_estimate_three_day]
+- id: metric.on_time_closing_rate
+  name: On-time closing rate
+  description: Reliability promised to borrowers and realtors.
+  formula: loans closed on or before the closing date set at clear to close ÷ loans closed × 100
+  grain: branch / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.closing_date_change_tracking]
+- id: metric.closing_date_change_rate
+  name: Closing date change rate
+  description: Instability in closing schedules, often from late conditions or CD re-disclosures.
+  formula: loans with at least one closing date change after clear to close ÷ loans closed × 100
+  grain: branch / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.closing_date_change_tracking]
+- id: metric.milestone_rework_rate
+  name: Milestone rework rate
+  description: Rework from incomplete submissions or suspensions.
+  formula: files re-entering any milestone ÷ files passing through that milestone × 100
+  grain: branch / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.milestone_first_entry_counts]
+- id: metric.touches_per_file
+  name: Underwriting touches per file
+  description: Efficiency of file preparation; each touch costs underwriter time.
+  formula: count of underwriting reviews (initial plus each resubmission) before clear to close
+  grain: loan
+  unit: touches
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.condition_categories]
+- id: metric.conditions_per_file
+  name: Conditions per file
+  description: File quality on submission and underwriting thoroughness.
+  formula: count of PTD and PTF conditions issued per loan
+  grain: loan
+  unit: conditions
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.condition_categories]
+- id: metric.average_age_active_pipeline
+  name: Average age of active pipeline
+  description: Ageing pipeline signals stalled files and lock risk.
+  formula: average calendar days since application date across active pipeline files
+  grain: branch / day
+  unit: days
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [metric.active_pipeline_units, field.application_date]
+- id: metric.suspense_rate
+  name: Underwriting suspense rate
+  description: Share of submissions too incomplete to decide.
+  formula: files suspended at initial decision ÷ files receiving an initial decision × 100
+  grain: branch / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.underwriting_suspense]
+- id: metric.uw_approval_rate
+  name: Underwriting approval rate
+  description: Quality of submissions and credit box fit.
+  formula: files approved with conditions at initial decision ÷ files with initial decision × 100
+  grain: channel / month
+  unit: '%'
+  direction: target_band
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.credit_decision_sla]
+- id: metric.denial_rate
+  name: Denial rate
+  description: Credit fallout rate; compared across demographic groups for fair-lending monitoring.
+  formula: denied applications ÷ applications with a final action (originated, approved not accepted, denied, withdrawn,
+    closed incomplete) × 100
+  grain: branch / month
+  unit: '%'
+  direction: target_band
+  owner_role: ops_lead
+  topic: pull_through
+  depends_on: [metric.denied_units, rule.hmda_action_taken_codes]
+- id: metric.withdrawal_rate
+  name: Withdrawal rate
+  description: Borrower-driven fallout; often market or service related.
+  formula: withdrawn applications ÷ applications with a final action × 100
+  grain: branch / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pull_through
+  depends_on: [metric.withdrawn_units]
+- id: metric.aus_approve_rate
+  name: AUS approve/eligible rate
+  description: Credit quality of the agency pipeline.
+  formula: agency files with a final DU Approve/Eligible or LPA Accept ÷ agency files run through AUS × 100
+  grain: channel / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.aus_finding_required]
+- id: metric.manual_underwrite_share
+  name: Manual underwrite share
+  description: Manual files take longer and carry more repurchase risk.
+  formula: loans underwritten manually ÷ loans underwritten × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.dti_limit_aus]
+- id: metric.credit_exception_rate
+  name: Credit exception rate
+  description: Concentration of policy exceptions; rising rates signal credit drift.
+  formula: funded loans with an approved credit exception ÷ funded units × 100
+  grain: branch / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.credit_exception_approval]
+- id: metric.weighted_average_fico
+  name: Weighted average FICO
+  description: Credit quality of production; excludes no-score loans.
+  formula: sum of representative credit score × loan amount ÷ sum of loan amount over funded loans with a score
+  grain: product / month
+  unit: score
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: pipeline
+  depends_on: [rule.representative_credit_score, rule.fico_range_check]
+- id: metric.weighted_average_ltv
+  name: Weighted average LTV
+  description: Collateral risk of production.
+  formula: sum of LTV × loan amount ÷ sum of loan amount over funded loans
+  grain: product / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pipeline
+  depends_on: [rule.ltv_value_basis, rule.ltv_range_check]
+- id: metric.weighted_average_dti
+  name: Weighted average DTI
+  description: Capacity risk of production.
+  formula: sum of back-end DTI × loan amount ÷ sum of loan amount over funded loans
+  grain: product / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.dti_calculation_basis]
+- id: metric.high_dti_share
+  name: High-DTI share
+  description: Concentration of layered capacity risk.
+  formula: funded loans with DTI above 45 percent ÷ funded units × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.dti_limit_aus]
+- id: metric.high_ltv_share
+  name: High-LTV share
+  description: Exposure to MI-dependent and low-equity loans.
+  formula: funded loans with LTV above 90 percent ÷ funded units × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pipeline
+  depends_on: [rule.mi_coverage_levels]
+- id: metric.prefunding_qc_defect_rate
+  name: Pre-funding QC defect rate
+  description: Defects caught before funding; leading indicator of post-close quality.
+  formula: loans with a significant pre-funding QC finding ÷ loans reviewed pre-funding × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.prefunding_qc_review, rule.qc_defect_severity]
+- id: metric.post_close_qc_defect_rate
+  name: Post-closing significant defect rate
+  description: Industry-standard quality measure reported to agencies and management.
+  formula: loans with a Significant post-closing QC defect ÷ loans in the QC sample × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.post_close_qc_sample, rule.qc_defect_severity]
+- id: metric.fraud_alert_clear_rate
+  name: High-severity fraud alerts cleared before CTC
+  description: Control effectiveness for fraud screening.
+  formula: files with all high-severity fraud alerts cleared before clear to close ÷ files with high-severity alerts
+    × 100
+  grain: month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.fraud_tool_review]
+- id: metric.appraisal_waiver_rate
+  name: Appraisal waiver usage
+  description: Speed and cost benefit from agency waivers; also a collateral-risk exposure.
+  formula: eligible agency loans closed with a value acceptance (appraisal waiver) ÷ agency loans closed × 100
+  grain: month
+  unit: '%'
+  direction: target_band
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.appraisal_age_limit]
+- id: metric.low_appraisal_rate
+  name: Low appraisal rate
+  description: Collateral-driven fallout risk on purchases.
+  formula: purchase files where appraised value is below contract price ÷ purchase files with an appraisal × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pull_through
+  depends_on: [rule.ltv_value_basis]
+- id: metric.reconsideration_of_value_rate
+  name: Reconsideration of value rate
+  description: Valuation dispute frequency; monitored for valuation bias.
+  formula: ROV requests submitted ÷ appraisals completed × 100, with the share resulting in a value change
+  grain: month
+  unit: '%'
+  direction: target_band
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.reconsideration_of_value]
+- id: metric.le_timeliness_rate
+  name: Loan Estimate timeliness
+  description: Core TRID compliance measure; target 100 percent.
+  formula: applications with initial LE sent within 3 general business days of the TRID application date ÷ applications
+    requiring an LE × 100
+  grain: branch / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.loan_estimate_three_day, rule.trid_application_definition]
+- id: metric.cd_timeliness_rate
+  name: Closing Disclosure timeliness
+  description: TRID waiting-period compliance; failures force delayed closings.
+  formula: loans whose CD was received at least 3 specific business days before consummation ÷ loans consummated
+    × 100
+  grain: month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.closing_disclosure_three_day]
+- id: metric.revised_le_timeliness_rate
+  name: Revised LE timeliness
+  description: Determines whether fee increases can be passed on.
+  formula: revised LEs issued within 3 business days of the changed circumstance ÷ revised LEs issued × 100
+  grain: month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.revised_le_changed_circumstance]
+- id: metric.cd_redisclosure_rate
+  name: CD re-disclosure with new waiting period
+  description: Late changes to APR, product or prepayment penalty that delay closings.
+  formula: loans requiring a corrected CD with a new 3-day wait ÷ loans with a CD × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.cd_redisclosure_new_waiting]
+- id: metric.tolerance_cure_rate
+  name: Tolerance cure incidence
+  description: Disclosure accuracy; each cure is a refund paid by the lender.
+  formula: loans with a zero or 10 percent tolerance cure ÷ loans consummated × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.tolerance_zero_bucket, rule.tolerance_ten_percent_bucket]
+- id: metric.tolerance_cure_dollars
+  name: Tolerance cure dollars
+  description: Direct cost of disclosure inaccuracy, charged against revenue.
+  formula: sum of tolerance cures refunded to borrowers
+  grain: branch / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.tolerance_cure_sixty_days, rule.lender_credits_reduce_revenue]
+- id: metric.tolerance_cure_per_loan
+  name: Tolerance cure per funded loan
+  description: Normalised disclosure-accuracy cost for branch comparison.
+  formula: tolerance cure dollars ÷ funded units
+  grain: branch / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [metric.tolerance_cure_dollars, metric.funded_units]
+- id: metric.late_cure_count
+  name: Cures past 60 days
+  description: Uncured violations remain regulatory findings.
+  formula: count of tolerance violations cured more than 60 calendar days after consummation or not cured
+  grain: month
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.tolerance_cure_sixty_days]
+- id: metric.intent_to_proceed_lag
+  name: Intent to proceed lag
+  description: Borrower engagement after disclosure; long lags precede withdrawal.
+  formula: business days from initial LE delivery to recorded intent to proceed
+  grain: loan
+  unit: business days
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.intent_to_proceed_before_fees]
+- id: metric.adverse_action_timeliness
+  name: Adverse action timeliness
+  description: Reg B compliance measure.
+  formula: adverse action notices sent within 30 days of the completed application or decision ÷ adverse action
+    notices required × 100
+  grain: month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.adverse_action_30_days]
+- id: metric.hmda_field_error_rate
+  name: HMDA field error rate
+  description: Determines whether the LAR must be resubmitted.
+  formula: records in the QC sample with an error in the field ÷ records sampled × 100
+  grain: data field / quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.hmda_resubmission_threshold, rule.hmda_edit_checks]
+- id: metric.hmda_edit_exceptions
+  name: HMDA open edit exceptions
+  description: Readiness of the LAR for filing.
+  formula: count of syntactical and validity edits failing plus quality edits not yet verified at quarter-end
+  grain: quarter
+  unit: edits
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.hmda_edit_checks]
+- id: metric.hmda_recording_timeliness
+  name: HMDA recording timeliness
+  description: Reg C quarterly recording compliance.
+  formula: applications recorded on the LAR within 30 days of quarter end ÷ applications with final action in the
+    quarter × 100
+  grain: quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.hmda_quarterly_recording]
+- id: metric.qm_share
+  name: Qualified Mortgage share
+  description: Mix of QM versus non-QM production; affects salability.
+  formula: funded loans designated QM (safe harbor or rebuttable presumption) ÷ funded units × 100
+  grain: product / month
+  unit: '%'
+  direction: target_band
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.qm_safe_harbor_vs_rebuttable]
+- id: metric.rebuttable_presumption_share
+  name: Higher-priced QM share
+  description: Share of QM loans with weaker legal protection.
+  formula: funded QM loans with rebuttable presumption ÷ funded QM loans × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.qm_safe_harbor_vs_rebuttable]
+- id: metric.hpml_share
+  name: HPML share
+  description: Exposure to HPML escrow and appraisal requirements and a pricing-disparity signal.
+  formula: funded loans meeting the HPML threshold ÷ funded units × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.hpml_threshold]
+- id: metric.points_and_fees_ratio
+  name: Points and fees percentage
+  description: Distance from the 3 percent QM cap; tested at every disclosure.
+  formula: QM points and fees ÷ total loan amount × 100
+  grain: loan
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.qm_points_and_fees_cap]
+- id: metric.points_and_fees_breach_count
+  name: QM points and fees breaches
+  description: Loans at risk of losing QM status.
+  formula: count of loans designated QM whose final points and fees exceeded the applicable cap
+  grain: month
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.qm_points_and_fees_cap]
+- id: metric.average_rate_spread
+  name: Average rate spread
+  description: Pricing level relative to the market benchmark; also used in fair-lending pricing analysis.
+  formula: average of APR minus APOR on the rate-set date across originated loans
+  grain: product / month
+  unit: percentage points
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.hmda_rate_spread, rule.apor_rate_set_date]
+- id: metric.pricing_disparity_bps
+  name: Pricing disparity
+  description: Fair-lending pricing risk indicator; differences above 10 bps trigger investigation.
+  formula: average final price (or rate spread in bps) for a protected group minus the control group, controlling
+    for product, credit score, LTV and lock date
+  grain: protected class / quarter
+  unit: bps
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.pricing_exception_fair_lending]
+- id: metric.denial_rate_disparity_ratio
+  name: Denial rate disparity ratio
+  description: Fair-lending underwriting indicator; ratios above 1.5 receive matched-pair review.
+  formula: denial rate of protected group ÷ denial rate of control group
+  grain: protected class / quarter
+  unit: ratio
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pull_through
+  depends_on: [metric.denial_rate, rule.fair_lending_exception_review]
+- id: metric.second_review_coverage
+  name: Second-review coverage
+  description: Control effectiveness for the second-look program.
+  formula: denials receiving a documented second-level review ÷ denials × 100
+  grain: month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pull_through
+  depends_on: [rule.fair_lending_exception_review]
+- id: metric.complaint_rate
+  name: Complaint rate
+  description: Customer and UDAAP risk indicator.
+  formula: complaints logged ÷ funded units × 1,000
+  grain: branch / quarter
+  unit: per 1,000 loans
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.branch_complaint_tracking]
+- id: metric.complaint_resolution_days
+  name: Complaint resolution time
+  description: Responsiveness against the 30-day standard.
+  formula: calendar days from complaint received to resolution
+  grain: complaint
+  unit: days
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.branch_complaint_tracking]
+- id: metric.license_coverage_rate
+  name: Licensing coverage
+  description: SAFE Act compliance; target 100 percent.
+  formula: applications where the assigned LO was licensed in the property state at application ÷ applications ×
+    100
+  grain: month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.safe_act_licensing_check]
+- id: metric.early_funding_rescission_breaches
+  name: Funded before rescission expiry
+  description: Each breach extends the borrower's rescission right.
+  formula: count of refinances funded before midnight of the third business day after consummation
+  grain: month
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.right_of_rescission_refi]
+- id: metric.pull_through_application_based
+  name: Application pull-through
+  description: Overall funnel conversion; reflects lead quality, credit fit and service.
+  formula: funded loans from the cohort ÷ distinct applications in the cohort × 100, measured at 90+ days of seasoning
+  grain: application cohort / branch
+  unit: '%'
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: pull_through
+  depends_on: [term.pull_through, rule.pull_through_cohort_basis, rule.distinct_applications]
+- id: metric.pull_through_lock_based
+  name: Lock pull-through
+  description: Conversion of commitments; the input to hedge coverage.
+  formula: funded loans ÷ distinct applications with a lock in the cohort (current lock) × 100
+  grain: lock cohort / channel
+  unit: '%'
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: pull_through
+  depends_on: [term.pull_through, rule.lock_pull_through_current_lock, rule.current_lock]
+- id: metric.closed_cohort_pull_through
+  name: Closed-cohort pull-through
+  description: Conversion among resolved files only, usable for recent cohorts.
+  formula: funded ÷ (funded + withdrawn + denied + closed incomplete) × 100 within the cohort
+  grain: cohort / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: pull_through
+  depends_on: [rule.pull_through_exclude_open]
+- id: metric.fallout_rate
+  name: Fallout rate
+  description: Share of locked loans that will not fund; drives hedge cost and pair-offs.
+  formula: 100 minus lock pull-through
+  grain: lock cohort / channel
+  unit: '%'
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pull_through
+  depends_on: [metric.pull_through_lock_based]
+- id: metric.market_fallout_rate
+  name: Market-driven fallout rate
+  description: Interest-rate-sensitive fallout that the hedge model must anticipate.
+  formula: locked loans lost for market reasons ÷ locked loans in the cohort × 100
+  grain: lock cohort
+  unit: '%'
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pull_through
+  depends_on: [rule.fallout_classification]
+- id: metric.credit_fallout_rate
+  name: Credit-driven fallout rate
+  description: Fallout from underwriting outcomes; points to pre-qualification quality.
+  formula: locked loans denied or failing conditions ÷ locked loans in the cohort × 100
+  grain: lock cohort
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pull_through
+  depends_on: [rule.fallout_classification]
+- id: metric.pull_through_by_milestone_rate
+  name: Milestone pull-through
+  description: Probability of funding from each stage; feeds the hedge model.
+  formula: loans that funded after reaching the milestone ÷ loans that reached the milestone × 100
+  grain: milestone / channel / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: pull_through
+  depends_on: [rule.pull_through_by_milestone]
+- id: metric.lock_to_application_ratio
+  name: Lock rate
+  description: Share of applications converting to a commitment.
+  formula: applications locked ÷ applications taken × 100
+  grain: branch / month
+  unit: '%'
+  direction: target_band
+  owner_role: capital_markets
+  topic: pull_through
+  depends_on: [metric.applications_taken, rule.lock_eligibility]
+- id: metric.pull_through_variance_to_model
+  name: Pull-through variance to hedge model
+  description: Accuracy of hedge assumptions; persistent bias causes hedge losses.
+  formula: actual milestone pull-through minus modeled pull-through assumption
+  grain: channel / month
+  unit: percentage points
+  direction: target_band
+  owner_role: capital_markets
+  topic: pull_through
+  depends_on: [metric.pull_through_by_milestone_rate, rule.hedge_pull_through_assumption]
+- id: metric.lead_to_application_conversion
+  name: Lead conversion
+  description: Effectiveness of LOs at converting company leads.
+  formula: applications taken from leads ÷ leads assigned × 100
+  grain: loan officer / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.lead_distribution]
+- id: metric.preapproval_conversion
+  name: Preapproval conversion
+  description: Effectiveness of the purchase pipeline before contract.
+  formula: preapprovals that became applications with a property within 180 days ÷ preapprovals issued × 100
+  grain: branch / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: pull_through
+  depends_on: [rule.pre_approval_letter_controls, rule.preapproval_not_application]
+- id: metric.purchase_pull_through
+  name: Purchase pull-through
+  description: Purchase conversion; sensitive to contracts and appraisals.
+  formula: funded purchase loans ÷ purchase applications in the cohort × 100
+  grain: branch / cohort
+  unit: '%'
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: pull_through
+  depends_on: [rule.pull_through_purchase_vs_refi]
+- id: metric.refinance_pull_through
+  name: Refinance pull-through
+  description: Refinance conversion; sensitive to rate moves.
+  formula: funded refinance loans ÷ refinance applications in the cohort × 100
+  grain: channel / cohort
+  unit: '%'
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: pull_through
+  depends_on: [rule.pull_through_purchase_vs_refi]
+- id: metric.pull_through_velocity
+  name: Funding velocity ratio
+  description: Quick same-period throughput proxy; not a true pull-through.
+  formula: funded units in the month ÷ applications taken in the same month
+  grain: branch / month
+  unit: ratio
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: pull_through
+  depends_on: [metric.funded_units, metric.applications_taken, rule.pull_through_cohort_basis]
+- id: metric.duplicate_application_rate
+  name: Duplicate application rate
+  description: Data quality indicator that affects application counts and pull-through.
+  formula: application rows removed as duplicates or re-registrations ÷ raw application rows × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pull_through
+  depends_on: [rule.duplicate_load_dedup, rule.application_counting_unit]
+- id: metric.active_locks
+  name: Active locks
+  description: Size of the interest rate lock commitment pipeline.
+  formula: count of applications whose current lock status is Locked or Extended and expiration is on or after the
+    as-of date
+  grain: day
+  unit: loans
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.current_lock, rule.lock_status_mapping]
+- id: metric.active_lock_volume
+  name: Active locked volume
+  description: Notional exposure the hedge must cover.
+  formula: sum of loan amount for applications with an active current lock
+  grain: day
+  unit: USD
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [metric.active_locks, field.loan_amount_usd]
+- id: metric.locks_expiring_7_days
+  name: Locks expiring in the next 7 days
+  description: Near-term extension or relock risk requiring desk action.
+  formula: count of current active locks with expiration between today and today plus 7 calendar days on unfunded
+    applications
+  grain: day
+  unit: loans
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.lock_expiration_reporting, rule.expiring_lock_alert]
+- id: metric.locks_expiring_not_ctc
+  name: Expiring locks not clear to close
+  description: Locks most likely to need a paid extension.
+  formula: count of locks expiring within 7 days on files not yet clear to close
+  grain: day
+  unit: loans
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [metric.locks_expiring_7_days, rule.expiring_lock_alert]
+- id: metric.expired_lock_count
+  name: Expired locks on active files
+  description: Files exposed to worst-case relock pricing.
+  formula: count of active applications whose current lock has expired without funding or relock
+  grain: day
+  unit: loans
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.relock_worst_case, field.lock_status]
+- id: metric.lock_extension_rate
+  name: Lock extension rate
+  description: Pipeline discipline; extensions cost money and signal slow files.
+  formula: distinct locked applications extended at least once ÷ distinct locked applications × 100
+  grain: branch / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.lock_extended_once_flag]
+- id: metric.locks_extended_count
+  name: Locks extended at least once
+  description: Volume of extensions for desk workload and cost.
+  formula: count of distinct applications with any extension event on any lock version
+  grain: month
+  unit: loans
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.lock_extended_once_flag, field.lock_sequence]
+- id: metric.extension_cost_dollars
+  name: Extension cost
+  description: Direct cost of lock extensions borne by branches.
+  formula: sum of extension fees (bps per day × loan amount) charged in the period
+  grain: branch / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.lock_extension_pricing]
+- id: metric.extension_cost_bps
+  name: Extension cost in bps
+  description: Normalised extension cost for comparison.
+  formula: extension cost ÷ funded volume × 10,000
+  grain: branch / month
+  unit: bps
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [metric.extension_cost_dollars, metric.funded_volume]
+- id: metric.average_extension_days
+  name: Average extension days
+  description: Severity of extensions.
+  formula: total extension days purchased ÷ extended applications
+  grain: month
+  unit: days
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.lock_extension_limit]
+- id: metric.relock_rate
+  name: Relock rate
+  description: Frequency of expired or cancelled locks being relocked.
+  formula: applications with at least one relock ÷ locked applications × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.relock_worst_case, rule.relock_creates_new_version]
+- id: metric.relock_cost_bps
+  name: Relock worst-case cost
+  description: Value retained by the worst-case relock policy.
+  formula: sum of (current market price minus worst-case price) on relocked loans ÷ relocked volume × 10,000
+  grain: month
+  unit: bps
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.relock_worst_case]
+- id: metric.average_lock_period_days
+  name: Average lock period
+  description: Longer locks cost more and increase fallout exposure.
+  formula: average original lock period in calendar days across new locks
+  grain: channel / month
+  unit: days
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.standard_lock_periods]
+- id: metric.lock_to_funding_days
+  name: Lock to funding days
+  description: Whether lock periods are sized correctly for real cycle times.
+  formula: calendar days from first lock date to funding date
+  grain: loan
+  unit: days
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.lock_period_vs_closing_date]
+- id: metric.lock_period_sufficiency
+  name: Lock period sufficiency
+  description: Share of locks that did not need extension.
+  formula: funded loans that funded within the original lock period ÷ funded locked loans × 100
+  grain: month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [metric.lock_to_funding_days]
+- id: metric.float_down_rate
+  name: Float-down usage
+  description: Retention tool usage; spikes in rallies.
+  formula: locks with an executed float-down ÷ active locks × 100
+  grain: month
+  unit: '%'
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.float_down_policy]
+- id: metric.weighted_average_note_rate
+  name: Weighted average note rate
+  description: Price level of production; compared with market indices.
+  formula: sum of note rate × loan amount ÷ sum of loan amount for loans locked or funded in the period
+  grain: product / month
+  unit: '%'
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [field.product]
+- id: metric.average_base_price
+  name: Average base price
+  description: Execution level before adjustments.
+  formula: average base price from the rate sheet at lock across new locks
+  grain: product / day
+  unit: points
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [doc.rate_sheet]
+- id: metric.average_llpa_points
+  name: Average LLPA burden
+  description: How much risk-based pricing is embedded in production.
+  formula: sum of LLPA points × loan amount ÷ sum of loan amount over locks in the period
+  grain: product / month
+  unit: points
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.llpa_application]
+- id: metric.pricing_concession_rate
+  name: Pricing concession rate
+  description: Frequency of discretionary price exceptions.
+  formula: locks with a pricing concession ÷ locks × 100
+  grain: branch / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.pricing_concession_authority]
+- id: metric.pricing_concession_bps
+  name: Pricing concession bps
+  description: Margin given away through exceptions.
+  formula: sum of concession dollars ÷ funded volume × 10,000
+  grain: branch / month
+  unit: bps
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.pricing_concession_authority, metric.funded_volume]
+- id: metric.average_concession_bps_per_exception
+  name: Average concession per exception
+  description: Size of each exception granted.
+  formula: sum of concession bps × loan amount ÷ sum of loan amount over loans with a concession
+  grain: branch / month
+  unit: bps
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [metric.pricing_concession_bps]
+- id: metric.competitive_match_win_rate
+  name: Competitive match win rate
+  description: Whether price matches actually retain borrowers.
+  formula: loans funded after a competitive price match ÷ competitive match requests approved × 100
+  grain: month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.renegotiation_policy]
+- id: metric.rate_sheet_reprice_count
+  name: Intraday reprices
+  description: Market volatility and the desk's exposure to stale pricing.
+  formula: count of intraday rate sheet reprices issued
+  grain: day
+  unit: reprices
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.lock_desk_hours]
+- id: metric.hedge_coverage_ratio
+  name: Hedge coverage ratio
+  description: Interest rate risk control; must stay within 90-105 percent.
+  formula: net hedge notional ÷ pull-through-adjusted IRLC notional × 100
+  grain: day
+  unit: '%'
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.hedge_ratio_band, rule.hedge_pull_through_assumption]
+- id: metric.pull_through_adjusted_lock_volume
+  name: Pull-through-adjusted locked volume
+  description: Expected funded volume from locks; the hedge target.
+  formula: sum over active locks of loan amount × milestone pull-through assumption
+  grain: day
+  unit: USD
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [metric.active_lock_volume, rule.pull_through_by_milestone]
+- id: metric.hedge_gain_loss
+  name: Hedge gain or loss
+  description: Hedge P&L to compare with pipeline value change.
+  formula: change in fair value of forward MBS hedges plus realised pair-off results
+  grain: day
+  unit: USD
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.hedge_results_separate]
+- id: metric.hedge_effectiveness
+  name: Hedge effectiveness
+  description: How well hedges offset pipeline value changes; near 100 percent is best.
+  formula: −(hedge gain or loss ÷ change in IRLC and loans-held-for-sale value) × 100
+  grain: month
+  unit: '%'
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [metric.hedge_gain_loss, rule.interest_rate_lock_commitment_valuation]
+- id: metric.pair_off_cost
+  name: Pair-off cost
+  description: Cost of over-hedging relative to actual fundings.
+  formula: sum of pair-off fees paid on forward commitments not filled because of fallout
+  grain: month
+  unit: USD
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.pair_off_allocation]
+- id: metric.pair_off_bps
+  name: Pair-off cost in bps
+  description: Normalised fallout cost on the mandatory pipeline.
+  formula: pair-off cost ÷ funded volume × 10,000
+  grain: month
+  unit: bps
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [metric.pair_off_cost, metric.funded_volume]
+- id: metric.irlc_fair_value
+  name: IRLC fair value
+  description: Mark-to-market of lock commitments under ASC 815.
+  formula: sum over active locks of (current market price minus lock price) × loan amount × pull-through probability
+  grain: day
+  unit: USD
+  direction: target_band
+  owner_role: finance_analyst
+  topic: pricing_locks
+  depends_on: [rule.interest_rate_lock_commitment_valuation]
+- id: metric.mandatory_delivery_share
+  name: Mandatory delivery share
+  description: Execution mix; mandatory adds margin but also fallout risk.
+  formula: funded volume sold on a mandatory or MBS basis ÷ funded volume × 100
+  grain: month
+  unit: '%'
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.best_efforts_vs_mandatory]
+- id: metric.best_execution_override_rate
+  name: Best-execution override rate
+  description: Leakage from overriding the best-execution decision.
+  formula: loans not sold to the best-execution investor ÷ loans sold × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.investor_best_execution]
+- id: metric.investor_concentration
+  name: Investor concentration
+  description: Counterparty and execution concentration risk.
+  formula: funded volume sold to the investor ÷ total funded volume sold × 100
+  grain: investor / quarter
+  unit: '%'
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [entity.investor, rule.investor_name_normalisation]
+- id: metric.loans_sold_by_investor
+  name: Loans sold per investor
+  description: Execution distribution across investors.
+  formula: count of loans with a purchase advice from the investor in the period
+  grain: investor / month
+  unit: loans
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [entity.investor, rule.missing_investor_before_sale]
+- id: metric.commitment_fill_rate
+  name: Commitment fill rate
+  description: Delivery discipline; shortfalls create pair-offs.
+  formula: loan amount delivered against mandatory commitments ÷ commitment amount × 100
+  grain: investor / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.investor_commitment_delivery]
+- id: metric.late_delivery_rate
+  name: Late delivery rate
+  description: Delivery timeliness and extension costs.
+  formula: loans delivered after the commitment expiration ÷ loans delivered × 100
+  grain: investor / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.investor_commitment_delivery]
+- id: metric.investor_suspense_rate
+  name: Investor suspense rate
+  description: File quality as seen by the buyer.
+  formula: loans suspended at purchase review ÷ loans delivered × 100
+  grain: investor / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pricing_locks
+  depends_on: [rule.purchase_suspense_resolution]
+- id: metric.aged_held_for_sale_units
+  name: Aged loans held for sale
+  description: Warehouse aging and carry risk.
+  formula: count of funded loans unpurchased more than 30 days after funding
+  grain: day
+  unit: loans
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.purchase_suspense_resolution, rule.warehouse_aging_limit]
+- id: metric.gross_margin_bps
+  name: Gross loan margin
+  description: Capital Markets view of revenue earned per dollar funded, before origination cost.
+  formula: (gain on sale + fee income − lender credits − concessions) ÷ funded volume × 10,000
+  grain: loan / channel / month
+  unit: bps
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: profitability
+  depends_on: [metric.loan_margin, rule.gross_margin_definition, rule.margin_volume_weighted]
+- id: metric.net_margin_bps
+  name: Net loan margin
+  description: Finance view of profit per dollar funded.
+  formula: (total loan revenue − fully loaded origination cost) ÷ funded volume × 10,000
+  grain: loan / channel / month
+  unit: bps
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [metric.loan_margin, rule.net_margin_definition, field.origination_cost_usd]
+- id: metric.total_loan_revenue
+  name: Total loan revenue
+  description: Top-line origination revenue.
+  formula: sum of gain on sale plus fee income, net of lender credits, cures and concessions, on loans funded in
+    the period
+  grain: branch / month
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.revenue, field.gain_on_sale_usd, field.fee_income_usd]
+- id: metric.revenue_per_loan
+  name: Revenue per funded loan
+  description: Revenue earned per unit of work; compared with cost per loan.
+  formula: total loan revenue ÷ funded units
+  grain: branch / month
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [metric.total_loan_revenue, metric.funded_units]
+- id: metric.gain_on_sale_bps
+  name: Gain on sale margin
+  description: Secondary marketing execution, including SRP and g-fee buy-ups.
+  formula: gain on sale dollars ÷ sold volume × 10,000
+  grain: product / investor / month
+  unit: bps
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: profitability
+  depends_on: [field.gain_on_sale_usd, rule.gain_on_sale_includes_srp]
+- id: metric.gain_on_sale_dollars
+  name: Gain on sale dollars
+  description: Realised secondary revenue by investor.
+  formula: sum of gain_on_sale_usd on loans purchased by investors in the period
+  grain: investor / month
+  unit: USD
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: profitability
+  depends_on: [field.gain_on_sale_usd, rule.revenue_recognition_at_sale]
+- id: metric.fee_income_bps
+  name: Fee income margin
+  description: Contribution of borrower-paid fees to revenue.
+  formula: fee income ÷ funded volume × 10,000
+  grain: channel / month
+  unit: bps
+  direction: target_band
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [field.fee_income_usd, rule.fee_income_components]
+- id: metric.fee_income_per_loan
+  name: Fee income per loan
+  description: Average lender fees charged; monitored against competitors and points-and-fees caps.
+  formula: sum of fee_income_usd ÷ funded units
+  grain: branch / month
+  unit: USD
+  direction: target_band
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [field.fee_income_usd, metric.funded_units]
+- id: metric.srp_bps
+  name: Service release premium
+  description: Value received for servicing on released loans.
+  formula: sum of SRP received ÷ servicing-released volume × 10,000
+  grain: investor / month
+  unit: bps
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: profitability
+  depends_on: [rule.servicing_release_decision]
+- id: metric.msr_capitalisation_bps
+  name: MSR capitalisation rate
+  description: Servicing value created on retained loans.
+  formula: capitalised MSR fair value at sale ÷ servicing-retained volume × 10,000
+  grain: product / month
+  unit: bps
+  direction: target_band
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.msr_capitalization]
+- id: metric.lender_credit_bps
+  name: Lender credits
+  description: Price given back to borrowers as closing-cost credits.
+  formula: sum of lender credits given at closing ÷ funded volume × 10,000
+  grain: branch / month
+  unit: bps
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.lender_credits_reduce_revenue]
+- id: metric.cost_to_originate
+  name: Fully loaded cost per funded loan
+  description: Industry benchmark of origination efficiency.
+  formula: total production expense (comp, benefits, occupancy, technology, marketing, overhead allocation) ÷ funded
+    units
+  grain: company / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.profitability_cost_per_loan_periodic, field.origination_cost_usd]
+- id: metric.cost_to_originate_bps
+  name: Cost to originate in bps
+  description: Cost relative to volume; falls as loan size rises.
+  formula: total production expense ÷ funded volume × 10,000
+  grain: company / month
+  unit: bps
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [metric.cost_to_originate, metric.funded_volume]
+- id: metric.direct_cost_per_loan
+  name: Direct origination cost per loan
+  description: Costs directly attributable to the loan and branch.
+  formula: sum of origination_cost_usd excluding allocated overhead ÷ funded units
+  grain: branch / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [field.origination_cost_usd]
+- id: metric.lo_comp_bps
+  name: Loan officer compensation
+  description: Largest variable cost; must comply with LO comp rule.
+  formula: sum of LO commissions and overrides ÷ funded volume × 10,000
+  grain: branch / month
+  unit: bps
+  direction: target_band
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.lo_comp_in_origination_cost, rule.lo_comp_no_term_based]
+- id: metric.fulfillment_cost_per_loan
+  name: Fulfillment cost per loan
+  description: Operations efficiency independent of sales cost.
+  formula: processing, underwriting and closing expense ÷ funded units
+  grain: month
+  unit: USD
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: profitability
+  depends_on: [field.origination_cost_usd]
+- id: metric.pretax_income_per_loan
+  name: Pretax net production income per loan
+  description: Bottom-line profit per loan, the headline industry profitability metric.
+  formula: (total loan revenue − total production expense) ÷ funded units
+  grain: company / month
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [metric.revenue_per_loan, metric.cost_to_originate]
+- id: metric.pretax_income_bps
+  name: Pretax net production income
+  description: Profit per dollar funded.
+  formula: (total loan revenue − total production expense) ÷ funded volume × 10,000
+  grain: company / month
+  unit: bps
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [metric.net_margin_bps]
+- id: metric.warehouse_carry_bps
+  name: Net warehouse carry
+  description: Contribution or drag of interest carry while loans await sale.
+  formula: (note interest earned − warehouse interest paid) on loans held for sale ÷ funded volume × 10,000
+  grain: month
+  unit: bps
+  direction: target_band
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.warehouse_interest_carry]
+- id: metric.warehouse_utilisation
+  name: Warehouse line utilisation
+  description: Liquidity headroom for fundings.
+  formula: outstanding warehouse balance ÷ committed warehouse line × 100
+  grain: line / day
+  unit: '%'
+  direction: target_band
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.warehouse_aging_limit]
+- id: metric.repurchase_reserve_bps
+  name: Repurchase reserve provision
+  description: Expected cost of future repurchase and indemnification.
+  formula: repurchase reserve provision ÷ sold volume × 10,000
+  grain: product / month
+  unit: bps
+  direction: target_band
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.repurchase_reserve]
+- id: metric.repurchase_demand_rate
+  name: Repurchase demand rate
+  description: Quality outcome measured by buyers.
+  formula: loans with a repurchase or make-whole demand ÷ loans sold in the vintage × 100
+  grain: vintage / quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.repurchase_reserve]
+- id: metric.repurchase_loss_dollars
+  name: Repurchase losses
+  description: Realised cost of defects, compared with the reserve.
+  formula: sum of losses on repurchased loans and indemnifications paid
+  grain: quarter
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.repurchase_reserve]
+- id: metric.epo_rate
+  name: Early payoff rate
+  description: Premium recapture risk, high in falling-rate environments.
+  formula: loans paid off within the investor EPO window ÷ loans sold to the investor × 100
+  grain: investor / vintage
+  unit: '%'
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.early_payoff_recapture]
+- id: metric.epo_recapture_dollars
+  name: EPO recapture dollars
+  description: Margin given back after sale, charged to branches.
+  formula: sum of premium and SRP refunded to investors for early payoffs
+  grain: branch / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.early_payoff_recapture]
+- id: metric.epd_rate
+  name: Early payment default rate
+  description: Early credit performance of production; leading indicator of underwriting problems.
+  formula: loans 60+ days delinquent within the investor EPD window ÷ loans sold × 100
+  grain: vintage / branch
+  unit: '%'
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.early_payment_default]
+- id: metric.scratch_and_dent_loss_bps
+  name: Scratch-and-dent loss
+  description: Cost of defective unsalable loans.
+  formula: loss versus original lock price on scratch-and-dent sales ÷ funded volume × 10,000
+  grain: quarter
+  unit: bps
+  direction: lower_is_better
+  owner_role: capital_markets
+  topic: profitability
+  depends_on: [rule.scrap_and_dent_pricing]
+- id: metric.investor_price_adjustment_dollars
+  name: Investor price adjustments
+  description: Margin leakage at loan sale.
+  formula: sum of unexplained differences between expected and actual purchase proceeds
+  grain: investor / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.investor_purchase_reconciliation]
+- id: metric.margin_by_product
+  name: Margin by product
+  description: Shows which products earn their keep after pricing.
+  formula: sum of loan revenue ÷ sum of funded amount for the product × 10,000
+  grain: product / month
+  unit: bps
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: profitability
+  depends_on: [metric.loan_margin, rule.margin_volume_weighted, field.product]
+- id: metric.margin_by_channel
+  name: Margin by channel
+  description: Retail, broker and consumer direct have very different revenue and cost structures.
+  formula: sum of loan revenue (or net income for net view) ÷ sum of funded amount for the channel × 10,000
+  grain: channel / month
+  unit: bps
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [metric.loan_margin, rule.margin_volume_weighted, field.channel]
+- id: metric.margin_by_investor
+  name: Margin by investor
+  description: Execution quality by buyer.
+  formula: sum of gain on sale ÷ sum of sold amount to the investor × 10,000
+  grain: investor / month
+  unit: bps
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: profitability
+  depends_on: [metric.loan_margin, entity.investor]
+- id: metric.total_secondary_gain_bps
+  name: Total secondary gain including hedge
+  description: Full secondary marketing result.
+  formula: (loan-level gain on sale + hedge gain or loss + pair-off results) ÷ funded volume × 10,000
+  grain: month
+  unit: bps
+  direction: higher_is_better
+  owner_role: capital_markets
+  topic: profitability
+  depends_on: [metric.gain_on_sale_bps, metric.hedge_gain_loss, rule.hedge_results_separate]
+- id: metric.revenue_to_cost_ratio
+  name: Revenue to cost ratio
+  description: Simple profitability coverage ratio; below 1.0 means losing money.
+  formula: total loan revenue ÷ total production expense
+  grain: branch / month
+  unit: ratio
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [metric.total_loan_revenue, metric.cost_to_originate]
+- id: metric.fallout_cost_per_funded_loan
+  name: Fallout cost per funded loan
+  description: Cost burden that low pull-through places on funded loans.
+  formula: unreimbursed costs on withdrawn and denied files ÷ funded units
+  grain: month
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [rule.fallout_cost_absorbed]
+- id: metric.marketing_cost_per_loan
+  name: Marketing cost per funded loan
+  description: Acquisition cost, highest in consumer direct.
+  formula: marketing and lead expense ÷ funded units from the channel
+  grain: channel / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [field.channel]
+- id: metric.return_on_equity_origination
+  name: Origination return on equity
+  description: Capital efficiency of the origination business.
+  formula: annualised pretax origination income ÷ average allocated equity × 100
+  grain: company / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [metric.pretax_income_bps]
+- id: metric.breakeven_units
+  name: Breakeven units
+  description: Units needed to cover fixed costs; supports staffing decisions.
+  formula: fixed monthly branch expense ÷ (revenue per loan − variable cost per loan)
+  grain: branch / month
+  unit: loans
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: profitability
+  depends_on: [metric.revenue_per_loan, metric.direct_cost_per_loan]
+- id: metric.plan_attainment_units
+  name: Plan attainment (units)
+  description: Whether the branch is delivering committed production.
+  formula: funded units ÷ planned funded units × 100
+  grain: branch / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.volume_vs_plan, rule.branch_plan_units_and_volume]
+- id: metric.plan_attainment_volume
+  name: Plan attainment (volume)
+  description: Dollar-based plan attainment.
+  formula: funded dollar volume ÷ planned funded volume × 100
+  grain: branch / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.volume_vs_plan, metric.funded_volume]
+- id: metric.plan_pace_mtd
+  name: Month-to-date plan pace
+  description: Early warning of a branch falling behind plan.
+  formula: month-to-date funded units ÷ (monthly plan units × business days elapsed ÷ business days in month) ×
+    100
+  grain: branch / day
+  unit: '%'
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.branch_plan_pacing, metric.volume_vs_plan]
+- id: metric.branches_behind_plan
+  name: Branches behind plan
+  description: Regional plan risk at a glance.
+  formula: count of branches (excluding ramping branches) with plan pace under 90 percent
+  grain: region / month
+  unit: branches
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.plan_pace_mtd, rule.new_branch_ramp]
+- id: metric.units_per_lo
+  name: Funded units per loan officer
+  description: LO productivity; the central sales efficiency measure.
+  formula: funded units ÷ active loan officers
+  grain: branch / month
+  unit: loans
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.active_loan_officer_definition, metric.funded_units]
+- id: metric.volume_per_lo
+  name: Funded volume per loan officer
+  description: Dollar productivity per LO.
+  formula: funded volume ÷ active loan officers
+  grain: branch / month
+  unit: USD
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.active_loan_officer_definition, metric.funded_volume]
+- id: metric.applications_per_lo
+  name: Applications per loan officer
+  description: Top-of-funnel productivity per LO.
+  formula: applications taken ÷ active loan officers
+  grain: branch / month
+  unit: loans
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.applications_taken, rule.active_loan_officer_definition]
+- id: metric.los_below_minimum
+  name: Loan officers below minimum
+  description: LOs needing coaching or a performance plan.
+  formula: count of active, non-exempt LOs whose rolling three-month average funded units is below the monthly minimum
+  grain: branch / month
+  unit: LOs
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.lo_minimum_production, rule.active_loan_officer_definition]
+- id: metric.lo_pull_through
+  name: Loan officer pull-through
+  description: LO conversion skill and lead quality.
+  formula: funded loans ÷ applications taken by the LO in the cohort × 100
+  grain: loan officer / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [term.pull_through, rule.branch_attribution_at_application]
+- id: metric.lo_net_margin_bps
+  name: Loan officer net margin
+  description: Profitability of each LO's book after concessions.
+  formula: (revenue − direct cost including concessions and LO comp) on the LO's funded loans ÷ LO funded volume
+    × 10,000
+  grain: loan officer / quarter
+  unit: bps
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: branches
+  depends_on: [metric.net_margin_bps, rule.branch_attribution_at_application]
+- id: metric.lo_concession_bps
+  name: Loan officer concession usage
+  description: LOs relying heavily on price exceptions.
+  formula: concession dollars on the LO's loans ÷ LO funded volume × 10,000
+  grain: loan officer / quarter
+  unit: bps
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.pricing_concession_bps]
+- id: metric.lo_active_pipeline
+  name: Loan officer active pipeline
+  description: Workload and capacity per LO.
+  formula: count of active pipeline files assigned to the LO
+  grain: loan officer / day
+  unit: loans
+  direction: target_band
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.lo_pipeline_capacity, metric.active_pipeline_units]
+- id: metric.lo_attrition_rate
+  name: Loan officer attrition
+  description: Retention of producing talent; departures take pipeline with them.
+  formula: LOs who left in the period ÷ average LO headcount × 100
+  grain: branch / year
+  unit: '%'
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [entity.loan_officer]
+- id: metric.top_quartile_lo_share
+  name: Top-quartile LO production share
+  description: Dependence of the branch on a few producers.
+  formula: funded volume from the top 25 percent of LOs ÷ branch funded volume × 100
+  grain: branch / quarter
+  unit: '%'
+  direction: target_band
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.volume_per_lo]
+- id: metric.branch_net_income
+  name: Branch net income
+  description: Bottom-line contribution of each branch.
+  formula: branch revenue − branch direct expense − concessions − extension costs − EPO and EPD chargebacks − corporate
+    allocation
+  grain: branch / month
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: branches
+  depends_on: [rule.branch_net_income_definition]
+- id: metric.branch_net_income_bps
+  name: Branch net income margin
+  description: Branch profitability comparable across sizes.
+  formula: branch net income ÷ branch funded volume × 10,000
+  grain: branch / month
+  unit: bps
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: branches
+  depends_on: [metric.branch_net_income, metric.funded_volume]
+- id: metric.branch_cost_per_loan
+  name: Branch cost per funded loan
+  description: Branch-controlled cost efficiency.
+  formula: branch direct expenses ÷ branch funded units
+  grain: branch / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: branches
+  depends_on: [metric.direct_cost_per_loan]
+- id: metric.branch_scorecard_score
+  name: Branch scorecard score
+  description: Single balanced ranking of branch performance.
+  formula: 'weighted sum of normalised scores: plan attainment 35, net margin 25, pull-through 15, cycle time 10,
+    QC defect rate 10, satisfaction 5'
+  grain: branch / quarter
+  unit: points
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.branch_scorecard_weights, metric.plan_attainment_units, metric.net_margin_bps, term.pull_through,
+    term.cycle_time, metric.post_close_qc_defect_rate]
+- id: metric.branch_purchase_share
+  name: Purchase share of production
+  description: Exposure to the purchase market versus refinance waves.
+  formula: funded purchase units ÷ funded units × 100
+  grain: branch / month
+  unit: '%'
+  direction: target_band
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.loan_purpose_mapping]
+- id: metric.branch_government_share
+  name: Government loan share
+  description: Product mix that affects margin and credit risk.
+  formula: funded FHA, VA and USDA units ÷ funded units × 100
+  grain: branch / month
+  unit: '%'
+  direction: target_band
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.product_code_mapping]
+- id: metric.branch_cycle_time
+  name: Branch cycle time
+  description: Branch service speed relative to peers.
+  formula: median application-to-funding business days for loans funded by the branch
+  grain: branch / month
+  unit: business days
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.median_application_to_funding]
+- id: metric.branch_epd_rate
+  name: Branch early payment default rate
+  description: Credit quality of branch production.
+  formula: EPD loans originated by the branch ÷ branch loans sold × 100
+  grain: branch / vintage
+  unit: '%'
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.epd_rate, rule.branch_attribution_at_application]
+- id: metric.customer_satisfaction_score
+  name: Customer satisfaction score
+  description: Borrower experience; drives referrals and repeat business.
+  formula: average post-closing survey score on a 1 to 5 (or NPS) scale across responding borrowers
+  grain: branch / quarter
+  unit: score
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [term.funded]
+- id: metric.realtor_referral_share
+  name: Referral partner share
+  description: Strength of referral relationships for purchase business.
+  formula: purchase applications sourced from realtor or builder referrals ÷ purchase applications × 100
+  grain: branch / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.respa_section8_no_kickbacks]
+- id: metric.recapture_rate
+  name: Customer recapture rate
+  description: Retention of existing customers when they refinance.
+  formula: refinances of the company's own serviced or previously originated borrowers kept in-house ÷ all payoffs
+    of those loans × 100
+  grain: branch / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.early_payoff_recapture]
+- id: metric.lead_cost_per_funded_loan
+  name: Lead cost per funded loan
+  description: Return on purchased and generated leads.
+  formula: lead spend ÷ funded loans from the source
+  grain: lead source / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.lead_distribution]
+- id: metric.lo_ramp_time
+  name: New loan officer ramp time
+  description: Speed of new LO productivity.
+  formula: months from hire to first month at or above the minimum production
+  grain: loan officer
+  unit: months
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [rule.lo_minimum_production]
+- id: metric.branch_lock_extension_rate
+  name: Branch lock extension rate
+  description: Branch pipeline discipline and cost it imposes.
+  formula: branch locked applications extended at least once ÷ branch locked applications × 100
+  grain: branch / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.lock_extension_rate]
+- id: metric.branch_tolerance_cure_rate
+  name: Branch tolerance cure rate
+  description: Disclosure accuracy at the branch level.
+  formula: branch loans with a tolerance cure ÷ branch loans consummated × 100
+  grain: branch / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.tolerance_cure_rate]
+- id: metric.branch_complaints_per_1000
+  name: Branch complaints per 1,000 loans
+  description: Branch-level customer and conduct risk.
+  formula: branch complaints ÷ branch funded units × 1,000
+  grain: branch / quarter
+  unit: per 1,000 loans
+  direction: lower_is_better
+  owner_role: branch_manager
+  topic: branches
+  depends_on: [metric.complaint_rate]
+- id: metric.loan_amount_unit_anomalies
+  name: Loan amount unit anomalies
+  description: Data quality signal for the legacy thousands-of-dollars issue.
+  formula: count of applications with loan amount below 10,000 flagged as probable thousands entry
+  grain: branch / month
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.loan_amount_thousands_detection]
+- id: metric.milestone_sequence_errors
+  name: Milestone sequence errors
+  description: Data quality issue that corrupts cycle time.
+  formula: count of files with out-of-order milestone timestamps
+  grain: month
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.milestone_order_check]
+- id: metric.unmapped_code_rate
+  name: Unmapped reference codes
+  description: Health of reference data mappings.
+  formula: rows with channel, product, status or investor codes not found in mapping tables ÷ rows loaded × 100
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.channel_code_mapping, rule.product_code_mapping, rule.status_mapping_los]
+- id: metric.processor_files_per_month
+  name: Files closed per processor
+  description: Processing capacity and efficiency.
+  formula: funded units ÷ processors (FTE)
+  grain: processor / month
+  unit: loans
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [metric.funded_units]
+- id: metric.underwriter_decisions_per_day
+  name: Underwriter decisions per day
+  description: Underwriting throughput for staffing.
+  formula: initial decisions plus condition sign-offs ÷ business days worked
+  grain: underwriter / business day
+  unit: decisions
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.business_day, rule.credit_decision_sla]
+- id: metric.loans_per_ops_fte
+  name: Loans per operations FTE
+  description: Overall operations productivity; industry benchmark around 2 to 4 per month.
+  formula: funded units ÷ fulfillment FTEs (processing, underwriting, closing, post-closing)
+  grain: month
+  unit: loans
+  direction: higher_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [metric.funded_units]
+- id: metric.trailing_docs_aged_90
+  name: Trailing documents over 90 days
+  description: Post-closing collateral risk.
+  formula: count of funded loans with final title policy or recorded mortgage outstanding more than 90 days after
+    closing
+  grain: month
+  unit: loans
+  direction: lower_is_better
+  owner_role: ops_lead
+  topic: pipeline
+  depends_on: [rule.post_closing_trailing_docs]
+- id: metric.cash_out_share
+  name: Cash-out refinance share
+  description: Mix shift that affects LLPAs and credit risk.
+  formula: funded cash-out refinance units ÷ funded refinance units × 100
+  grain: month
+  unit: '%'
+  direction: target_band
+  owner_role: capital_markets
+  topic: pipeline
+  depends_on: [rule.loan_purpose_mapping, rule.ltv_max_cash_out]
+- id: metric.jumbo_share
+  name: Jumbo share of volume
+  description: Exposure to non-agency investors and their credit boxes.
+  formula: funded volume above the conforming limit ÷ funded volume × 100
+  grain: month
+  unit: '%'
+  direction: target_band
+  owner_role: capital_markets
+  topic: pricing_locks
+  depends_on: [rule.conforming_limit_check, rule.jumbo_overlay]

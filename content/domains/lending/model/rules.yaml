@@ -1,0 +1,2076 @@
+# Lending industry library: rules. Extends model.yaml; generic domain knowledge, not company documents.
+- id: rule.trid_application_definition
+  name: TRID application trigger
+  subtype: regulatory
+  statement: 'An application exists for TRID purposes once the creditor has received all six items: borrower name,
+    income, Social Security number, property address, estimated property value and loan amount sought. The application
+    date in the LOS must be the date the sixth item was received, not the date the file was set up.'
+  rationale: Reg Z 1026.2(a)(3) ties every TRID clock to this date; a late application date understates Loan Estimate
+    timing exceptions.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.application_date, entity.application]
+- id: rule.loan_estimate_three_day
+  name: Loan Estimate within three business days
+  subtype: regulatory
+  statement: The Loan Estimate must be delivered or placed in the mail no later than the third business day after
+    the application date, using the general business-day definition (days the lender is open to carry on substantially
+    all business functions).
+  rationale: Reg Z 1026.19(e)(1)(iii); late Loan Estimates are a top CFPB exam finding.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.application_date, rule.trid_application_definition]
+- id: rule.loan_estimate_seven_day_waiting
+  name: Seven-day waiting period before consummation
+  subtype: regulatory
+  statement: Consummation may not occur before the seventh specific business day after the initial Loan Estimate
+    is delivered or mailed. Specific business days are all calendar days except Sundays and federal public holidays.
+  rationale: Reg Z 1026.19(e)(1)(iii)(B) gives the borrower time to shop after receiving the Loan Estimate.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.loan_estimate_three_day]
+- id: rule.closing_disclosure_three_day
+  name: Closing Disclosure received three business days before consummation
+  subtype: regulatory
+  statement: The borrower must receive the Closing Disclosure at least three specific business days before consummation.
+    If mailed or emailed without proof of receipt, receipt is presumed three specific business days after sending,
+    so the CD must go out six specific business days ahead.
+  rationale: Reg Z 1026.19(f)(1)(ii); a CD received late forces the closing date to move.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [doc.closing_disclosure]
+- id: rule.cd_redisclosure_new_waiting
+  name: Changes that restart the CD waiting period
+  subtype: regulatory
+  statement: A corrected Closing Disclosure with a new three-business-day waiting period is required only when the
+    APR becomes inaccurate (more than 1/8 percentage point for regular loans, 1/4 for irregular), the loan product
+    changes, or a prepayment penalty is added. All other changes need a corrected CD at or before consummation without
+    a new wait.
+  rationale: Reg Z 1026.19(f)(2); over-applying the rule delays closings, under-applying it creates rescission-style
+    exposure.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [doc.closing_disclosure, rule.closing_disclosure_three_day]
+- id: rule.revised_le_changed_circumstance
+  name: Revised Loan Estimate on a changed circumstance
+  subtype: regulatory
+  statement: When a valid changed circumstance, borrower-requested change, rate lock or expiration of the original
+    Loan Estimate occurs, a revised Loan Estimate must be issued within three business days of the lender receiving
+    the information, and the file must document the reason and date.
+  rationale: Reg Z 1026.19(e)(3)(iv); a revised LE only resets tolerance baselines when issued timely and for a
+    valid reason.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.loan_estimate_three_day]
+- id: rule.revised_le_four_day_cutoff
+  name: Last revised Loan Estimate four days before consummation
+  subtype: regulatory
+  statement: A revised Loan Estimate must be received by the borrower no later than four business days before consummation
+    and may never be issued on or after the date the Closing Disclosure is provided; after that point changes go
+    on a corrected CD.
+  rationale: Reg Z 1026.19(e)(4)(ii) prevents the LE and CD from overlapping.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.revised_le_changed_circumstance, doc.closing_disclosure]
+- id: rule.lock_triggers_revised_le
+  name: Rate lock triggers a revised Loan Estimate
+  subtype: regulatory
+  statement: When a floating loan is locked after the initial Loan Estimate, a revised Loan Estimate showing the
+    locked rate, points and lender credits must be sent within three business days of the lock date.
+  rationale: Reg Z 1026.19(e)(3)(iv)(D); the lock changes pricing so the borrower must see the new figures.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [entity.lock, rule.revised_le_changed_circumstance]
+- id: rule.tolerance_zero_bucket
+  name: Zero-tolerance fee bucket
+  subtype: regulatory
+  statement: Lender and broker fees, transfer taxes and fees for services the borrower cannot shop for may not increase
+    from the Loan Estimate to the Closing Disclosure unless reset by a valid revised LE. Any increase must be refunded
+    to the borrower.
+  rationale: Reg Z 1026.19(e)(3)(i); zero-tolerance violations are a direct cure cost to the lender.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.fee_income_usd]
+- id: rule.tolerance_ten_percent_bucket
+  name: Ten-percent aggregate tolerance
+  subtype: regulatory
+  statement: Recording fees and third-party services the borrower could shop for but chose from the lender's written
+    provider list may increase in total by no more than 10 percent over the sum disclosed on the Loan Estimate;
+    the excess above 10 percent is refunded.
+  rationale: Reg Z 1026.19(e)(3)(ii); the test is aggregate, not line by line.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.tolerance_zero_bucket]
+- id: rule.tolerance_cure_sixty_days
+  name: Tolerance cure within 60 days
+  subtype: regulatory
+  statement: Any tolerance violation must be cured by refunding the excess and delivering a corrected Closing Disclosure
+    no later than 60 calendar days after consummation.
+  rationale: Reg Z 1026.19(f)(2)(v); a timely cure is treated as compliance.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.tolerance_zero_bucket, rule.tolerance_ten_percent_bucket]
+- id: rule.intent_to_proceed_before_fees
+  name: No fees before intent to proceed
+  subtype: regulatory
+  statement: Other than a bona fide, reasonable credit report fee, no fee may be collected from the borrower until
+    the Loan Estimate has been received and the borrower has indicated intent to proceed; the intent date and method
+    must be recorded in the LOS.
+  rationale: Reg Z 1026.19(e)(2)(i) prevents fees from locking the borrower in before they can compare offers.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.loan_estimate_three_day]
+- id: rule.written_list_of_providers
+  name: Written list of settlement service providers
+  subtype: regulatory
+  statement: When the borrower is allowed to shop for a settlement service, a written list identifying at least
+    one available provider for each such service must be delivered with the Loan Estimate.
+  rationale: Reg Z 1026.19(e)(1)(vi); without the list, shoppable fees fall into the zero-tolerance bucket.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.tolerance_ten_percent_bucket]
+- id: rule.le_not_binding_after_ten_days
+  name: Loan Estimate fees expire after ten business days
+  subtype: regulatory
+  statement: If the borrower does not indicate intent to proceed within ten business days after the Loan Estimate
+    is delivered, the lender may issue a revised Loan Estimate for any reason and fees are no longer bound by the
+    original estimate.
+  rationale: Reg Z 1026.19(e)(3)(iv)(E); lets the lender reprice stale estimates.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.intent_to_proceed_before_fees]
+- id: rule.waiver_bona_fide_emergency
+  name: Waiver of waiting period for bona fide emergency
+  subtype: exception
+  statement: The seven-day Loan Estimate or three-day Closing Disclosure waiting period may be waived only for a
+    bona fide personal financial emergency, documented by a dated written statement signed by every consumer with
+    the right to the disclosure. Preprinted waiver forms are prohibited.
+  rationale: Reg Z 1026.19(e)(1)(v) and (f)(1)(iv); waivers are rare and heavily scrutinised.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.closing_disclosure_three_day, rule.loan_estimate_seven_day_waiting]
+- id: rule.atr_eight_factors
+  name: Ability-to-repay underwriting factors
+  subtype: regulatory
+  statement: 'Every closed-end consumer mortgage must be underwritten considering and verifying the eight ATR factors:
+    income or assets, employment status, the monthly payment on the loan, payments on simultaneous loans, mortgage-related
+    obligations, current debts including alimony and child support, the monthly DTI or residual income, and credit
+    history.'
+  rationale: Reg Z 1026.43(c); failure exposes the lender to borrower defenses and damages.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.qm_product_features
+  name: Qualified Mortgage product restrictions
+  subtype: regulatory
+  statement: A loan cannot be a Qualified Mortgage if it has negative amortization, interest-only payments, a balloon
+    payment (outside the small-creditor exceptions) or a term longer than 30 years. Such products must be flagged
+    Non-QM before submission to underwriting.
+  rationale: Reg Z 1026.43(e)(2); QM status drives investor eligibility and legal presumption.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.product]
+- id: rule.qm_points_and_fees_cap
+  name: QM points and fees cap
+  subtype: regulatory
+  statement: Total points and fees on a Qualified Mortgage may not exceed 3 percent of the total loan amount for
+    loans at or above the annually indexed threshold (about USD 130,000), with higher fixed-dollar or percentage
+    caps for smaller loans per the CFPB's annual table. Points and fees must be tested at LE, at every revised disclosure
+    and at CD.
+  rationale: Reg Z 1026.43(e)(3); exceeding the cap removes QM status and usually agency salability.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.fee_income_usd, field.loan_amount_usd]
+- id: rule.qm_price_based_test
+  name: General QM price-based test
+  subtype: regulatory
+  statement: Under the General QM definition, a first-lien loan qualifies only if its APR exceeds the Average Prime
+    Offer Rate for a comparable transaction, as of the rate-set date, by less than 2.25 percentage points (higher
+    thresholds for small loans and subordinate liens).
+  rationale: Reg Z 1026.43(e)(2)(vi) replaced the old 43 percent DTI cap with a pricing test in 2021.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.qm_points_and_fees_cap]
+- id: rule.qm_safe_harbor_vs_rebuttable
+  name: QM safe harbor versus rebuttable presumption
+  subtype: regulatory
+  statement: A first-lien QM whose APR exceeds APOR by less than 1.5 percentage points receives a conclusive safe
+    harbor; at 1.5 points or more it is a higher-priced QM with only a rebuttable presumption of ATR compliance.
+    The flag must be stored on the loan at CD.
+  rationale: Reg Z 1026.43(e)(1); the presumption level affects investor pricing and litigation risk.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.qm_price_based_test]
+- id: rule.hpml_threshold
+  name: Higher-priced mortgage loan threshold
+  subtype: regulatory
+  statement: A loan is an HPML when its APR exceeds APOR as of the rate-set date by 1.5 percentage points or more
+    for a conforming first lien, 2.5 or more for a jumbo first lien, and 3.5 or more for a subordinate lien.
+  rationale: Reg Z 1026.35(a); HPML status triggers escrow and appraisal requirements.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.product]
+- id: rule.hpml_escrow_requirement
+  name: HPML escrow account for five years
+  subtype: regulatory
+  statement: A first-lien HPML must have an escrow account for property taxes and required insurance established
+    before consummation and maintained for at least five years, with cancellation afterwards only at borrower request
+    when the balance is under 80 percent of original value and the loan is current.
+  rationale: Reg Z 1026.35(b).
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.hpml_threshold]
+- id: rule.hpml_appraisal_requirement
+  name: HPML appraisal requirements
+  subtype: regulatory
+  statement: A non-exempt HPML requires a written appraisal by a certified or licensed appraiser with a physical
+    interior inspection, a free copy to the borrower at least three business days before consummation, and a second
+    appraisal at no cost to the borrower when the seller acquired the property within 180 days at a materially lower
+    price.
+  rationale: Reg Z 1026.35(c) targets inflated values on property flips.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.hpml_threshold]
+- id: rule.hoepa_high_cost_prohibited
+  name: High-cost (HOEPA) loans not offered
+  subtype: policy
+  statement: The company does not originate HOEPA high-cost mortgages. Any loan whose APR exceeds APOR by more than
+    6.5 percentage points (first lien) or 8.5 (subordinate), or whose points and fees exceed 5 percent of the total
+    loan amount, must be restructured or declined before the Loan Estimate is issued.
+  rationale: Reg Z 1026.32 high-cost loans carry assignee liability and are unsalable to agencies.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.qm_points_and_fees_cap]
+- id: rule.atr_records_retention
+  name: ATR evidence retention
+  subtype: regulatory
+  statement: Evidence of compliance with the ability-to-repay rule, including the income, asset and debt verifications
+    relied upon, must be retained for at least three years after consummation.
+  rationale: Reg Z 1026.25(c)(3).
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.atr_eight_factors]
+- id: rule.cd_records_retention
+  name: Closing Disclosure retention
+  subtype: regulatory
+  statement: The Closing Disclosure and all related documents must be retained for five years after consummation,
+    and the Loan Estimate and supporting documentation for three years.
+  rationale: Reg Z 1026.25(c)(1); also needed for servicing transfers and investor repurchase defence.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [doc.closing_disclosure]
+- id: rule.adverse_action_30_days
+  name: Adverse action notice within 30 days
+  subtype: regulatory
+  statement: An adverse action notice, including the principal reasons or a statement of the right to request them,
+    must be sent within 30 calendar days after receiving a completed application that is denied, or after taking
+    adverse action on an existing account.
+  rationale: Reg B 1002.9(a); late notices are a frequent fair-lending finding.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.application_status]
+- id: rule.incomplete_application_notice
+  name: Notice of incompleteness
+  subtype: regulatory
+  statement: When an application is incomplete, the lender must within 30 days either send an adverse action notice
+    or a written notice specifying the missing information and a reasonable deadline; if the borrower does not respond
+    the file is closed for incompleteness.
+  rationale: Reg B 1002.9(c); prevents files from silently aging out.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.application_status, rule.stale_pipeline]
+- id: rule.ecoa_appraisal_copy
+  name: Copy of appraisals and valuations
+  subtype: regulatory
+  statement: Copies of all appraisals and written valuations developed for a first-lien dwelling loan must be provided
+    to the applicant promptly upon completion or three business days before consummation, whichever is earlier,
+    and the right-to-copy notice must go out within three business days of application.
+  rationale: Reg B 1002.14 (Valuations Rule).
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.trid_application_definition]
+- id: rule.reg_b_record_retention
+  name: Reg B application record retention
+  subtype: regulatory
+  statement: Applications, adverse action notices and supporting records must be retained for 25 months after the
+    date the applicant is notified of action taken or of incompleteness.
+  rationale: Reg B 1002.12(b).
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.adverse_action_30_days]
+- id: rule.fair_lending_exception_review
+  name: Second review before denial
+  subtype: policy
+  statement: Every application recommended for denial by an underwriter must receive a second-level review by a
+    senior underwriter before the adverse action notice is issued, and the reviewer and outcome are recorded.
+  rationale: Second-look programs reduce disparate-treatment risk and catch underwriting errors.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.adverse_action_30_days]
+- id: rule.pricing_exception_fair_lending
+  name: Pricing exceptions monitored for fair lending
+  subtype: policy
+  statement: Every pricing concession or exception must carry a coded reason from the approved list and is included
+    in the quarterly fair-lending pricing analysis by race, ethnicity, sex and age; unexplained disparities above
+    10 bps trigger investigation.
+  rationale: Discretionary pricing is the main source of pricing disparity findings under ECOA and the Fair Housing
+    Act.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [field.channel]
+- id: rule.lo_comp_no_term_based
+  name: Loan officer compensation not based on loan terms
+  subtype: regulatory
+  statement: Loan officer compensation may vary only with the loan amount (bps of funded volume, with documented
+    minimum and maximum caps) and may not vary with the interest rate, product, fees or any proxy for a term; comp
+    plans are reviewed by compliance before each change.
+  rationale: Reg Z 1026.36(d) LO compensation rule.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [entity.loan_officer, field.loan_amount_usd]
+- id: rule.lo_comp_no_dual_compensation
+  name: No dual compensation
+  subtype: regulatory
+  statement: A loan originator who receives compensation from the consumer may not also receive compensation from
+    the creditor or any other party on the same transaction.
+  rationale: Reg Z 1026.36(d)(2).
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [rule.lo_comp_no_term_based]
+- id: rule.lo_comp_no_reduction_for_concessions
+  name: Concessions not charged to LO comp except for unforeseen events
+  subtype: exception
+  statement: LO compensation may not be reduced to cover a pricing concession, except for an unforeseen increase
+    in a settlement cost outside the originator's control; such reductions must be documented with the reason and
+    dollar amount.
+  rationale: Reg Z 1026.36(d)(1) commentary limits comp reductions.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [rule.lo_comp_no_term_based]
+- id: rule.nmls_id_on_documents
+  name: NMLS ID on loan documents
+  subtype: regulatory
+  statement: The loan originator's name and NMLS unique identifier, and the company's, must appear on the application,
+    note, security instrument, Loan Estimate and Closing Disclosure; files cannot be originated by an officer whose
+    license is inactive in the property state.
+  rationale: Reg Z 1026.36(g) and the SAFE Act.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [entity.loan_officer]
+- id: rule.safe_act_licensing_check
+  name: State licensing check at application
+  subtype: regulatory
+  statement: At application the LOS must confirm that the assigned loan officer holds an active state license (or
+    federal registration) for the subject property state; if not, the file is reassigned before any rate or term
+    discussion.
+  rationale: SAFE Act and state licensing law; unlicensed origination voids fees and invites fines.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [entity.loan_officer, entity.application]
+- id: rule.hmda_lar_annual_filing
+  name: HMDA LAR annual submission
+  subtype: regulatory
+  statement: The Loan/Application Register for each calendar year must be submitted to the CFPB HMDA platform by
+    March 1 of the following year; lenders with at least 60,000 covered loans and applications (excluding purchases)
+    in the prior year also file quarterly within 60 days of quarter end.
+  rationale: Reg C 1003.5(a).
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.hmda_quarterly_recording
+  name: Record LAR entries within 30 days of quarter end
+  subtype: regulatory
+  statement: Each covered application must be recorded on the LAR within 30 calendar days after the end of the calendar
+    quarter in which final action was taken.
+  rationale: Reg C 1003.4(f).
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.hmda_lar_annual_filing]
+- id: rule.hmda_action_taken_codes
+  name: HMDA action taken mapping
+  subtype: mapping
+  statement: 'LOS statuses map to HMDA action taken as: Funded or closed = 1 Originated; Approved but borrower walked
+    = 2 Approved not accepted; Denied = 3; Withdrawn by applicant = 4; Closed for incompleteness = 5; Purchased
+    loan = 6; Preapproval denied = 7; Preapproval approved not accepted = 8.'
+  rationale: Reg C 1003.4(a)(8) requires a single action code per record; the LOS status list is longer than the
+    HMDA list.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.application_status, process.loan_lifecycle]
+- id: rule.hmda_action_taken_date
+  name: HMDA action taken date
+  subtype: convention
+  statement: Action taken date is the closing or account opening date for originations, the date the adverse action
+    notice was sent for denials, the date of the withdrawal request for withdrawals, and the date of the incompleteness
+    notice deadline for files closed incomplete.
+  rationale: Reg C commentary 1003.4(a)(8)(ii); determines which reporting year a record falls into.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.hmda_action_taken_codes]
+- id: rule.hmda_uli_format
+  name: Universal Loan Identifier format
+  subtype: regulatory
+  statement: Each covered application receives a ULI of up to 45 characters made of the institution's 20-character
+    LEI, an internally assigned sequence, and a two-character check digit calculated by the ISO 7064 MOD 97-10 algorithm;
+    the ULI never changes after it is assigned.
+  rationale: Reg C 1003.4(a)(1)(i).
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.hmda_rate_spread
+  name: HMDA rate spread reporting
+  subtype: regulatory
+  statement: Rate spread is reported for originated and approved-not-accepted loans as the APR minus APOR on the
+    rate-set date, to three decimal places; for an application without a lock the rate-set date is the date the
+    final terms were set.
+  rationale: Reg C 1003.4(a)(12); feeds HPML and pricing-disparity analysis.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.hpml_threshold]
+- id: rule.hmda_denial_reasons
+  name: Up to four denial reasons
+  subtype: regulatory
+  statement: Denied applications must report one to four denial reasons from the HMDA list (DTI, employment history,
+    credit history, collateral, insufficient cash, unverifiable information, incomplete application, mortgage insurance
+    denied, other); non-denials report code 10 Not applicable.
+  rationale: Reg C 1003.4(a)(16).
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.hmda_action_taken_codes]
+- id: rule.hmda_demographic_collection
+  name: Demographic information collection
+  subtype: regulatory
+  statement: Ethnicity, race and sex must be requested on every application; for face-to-face applications not answered
+    by the applicant, the lender must record them on the basis of visual observation or surname and flag that collection
+    method.
+  rationale: Reg C 1003.4(a)(10) and appendix B.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.hmda_edit_checks
+  name: HMDA syntactical, validity and quality edits
+  subtype: data_quality
+  statement: Before each quarterly and annual filing, the LAR is run through the FFIEC syntactical, validity, quality
+    and macro edits; all syntactical and validity edits must be cleared and every quality or macro edit must be
+    corrected or confirmed with a documented explanation.
+  rationale: Resubmissions after the CFPB finds error rates above its threshold trigger exam findings and penalties.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.hmda_lar_annual_filing]
+- id: rule.hmda_resubmission_threshold
+  name: HMDA error tolerance
+  subtype: regulatory
+  statement: Internal HMDA scrubs sample the LAR quarterly; if errors in any single data field exceed the regulator's
+    resubmission threshold for the sample size, the entire LAR is corrected and resubmitted.
+  rationale: Mirrors the FFIEC HMDA resubmission guidelines used in examinations.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.hmda_edit_checks]
+- id: rule.respa_section8_no_kickbacks
+  name: No referral fees or kickbacks
+  subtype: regulatory
+  statement: No employee may give or accept anything of value for the referral of settlement service business; marketing
+    services agreements and affiliated business arrangements require compliance approval and an affiliated business
+    disclosure at or before referral.
+  rationale: RESPA Section 8 and Reg X 1024.14-15.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [entity.branch]
+- id: rule.flood_determination
+  name: Flood zone determination
+  subtype: regulatory
+  statement: A standard flood hazard determination is ordered on every subject property; if the property is in a
+    special flood hazard area, the borrower notice must be delivered a reasonable time (at least 10 days) before
+    closing and flood insurance must be in force at closing.
+  rationale: Flood Disaster Protection Act; agencies and regulators require it.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.right_of_rescission_refi
+  name: Three-day right of rescission on refinances
+  subtype: regulatory
+  statement: For refinances of a principal dwelling with a different lender, funds may not disburse until after
+    midnight of the third business day (all days except Sundays and federal holidays) after the latest of consummation,
+    delivery of the rescission notice or delivery of material disclosures.
+  rationale: Reg Z 1026.23; funding early lets the borrower rescind for up to three years.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [term.funded]
+- id: rule.appraiser_independence
+  name: Appraiser independence
+  subtype: regulatory
+  statement: Loan officers and branch staff may not select, contact, pay or influence the appraiser; orders go through
+    the appraisal management company and value disputes go only through the formal reconsideration of value process.
+  rationale: Reg Z 1026.42 appraisal independence and agency guidelines.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.loan_officer]
+- id: rule.ofac_check
+  name: OFAC screening
+  subtype: regulatory
+  statement: All borrowers, sellers and settlement agents are screened against the OFAC SDN list before the initial
+    disclosure and again before funding; a potential match stops the file until compliance clears it.
+  rationale: Bank Secrecy Act and OFAC regulations.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.representative_credit_score
+  name: Representative credit score
+  subtype: convention
+  statement: Each borrower's representative score is the middle of three bureau scores, or the lower of two when
+    only two are returned; for pricing and LLPA purposes the loan uses the lowest representative score among all
+    borrowers unless the investor specifies an averaging method.
+  rationale: Agency selling guides define the score used for eligibility and loan-level pricing.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.credit_report_age
+  name: Credit report age limit
+  subtype: business_rule
+  statement: The credit report used to underwrite must be dated no more than 120 days before the note date; an expired
+    report requires a new merged report and re-underwriting of any new debt.
+  rationale: Fannie Mae and Freddie Mac document-age requirements; stale credit misses new obligations.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.representative_credit_score]
+- id: rule.income_document_age
+  name: Income and asset document age
+  subtype: business_rule
+  statement: Paystubs, bank statements and other income and asset documents must be dated within 120 days of the
+    note date (60 days for bank statements covering the most recent period); older documents are updated before
+    clear to close.
+  rationale: Agency guides require current documentation to support ATR.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.atr_eight_factors]
+- id: rule.verbal_voe_ten_days
+  name: Verbal verification of employment
+  subtype: business_rule
+  statement: A verbal VOE for each salaried borrower must be completed within 10 business days before the note date;
+    for self-employed borrowers, existence of the business must be verified within 120 calendar days before the
+    note date.
+  rationale: Agency guides; confirms employment has not ended since application.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.atr_eight_factors]
+- id: rule.appraisal_age_limit
+  name: Appraisal age and update
+  subtype: business_rule
+  statement: An appraisal must have an effective date within 12 months of the note date; if older than 120 days
+    on the note date, an appraisal update (Form 1004D) confirming the value has not declined is required.
+  rationale: Fannie Mae Selling Guide B4-1.2-02.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.dti_limit_aus
+  name: DTI limit with AUS approval
+  subtype: business_rule
+  statement: Conventional loans with a DU Approve/Eligible or LPA Accept finding may go up to a 50 percent total
+    debt-to-income ratio; manually underwritten conventional loans are capped at 36 percent, or 45 percent with
+    compensating credit score and reserves.
+  rationale: Fannie Mae Selling Guide B3-6-02; DTI is a core ATR factor.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.dti_calculation_basis
+  name: DTI calculation basis
+  subtype: convention
+  statement: Back-end DTI equals the full proposed housing payment (principal, interest, taxes, insurance, HOA and
+    mortgage insurance) plus all recurring monthly debts, divided by gross monthly qualifying income. Installment
+    debts with ten or fewer payments remaining may be excluded unless the payment is significant.
+  rationale: Agency standard; a consistent definition keeps DTI comparable across files.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.dti_limit_aus]
+- id: rule.student_loan_payment
+  name: Student loan payment in DTI
+  subtype: convention
+  statement: For deferred or income-driven student loans with a zero or unknown payment, conventional files use
+    1 percent of the outstanding balance (or the documented fully amortising payment); FHA uses 0.5 percent of the
+    outstanding balance when the reported payment is zero.
+  rationale: Agency and HUD guidance; student debt is a common DTI understatement.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.dti_calculation_basis]
+- id: rule.ltv_max_conventional_purchase
+  name: Maximum LTV for conventional purchase
+  subtype: business_rule
+  statement: Fixed-rate conventional purchases of a one-unit primary residence may go to 97 percent LTV only under
+    first-time-buyer or HomeReady/Home Possible programs; standard maximum is 95 percent; any loan above 80 percent
+    LTV requires mortgage insurance.
+  rationale: Agency eligibility matrices and charter requirements for credit enhancement above 80 percent.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.product]
+- id: rule.ltv_max_cash_out
+  name: Maximum LTV for cash-out refinance
+  subtype: business_rule
+  statement: Conventional cash-out refinances are limited to 80 percent LTV for a one-unit primary residence, 75
+    percent for two-to-four units and second homes, and 75 percent for investment properties; FHA cash-out is limited
+    to 80 percent.
+  rationale: Agency eligibility matrices.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.product]
+- id: rule.cltv_includes_subordinate
+  name: CLTV includes all liens
+  subtype: convention
+  statement: CLTV is the sum of the new first lien and the unpaid balance of all subordinate liens divided by the
+    lower of appraised value or purchase price; HCLTV uses the full HELOC credit line instead of the drawn balance.
+  rationale: Agency definitions; eligibility uses the highest applicable ratio.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.ltv_max_conventional_purchase]
+- id: rule.ltv_value_basis
+  name: LTV value basis
+  subtype: convention
+  statement: For purchases, LTV uses the lower of the purchase price or appraised value; for refinances, the appraised
+    value, except that a property acquired within the last 12 months uses the lower of appraised value and acquisition
+    cost plus documented improvements for cash-out.
+  rationale: Agency rules that prevent value inflation.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.cltv_includes_subordinate]
+- id: rule.reserves_requirement
+  name: Reserve requirements
+  subtype: business_rule
+  statement: Reserves are measured in months of the full PITIA payment; AUS-determined reserves apply to conventional
+    loans, investment properties need at least six months, and jumbo loans need 6 to 12 months depending on loan
+    amount per investor overlay. Retirement assets count at 60 percent of vested balance unless liquidated.
+  rationale: Reserves offset layered risk and are a major investor overlay.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.dti_limit_aus]
+- id: rule.large_deposit_sourcing
+  name: Large deposit sourcing
+  subtype: business_rule
+  statement: On purchase files any non-payroll deposit exceeding 50 percent of the borrower's total monthly qualifying
+    income must be sourced with documentation; unsourced funds are removed from available assets.
+  rationale: Fannie Mae B3-4.2-02; prevents undisclosed borrowed funds.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.reserves_requirement]
+- id: rule.gift_funds_rules
+  name: Gift funds
+  subtype: business_rule
+  statement: Gift funds require a signed gift letter stating no repayment is expected and evidence of transfer;
+    gifts must come from an acceptable donor (relative, fiance, domestic partner, employer). Investment properties
+    may not use gift funds, and minimum borrower contribution applies on two-to-four unit and second homes above
+    80 percent LTV.
+  rationale: Agency eligibility rules.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.large_deposit_sourcing]
+- id: rule.self_employed_two_years
+  name: Self-employed income history
+  subtype: business_rule
+  statement: Self-employed income requires a two-year history documented with personal and business tax returns
+    (one year allowed when the AUS permits and the business has existed five years); income is averaged and a declining
+    trend greater than 20 percent must be explained or the lower year used.
+  rationale: Agency income analysis rules (Form 1084 cash-flow analysis).
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.atr_eight_factors]
+- id: rule.variable_income_averaging
+  name: Variable income averaging
+  subtype: convention
+  statement: Overtime, bonus and commission income are averaged over the most recent 24 months (12 months acceptable
+    when the AUS allows and the history is stable); declining variable income uses the current lower amount.
+  rationale: Agency standard for stability of income.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.self_employed_two_years]
+- id: rule.rental_income_vacancy_factor
+  name: Rental income vacancy factor
+  subtype: convention
+  statement: Rental income from a lease or Form 1007 market rent is counted at 75 percent of gross rent, the 25
+    percent haircut covering vacancy and maintenance, unless Schedule E tax-return figures are used.
+  rationale: Fannie Mae B3-3.1-08.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.dti_calculation_basis]
+- id: rule.aus_finding_required
+  name: AUS finding before conditional approval
+  subtype: business_rule
+  statement: Every agency-bound loan must have a final DU or LPA finding run on the final data before conditional
+    approval and again whenever income, assets, debts, loan amount, rate or value change beyond tolerance; the last
+    finding must be in the file at closing.
+  rationale: Agency selling guides; the final finding governs eligibility and rep-and-warranty relief.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.aus_resubmission_tolerance
+  name: AUS resubmission tolerances
+  subtype: business_rule
+  statement: The AUS must be rerun if the DTI increases by more than 3 percentage points or exceeds 45 percent after
+    the last run, if verified assets fall below required reserves, or if the loan amount, LTV or credit score bucket
+    changes.
+  rationale: Fannie Mae tolerance table for DU resubmission.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.aus_finding_required]
+- id: rule.fha_minimum_credit_score
+  name: FHA minimum credit score
+  subtype: business_rule
+  statement: FHA loans require a minimum decision credit score of 580 for maximum financing (96.5 percent LTV) and
+    500 to 579 limits LTV to 90 percent; the company overlay sets 620 as the minimum for all FHA loans unless an
+    exception is approved by the chief credit officer.
+  rationale: HUD Handbook 4000.1 plus lender overlay for repurchase risk.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.product]
+- id: rule.fha_mip_requirement
+  name: FHA mortgage insurance premium
+  subtype: business_rule
+  statement: FHA loans carry an upfront MIP of 1.75 percent of the base loan amount, which may be financed, plus
+    annual MIP; annual MIP remains for the life of the loan when the original LTV exceeds 90 percent and for 11
+    years when it is 90 percent or less.
+  rationale: HUD mortgagee letters on MIP.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.fha_minimum_credit_score]
+- id: rule.va_residual_income
+  name: VA residual income test
+  subtype: business_rule
+  statement: VA loans must meet the residual income table by region and family size; when DTI exceeds 41 percent,
+    residual income must exceed the table amount by at least 20 percent or the file requires documented compensating
+    factors and underwriter justification.
+  rationale: VA Lenders Handbook Chapter 4.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.product]
+- id: rule.va_funding_fee
+  name: VA funding fee
+  subtype: business_rule
+  statement: The VA funding fee is charged unless the veteran is exempt (service-connected disability compensation,
+    Purple Heart recipient on active duty, surviving spouse); exemption must be confirmed on the Certificate of
+    Eligibility before the Loan Estimate.
+  rationale: Charging an exempt veteran is a refundable error.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.va_residual_income]
+- id: rule.jumbo_overlay
+  name: Jumbo underwriting overlay
+  subtype: policy
+  statement: 'Loans above the FHFA conforming limit for the county are underwritten to the purchasing investor''s
+    jumbo guide: typically minimum 700 FICO, maximum 43 percent DTI, maximum 80 to 89.99 percent LTV by loan size,
+    and two full appraisals above USD 2 million.'
+  rationale: Non-agency investors set the credit box; the company does not hold jumbo loans that fail an investor
+    guide.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.product, field.loan_amount_usd, entity.investor]
+- id: rule.conforming_limit_check
+  name: Conforming loan limit check
+  subtype: business_rule
+  statement: The base loan amount is compared with the FHFA conforming limit for the subject county, number of units
+    and the note year (high-cost-area limits up to 150 percent of baseline); loans above the limit must be priced
+    and delivered as jumbo or high-balance as applicable.
+  rationale: Agency charters cap purchasable loan size; misclassification causes delivery rejects.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.loan_amount_usd, field.product]
+- id: rule.mi_coverage_levels
+  name: Mortgage insurance coverage levels
+  subtype: business_rule
+  statement: 'Conventional loans above 80 percent LTV require private MI at the agency standard coverage (for a
+    30-year fixed: 12 percent at 80.01-85 LTV, 25 percent at 85.01-90, 30 percent at 90.01-95, 35 percent at 95.01-97),
+    unless the investor accepts reduced charter coverage priced through LLPAs.'
+  rationale: Fannie Mae B7-1-02 MI coverage table.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.ltv_max_conventional_purchase]
+- id: rule.condo_project_review
+  name: Condominium project review
+  subtype: business_rule
+  statement: Condominium units require a project review (limited review allowed for established projects at 90 percent
+    LTV or less for primary residences); projects with pending litigation, more than 15 percent of units 60 days
+    delinquent on dues, or critical repair needs are ineligible.
+  rationale: Fannie Mae project standards; condo defects drive repurchases.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.non_occupant_coborrower
+  name: Non-occupant co-borrower
+  subtype: business_rule
+  statement: A non-occupant co-borrower's income may be used for DTI on a one-unit primary residence; on manually
+    underwritten loans the occupying borrower must qualify with a DTI of 43 percent or less on their own income.
+  rationale: Agency rule that keeps occupant capacity real.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.dti_limit_aus]
+- id: rule.occupancy_certification
+  name: Occupancy verification
+  subtype: business_rule
+  statement: Primary-residence occupancy is certified by the borrower at application and closing; red flags (commute
+    over 100 miles, current home not listed for sale, mailing address elsewhere) require a written explanation and
+    underwriter sign-off.
+  rationale: Occupancy fraud is a top repurchase defect and changes pricing.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.condition_categories
+  name: Underwriting condition categories
+  subtype: convention
+  statement: Conditions are categorised as prior-to-document (PTD), prior-to-funding (PTF) or at-closing; clear
+    to close is issued only when every PTD condition is cleared and signed off by underwriting.
+  rationale: Shared vocabulary lets processing and closing manage suspense correctly.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [process.loan_lifecycle]
+- id: rule.underwriting_suspense
+  name: Suspense when file is unworkable
+  subtype: business_rule
+  statement: A file is suspended rather than denied when key documentation is missing; suspended files are tracked
+    by suspense date, and if conditions are not received within 30 calendar days the file proceeds to a notice of
+    incompleteness.
+  rationale: Separates fixable files from credit denials and keeps Reg B clocks visible.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.incomplete_application_notice]
+- id: rule.underwriting_authority_levels
+  name: Underwriting authority levels
+  subtype: policy
+  statement: 'Underwriters are delegated authority by level: Level 1 agency AUS-approved up to the conforming limit,
+    Level 2 manual and government loans, Level 3 jumbo and exceptions; a file above an underwriter''s authority
+    must be co-signed by a higher level.'
+  rationale: Limits credit risk to staff with appropriate experience.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.credit_exception_approval
+  name: Credit exception approval
+  subtype: exception
+  statement: Any exception to the company's credit policy or an investor guideline requires written investor approval
+    (for investor guides) or chief credit officer approval (for company overlays), with at least two documented
+    compensating factors; exceptions are tracked by loan and reviewed monthly.
+  rationale: Exceptions concentrate repurchase risk and must remain rare.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.underwriting_authority_levels]
+- id: rule.fraud_tool_review
+  name: Fraud tool alerts cleared
+  subtype: business_rule
+  statement: Every file must have a fraud and data-integrity report (for example DRIVE or FraudGuard) run at submission
+    and again before closing; all high-severity alerts must be cleared with documentation before clear to close.
+  rationale: Catches identity, occupancy, value and undisclosed-debt fraud before funding.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.undisclosed_debt_monitoring
+  name: Undisclosed debt monitoring
+  subtype: business_rule
+  statement: A credit refresh or undisclosed debt monitoring alert received before funding that shows new debt must
+    be added to DTI and the AUS rerun; if the loan no longer qualifies, funding stops.
+  rationale: Fannie Mae requires lenders to account for debt incurred before closing.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.aus_resubmission_tolerance]
+- id: rule.prefunding_qc_review
+  name: Pre-funding quality control
+  subtype: policy
+  statement: A pre-funding QC review is performed on at least 10 percent of loans (risk-based selection weighted
+    to new LOs, brokers, manual underwriting and exceptions) before funding; any significant defect stops funding
+    until resolved.
+  rationale: Agency QC requirements; defects caught before funding are far cheaper than repurchases.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [term.funded]
+- id: rule.post_close_qc_sample
+  name: Post-closing quality control sample
+  subtype: policy
+  statement: At least 10 percent of closed loans, or a statistically valid random sample at 95 percent confidence
+    and 2 percent precision, are selected each month for full post-closing QC reverification within 90 days of closing,
+    plus 100 percent of early payment defaults.
+  rationale: Fannie Mae D1-3 and HUD QC requirements.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [term.funded]
+- id: rule.qc_defect_severity
+  name: QC defect severity scale
+  subtype: convention
+  statement: Post-closing QC findings are graded Significant (would have made the loan ineligible or not saleable),
+    Moderate (requires correction but does not change eligibility) or Minor; the defect rate reported to management
+    uses Significant findings only.
+  rationale: Aligns with Fannie Mae and Freddie Mac defect taxonomy.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.post_close_qc_sample]
+- id: rule.milestone_sequence
+  name: Standard milestone sequence
+  subtype: convention
+  statement: 'The pipeline uses ordered milestones: Application, Disclosures Sent, Processing, Submitted to Underwriting,
+    Conditional Approval, Resubmitted, Clear to Close, Docs Out, Closed, Funded, Purchased by Investor; Withdrawn,
+    Denied and Closed Incomplete are terminal side exits.'
+  rationale: One milestone vocabulary lets cycle time and stuck-file reports line up across branches.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [process.loan_lifecycle, field.milestone_time]
+- id: rule.milestone_first_entry_counts
+  name: First entry into a milestone counts
+  subtype: convention
+  statement: When a file re-enters a milestone (for example resubmitted to underwriting twice), stage cycle times
+    use the first entry timestamp; the count of re-entries is reported separately as rework.
+  rationale: Prevents rework from hiding inside shorter apparent cycle times.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.milestone_time, term.cycle_time]
+- id: rule.stale_file_definition
+  name: Stale in-process file
+  subtype: business_rule
+  statement: An In Process application with no milestone entered in the last 45 days is stale; stale files are excluded
+    from the active pipeline and listed for the branch to withdraw, deny or document within 10 business days.
+  rationale: Old files inflate pipeline and pull-through denominators and hide Reg B clocks.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.stale_pipeline, field.application_status]
+- id: rule.stuck_file_alert
+  name: Stuck file alert thresholds
+  subtype: business_rule
+  statement: 'A file is flagged stuck when it exceeds the stage service level: Processing more than 7 business days,
+    Underwriting initial decision more than 3 business days after submission, Conditions review more than 2 business
+    days, Clear to Close to Docs more than 2 business days.'
+  rationale: Stage SLAs make bottlenecks visible before they hit closing dates.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.milestone_sequence, rule.business_day]
+- id: rule.closing_date_change_tracking
+  name: Closing date changes are versioned
+  subtype: data_quality
+  statement: Every change to the scheduled closing date is stored as a new dated row with a reason code; the reported
+    scheduled closing date is the latest version, while on-time closing is measured against the date set at clear
+    to close.
+  rationale: Overwriting the date destroys on-time measurement.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.milestone_time]
+- id: rule.withdrawn_reason_required
+  name: Withdrawal reason required
+  subtype: data_quality
+  statement: A file cannot be moved to Withdrawn without a coded reason (rate shopped elsewhere, purchase contract
+    cancelled, borrower decided not to proceed, appraisal low, other); free-text reasons are mapped to the code
+    list monthly.
+  rationale: Withdrawal reasons explain fallout and feed pull-through modelling.
+  topic: pull_through
+  owner_role: ops_lead
+  applies_to: [field.application_status]
+- id: rule.denial_vs_withdrawal
+  name: Denied versus withdrawn
+  subtype: convention
+  statement: A file is Denied only when a credit decision was made against the applicant on a completed application;
+    when the borrower withdraws before a decision it is Withdrawn even if denial was likely. Counter-offers not
+    accepted are reported as denied.
+  rationale: Reg B and HMDA classify these differently and fair-lending analysis depends on it.
+  topic: pull_through
+  owner_role: ops_lead
+  applies_to: [rule.hmda_action_taken_codes, field.application_status]
+- id: rule.preapproval_not_application
+  name: Prequalifications excluded from applications
+  subtype: convention
+  statement: Prequalifications and preapprovals without a property address are not counted as applications in pipeline,
+    pull-through or volume metrics; they are reported as a separate preapproval funnel.
+  rationale: Mixing them inflates the application denominator and depresses pull-through.
+  topic: pull_through
+  owner_role: ops_lead
+  applies_to: [entity.application, rule.distinct_applications]
+- id: rule.application_counting_unit
+  name: Application counted once per borrower and property
+  subtype: convention
+  statement: An application is the unique combination of borrower, subject property and transaction purpose; re-disclosed,
+    re-registered or channel-transferred files with the same borrower_ref and property are counted once using the
+    earliest application date.
+  rationale: Duplicate registrations from relocks and system migrations inflate volume.
+  topic: pull_through
+  owner_role: ops_lead
+  applies_to: [rule.distinct_applications, entity.application]
+- id: rule.lock_eligibility
+  name: Lock eligibility
+  subtype: policy
+  statement: A rate lock may be requested only for a registered application with a subject property address, a completed
+    credit report, a product and loan amount, and an expected closing date inside the requested lock period; TBD-property
+    locks are not permitted.
+  rationale: Locks create hedge exposure; locking speculative files distorts the pipeline and pull-through.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [entity.lock, entity.application]
+- id: rule.standard_lock_periods
+  name: Standard lock periods
+  subtype: convention
+  statement: Locks are offered for 15, 30, 45 and 60 calendar days, with 90- and 120-day locks for purchase and
+    construction-to-permanent loans at a published price adjustment; the lock period counts calendar days and expiration
+    falls on the last day.
+  rationale: Price per lock period reflects the cost of hedging longer commitments.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [entity.lock, doc.rate_sheet]
+- id: rule.lock_expiration_business_day
+  name: Lock expiring on a non-business day
+  subtype: convention
+  statement: A lock whose expiration date falls on a weekend or federal holiday expires on the prior business day;
+    the loan must fund (or for delegated sales, be purchased) on or before that date.
+  rationale: Investors cannot purchase on non-business days, so the effective deadline is earlier.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [entity.lock, rule.business_day]
+- id: rule.lock_extension_pricing
+  name: Lock extension pricing
+  subtype: policy
+  statement: Lock extensions are priced at 2 bps of the loan amount per calendar day for the first 15 days and 3
+    bps per day thereafter, purchasable in 5-, 10- or 15-day increments; the extension cost is charged to the branch
+    unless caused by a documented lender delay.
+  rationale: Extensions cost the hedge desk carry and roll; pricing them deters lock-and-forget behaviour.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [entity.lock, field.lock_status]
+- id: rule.lock_extension_limit
+  name: Maximum cumulative extension
+  subtype: policy
+  statement: A lock may be extended for at most 30 cumulative days beyond the original expiration; beyond that the
+    loan must be relocked under the relock policy.
+  rationale: Long extensions on stale files mask fallout and accumulate hedge cost.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.lock_extension_pricing]
+- id: rule.relock_worst_case
+  name: Relock worst-case pricing
+  subtype: policy
+  statement: An expired or cancelled lock that is relocked within 30 calendar days of expiration (with any investor
+    or product) receives the worse of the original lock price and current market price, less any applicable relock
+    fee; after 30 days current market applies.
+  rationale: Prevents borrowers and LOs from re-locking only when rates have improved.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.current_lock, entity.lock]
+- id: rule.relock_creates_new_version
+  name: Relocks create a new lock version
+  subtype: data_quality
+  statement: Each extension, relock, rate change or program change writes a new row with an incremented lock sequence;
+    reporting of rate, price, expiration and status uses only the highest sequence per application.
+  rationale: Lock history must be preserved for hedge reconciliation while current lock reporting stays unique.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.current_lock, field.lock_sequence]
+- id: rule.lock_cancellation_on_withdrawal
+  name: Cancel locks on withdrawal or denial
+  subtype: business_rule
+  statement: When an application moves to Withdrawn, Denied or Closed Incomplete, its active lock must be cancelled
+    the same business day so the hedge desk removes it from the pipeline.
+  rationale: Dead locks left active overstate hedge coverage and pull-through.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [field.lock_status, field.application_status]
+- id: rule.float_down_policy
+  name: Float-down option
+  subtype: policy
+  statement: A one-time float-down is permitted when market pricing has improved by at least 25 bps in rate (or
+    50 bps in price) since lock, requested at least 10 days before expiration; the new rate is current market plus
+    0.25 points, and the lock expiration does not change.
+  rationale: Float-downs reduce fallout to competitors but have real hedge cost.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [entity.lock]
+- id: rule.lock_confirmation_issued
+  name: Lock confirmation
+  subtype: business_rule
+  statement: A written lock confirmation showing rate, price, lock period, expiration date and adjustments is issued
+    to the LO and borrower within one business day of every lock event, and a revised Loan Estimate follows within
+    three business days.
+  rationale: Creates evidence of the commitment and satisfies TRID timing.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.lock_triggers_revised_le]
+- id: rule.lock_desk_hours
+  name: Lock desk hours and reprice
+  subtype: policy
+  statement: Locks are accepted from 9:00 a.m. to 5:00 p.m. Eastern on business days at the current rate sheet;
+    when the market moves more than 12.5 bps in price intraday, the desk issues a reprice and locks pending at the
+    time take the new sheet.
+  rationale: Protects the company from locking at stale prices during volatile markets.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [doc.rate_sheet]
+- id: rule.rate_sheet_daily_publication
+  name: Daily rate sheet
+  subtype: convention
+  statement: A rate sheet is published every business day by 9:30 a.m. Eastern showing base price by product, rate
+    and lock period plus the adjustment grids; superseded sheets are retained with timestamps for audit.
+  rationale: Locks must be traceable to the exact pricing in effect.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [doc.rate_sheet]
+- id: rule.llpa_application
+  name: Loan-level price adjustments
+  subtype: convention
+  statement: Final price equals base price for the product, rate and lock period plus all applicable LLPAs (credit
+    score and LTV grid, cash-out, investment property, second home, two-to-four units, condo with LTV above 75,
+    subordinate financing, high-balance) and any company adjustments; LLPAs are cumulative.
+  rationale: Agency LLPA matrices are passed through to borrower pricing.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [doc.rate_sheet, rule.representative_credit_score]
+- id: rule.llpa_price_caps
+  name: Maximum cumulative adjustment
+  subtype: policy
+  statement: Total company and investor adjustments on a single loan may not exceed a published cap (for example
+    6 points on agency loans); loans whose adjustments exceed the cap are referred to the pricing desk rather than
+    locked.
+  rationale: Extreme cumulative adjustments signal mispriced or ineligible files.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.llpa_application]
+- id: rule.pricing_concession_authority
+  name: Pricing concession authority
+  subtype: policy
+  statement: Price concessions may be approved up to 12.5 bps by the branch manager, up to 25 bps by the regional
+    manager and above 25 bps only by capital markets; every concession is coded with a reason and charged to the
+    branch P&L.
+  rationale: Keeps discretionary pricing controlled and attributable.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [entity.branch, rule.pricing_exception_fair_lending]
+- id: rule.renegotiation_policy
+  name: Renegotiation when market improves
+  subtype: policy
+  statement: A lock may be renegotiated to a better price only through the float-down policy or a capital-markets-approved
+    competitive match supported by a written competitor Loan Estimate; the renegotiation cost is booked as a pricing
+    concession.
+  rationale: Avoids lock-and-shop behaviour while allowing retention of borrowers.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.float_down_policy, rule.pricing_concession_authority]
+- id: rule.program_change_after_lock
+  name: Program change after lock
+  subtype: policy
+  statement: Changing the product after lock (for example from conventional to FHA) cancels the original lock; the
+    new product is locked at the worse of the original lock date pricing and current market for the new product.
+  rationale: Product changes move the loan to a different hedge instrument.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.relock_worst_case, field.product]
+- id: rule.loan_amount_change_after_lock
+  name: Loan amount change after lock
+  subtype: business_rule
+  statement: An increase in loan amount of more than 5 percent after lock, or a change that moves the loan across
+    a conforming, high-balance or LLPA band, requires the lock to be repriced with the new adjustments; small changes
+    keep the original price.
+  rationale: Hedge notional and pricing grid depend on loan amount.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [field.loan_amount_usd, entity.lock]
+- id: rule.lock_period_vs_closing_date
+  name: Lock period covers scheduled closing
+  subtype: business_rule
+  statement: The lock expiration must be on or after the scheduled closing date plus the funding allowance (rescission
+    period for refinances, plus investor delivery time for best-efforts sales); locks that will expire before funding
+    are extended before closing documents are drawn.
+  rationale: Funding on an expired lock forces worst-case repricing at the closing table.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.right_of_rescission_refi, rule.lock_extension_pricing]
+- id: rule.best_efforts_vs_mandatory
+  name: Best-efforts versus mandatory execution
+  subtype: convention
+  statement: Loans sold best-efforts are locked with the investor at the same time as the borrower and carry no
+    pair-off risk; loans in the mandatory pipeline are hedged with TBA MBS forward sales and committed to investors
+    after closing, exposing the company to pair-off fees on fallout.
+  rationale: The execution choice drives both gain on sale and the cost of fallout.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [entity.investor, entity.lock]
+- id: rule.hedge_pull_through_assumption
+  name: Hedge coverage uses pull-through-adjusted pipeline
+  subtype: business_rule
+  statement: The hedged amount is the locked pipeline weighted by milestone-specific pull-through assumptions (for
+    example 60 percent at application lock, 80 percent at conditional approval, 95 percent at clear to close), refreshed
+    monthly from actual 12-month experience.
+  rationale: Hedging the gross pipeline over-hedges and creates losses when rates fall.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [term.pull_through, rule.current_lock]
+- id: rule.hedge_ratio_band
+  name: Hedge ratio band
+  subtype: policy
+  statement: The net hedge position must cover 90 to 105 percent of the pull-through-adjusted interest rate lock
+    commitment exposure at the end of each business day; breaches are reported to the secondary marketing committee
+    the next morning.
+  rationale: Limits unhedged interest-rate risk on the lock pipeline.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.hedge_pull_through_assumption]
+- id: rule.pair_off_allocation
+  name: Pair-off cost allocation
+  subtype: convention
+  statement: Pair-off gains and losses on TBA forward commitments are allocated to products in proportion to the
+    fallout that caused the shortfall, and are reported in hedge results rather than individual loan margin.
+  rationale: Keeps loan-level margin comparable while showing the true cost of fallout.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.best_efforts_vs_mandatory, metric.loan_margin]
+- id: rule.investor_commitment_delivery
+  name: Investor commitment delivery deadline
+  subtype: business_rule
+  statement: Loans committed to an investor on a mandatory basis must be delivered with a complete file before the
+    commitment expiration; late or short deliveries incur pair-off fees and the commitment can be extended only
+    at the investor's extension price.
+  rationale: Delivery discipline protects execution economics.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [entity.investor]
+- id: rule.investor_best_execution
+  name: Best execution selection
+  subtype: business_rule
+  statement: At lock or commitment, each loan is assigned to the investor or agency cash or MBS execution offering
+    the highest net price after servicing release premium, guarantee fee buy-up or buy-down, and delivery cost;
+    overrides require a reason code.
+  rationale: Systematic best execution maximises gain on sale.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [entity.investor, field.gain_on_sale_usd]
+- id: rule.servicing_release_decision
+  name: Servicing retained versus released
+  subtype: policy
+  statement: Conventional agency loans are sold servicing-retained unless the service release premium offered exceeds
+    the modeled MSR value by at least 10 bps; government and jumbo loans are sold servicing-released to aggregators.
+  rationale: Balances immediate cash with long-term servicing value.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.investor_best_execution]
+- id: rule.broker_lock_policy
+  name: Broker channel lock policy
+  subtype: exception
+  statement: In the wholesale channel locks are requested by the broker through the portal, carry the wholesale
+    rate sheet, and are cancelled automatically if the initial disclosure package is not received within 3 business
+    days of lock.
+  rationale: Broker locks have higher fallout and need stricter control.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [field.channel, entity.lock]
+- id: rule.lock_desk_exceptions_log
+  name: Lock exceptions logged
+  subtype: data_quality
+  statement: Every manual override of lock date, price, expiration or adjustments is logged with the approver, timestamp
+    and reason; exceptions without an approver are reversed at end of day.
+  rationale: Manual lock changes are the main source of pricing leakage.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.relock_creates_new_version]
+- id: rule.interest_rate_lock_commitment_valuation
+  name: IRLC fair value
+  subtype: regulatory
+  statement: Interest rate lock commitments and forward sale commitments are derivatives carried at fair value under
+    ASC 815, with IRLC value equal to expected gain at current market adjusted for the pull-through probability;
+    changes in value are recognised in earnings daily.
+  rationale: GAAP requirement for mortgage banking derivatives.
+  topic: pricing_locks
+  owner_role: finance_analyst
+  applies_to: [rule.hedge_pull_through_assumption]
+- id: rule.apor_rate_set_date
+  name: Rate-set date for APOR comparisons
+  subtype: convention
+  statement: The rate-set date used to compare APR with APOR for QM, HPML and HMDA rate spread is the date of the
+    last lock or relock before consummation; for files never locked it is the date final terms were set at Closing
+    Disclosure.
+  rationale: All three regulatory tests must use the same comparison date.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.hmda_rate_spread, rule.current_lock]
+- id: rule.pull_through_funded_definition
+  name: Funded loans in pull-through numerator
+  subtype: convention
+  statement: The pull-through numerator counts loans that reached Funded status in the cohort, regardless of when
+    funding occurred; loans closed but not yet funded at period end are still open.
+  rationale: Only funded loans generate revenue and fulfil the lock commitment.
+  topic: pull_through
+  owner_role: capital_markets
+  applies_to: [term.pull_through, term.funded]
+- id: rule.pull_through_cohort_basis
+  name: Pull-through is measured by cohort
+  subtype: convention
+  statement: Pull-through is computed on a cohort of applications (or locks) by the month they entered, measured
+    once the cohort is seasoned at least 90 days so that open files have resolved; period-over-period ratios of
+    funded-this-month to apps-this-month are labelled velocity, not pull-through.
+  rationale: Mixing time periods misstates conversion when volume is changing.
+  topic: pull_through
+  owner_role: capital_markets
+  applies_to: [term.pull_through]
+- id: rule.pull_through_exclude_open
+  name: Open files excluded from closed-cohort pull-through
+  subtype: convention
+  statement: Closed-cohort pull-through divides funded by funded plus withdrawn, denied and closed-incomplete files,
+    excluding files still in process; the share still open is reported alongside.
+  rationale: Avoids understating conversion for recent cohorts.
+  topic: pull_through
+  owner_role: capital_markets
+  applies_to: [rule.pull_through_cohort_basis]
+- id: rule.lock_pull_through_current_lock
+  name: Lock-based pull-through uses current lock
+  subtype: convention
+  statement: Lock-based pull-through counts each application once using its current lock; relocks and extensions
+    do not add to the denominator, and an application that was locked at any point is in the locked cohort of its
+    first lock month.
+  rationale: Counting lock versions inflates the denominator.
+  topic: pull_through
+  owner_role: capital_markets
+  applies_to: [rule.current_lock, term.pull_through]
+- id: rule.fallout_classification
+  name: Fallout categories
+  subtype: mapping
+  statement: Fallout is classified as market-driven (borrower locked elsewhere or cancelled for better rate), credit
+    (denied or failed conditions), collateral (low appraisal or property issue), borrower (contract cancelled, moved,
+    personal) or operational (lender delay, lock expired); each withdrawal or denial reason code maps to one category.
+  rationale: Market-driven fallout is hedgeable and priced differently from credit fallout.
+  topic: pull_through
+  owner_role: capital_markets
+  applies_to: [rule.withdrawn_reason_required]
+- id: rule.pull_through_by_milestone
+  name: Milestone pull-through curves
+  subtype: business_rule
+  statement: Pull-through assumptions are maintained by milestone, channel, loan purpose and rate-change band since
+    lock (for example rates down more than 25 bps increases fallout of early-milestone locks).
+  rationale: Fallout is highly sensitive to market moves; static assumptions mis-hedge.
+  topic: pull_through
+  owner_role: capital_markets
+  applies_to: [rule.hedge_pull_through_assumption]
+- id: rule.pull_through_channel_split
+  name: Pull-through reported by channel
+  subtype: convention
+  statement: Pull-through is always reported separately for Retail, Wholesale/Broker, Correspondent and Consumer
+    Direct and never blended across channels without volume weights.
+  rationale: Broker and consumer-direct channels have structurally lower conversion.
+  topic: pull_through
+  owner_role: branch_manager
+  applies_to: [field.channel, term.pull_through]
+- id: rule.duplicate_lock_across_channels
+  name: Same borrower locked in two channels
+  subtype: exception
+  statement: When the same borrower and property have locks in two channels (for example retail and consumer direct),
+    only the file that funds is counted; the other is withdrawn with reason duplicate and excluded from both pull-through
+    denominators.
+  rationale: Prevents double counting of a single opportunity.
+  topic: pull_through
+  owner_role: capital_markets
+  applies_to: [rule.application_counting_unit, rule.distinct_applications]
+- id: rule.pull_through_purchase_vs_refi
+  name: Purchase and refinance pull-through separated
+  subtype: convention
+  statement: Purchase and refinance pull-through are reported separately; purchase fallout is driven by contract
+    cancellations and appraisal while refinance fallout is driven by rate moves.
+  rationale: The two behave differently through a rate cycle.
+  topic: pull_through
+  owner_role: capital_markets
+  applies_to: [term.pull_through]
+- id: rule.gross_margin_definition
+  name: Gross margin is revenue only
+  subtype: convention
+  statement: Capital Markets gross margin is total loan revenue (gain on sale plus SRP plus origination fees, net
+    of lender credits and pricing concessions) divided by funded loan amount, in basis points, before origination
+    costs.
+  rationale: Gross margin measures secondary execution and pricing discipline.
+  topic: profitability
+  owner_role: capital_markets
+  applies_to: [metric.loan_margin, rule.revenue]
+- id: rule.net_margin_definition
+  name: Net margin deducts origination cost
+  subtype: convention
+  statement: Finance net margin is total loan revenue minus fully loaded origination cost (LO commission, processing,
+    underwriting, closing, branch overhead allocation) divided by funded loan amount, in basis points.
+  rationale: Net margin is what actually reaches the bottom line.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [metric.loan_margin, field.origination_cost_usd]
+- id: rule.margin_volume_weighted
+  name: Margin aggregated by volume weighting
+  subtype: convention
+  statement: Margin in bps across loans, branches or channels is the sum of dollars divided by the sum of funded
+    amount, never the simple average of loan-level bps.
+  rationale: Simple averages overweight small loans and misstate total margin.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [metric.loan_margin, field.loan_amount_usd]
+- id: rule.revenue_recognition_at_sale
+  name: Gain on sale recognised at sale
+  subtype: regulatory
+  statement: Loans held for sale under the fair value option are marked at fair value from funding; realised gain
+    on sale is recognised when the investor purchases the loan, and the difference between the mark at funding and
+    sale proceeds is reported as realised versus unrealised.
+  rationale: ASC 860 and ASC 825 accounting for loans held for sale.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [field.gain_on_sale_usd]
+- id: rule.fee_income_components
+  name: Fee income components
+  subtype: mapping
+  statement: Fee income includes origination fees, discount points retained, underwriting, processing, application
+    and administration fees; third-party pass-through fees (appraisal, credit report, title, recording) are excluded
+    from revenue.
+  rationale: Pass-through fees are not lender income and inflate margin if included.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [field.fee_income_usd, rule.revenue]
+- id: rule.lender_credits_reduce_revenue
+  name: Lender credits reduce revenue
+  subtype: convention
+  statement: Lender credits given to the borrower at closing, tolerance cures and pricing concessions are recorded
+    as reductions of loan revenue, not as operating expense.
+  rationale: Ensures margin reflects the true price obtained.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [rule.revenue, rule.tolerance_cure_sixty_days]
+- id: rule.lo_comp_in_origination_cost
+  name: LO commission in origination cost
+  subtype: convention
+  statement: Loan officer commission and branch manager overrides are part of direct origination cost on the funded
+    loan; they are accrued at funding using the comp plan bps.
+  rationale: Comp is the largest variable origination cost.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [field.origination_cost_usd, rule.lo_comp_no_term_based]
+- id: rule.cost_allocation_method
+  name: Fixed cost allocation per funded loan
+  subtype: convention
+  statement: Fixed operations and corporate overhead are allocated to funded loans per unit (equal dollars per loan),
+    not per dollar of volume, unless the report is explicitly labelled volume-based.
+  rationale: Per-unit allocation reflects that loans cost roughly the same to process regardless of size.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [field.origination_cost_usd]
+- id: rule.fallout_cost_absorbed
+  name: Cost of non-funded files
+  subtype: convention
+  statement: Costs incurred on withdrawn and denied files (appraisal not reimbursed, credit, staff time) are absorbed
+    into cost per funded loan rather than tracked as separate loss.
+  rationale: Funded loans must pay for all work done.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [field.origination_cost_usd, term.pull_through]
+- id: rule.warehouse_interest_carry
+  name: Warehouse carry in loan profitability
+  subtype: convention
+  statement: Net interest earned while a loan is held for sale (note rate interest minus warehouse line interest
+    from funding to investor purchase) is included in loan-level net profitability.
+  rationale: Long hold periods can turn carry negative when warehouse rates exceed note rates.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [metric.loan_margin]
+- id: rule.repurchase_reserve
+  name: Repurchase reserve provision
+  subtype: policy
+  statement: A repurchase and indemnification reserve is provisioned at sale at a fixed number of bps per product
+    (based on historic loss experience) and reviewed quarterly against actual demands.
+  rationale: GAAP requires recognising the obligation at sale; it is a real cost of origination.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [field.gain_on_sale_usd]
+- id: rule.early_payoff_recapture
+  name: Early payoff premium recapture
+  subtype: business_rule
+  statement: When a sold loan pays off within the investor's EPO window (typically 120 to 180 days), the premium
+    received above par and the SRP must be refunded; recaptured amounts are charged back to the originating branch
+    and, where the comp plan allows, the LO.
+  rationale: Investor contracts require premium recapture, eroding realised margin.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [entity.investor, entity.branch]
+- id: rule.early_payment_default
+  name: Early payment default
+  subtype: business_rule
+  statement: A loan that becomes 60 or more days delinquent within the first three to six payments (per investor
+    contract) is an EPD; the investor may require repurchase, and the loss is booked against the originating branch's
+    profitability.
+  rationale: EPD losses are a significant hidden cost of weak underwriting.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [entity.investor, rule.repurchase_reserve]
+- id: rule.msr_capitalization
+  name: MSR capitalised at sale
+  subtype: regulatory
+  statement: For servicing-retained sales, the fair value of the mortgage servicing right is capitalised at sale
+    and included in gain on sale; subsequent MSR fair value changes are reported in servicing results, not origination
+    margin.
+  rationale: ASC 860-50 accounting; separates origination from servicing economics.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [rule.servicing_release_decision]
+- id: rule.margin_report_basis_date
+  name: Margin reported on funding date
+  subtype: convention
+  statement: Loan margin is reported in the month the loan funds; hedge gains and losses are reported in the month
+    incurred and are not reallocated to funded months unless the report is labelled hedge-adjusted.
+  rationale: Keeps period close consistent while hedge results are shown separately.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [metric.loan_margin, term.funded]
+- id: rule.hedge_results_separate
+  name: Hedge results separate from loan margin
+  subtype: convention
+  statement: Loan-level margin uses the investor price at lock, with hedge gains and losses reported as a separate
+    line; total secondary gain equals loan margin plus hedge result.
+  rationale: Isolating hedge performance shows whether pricing or hedging drove results.
+  topic: profitability
+  owner_role: capital_markets
+  applies_to: [metric.loan_margin, rule.hedge_ratio_band]
+- id: rule.bps_convention
+  name: Basis point convention
+  subtype: convention
+  statement: One basis point is 0.01 percent; margins and prices in bps are calculated on the funded base loan amount
+    (excluding financed upfront MIP or VA funding fee) unless stated otherwise.
+  rationale: Financed premiums are not lender volume and dilute margin.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [metric.loan_margin, field.loan_amount_usd]
+- id: rule.gain_on_sale_includes_srp
+  name: SRP included in gain on sale
+  subtype: mapping
+  statement: Gain on sale is investor price minus par multiplied by loan amount, plus service release premium, plus
+    or minus guarantee fee buy-up or buy-down proceeds, less investor fees; LLPAs paid to the agency reduce it.
+  rationale: Different systems split these items differently; this mapping keeps them comparable.
+  topic: profitability
+  owner_role: capital_markets
+  applies_to: [field.gain_on_sale_usd]
+- id: rule.profitability_cost_per_loan_periodic
+  name: Cost per loan calculated monthly
+  subtype: convention
+  statement: Fully loaded cost per funded loan is calculated monthly as total production expense (compensation,
+    occupancy, technology, marketing, overhead allocation) divided by funded units, with a rolling three-month average
+    used for loan-level net margin.
+  rationale: Monthly volume swings make single-month cost noisy.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [field.origination_cost_usd]
+- id: rule.branch_attribution_at_application
+  name: Branch attribution
+  subtype: convention
+  statement: A loan is attributed to the branch and loan officer assigned at application; reassignments after application
+    change servicing responsibility but credit for volume and pull-through stays with the original unless the regional
+    manager approves a transfer in the LOS.
+  rationale: Stable attribution prevents gaming of production credit.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [entity.branch, entity.loan_officer]
+- id: rule.branch_plan_units_and_volume
+  name: Plan measured in units and volume
+  subtype: convention
+  statement: Branch production plans set monthly targets in funded units and funded dollar volume; volume vs plan
+    uses funded units by default and dollar volume only when labelled.
+  rationale: Units reflect workload; volume reflects revenue.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [metric.volume_vs_plan, doc.branch_plan]
+- id: rule.branch_plan_pacing
+  name: Plan pacing by business day
+  subtype: convention
+  statement: Month-to-date pace compares funded units to the plan prorated by business days elapsed in the month
+    (not calendar days); a branch is behind plan when pace is under 90 percent of prorated plan.
+  rationale: Calendar proration makes branches look behind early in months with weekends up front.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [metric.volume_vs_plan, rule.business_day]
+- id: rule.lo_minimum_production
+  name: Loan officer minimum production
+  subtype: policy
+  statement: Active loan officers are expected to fund at least 3 loans per month on a rolling three-month average;
+    LOs below the minimum for two consecutive quarters enter a performance plan. LOs in their first 6 months are
+    exempt.
+  rationale: Low-producing LOs carry fixed licensing, technology and support costs.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [entity.loan_officer]
+- id: rule.active_loan_officer_definition
+  name: Active loan officer
+  subtype: convention
+  statement: A loan officer is active in a month when employed, licensed and assigned at least one application in
+    that month or the prior two; LOs on leave or terminated before the 15th are excluded from per-LO averages.
+  rationale: Per-LO productivity is distorted by including inactive staff.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [entity.loan_officer, rule.lo_minimum_production]
+- id: rule.branch_net_income_definition
+  name: Branch net income
+  subtype: convention
+  statement: Branch net income equals revenue on loans attributed to the branch minus branch direct expenses (compensation,
+    occupancy, marketing), pricing concessions, extension costs, EPO and EPD chargebacks, and the corporate allocation
+    per funded unit.
+  rationale: Holds branch managers accountable for the costs they control and the risk they originate.
+  topic: branches
+  owner_role: finance_analyst
+  applies_to: [rule.branch_attribution_at_application, rule.pricing_concession_authority]
+- id: rule.branch_manager_override
+  name: Branch manager override compensation
+  subtype: policy
+  statement: Branch managers earn an override in bps on funded volume of LOs in their branch, subject to the same
+    LO compensation rule restrictions, plus a quarterly bonus on branch net income that may consider profitability
+    but not individual loan terms.
+  rationale: Reg Z permits profit-based bonuses within limits; comp must still not vary by terms.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [rule.lo_comp_no_term_based]
+- id: rule.new_branch_ramp
+  name: New branch ramp exception
+  subtype: exception
+  statement: Branches open less than 12 months are measured against a ramp plan (25, 50, 75 and 100 percent of steady-state
+    plan by quarter) and excluded from below-plan rankings.
+  rationale: New branches need time to build referral pipelines.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [metric.volume_vs_plan]
+- id: rule.branch_scorecard_weights
+  name: Branch scorecard composition
+  subtype: convention
+  statement: The branch scorecard weights volume vs plan 35 percent, net margin 25 percent, pull-through 15 percent,
+    cycle time 10 percent, post-close QC defect rate 10 percent and customer satisfaction 5 percent.
+  rationale: Balances growth against profitability, speed and quality.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [metric.volume_vs_plan, metric.loan_margin, term.pull_through, term.cycle_time]
+- id: rule.lo_pipeline_capacity
+  name: LO pipeline capacity
+  subtype: business_rule
+  statement: A loan officer with more than 40 active pipeline files or more than 15 files past stage SLA is flagged
+    for assistant support or lead redistribution.
+  rationale: Overloaded LOs drive fallout and borrower complaints.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [entity.loan_officer, rule.stuck_file_alert]
+- id: rule.lead_distribution
+  name: Company lead distribution
+  subtype: policy
+  statement: Company-generated leads are distributed round-robin among eligible LOs weighted by trailing 90-day
+    lead-to-application conversion; LOs below 10 percent conversion receive no new company leads for the next month.
+  rationale: Rewards LOs who convert leads and protects marketing spend.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [entity.loan_officer]
+- id: rule.branch_mapping_changes
+  name: Branch code history
+  subtype: mapping
+  statement: Branch merges, closures and renumbering are stored with effective dates; historical loans keep their
+    original branch code and reports roll them up to the successor branch through the mapping table.
+  rationale: Rewriting branch codes breaks year-over-year comparisons.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [entity.branch]
+- id: rule.loan_amount_thousands_detection
+  name: Detect loan amounts entered in thousands
+  subtype: data_quality
+  statement: A loan amount below 10,000 on a first-lien mortgage application is treated as entered in thousands
+    of dollars and multiplied by 1,000 when the source system or branch is on the known legacy list; otherwise it
+    is flagged for correction rather than converted.
+  rationale: Some legacy LOS branches key amounts in thousands, which understates volume by a factor of 1,000.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.units_policy, field.loan_amount_usd]
+- id: rule.utc_to_eastern
+  name: Timestamps converted to Eastern before dating
+  subtype: data_quality
+  statement: LOS milestone timestamps are stored in UTC and must be converted to America/New_York before deriving
+    the business date, so that an event at 02:00 UTC belongs to the previous Eastern day.
+  rationale: Without conversion, evening events shift to the next day and distort business-day counts.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.business_day, field.milestone_time]
+- id: rule.duplicate_load_dedup
+  name: De-duplicate double-loaded applications
+  subtype: data_quality
+  statement: Rows sharing the same app_id are duplicates from reloads; keep the row with the latest load timestamp.
+    Rows with different app_id but the same borrower_ref, property address and purpose within 30 days are flagged
+    as probable re-registrations for review.
+  rationale: Duplicate loads inflate counts and volume.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.distinct_applications, entity.application]
+- id: rule.milestone_order_check
+  name: Milestone timestamps must be monotonic
+  subtype: data_quality
+  statement: A milestone timestamp earlier than the timestamp of a preceding milestone in the standard sequence
+    (for example Funded before Clear to Close) is flagged; cycle time calculations exclude flagged files until corrected.
+  rationale: Out-of-order timestamps produce negative or impossible cycle times.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.milestone_sequence, field.milestone_time]
+- id: rule.funding_after_application
+  name: Funding date after application date
+  subtype: data_quality
+  statement: Funding date must be on or after application date and on or after closing date; for purchase loans
+    funding before the closing date is an error, for refinances funding must be at least three business days after
+    closing.
+  rationale: Catches keying errors and rescission violations.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [term.funded, field.application_date, rule.right_of_rescission_refi]
+- id: rule.fico_range_check
+  name: Credit score range
+  subtype: data_quality
+  statement: Credit scores must be integers between 300 and 850; a value of 0, 999 or blank means no score and must
+    be stored as null with a no-score indicator, never averaged as zero.
+  rationale: Sentinel values distort average FICO and pricing grids.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.representative_credit_score]
+- id: rule.ltv_range_check
+  name: LTV range check
+  subtype: data_quality
+  statement: LTV and CLTV must be between 1 and 105 percent (up to 100 percent for VA and USDA, 96.5 for FHA purchase);
+    values above 105 or stored as fractions (for example 0.8 instead of 80) are flagged.
+  rationale: Mixed fraction and percent storage is a common integration error.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.loan_amount_usd]
+- id: rule.dti_range_check
+  name: DTI range check
+  subtype: data_quality
+  statement: DTI must be between 0 and 65 percent; values above 65 are flagged for manual review and values stored
+    as fractions are converted to percent.
+  rationale: Catches unit and keying errors before reporting.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.dti_calculation_basis]
+- id: rule.channel_code_mapping
+  name: Channel code mapping
+  subtype: mapping
+  statement: 'Source channel codes map to reporting channels: R or RET = Retail; W, WHL or BRK = Wholesale/Broker;
+    C or COR = Correspondent; CD, DTC or ONL = Consumer Direct. Unmapped codes are reported as Unknown and corrected
+    within 5 business days.'
+  rationale: Systems use different channel codes; consistent mapping is required for channel reporting.
+  topic: pull_through
+  owner_role: ops_lead
+  applies_to: [field.channel]
+- id: rule.product_code_mapping
+  name: Product mapping
+  subtype: mapping
+  statement: 'Investor and LOS product codes map to reporting products by agency, amortisation and term: Conventional
+    30 (agency fixed 30-year conforming), Conventional 15, Conventional ARM, High Balance, Jumbo, FHA 30, VA 30,
+    USDA and Non-QM; codes are maintained in the product master by capital markets.'
+  rationale: Product names vary across LOS, pricing engine and investors.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [field.product]
+- id: rule.loan_purpose_mapping
+  name: Loan purpose mapping
+  subtype: mapping
+  statement: Loan purpose is reported as Purchase, Rate-Term Refinance, Cash-Out Refinance or Construction-to-Permanent;
+    a refinance is cash-out when the borrower receives more than the lesser of 2 percent of the loan amount or USD
+    2,000.
+  rationale: Agency definition of limited cash-out drives pricing and LTV limits.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.product]
+- id: rule.status_mapping_los
+  name: LOS status to reporting status
+  subtype: mapping
+  statement: 'LOS statuses map to reporting statuses: Active, Submitted, Approved, Suspended and Clear to Close
+    = In Process; Funded and Purchased = Funded; Withdrawn, Cancelled = Withdrawn; Denied, Counter-offer Declined
+    = Denied; Incomplete = Closed Incomplete.'
+  rationale: The LOS status list is much longer than the reporting status list.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.application_status, rule.hmda_action_taken_codes]
+- id: rule.lock_status_mapping
+  name: Lock status mapping
+  subtype: mapping
+  statement: Pricing engine lock statuses map to Locked (active, not expired), Extended (active after one or more
+    extensions), Expired (past expiration and not funded or relocked), Relocked, and Cancelled; Locked and Extended
+    together count as active locks.
+  rationale: Pricing engines expose many intermediate states.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [field.lock_status, process.lock_lifecycle]
+- id: rule.investor_name_normalisation
+  name: Investor name normalisation
+  subtype: mapping
+  statement: Investor names are normalised to the investor master by ID (for example FNMA, Fannie Mae and Fannie
+    Mae Cash Window = Fannie Mae); portfolio retained loans are reported under the investor Portfolio, not left
+    blank.
+  rationale: Free-text investor names fragment investor reporting.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [entity.investor]
+- id: rule.missing_investor_before_sale
+  name: Unsold loans have no investor
+  subtype: exception
+  statement: A funded loan not yet purchased has investor Unsold (held for sale) until purchased; it is not assigned
+    the committed investor for revenue reporting until the purchase advice is received.
+  rationale: Commitments can be cancelled; only purchase advice confirms the investor.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [entity.investor, rule.revenue_recognition_at_sale]
+- id: rule.lock_expiration_reporting
+  name: Expiring locks are counted on current active locks
+  subtype: convention
+  statement: Locks expiring in the next N days counts only current lock versions with status Locked or Extended,
+    expiration date between today and today plus N, and application not funded, withdrawn or denied.
+  rationale: Prevents counting superseded or dead locks.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.current_lock, field.lock_status]
+- id: rule.lock_extended_once_flag
+  name: Extended at least once
+  subtype: convention
+  statement: A lock counts as extended when any version for the application has an extension event or status Extended,
+    even if the current version has since been relocked; the count is distinct applications.
+  rationale: Extension frequency is measured per application, not per version.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.current_lock, field.lock_sequence]
+- id: rule.amount_unit_in_metadata
+  name: Amount unit recorded in metadata
+  subtype: data_quality
+  statement: Every dollar column in reporting tables must declare its unit (USD or kUSD) in the data catalogue;
+    aggregations across sources convert to whole dollars first.
+  rationale: Silent mixing of thousands and dollars breaks volume and margin.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [rule.units_policy]
+- id: rule.reporting_as_of_snapshot
+  name: Pipeline snapshots as of end of day Eastern
+  subtype: convention
+  statement: Pipeline counts are snapshots taken at 11:59 p.m. Eastern on the as-of date; trend reports use these
+    snapshots rather than recomputing from current status, which would rewrite history.
+  rationale: Status changes after the fact must not alter historical pipeline numbers.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.utc_to_eastern, field.application_status]
+- id: rule.federal_holiday_calendar
+  name: Business-day calendar
+  subtype: convention
+  statement: The reporting business-day calendar excludes Saturdays, Sundays and Federal Reserve holidays; the TRID
+    specific business-day calendar excludes only Sundays and federal public holidays and is maintained separately.
+  rationale: Operational and regulatory day counts differ and must not be confused.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.business_day, rule.loan_estimate_seven_day_waiting]
+- id: rule.cycle_time_start_end
+  name: Cycle time start and end points
+  subtype: convention
+  statement: Application-to-funding cycle time runs from the application date to the funding date in business days,
+    excluding the start day; stage cycle times run between first-entry milestone timestamps. Files not funded are
+    excluded.
+  rationale: Consistent endpoints make branch and period comparisons valid.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [term.cycle_time, rule.milestone_first_entry_counts]
+- id: rule.apr_tolerance
+  name: APR accuracy tolerance
+  subtype: regulatory
+  statement: The disclosed APR is accurate if within 1/8 of a percentage point of the actual APR for regular transactions
+    and 1/4 point for irregular transactions (for example construction loans); a disclosed finance charge is accurate
+    if not understated by more than USD 100.
+  rationale: Reg Z 1026.22 and 1026.18; inaccuracy beyond tolerance triggers re-disclosure and possible rescission.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.cd_redisclosure_new_waiting]
+- id: rule.glba_privacy_notice
+  name: Privacy notice and safeguards
+  subtype: regulatory
+  statement: An initial privacy notice is delivered no later than when the customer relationship is established
+    (at closing), and nonpublic personal information may be shared with non-affiliates only as permitted under the
+    notice and opt-out rules; borrower files are encrypted at rest and in transit.
+  rationale: Gramm-Leach-Bliley Act Privacy and Safeguards Rules.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [entity.application]
+- id: rule.homeownership_counseling_list
+  name: Homeownership counseling list
+  subtype: regulatory
+  statement: A list of ten HUD-approved homeownership counseling organisations near the borrower must be provided
+    within three business days of application for all federally related mortgage loans except reverse mortgages
+    and timeshares.
+  rationale: RESPA / Reg X 1024.20.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.trid_application_definition]
+- id: rule.appraisal_order_timing
+  name: Appraisal ordered after intent to proceed
+  subtype: business_rule
+  statement: The appraisal is ordered through the AMC within 1 business day after intent to proceed and appraisal
+    fee collection; expected inspection within 5 business days and report delivery within 10 business days are tracked
+    as vendor SLAs.
+  rationale: Appraisal is often the longest dependency in the pipeline.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.intent_to_proceed_before_fees, rule.appraiser_independence]
+- id: rule.reconsideration_of_value
+  name: Reconsideration of value process
+  subtype: policy
+  statement: Borrowers may request one reconsideration of value per appraisal through a standard form submitted
+    to the AMC with up to five alternative comparable sales; the request and outcome are logged, and LOs may not
+    communicate with the appraiser directly.
+  rationale: Agency ROV requirements and fair-lending concerns about valuation bias.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.appraiser_independence]
+- id: rule.title_commitment_review
+  name: Title commitment review
+  subtype: business_rule
+  statement: The title commitment must be reviewed before clear to close to confirm vesting matches the borrower,
+    all prior liens will be paid, the legal description matches the appraisal and survey exceptions are acceptable;
+    the closing protection letter must name the closing agent.
+  rationale: Title defects block investor purchase.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [process.loan_lifecycle]
+- id: rule.closing_agent_approval
+  name: Approved closing agents only
+  subtype: policy
+  statement: Loans may close only with settlement agents on the approved vendor list (licensed, insured, with errors
+    and omissions and fidelity coverage); wiring instructions are verified by phone to a known number before disbursement.
+  rationale: Wire fraud and agent defalcation are major funding losses.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [term.funded]
+- id: rule.funding_conditions_cleared
+  name: Funding authorisation
+  subtype: business_rule
+  statement: Funds are released only after all prior-to-funding conditions are cleared, signed closing documents
+    are received or e-closing is complete, rescission has expired where applicable and the lock is unexpired.
+  rationale: Funding with open conditions creates unsalable loans.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [term.funded, rule.condition_categories, rule.lock_period_vs_closing_date]
+- id: rule.post_closing_trailing_docs
+  name: Trailing documents within 120 days
+  subtype: business_rule
+  statement: Final title policy and recorded security instrument must be received and delivered to the investor
+    or custodian within 120 days of closing; items aged over 90 days are escalated to the title agent.
+  rationale: Investors and agencies require complete collateral files.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.investor_commitment_delivery]
+- id: rule.purchase_suspense_resolution
+  name: Investor suspense resolved within 5 business days
+  subtype: business_rule
+  statement: Loans suspended by an investor at purchase review must have conditions cleared within 5 business days;
+    loans unpurchased 30 days after funding are reported as aged held-for-sale.
+  rationale: Aged loans tie up warehouse capacity and earn negative carry.
+  topic: profitability
+  owner_role: ops_lead
+  applies_to: [rule.warehouse_interest_carry, entity.investor]
+- id: rule.warehouse_aging_limit
+  name: Warehouse dwell limit
+  subtype: policy
+  statement: Loans may remain on a warehouse line for no longer than the lender's dwell limit (commonly 45 to 60
+    days for agency loans); loans approaching the limit are moved to an aged sub-limit at a higher advance haircut
+    or must be repurchased with company cash.
+  rationale: Warehouse covenants cap aging; breaches reduce liquidity.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [rule.purchase_suspense_resolution]
+- id: rule.scrap_and_dent_pricing
+  name: Scratch-and-dent loan sales
+  subtype: exception
+  statement: Loans rejected by investors for defects that cannot be cured are sold as scratch-and-dent through bulk
+    bids, and the loss versus original lock price is booked against the originating branch and the product.
+  rationale: Defective loans lose value; attributing the loss reinforces quality.
+  topic: profitability
+  owner_role: capital_markets
+  applies_to: [rule.investor_best_execution, rule.branch_net_income_definition]
+- id: rule.investor_purchase_reconciliation
+  name: Investor purchase advice reconciliation
+  subtype: data_quality
+  statement: Each purchase advice is reconciled to the expected proceeds (principal, price, SRP, interest, fees)
+    within 2 business days; differences greater than USD 50 are researched and recorded as investor price adjustments.
+  rationale: Unreconciled differences leak margin unnoticed.
+  topic: profitability
+  owner_role: finance_analyst
+  applies_to: [field.gain_on_sale_usd, entity.investor]
+- id: rule.marketing_trigger_terms
+  name: Advertising trigger terms
+  subtype: regulatory
+  statement: Mortgage advertising that states a trigger term (down payment, number of payments, payment amount or
+    finance charge) must also disclose the down payment, terms of repayment and APR; rates may not be advertised
+    without the APR given equal prominence.
+  rationale: Reg Z 1026.24 and the MAP Rule.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [entity.branch]
+- id: rule.branch_complaint_tracking
+  name: Complaint logging and response
+  subtype: regulatory
+  statement: Every borrower complaint, written or verbal, is logged within 1 business day, acknowledged within 5
+    business days and resolved within 30 calendar days; complaints alleging discrimination are escalated to compliance
+    the same day.
+  rationale: Regulators review complaint management; untracked complaints are a UDAAP risk.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [entity.branch]
+- id: rule.udaap_marketing_review
+  name: Marketing compliance pre-approval
+  subtype: policy
+  statement: All branch and LO advertising, including social media posts with rate or payment information, must
+    be approved by compliance before publication and retained for two years.
+  rationale: UDAAP and Reg Z advertising rules apply to individual LO posts.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [rule.marketing_trigger_terms]
+- id: rule.lo_license_renewal
+  name: Loan officer license renewal
+  subtype: regulatory
+  statement: Each loan officer must complete required NMLS continuing education and renew state licenses by December
+    31; LOs not renewed by the deadline are suspended from taking applications in that state on January 1.
+  rationale: SAFE Act renewal requirements.
+  topic: branches
+  owner_role: branch_manager
+  applies_to: [rule.safe_act_licensing_check]
+- id: rule.pipeline_review_cadence
+  name: Weekly pipeline review
+  subtype: policy
+  statement: Every branch reviews its active pipeline weekly, file by file, covering closing date, lock expiration,
+    outstanding conditions and stuck-file alerts; results are recorded in the LOS notes.
+  rationale: A regular cadence surfaces locks at risk and stalled files early.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.stale_file_definition, rule.stuck_file_alert]
+- id: rule.expiring_lock_alert
+  name: Expiring lock alert
+  subtype: business_rule
+  statement: Locks expiring within 7 calendar days on files not yet clear to close generate a daily alert to the
+    LO, processor and lock desk; an extension decision must be recorded at least 2 business days before expiration.
+  rationale: Late extension decisions cause expired locks and worst-case relocks.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.current_lock, rule.lock_extension_pricing]
+- id: rule.lock_desk_segregation
+  name: Pricing segregation of duties
+  subtype: policy
+  statement: Loan officers may request but not execute locks; only lock desk staff may enter or change lock terms,
+    and rate sheet changes require a second capital markets approver.
+  rationale: Segregation of duties prevents unauthorised pricing changes.
+  topic: pricing_locks
+  owner_role: capital_markets
+  applies_to: [rule.lock_desk_exceptions_log]
+- id: rule.pre_approval_letter_controls
+  name: Preapproval letter controls
+  subtype: policy
+  statement: Preapproval letters are issued only after an underwriter has reviewed credit, income and assets and
+    are valid for 90 days; LOs may not alter amounts on issued letters.
+  rationale: Inflated preapprovals cause purchase fallout and reputational damage.
+  topic: pull_through
+  owner_role: ops_lead
+  applies_to: [rule.preapproval_not_application]
+- id: rule.counter_offer_handling
+  name: Counter-offer handling
+  subtype: regulatory
+  statement: When the lender offers different terms than requested (for example a lower amount or higher rate tier)
+    and the applicant does not accept within 30 days, the file is reported as denied with an adverse action notice;
+    if accepted it proceeds as a new loan structure.
+  rationale: Reg B 1002.9(a)(1)(iv) and HMDA counter-offer treatment.
+  topic: pull_through
+  owner_role: ops_lead
+  applies_to: [rule.denial_vs_withdrawal, rule.adverse_action_30_days]
+- id: rule.credit_decision_sla
+  name: Initial underwriting decision SLA
+  subtype: business_rule
+  statement: Underwriting must issue an initial decision (approve with conditions, suspend or deny recommendation)
+    within 2 business days of a complete submission and review resubmitted conditions within 1 business day.
+  rationale: Underwriting turn time is the main controllable driver of cycle time.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [rule.stuck_file_alert, term.cycle_time]
+- id: rule.data_retention_pipeline_history
+  name: Pipeline history retained
+  subtype: data_quality
+  statement: Milestone, lock and status history tables are append-only and retained for at least 7 years; deletes
+    are prohibited and corrections are made by adding superseding rows.
+  rationale: Regulatory look-backs, repurchase defence and trend reporting need full history.
+  topic: pipeline
+  owner_role: ops_lead
+  applies_to: [field.milestone_time, rule.relock_creates_new_version]
