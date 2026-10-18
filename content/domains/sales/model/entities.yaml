@@ -1,0 +1,2778 @@
+- id: entity.contact
+  name: Contact
+  description: A named person at an account who is involved in buying, using or approving the product; linked to deals through contact roles.
+  id_pattern: CON-\d{6}
+  example: CON-004821
+  relations:
+  - kind: part_of
+    to: entity.account
+  synonyms:
+  - person
+  - buyer contact
+  topic: deals
+- id: entity.lead
+  name: Lead
+  description: An unqualified prospect record (person plus company) captured from a form, list, event or outbound effort; converted into a contact, account and deal once qualified.
+  id_pattern: LD-\d{7}
+  example: LD-0193344
+  synonyms:
+  - prospect
+  - inquiry
+  topic: marketing
+- id: entity.opportunity_contact_role
+  name: Opportunity contact role
+  description: Junction record linking a contact to a deal with a buying role such as Economic Buyer, Champion, Technical Evaluator or Legal; drives contact-level attribution.
+  id_pattern: OCR-\d{7}
+  example: OCR-0045512
+  relations:
+  - kind: part_of
+    to: entity.deal
+  - kind: related_to
+    to: entity.contact
+  synonyms:
+  - contact role
+  - deal contact
+  topic: deals
+- id: entity.ultimate_parent_account
+  name: Ultimate parent account
+  description: The top company in a corporate family tree; used to roll up ARR, white space and territory ownership across subsidiaries.
+  id_pattern: UPA-\d{5}
+  example: UPA-00318
+  relations:
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - global ultimate
+  - top parent
+  - corporate parent
+  topic: pipeline
+- id: entity.account_hierarchy_link
+  name: Account hierarchy link
+  description: A parent-child relationship between two accounts (subsidiary, division, acquired company) with effective dates, used for roll-ups and named-account coverage.
+  id_pattern: AHL-\d{6}
+  example: AHL-000912
+  relations:
+  - kind: related_to
+    to: entity.account
+  - kind: related_to
+    to: entity.ultimate_parent_account
+  synonyms:
+  - parent account link
+  - corporate family link
+  topic: pipeline
+- id: entity.buying_group
+  name: Buying group
+  description: The set of contacts at one account who jointly evaluate a specific solution; tracked in ABM programs to measure engagement breadth rather than single-lead activity.
+  id_pattern: BG-\d{5}
+  example: BG-02231
+  relations:
+  - kind: part_of
+    to: entity.account
+  - kind: related_to
+    to: entity.contact
+  synonyms:
+  - buying committee
+  - decision-making unit
+  - DMU
+  topic: marketing
+- id: entity.account_team_member
+  name: Account team member
+  description: A user assigned to an account in a defined role (AE, SE, CSM, partner manager, exec sponsor) with access level and start date.
+  id_pattern: ATM-\d{6}
+  example: ATM-013377
+  relations:
+  - kind: part_of
+    to: entity.account
+  - kind: related_to
+    to: entity.rep
+  synonyms:
+  - account team
+  - coverage role
+  topic: deals
+- id: entity.customer_legal_entity
+  name: Customer legal entity
+  description: The registered company that signs the contract and is invoiced, distinct from the CRM account when a customer buys through a subsidiary or holding company.
+  id_pattern: CLE-\d{5}
+  example: CLE-00742
+  relations:
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - bill-to entity
+  - contracting entity
+  topic: deals
+- id: entity.company_firmographic_record
+  name: Company firmographic record
+  description: A third-party company profile keyed by D-U-N-S number carrying employee count, revenue band, SIC/NAICS and family tree, used to enrich accounts and assign segment.
+  id_pattern: \d{9}
+  example: '804735132'
+  relations:
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - DUNS record
+  - enrichment profile
+  topic: marketing
+- id: entity.account_address
+  name: Account address
+  description: A billing, shipping or headquarters address for an account; country and state drive territory assignment, tax and currency.
+  id_pattern: ADR-\d{7}
+  example: ADR-0098812
+  relations:
+  - kind: part_of
+    to: entity.account
+  synonyms:
+  - billing address
+  - HQ address
+  topic: pipeline
+- id: entity.economic_buyer
+  name: Economic buyer
+  description: The contact with final budget authority for a deal, recorded as a contact role and validated during qualification; deals without an identified economic buyer forecast poorly.
+  id_pattern: EB-\d{6}
+  example: EB-004410
+  relations:
+  - kind: related_to
+    to: entity.contact
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - EB
+  - budget holder
+  - signer
+  topic: win_rate
+- id: entity.champion
+  name: Champion
+  description: An internal advocate at the customer who has influence, sells on the vendor's behalf and has been tested; a core MEDDICC element.
+  id_pattern: CHP-\d{6}
+  example: CHP-007731
+  relations:
+  - kind: related_to
+    to: entity.contact
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - internal advocate
+  - coach
+  topic: win_rate
+- id: entity.executive_sponsor_assignment
+  name: Executive sponsor assignment
+  description: Pairing of a vendor executive with a strategic account or large deal to build peer-level relationships with the customer's executives.
+  id_pattern: ESA-\d{5}
+  example: ESA-00119
+  relations:
+  - kind: related_to
+    to: entity.account
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - exec sponsor
+  - executive alignment
+  topic: deals
+- id: entity.ideal_customer_profile
+  name: Ideal customer profile
+  description: A versioned definition of the firmographic, technographic and behavioural traits of accounts most likely to buy and retain; used for scoring and targeting.
+  id_pattern: ICP-[A-Z]{2,6}-\d{2}
+  example: ICP-FINSVC-02
+  synonyms:
+  - ICP
+  - target profile
+  topic: marketing
+- id: entity.target_account_list
+  name: Target account list
+  description: A curated list of named accounts selected for account-based marketing for a fiscal year, usually tiered 1:1, 1:few and 1:many.
+  id_pattern: TAL-FY\d{2}-\d{3}
+  example: TAL-FY25-014
+  relations:
+  - kind: related_to
+    to: entity.ideal_customer_profile
+  synonyms:
+  - ABM list
+  - named target list
+  topic: marketing
+- id: entity.abm_account_tier
+  name: ABM account tier assignment
+  description: The tier (1:1, 1:few, 1:many) assigned to a target account for a period, determining budget and level of personalised marketing.
+  id_pattern: ABT-\d{6}
+  example: ABT-000381
+  relations:
+  - kind: part_of
+    to: entity.target_account_list
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - ABM tier
+  - account tier
+  topic: marketing
+- id: entity.persona_definition
+  name: Buyer persona
+  description: A documented buyer archetype (e.g. CISO, VP Finance, IT Director) with pains, priorities and messaging; contacts are mapped to personas by title.
+  id_pattern: PER-[A-Z]{3,8}
+  example: PER-CISO
+  synonyms:
+  - persona
+  - buyer archetype
+  topic: marketing
+- id: entity.opportunity_line_item
+  name: Opportunity line item
+  description: A product line on a deal with quantity, list price, discount and term; the sum of line items forms the deal amount before a quote is synced.
+  id_pattern: OLI-\d{8}
+  example: OLI-00456120
+  relations:
+  - kind: part_of
+    to: entity.deal
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - opportunity product
+  - deal line
+  topic: deals
+- id: entity.stage_history_entry
+  name: Stage history entry
+  description: An immutable record of a deal entering a stage with timestamp, amount and close date at that moment; the basis for velocity, conversion and slippage analysis.
+  id_pattern: SH-\d{9}
+  example: SH-000318842
+  relations:
+  - kind: part_of
+    to: entity.deal
+  synonyms:
+  - stage change
+  - opportunity history
+  topic: pipeline
+- id: entity.opportunity_split
+  name: Opportunity split
+  description: Allocation of a deal's revenue or overlay credit across several reps by percentage; revenue splits must total 100%, overlay splits may exceed it.
+  id_pattern: SPL-\d{7}
+  example: SPL-0021190
+  relations:
+  - kind: part_of
+    to: entity.deal
+  - kind: related_to
+    to: entity.rep
+  synonyms:
+  - deal split
+  - credit split
+  topic: bookings
+- id: entity.opportunity_team_member
+  name: Opportunity team member
+  description: A user attached to one deal in a role such as Sales Engineer, Partner Manager or Deal Desk, without necessarily receiving split credit.
+  id_pattern: OTM-\d{7}
+  example: OTM-0067123
+  relations:
+  - kind: part_of
+    to: entity.deal
+  - kind: related_to
+    to: entity.rep
+  synonyms:
+  - deal team
+  - pursuit team
+  topic: deals
+- id: entity.competitor
+  name: Competitor
+  description: A rival vendor tracked in the CRM so deals can record who else is in the evaluation and losses can be attributed.
+  id_pattern: CMP-\d{3}
+  example: CMP-027
+  synonyms:
+  - competing vendor
+  - rival
+  topic: win_rate
+- id: entity.opportunity_competitor
+  name: Opportunity competitor
+  description: A competitor present on a specific deal with its strengths, weaknesses and whether it was the primary alternative.
+  id_pattern: OPC-\d{7}
+  example: OPC-0011873
+  relations:
+  - kind: part_of
+    to: entity.deal
+  - kind: related_to
+    to: entity.competitor
+  synonyms:
+  - deal competitor
+  - competitive presence
+  topic: win_rate
+- id: entity.mutual_action_plan
+  name: Mutual action plan
+  description: A shared timeline agreed with the buyer listing the steps, owners and dates to reach signature and go-live; strong predictor of forecast accuracy.
+  id_pattern: MAP-\d{6}
+  example: MAP-003310
+  relations:
+  - kind: part_of
+    to: entity.deal
+  synonyms:
+  - MAP
+  - close plan
+  - joint execution plan
+  topic: deals
+- id: entity.map_milestone
+  name: Mutual action plan milestone
+  description: One dated step in a mutual action plan such as security review, legal redlines or executive sign-off, with buyer and seller owners and status.
+  id_pattern: MAPM-\d{7}
+  example: MAPM-0019842
+  relations:
+  - kind: part_of
+    to: entity.mutual_action_plan
+  synonyms:
+  - MAP step
+  - close plan milestone
+  topic: deals
+- id: entity.qualification_scorecard
+  name: Qualification scorecard
+  description: A structured assessment of a deal against a methodology such as MEDDICC or BANT, scoring each element to judge deal health and forecast category.
+  id_pattern: QSC-\d{7}
+  example: QSC-0004471
+  relations:
+  - kind: part_of
+    to: entity.deal
+  synonyms:
+  - MEDDICC scorecard
+  - BANT assessment
+  - deal qualification
+  topic: win_rate
+- id: entity.decision_criteria_item
+  name: Decision criteria item
+  description: One requirement the buyer will use to choose a vendor (technical, commercial or legal), with weighting and the vendor's assessed fit.
+  id_pattern: DCI-\d{7}
+  example: DCI-0002239
+  relations:
+  - kind: part_of
+    to: entity.qualification_scorecard
+  synonyms:
+  - buying criteria
+  - evaluation criterion
+  topic: win_rate
+- id: entity.paper_process_step
+  name: Paper process step
+  description: A step in the customer's procurement and signature path (vendor onboarding, security review, legal, PO issuance), tracked to avoid slipped close dates.
+  id_pattern: PPS-\d{6}
+  example: PPS-005521
+  relations:
+  - kind: part_of
+    to: entity.deal
+  synonyms:
+  - procurement step
+  - paper process
+  topic: deals
+- id: entity.deal_review
+  name: Deal review
+  description: A structured inspection of a large or at-risk deal by sales leadership, recording findings, risks and agreed actions.
+  id_pattern: DRV-\d{6}
+  example: DRV-002980
+  relations:
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - deal inspection
+  - opportunity review
+  topic: pipeline
+- id: entity.win_loss_review
+  name: Win-loss review
+  description: A post-decision analysis of a closed deal, often including a buyer interview, capturing primary reasons for the outcome and competitive insights.
+  id_pattern: WLR-\d{6}
+  example: WLR-000884
+  relations:
+  - kind: related_to
+    to: entity.deal
+  - kind: related_to
+    to: entity.competitor
+  synonyms:
+  - win/loss analysis
+  - post-mortem
+  topic: win_rate
+- id: entity.loss_reason
+  name: Loss reason
+  description: A controlled value explaining why a deal was lost (price, no decision, competitor, product gap, timing); required on Closed Lost.
+  id_pattern: LR-[A-Z_]{3,20}
+  example: LR-PRICE
+  synonyms:
+  - closed lost reason
+  - loss code
+  topic: win_rate
+- id: entity.win_reason
+  name: Win reason
+  description: A controlled value capturing the main reason a deal was won, analysed alongside loss reasons to refine positioning.
+  id_pattern: WR-[A-Z_]{3,20}
+  example: WR-PRODUCT_FIT
+  synonyms:
+  - closed won reason
+  topic: win_rate
+- id: entity.no_decision_outcome
+  name: No-decision outcome
+  description: A record that a closed deal ended because the buyer chose to do nothing or deferred; reported separately from competitive losses.
+  id_pattern: ND-\d{6}
+  example: ND-001207
+  relations:
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - no decision
+  - status quo loss
+  topic: win_rate
+- id: entity.proof_of_concept
+  name: Proof of concept
+  description: A time-boxed technical evaluation with written success criteria, run in the customer's environment to secure the technical win.
+  id_pattern: POC-\d{5}
+  example: POC-01183
+  relations:
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - POC
+  - proof of value
+  - POV
+  topic: win_rate
+- id: entity.pilot_agreement
+  name: Pilot agreement
+  description: A paid or free limited deployment with defined scope, duration and conversion terms that precedes a full purchase.
+  id_pattern: PLT-\d{5}
+  example: PLT-00402
+  relations:
+  - kind: related_to
+    to: entity.deal
+  - kind: related_to
+    to: entity.customer_legal_entity
+  synonyms:
+  - paid pilot
+  - trial agreement
+  topic: deals
+- id: entity.demo_session
+  name: Demo session
+  description: A scheduled product demonstration for a prospect, logged with audience, use cases shown and outcome.
+  id_pattern: DEMO-\d{6}
+  example: DEMO-014482
+  relations:
+  - kind: related_to
+    to: entity.deal
+  - kind: related_to
+    to: entity.contact
+  synonyms:
+  - product demo
+  - demonstration
+  topic: win_rate
+- id: entity.demo_environment
+  name: Demo environment
+  description: A provisioned sandbox tenant used for demos or POCs, tracked for expiry and cost.
+  id_pattern: DENV-[a-z0-9]{8}
+  example: DENV-k3f9a2qz
+  relations:
+  - kind: related_to
+    to: entity.proof_of_concept
+  synonyms:
+  - demo org
+  - sandbox tenant
+  topic: deals
+- id: entity.se_request
+  name: Sales engineering request
+  description: A request from an AE for presales support (demo, technical discovery, architecture review) assigned to a sales engineer.
+  id_pattern: SER-\d{6}
+  example: SER-008841
+  relations:
+  - kind: related_to
+    to: entity.deal
+  - kind: related_to
+    to: entity.rep
+  synonyms:
+  - presales request
+  - SE ticket
+  topic: deals
+- id: entity.rfp
+  name: Request for proposal
+  description: A formal solicitation from a buyer listing requirements and evaluation rules; tracked with due dates and go/no-go decision.
+  id_pattern: RFP-\d{4}-\d{3}
+  example: RFP-2024-117
+  relations:
+  - kind: related_to
+    to: entity.deal
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - RFP
+  - tender
+  - RFI
+  - RFQ
+  topic: deals
+- id: entity.rfp_response
+  name: RFP response
+  description: The vendor's submitted answer to an RFP, including answer library content, pricing and compliance matrix.
+  id_pattern: RFPR-\d{4}-\d{3}
+  example: RFPR-2024-117
+  relations:
+  - kind: part_of
+    to: entity.rfp
+  synonyms:
+  - proposal response
+  - tender response
+  topic: deals
+- id: entity.security_questionnaire
+  name: Security questionnaire
+  description: A buyer's vendor-risk assessment (SIG, CAIQ or custom) completed during evaluation; a frequent cause of close-date slippage.
+  id_pattern: SQ-\d{6}
+  example: SQ-002293
+  relations:
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - vendor risk assessment
+  - security review
+  - InfoSec questionnaire
+  topic: deals
+- id: entity.business_case
+  name: Business case
+  description: A quantified value and ROI model built with the champion to justify the purchase to the economic buyer.
+  id_pattern: BC-\d{6}
+  example: BC-001045
+  relations:
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - ROI analysis
+  - value assessment
+  topic: win_rate
+- id: entity.sales_play
+  name: Sales play
+  description: A repeatable motion for a defined situation (competitive displacement, upsell module, renewal save) with target criteria, messaging and assets.
+  id_pattern: PLAY-[A-Z0-9_]{3,24}
+  example: PLAY-VEEAM_DISPLACE
+  synonyms:
+  - play
+  - motion
+  topic: win_rate
+- id: entity.battlecard
+  name: Battlecard
+  description: A concise competitive guide for one competitor with landmines, objection handling and proof points.
+  id_pattern: BTL-CMP-\d{3}
+  example: BTL-CMP-027
+  relations:
+  - kind: related_to
+    to: entity.competitor
+  synonyms:
+  - competitive card
+  - kill sheet
+  topic: win_rate
+- id: entity.customer_reference
+  name: Customer reference
+  description: A customer who has agreed to speak with prospects or be named publicly, with usage limits and approved topics.
+  id_pattern: REF-\d{5}
+  example: REF-00271
+  relations:
+  - kind: related_to
+    to: entity.account
+  - kind: related_to
+    to: entity.contact
+  synonyms:
+  - reference account
+  - reference customer
+  topic: win_rate
+- id: entity.reference_request
+  name: Reference request
+  description: A request to connect a prospect with a reference customer, tracked to avoid overusing references and to measure influence on wins.
+  id_pattern: RREQ-\d{6}
+  example: RREQ-000918
+  relations:
+  - kind: related_to
+    to: entity.customer_reference
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - reference call request
+  topic: win_rate
+- id: entity.sales_activity
+  name: Sales activity
+  description: A logged touch such as a call, email, meeting or LinkedIn message linked to a lead, contact, account or deal; used for activity metrics and engagement scoring.
+  id_pattern: ACT-\d{9}
+  example: ACT-005512309
+  relations:
+  - kind: related_to
+    to: entity.contact
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - activity
+  - touch
+  topic: pipeline
+- id: entity.task
+  name: Task
+  description: A to-do assigned to a user with a due date and status, often the deal's next step.
+  id_pattern: TSK-\d{8}
+  example: TSK-00731180
+  relations:
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - to-do
+  - follow-up
+  topic: pipeline
+- id: entity.meeting_event
+  name: Meeting
+  description: A calendar meeting with external attendees synced from email/calendar, counted toward meetings held and first-meeting conversion.
+  id_pattern: MTG-\d{8}
+  example: MTG-00210934
+  relations:
+  - kind: related_to
+    to: entity.contact
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - calendar event
+  - sales meeting
+  topic: pipeline
+- id: entity.call_recording
+  name: Call recording
+  description: A recorded and transcribed sales conversation from a conversation-intelligence tool, linked to the deal with talk ratio and tracker hits.
+  id_pattern: REC-[0-9a-f]{12}
+  example: REC-3fa9c01b77de
+  relations:
+  - kind: related_to
+    to: entity.meeting_event
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - conversation recording
+  - Gong call
+  topic: win_rate
+- id: entity.conversation_tracker_hit
+  name: Conversation tracker hit
+  description: An occurrence of a tracked keyword or concept (competitor name, pricing, next steps) detected in a call transcript.
+  id_pattern: CTH-\d{9}
+  example: CTH-001239876
+  relations:
+  - kind: part_of
+    to: entity.call_recording
+  - kind: related_to
+    to: entity.competitor
+  synonyms:
+  - keyword mention
+  - tracker
+  topic: win_rate
+- id: entity.sales_sequence
+  name: Sales sequence
+  description: A sales-engagement cadence of timed emails, calls and social touches used for outbound prospecting or lead follow-up.
+  id_pattern: SEQ-\d{5}
+  example: SEQ-00488
+  synonyms:
+  - cadence
+  - outreach sequence
+  topic: pipeline
+- id: entity.sequence_step
+  name: Sequence step
+  description: One step of a sales sequence with channel, delay and template.
+  id_pattern: SEQS-\d{5}-\d{2}
+  example: SEQS-00488-03
+  relations:
+  - kind: part_of
+    to: entity.sales_sequence
+  synonyms:
+  - cadence step
+  topic: pipeline
+- id: entity.sequence_enrollment
+  name: Sequence enrollment
+  description: A prospect's membership in a sequence with current step, status (active, finished, replied, bounced, opted out) and outcome.
+  id_pattern: SENR-\d{8}
+  example: SENR-00412875
+  relations:
+  - kind: part_of
+    to: entity.sales_sequence
+  - kind: related_to
+    to: entity.contact
+  synonyms:
+  - cadence membership
+  - prospect enrollment
+  topic: pipeline
+- id: entity.email_template
+  name: Email template
+  description: A reusable sales or marketing email body with merge fields, tracked for open, reply and meeting-booked rates.
+  id_pattern: ET-\d{5}
+  example: ET-01920
+  synonyms:
+  - template
+  - email snippet
+  topic: marketing
+- id: entity.prospecting_list
+  name: Prospecting list
+  description: A rep-built list of accounts or contacts targeted for outbound, typically sourced from a data vendor and loaded into a sequence.
+  id_pattern: PL-\d{6}
+  example: PL-003471
+  relations:
+  - kind: related_to
+    to: entity.rep
+  synonyms:
+  - outbound list
+  - call list
+  topic: pipeline
+- id: entity.meeting_booked
+  name: Meeting booked
+  description: A first meeting set by an SDR/BDR with a qualified prospect, the unit of SDR productivity before it converts to a pipeline deal.
+  id_pattern: MB-\d{7}
+  example: MB-0021187
+  relations:
+  - kind: related_to
+    to: entity.contact
+  - kind: related_to
+    to: entity.rep
+  synonyms:
+  - set meeting
+  - SDR meeting
+  - booked meeting
+  topic: pipeline
+- id: entity.handoff_record
+  name: SDR-to-AE handoff
+  description: The transfer of a qualified meeting or opportunity from an SDR to an AE with notes and acceptance status; used for SDR credit and acceptance rates.
+  id_pattern: HO-\d{7}
+  example: HO-0004412
+  relations:
+  - kind: related_to
+    to: entity.meeting_booked
+  - kind: related_to
+    to: entity.deal
+  - kind: related_to
+    to: entity.rep
+  synonyms:
+  - opportunity handoff
+  - warm handoff
+  topic: pipeline
+- id: entity.product
+  name: Product
+  description: A sellable item in the catalogue (subscription, add-on, usage, professional service, hardware) with family, charge type and revenue type.
+  id_pattern: PRD-\d{5}
+  example: PRD-10042
+  synonyms:
+  - product2
+  - catalogue item
+  topic: deals
+- id: entity.sku
+  name: SKU
+  description: The stock-keeping unit code that uniquely identifies an orderable product variant including edition and charge model.
+  id_pattern: '[A-Z]{2,4}-[A-Z0-9]{2,6}-(MO|YR|OT|US)'
+  example: KL-ENT-YR
+  relations:
+  - kind: part_of
+    to: entity.product
+  synonyms:
+  - product code
+  - part number
+  topic: deals
+- id: entity.product_family
+  name: Product family
+  description: A grouping of related products (platform, add-ons, services) used for reporting bookings by line of business and for compensation rates.
+  id_pattern: PF-[A-Z]{2,10}
+  example: PF-IDENTITY
+  synonyms:
+  - product line
+  - product category
+  topic: deals
+- id: entity.price_book
+  name: Price book
+  description: A list of products and their list prices for a currency, channel or region; each quote uses exactly one price book.
+  id_pattern: PB-[A-Z]{3}-\d{4}
+  example: PB-USD-2025
+  synonyms:
+  - price list
+  - rate card
+  topic: deals
+- id: entity.price_book_entry
+  name: Price book entry
+  description: The list price of one product in one price book with effective dates.
+  id_pattern: PBE-\d{8}
+  example: PBE-00012345
+  relations:
+  - kind: part_of
+    to: entity.price_book
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - list price entry
+  topic: deals
+- id: entity.product_bundle
+  name: Product bundle
+  description: A configurable package of products sold together, e.g. an edition including platform, support tier and onboarding.
+  id_pattern: BDL-\d{4}
+  example: BDL-0031
+  relations:
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - package
+  - edition bundle
+  topic: deals
+- id: entity.bundle_option
+  name: Bundle option
+  description: A product that can be selected inside a bundle with default quantity and whether it is required, optional or excluded.
+  id_pattern: BOPT-\d{6}
+  example: BOPT-000784
+  relations:
+  - kind: part_of
+    to: entity.product_bundle
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - product option
+  topic: deals
+- id: entity.price_rule
+  name: Price rule
+  description: A CPQ rule that sets or adjusts price fields automatically based on conditions, such as uplift on multi-year or floor price by region.
+  id_pattern: PR-\d{4}
+  example: PR-0142
+  synonyms:
+  - pricing rule
+  topic: deals
+- id: entity.product_rule
+  name: Product rule
+  description: A CPQ configuration rule that validates, selects or hides products, e.g. requiring premium support with the enterprise edition.
+  id_pattern: PRL-\d{4}
+  example: PRL-0087
+  relations:
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - configuration rule
+  - validation rule
+  topic: deals
+- id: entity.discount_schedule
+  name: Discount schedule
+  description: A tiered or slab volume or term discount definition applied to products in CPQ.
+  id_pattern: DS-\d{4}
+  example: DS-0021
+  relations:
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - volume discount schedule
+  - tier schedule
+  topic: deals
+- id: entity.discount_tier
+  name: Discount tier
+  description: One band of a discount schedule with lower and upper quantity bounds and the discount percent or price for that band.
+  id_pattern: DT-\d{4}-\d{2}
+  example: DT-0021-03
+  relations:
+  - kind: part_of
+    to: entity.discount_schedule
+  synonyms:
+  - volume tier
+  - price tier
+  topic: deals
+- id: entity.quote_line
+  name: Quote line
+  description: A priced product on a quote with quantity, list price, discounts, net price, start and end dates and segment index for ramps.
+  id_pattern: QL-\d{8}
+  example: QL-00881234
+  relations:
+  - kind: part_of
+    to: entity.quote
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - quote line item
+  topic: deals
+- id: entity.quote_line_group
+  name: Quote line group
+  description: A grouping of quote lines (by phase, site or option) that can carry its own subscription term and subtotals.
+  id_pattern: QLG-\d{6}
+  example: QLG-004182
+  relations:
+  - kind: part_of
+    to: entity.quote
+  synonyms:
+  - line group
+  topic: deals
+- id: entity.quote_template
+  name: Quote template
+  description: The approved layout and legal boilerplate used to generate the customer-facing quote or order form document.
+  id_pattern: QT-[A-Z]{2,4}-\d{2}
+  example: QT-ENT-03
+  synonyms:
+  - order form template
+  - proposal template
+  topic: deals
+- id: entity.quote_document
+  name: Quote document
+  description: A generated PDF of a quote version sent to the customer, kept for audit of what pricing was presented.
+  id_pattern: QD-\d{7}
+  example: QD-0031876
+  relations:
+  - kind: part_of
+    to: entity.quote
+  - kind: related_to
+    to: entity.quote_template
+  synonyms:
+  - proposal PDF
+  - generated order form
+  topic: deals
+- id: entity.quote_term
+  name: Quote term
+  description: A legal or commercial clause attached to a quote (payment terms, price hold, auto-renewal) that may be standard or non-standard.
+  id_pattern: QTM-\d{5}
+  example: QTM-00213
+  relations:
+  - kind: part_of
+    to: entity.quote
+  synonyms:
+  - terms clause
+  - special term
+  topic: deals
+- id: entity.ramp_schedule
+  name: Ramp schedule
+  description: A multi-year deal structure where quantities or prices step up over defined segments; affects ARR at signing versus at full ramp.
+  id_pattern: RMP-\d{6}
+  example: RMP-001093
+  relations:
+  - kind: part_of
+    to: entity.quote
+  synonyms:
+  - ramped deal
+  - step-up schedule
+  topic: deals
+- id: entity.ramp_segment
+  name: Ramp segment
+  description: One period of a ramp schedule with its own start and end date, quantity and price.
+  id_pattern: RMPS-\d{6}-\d
+  example: RMPS-001093-2
+  relations:
+  - kind: part_of
+    to: entity.ramp_schedule
+  synonyms:
+  - ramp period
+  - price segment
+  topic: deals
+- id: entity.promotion_code
+  name: Promotion code
+  description: A marketing-approved discount code with eligibility, cap and expiry, applied to quotes or self-serve orders.
+  id_pattern: PROMO-[A-Z0-9]{4,12}
+  example: PROMO-Q4LAUNCH
+  relations:
+  - kind: related_to
+    to: entity.campaign
+  synonyms:
+  - promo code
+  - coupon
+  topic: marketing
+- id: entity.usage_rate_card
+  name: Usage rate card
+  description: Per-unit prices and included allowances for consumption-based products such as API calls or monthly active users.
+  id_pattern: URC-\d{4}
+  example: URC-0019
+  relations:
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - consumption pricing
+  - overage rates
+  topic: deals
+- id: entity.exchange_rate
+  name: Dated exchange rate
+  description: The conversion rate from a transaction currency to the corporate currency for a date or month, used to report bookings in USD.
+  id_pattern: FX-[A-Z]{3}-\d{8}
+  example: FX-EUR-20240701
+  synonyms:
+  - FX rate
+  - conversion rate
+  - plan rate
+  topic: bookings
+- id: entity.list_price_change
+  name: List price change
+  description: A dated change to list prices across a price book with grandfathering rules for existing quotes and renewals.
+  id_pattern: LPC-\d{4}-\d{2}
+  example: LPC-2025-01
+  relations:
+  - kind: related_to
+    to: entity.price_book
+  synonyms:
+  - price increase
+  - price update
+  topic: deals
+- id: entity.payment_terms
+  name: Payment terms
+  description: Agreed timing of customer payment (Net 30, Net 60, annual in advance, quarterly in arrears), which deal desk reviews for cash impact.
+  id_pattern: PT-[A-Z0-9]{2,8}
+  example: PT-NET30
+  synonyms:
+  - terms of payment
+  - net terms
+  topic: deals
+- id: entity.tax_code
+  name: Tax code
+  description: A code assigned to a product that tells the tax engine how to tax it by jurisdiction (SaaS, services, hardware).
+  id_pattern: TX-[A-Z0-9]{3,10}
+  example: TX-SAAS01
+  relations:
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - product tax code
+  topic: deals
+- id: entity.deal_desk_request
+  name: Deal desk request
+  description: A case raised by an AE for deal desk help on structure, non-standard pricing, terms or booking validation before a quote is sent or a deal is closed.
+  id_pattern: DDR-\d{6}
+  example: DDR-004120
+  relations:
+  - kind: related_to
+    to: entity.deal
+  - kind: related_to
+    to: entity.quote
+  synonyms:
+  - deal desk case
+  - deal structuring request
+  topic: deals
+- id: entity.approval_request
+  name: Approval request
+  description: A workflow instance seeking sign-off for a quote or deal that breaches policy (discount, payment terms, contract language), with approver chain and outcome.
+  id_pattern: APR-\d{7}
+  example: APR-0019482
+  relations:
+  - kind: related_to
+    to: entity.quote
+  synonyms:
+  - approval
+  - approval workflow
+  topic: deals
+- id: entity.approval_step
+  name: Approval step
+  description: One approver level in an approval request (manager, RVP, deal desk, finance, legal, CRO) with decision, comment and timestamp.
+  id_pattern: APS-\d{7}-\d
+  example: APS-0019482-2
+  relations:
+  - kind: part_of
+    to: entity.approval_request
+  synonyms:
+  - approval level
+  - approver step
+  topic: deals
+- id: entity.approval_matrix
+  name: Approval matrix
+  description: The policy table mapping discount bands, term lengths and non-standard terms to the approvers required, versioned by effective date.
+  id_pattern: AMX-\d{4}
+  example: AMX-0007
+  synonyms:
+  - delegation of authority
+  - DOA matrix
+  - approval policy
+  topic: deals
+- id: entity.non_standard_terms_request
+  name: Non-standard terms request
+  description: A request to deviate from standard contract or commercial terms (uncapped liability, termination for convenience, MFN), routed to legal and finance.
+  id_pattern: NST-\d{6}
+  example: NST-000931
+  relations:
+  - kind: related_to
+    to: entity.deal
+  - kind: related_to
+    to: entity.approval_request
+  synonyms:
+  - contract exception
+  - special terms request
+  topic: deals
+- id: entity.legal_review
+  name: Legal review
+  description: A legal team ticket for reviewing customer paper or redlines on a deal, tracked for turnaround time.
+  id_pattern: LGL-\d{6}
+  example: LGL-002214
+  relations:
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - contract review
+  - legal ticket
+  topic: deals
+- id: entity.contract_redline
+  name: Contract redline
+  description: One round of customer or vendor markups on contract language, versioned until terms are agreed.
+  id_pattern: RDL-\d{6}-\d{2}
+  example: RDL-002214-03
+  relations:
+  - kind: part_of
+    to: entity.legal_review
+  synonyms:
+  - redline round
+  - markup
+  topic: deals
+- id: entity.esignature_envelope
+  name: E-signature envelope
+  description: A document package sent for electronic signature with recipients, routing order and status (sent, delivered, completed, declined, voided).
+  id_pattern: ENV-[0-9a-f]{8}-[0-9a-f]{4}
+  example: ENV-9c1e44ab-07d2
+  relations:
+  - kind: related_to
+    to: entity.quote
+  - kind: related_to
+    to: entity.contract
+  synonyms:
+  - DocuSign envelope
+  - signature request
+  topic: deals
+- id: entity.order_form
+  name: Order form
+  description: The signed commercial document listing products, quantities, prices, term and payment terms; the evidence required to book a deal.
+  id_pattern: OF-\d{6}
+  example: OF-018832
+  relations:
+  - kind: related_to
+    to: entity.quote
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - signed order form
+  - sales order form
+  topic: deals
+- id: entity.master_agreement
+  name: Master agreement
+  description: The governing legal agreement (MSA, master subscription agreement) under which individual order forms are placed.
+  id_pattern: MSA-\d{5}
+  example: MSA-00412
+  relations:
+  - kind: related_to
+    to: entity.customer_legal_entity
+  synonyms:
+  - MSA
+  - master subscription agreement
+  - terms of service
+  topic: deals
+- id: entity.nda
+  name: Non-disclosure agreement
+  description: A confidentiality agreement signed early in an evaluation, mutual or one-way, with expiry date.
+  id_pattern: NDA-\d{6}
+  example: NDA-003318
+  relations:
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - NDA
+  - confidentiality agreement
+  - MNDA
+  topic: deals
+- id: entity.data_processing_agreement
+  name: Data processing agreement
+  description: A GDPR/CCPA addendum governing how the vendor processes customer personal data, often required before signature in regulated industries.
+  id_pattern: DPA-\d{5}
+  example: DPA-00287
+  relations:
+  - kind: related_to
+    to: entity.master_agreement
+  synonyms:
+  - DPA
+  - data protection addendum
+  topic: deals
+- id: entity.statement_of_work
+  name: Statement of work
+  description: A document defining professional services scope, deliverables, milestones and fees; services value is booked separately from ARR.
+  id_pattern: SOW-\d{5}
+  example: SOW-01142
+  relations:
+  - kind: related_to
+    to: entity.order_form
+  synonyms:
+  - SOW
+  - services order
+  topic: bookings
+- id: entity.sales_order
+  name: Sales order
+  description: The order record created from a signed quote that triggers provisioning and billing; one closed-won deal normally produces one sales order.
+  id_pattern: SO-\d{7}
+  example: SO-0042871
+  relations:
+  - kind: related_to
+    to: entity.deal
+  - kind: related_to
+    to: entity.quote
+  synonyms:
+  - order
+  - booking order
+  topic: bookings
+- id: entity.sales_order_line
+  name: Sales order line
+  description: One product on a sales order with quantity, net price, start and end dates and revenue classification (new, expansion, renewal).
+  id_pattern: SOL-\d{8}
+  example: SOL-00918274
+  relations:
+  - kind: part_of
+    to: entity.sales_order
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - order line
+  - order product
+  topic: bookings
+- id: entity.contract
+  name: Contract
+  description: The commercial agreement record created when an order activates, holding start date, end date, term and renewal settings; parent of subscriptions.
+  id_pattern: CTR-\d{6}
+  example: CTR-007731
+  relations:
+  - kind: related_to
+    to: entity.account
+  - kind: related_to
+    to: entity.sales_order
+  synonyms:
+  - customer contract
+  - agreement
+  topic: bookings
+- id: entity.contract_amendment
+  name: Contract amendment
+  description: A change to an active contract mid-term (add-on, quantity increase, upgrade) that is co-termed to the contract end date.
+  id_pattern: AMD-\d{6}
+  example: AMD-001982
+  relations:
+  - kind: part_of
+    to: entity.contract
+  synonyms:
+  - amendment
+  - add-on order
+  - mid-term change
+  topic: bookings
+- id: entity.subscription
+  name: Subscription
+  description: A recurring entitlement to a product for a period at a price; the building block of ARR, renewals and churn.
+  id_pattern: SUB-\d{7}
+  example: SUB-0031876
+  relations:
+  - kind: part_of
+    to: entity.contract
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - recurring line
+  - subscription line
+  topic: bookings
+- id: entity.subscription_term
+  name: Subscription term
+  description: One contracted period of a subscription (e.g. year 2 of 3) with its own quantity and price, used for multi-year and ramped deals.
+  id_pattern: STM-\d{7}
+  example: STM-0031876
+  relations:
+  - kind: part_of
+    to: entity.subscription
+  synonyms:
+  - term segment
+  - subscription period
+  topic: bookings
+- id: entity.asset
+  name: Installed asset
+  description: A product the customer owns or has access to (perpetual license, hardware, active subscription), used to drive renewals and upsell white space.
+  id_pattern: AST-\d{7}
+  example: AST-0019823
+  relations:
+  - kind: related_to
+    to: entity.account
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - install base record
+  - owned product
+  topic: bookings
+- id: entity.entitlement
+  name: Entitlement
+  description: The specific rights granted by a subscription (seats, modules, support level, usage allowance) as provisioned in the product.
+  id_pattern: ENT-\d{7}
+  example: ENT-0008812
+  relations:
+  - kind: related_to
+    to: entity.subscription
+  synonyms:
+  - license entitlement
+  - provisioned right
+  topic: bookings
+- id: entity.license_key
+  name: License key
+  description: A key or token issued to activate an entitlement for on-premise or hybrid products.
+  id_pattern: LK-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}
+  example: LK-7Q2ZP-K9M3X-44HTR
+  relations:
+  - kind: related_to
+    to: entity.entitlement
+  synonyms:
+  - activation key
+  - product key
+  topic: bookings
+- id: entity.purchase_order
+  name: Customer purchase order
+  description: The customer's own procurement document authorising the purchase; some customers require it on invoices before paying.
+  id_pattern: PO-[A-Z0-9]{4,15}
+  example: PO-4500918273
+  relations:
+  - kind: related_to
+    to: entity.order_form
+  - kind: related_to
+    to: entity.customer_legal_entity
+  synonyms:
+  - PO
+  - customer PO
+  topic: bookings
+- id: entity.invoice
+  name: Invoice
+  description: A bill issued to the customer for a billing period of a subscription or a services milestone.
+  id_pattern: INV-\d{8}
+  example: INV-20240918
+  relations:
+  - kind: related_to
+    to: entity.customer_legal_entity
+  - kind: related_to
+    to: entity.sales_order
+  synonyms:
+  - bill
+  topic: bookings
+- id: entity.invoice_line
+  name: Invoice line
+  description: One charge on an invoice for a product and service period.
+  id_pattern: INVL-\d{9}
+  example: INVL-000918273
+  relations:
+  - kind: part_of
+    to: entity.invoice
+  - kind: related_to
+    to: entity.subscription
+  synonyms:
+  - billing line
+  topic: bookings
+- id: entity.credit_memo
+  name: Credit memo
+  description: A document reducing amounts owed by a customer, issued for cancellations, billing errors or concessions; can create negative bookings.
+  id_pattern: CM-\d{7}
+  example: CM-0004412
+  relations:
+  - kind: related_to
+    to: entity.invoice
+  synonyms:
+  - credit note
+  topic: bookings
+- id: entity.payment
+  name: Payment
+  description: Cash received from a customer and applied to invoices; some comp plans pay commission only on collected cash.
+  id_pattern: PMT-\d{8}
+  example: PMT-00412987
+  relations:
+  - kind: related_to
+    to: entity.invoice
+  synonyms:
+  - cash receipt
+  - remittance
+  topic: bookings
+- id: entity.billing_schedule
+  name: Billing schedule
+  description: The planned sequence of invoices for a contract (annual in advance, quarterly, milestones), used for billings forecasts.
+  id_pattern: BS-\d{7}
+  example: BS-0091822
+  relations:
+  - kind: related_to
+    to: entity.contract
+  synonyms:
+  - invoice schedule
+  - billing plan
+  topic: bookings
+- id: entity.revenue_schedule
+  name: Revenue schedule
+  description: The ratable or milestone recognition plan for an order line under ASC 606, separating bookings from recognised revenue.
+  id_pattern: RVS-\d{7}
+  example: RVS-0018823
+  relations:
+  - kind: related_to
+    to: entity.sales_order_line
+  synonyms:
+  - rev rec schedule
+  - recognition schedule
+  topic: bookings
+- id: entity.professional_services_project
+  name: Professional services project
+  description: A delivery project created from a SOW or services line, tracking hours, milestones and acceptance.
+  id_pattern: PSP-\d{5}
+  example: PSP-00981
+  relations:
+  - kind: related_to
+    to: entity.statement_of_work
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - PS project
+  - implementation project
+  topic: bookings
+- id: entity.seller_legal_entity
+  name: Seller legal entity
+  description: The vendor subsidiary that contracts and invoices for a deal (e.g. US Inc., UK Ltd.), determining currency, tax and revenue booking entity.
+  id_pattern: SLE-[A-Z]{2}\d{2}
+  example: SLE-UK01
+  synonyms:
+  - selling entity
+  - contracting subsidiary
+  topic: bookings
+- id: entity.renewal_opportunity
+  name: Renewal opportunity
+  description: A deal auto-created ahead of a contract end date to capture the renewal, with prior ARR as the renewable base.
+  id_pattern: REN-\d{7}
+  example: REN-0017732
+  relations:
+  - kind: related_to
+    to: entity.contract
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - renewal deal
+  - renewal
+  topic: bookings
+- id: entity.renewal_quote
+  name: Renewal quote
+  description: A quote generated from expiring subscriptions with uplift applied, used to negotiate the renewal.
+  id_pattern: RQ-\d{7}
+  example: RQ-0017732
+  relations:
+  - kind: related_to
+    to: entity.renewal_opportunity
+  - kind: related_to
+    to: entity.quote
+  synonyms:
+  - renewal order form
+  topic: deals
+- id: entity.arr_snapshot
+  name: ARR snapshot
+  description: A month-end capture of each account's contracted ARR by product, the basis for ARR roll-forward and net revenue retention.
+  id_pattern: ARRS-\d{6}-\d{6}
+  example: ARRS-202409-000412
+  relations:
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - ARR roll
+  - monthly ARR snapshot
+  topic: bookings
+- id: entity.arr_movement
+  name: ARR movement
+  description: 'A classified change in an account''s ARR between two snapshots: new, expansion, contraction, churn or reactivation.'
+  id_pattern: ARRM-\d{8}
+  example: ARRM-00918273
+  relations:
+  - kind: related_to
+    to: entity.arr_snapshot
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - ARR bridge entry
+  - ARR waterfall movement
+  topic: bookings
+- id: entity.booking_entry
+  name: Booking entry
+  description: A finance ledger record of a booking for a closed-won deal with ARR, TCV, services and booking type, dated to the fiscal period of signature.
+  id_pattern: BK-FY\d{2}-\d{6}
+  example: BK-FY25-004118
+  relations:
+  - kind: related_to
+    to: entity.deal
+  - kind: related_to
+    to: entity.sales_order
+  synonyms:
+  - bookings ledger line
+  - booked deal record
+  topic: bookings
+- id: entity.churn_event
+  name: Churn event
+  description: The loss of a subscription at renewal or by termination, with ARR lost, effective date and churn reason.
+  id_pattern: CHN-\d{6}
+  example: CHN-001288
+  relations:
+  - kind: related_to
+    to: entity.subscription
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - cancellation
+  - logo churn
+  - attrition
+  topic: bookings
+- id: entity.churn_reason
+  name: Churn reason
+  description: A controlled value explaining why a customer cancelled or downgraded (budget, M&A, product gap, poor adoption, competitor).
+  id_pattern: CR-[A-Z_]{3,20}
+  example: CR-BUDGET_CUT
+  synonyms:
+  - cancellation reason
+  topic: win_rate
+- id: entity.cancellation_notice
+  name: Cancellation notice
+  description: A written notice of non-renewal or termination received from a customer, with date received versus the contractual notice deadline.
+  id_pattern: CXN-\d{6}
+  example: CXN-000522
+  relations:
+  - kind: related_to
+    to: entity.contract
+  synonyms:
+  - non-renewal notice
+  - termination notice
+  topic: bookings
+- id: entity.downsell_event
+  name: Contraction event
+  description: A reduction in quantity, edition or price at renewal or amendment that lowers ARR without losing the customer.
+  id_pattern: CTX-\d{6}
+  example: CTX-000781
+  relations:
+  - kind: related_to
+    to: entity.subscription
+  synonyms:
+  - downsell
+  - downgrade
+  - contraction
+  topic: bookings
+- id: entity.co_term_alignment
+  name: Co-term alignment
+  description: The proration that aligns a new add-on subscription's end date to an existing contract's end date.
+  id_pattern: COT-\d{6}
+  example: COT-000340
+  relations:
+  - kind: related_to
+    to: entity.contract_amendment
+  synonyms:
+  - co-terming
+  - proration alignment
+  topic: deals
+- id: entity.customer_health_score
+  name: Customer health score
+  description: A periodic composite score of usage, support, sentiment and engagement for an account, used to forecast renewal risk.
+  id_pattern: CHS-\d{6}-\d{6}
+  example: CHS-000412-202409
+  relations:
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - health score
+  - account health
+  topic: win_rate
+- id: entity.success_plan
+  name: Customer success plan
+  description: A plan agreed with the customer listing desired outcomes, adoption milestones and renewal risks, owned by the CSM.
+  id_pattern: CSP-\d{6}
+  example: CSP-001190
+  relations:
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - success plan
+  - adoption plan
+  topic: bookings
+- id: entity.executive_business_review
+  name: Executive business review
+  description: A periodic customer meeting reviewing value delivered and roadmap, often the trigger for expansion opportunities.
+  id_pattern: EBR-\d{6}
+  example: EBR-000733
+  relations:
+  - kind: related_to
+    to: entity.account
+  - kind: related_to
+    to: entity.success_plan
+  synonyms:
+  - EBR
+  - customer QBR
+  topic: bookings
+- id: entity.nps_survey
+  name: NPS survey
+  description: A wave of the Net Promoter Score survey sent to customer contacts in a period, with response window.
+  id_pattern: NPSS-\d{4}-Q\d
+  example: NPSS-2024-Q3
+  synonyms:
+  - net promoter survey
+  - relationship survey
+  topic: win_rate
+- id: entity.nps_response
+  name: NPS response
+  description: One contact's 0–10 likelihood-to-recommend score and verbatim, classified as promoter (9–10), passive (7–8) or detractor (0–6).
+  id_pattern: NPSR-\d{8}
+  example: NPSR-00318274
+  relations:
+  - kind: part_of
+    to: entity.nps_survey
+  - kind: related_to
+    to: entity.contact
+  synonyms:
+  - survey response
+  - NPS score
+  topic: win_rate
+- id: entity.support_escalation
+  name: Support escalation
+  description: A critical customer issue escalated beyond standard support, tracked because open escalations put renewals and open deals at risk.
+  id_pattern: ESC-\d{6}
+  example: ESC-000918
+  relations:
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - critical escalation
+  - customer escalation
+  topic: win_rate
+- id: entity.fiscal_year
+  name: Fiscal year
+  description: The company's 12-month reporting year, named by the calendar year in which it ends (e.g. FY25 runs 1 Feb 2024 to 31 Jan 2025).
+  id_pattern: FY\d{2}
+  example: FY25
+  synonyms:
+  - FY
+  - financial year
+  topic: bookings
+- id: entity.fiscal_quarter
+  name: Fiscal quarter
+  description: A three-month period of the fiscal year; the standard grain for bookings, quota and forecast.
+  id_pattern: FY\d{2}-Q[1-4]
+  example: FY25-Q2
+  relations:
+  - kind: part_of
+    to: entity.fiscal_year
+  synonyms:
+  - quarter
+  - FQ
+  topic: bookings
+- id: entity.fiscal_period
+  name: Fiscal period
+  description: A fiscal month within a fiscal year, numbered P01 to P12 from the fiscal year start.
+  id_pattern: FY\d{2}-P(0[1-9]|1[0-2])
+  example: FY25-P04
+  relations:
+  - kind: part_of
+    to: entity.fiscal_quarter
+  synonyms:
+  - fiscal month
+  - accounting period
+  topic: bookings
+- id: entity.fiscal_week
+  name: Fiscal week
+  description: A week of the fiscal year used for weekly forecast calls and pipeline snapshots.
+  id_pattern: FY\d{2}-W(0[1-9]|[1-4]\d|5[0-3])
+  example: FY25-W19
+  relations:
+  - kind: part_of
+    to: entity.fiscal_year
+  synonyms:
+  - sales week
+  - forecast week
+  topic: pipeline
+- id: entity.quota_assignment
+  name: Quota assignment
+  description: The quota amount assigned to one rep or manager for one period and quota type (new ARR, renewal, total bookings), with effective dates for mid-period changes.
+  id_pattern: QA-FY\d{2}-\d{6}
+  example: QA-FY25-000412
+  relations:
+  - kind: related_to
+    to: entity.rep
+  - kind: related_to
+    to: entity.fiscal_quarter
+  synonyms:
+  - quota
+  - target assignment
+  topic: bookings
+- id: entity.quota_relief
+  name: Quota relief
+  description: A reduction of assigned quota for leave, territory change or late start, approved by sales ops and recorded with reason.
+  id_pattern: QR-\d{6}
+  example: QR-000214
+  relations:
+  - kind: related_to
+    to: entity.quota_assignment
+  synonyms:
+  - quota adjustment
+  - quota reduction
+  topic: bookings
+- id: entity.compensation_plan
+  name: Compensation plan
+  description: The incentive plan for a role and fiscal year defining OTE split, quota measures, rates, accelerators, decelerators and payout rules.
+  id_pattern: CP-FY\d{2}-[A-Z]{2,6}
+  example: CP-FY25-AE
+  relations:
+  - kind: related_to
+    to: entity.fiscal_year
+  synonyms:
+  - comp plan
+  - incentive plan
+  - sales compensation plan
+  topic: bookings
+- id: entity.comp_plan_participant
+  name: Comp plan participant
+  description: The enrolment of a rep in a compensation plan for a period with OTE, target incentive and signed plan acknowledgement.
+  id_pattern: CPP-\d{6}
+  example: CPP-001882
+  relations:
+  - kind: part_of
+    to: entity.compensation_plan
+  - kind: related_to
+    to: entity.rep
+  synonyms:
+  - plan assignment
+  - participant
+  topic: bookings
+- id: entity.crediting_rule
+  name: Crediting rule
+  description: A rule defining which reps receive quota credit for a transaction (owner, overlay, manager roll-up, territory) and at what percentage.
+  id_pattern: CRR-\d{4}
+  example: CRR-0031
+  relations:
+  - kind: related_to
+    to: entity.compensation_plan
+  synonyms:
+  - credit rule
+  - attainment rule
+  topic: bookings
+- id: entity.credit_transaction
+  name: Credit transaction
+  description: 'An individual crediting result: one deal or order line credited to one payee for a measure, amount and period.'
+  id_pattern: CRT-\d{9}
+  example: CRT-000412873
+  relations:
+  - kind: related_to
+    to: entity.booking_entry
+  - kind: related_to
+    to: entity.rep
+  - kind: related_to
+    to: entity.crediting_rule
+  synonyms:
+  - credited transaction
+  - quota credit
+  topic: bookings
+- id: entity.commission_statement
+  name: Commission statement
+  description: The periodic statement showing a rep's credited transactions, attainment, earnings and payouts.
+  id_pattern: CST-\d{6}-FY\d{2}-P(0[1-9]|1[0-2])
+  example: CST-000412-FY25-P05
+  relations:
+  - kind: related_to
+    to: entity.rep
+  - kind: related_to
+    to: entity.fiscal_period
+  synonyms:
+  - payout statement
+  - commission report
+  topic: bookings
+- id: entity.accelerator_tier
+  name: Accelerator tier
+  description: A band of attainment (e.g. 100–150%) with a higher commission rate multiplier defined in a compensation plan.
+  id_pattern: ACC-\d{4}-\d
+  example: ACC-0012-2
+  relations:
+  - kind: part_of
+    to: entity.compensation_plan
+  synonyms:
+  - accelerator
+  - kicker
+  topic: bookings
+- id: entity.spiff
+  name: SPIFF
+  description: A short-term sales incentive paid for a specific behaviour (e.g. multi-year deals or a new product) outside the base plan.
+  id_pattern: SPF-\d{5}
+  example: SPF-00142
+  relations:
+  - kind: related_to
+    to: entity.product
+  synonyms:
+  - sales performance incentive fund
+  - contest bonus
+  topic: bookings
+- id: entity.clawback
+  name: Commission clawback
+  description: Recovery of commission already paid when a deal is cancelled, unpaid or churns within the clawback window.
+  id_pattern: CLB-\d{6}
+  example: CLB-000318
+  relations:
+  - kind: related_to
+    to: entity.credit_transaction
+  - kind: related_to
+    to: entity.churn_event
+  synonyms:
+  - chargeback
+  - commission recovery
+  topic: bookings
+- id: entity.commission_draw
+  name: Commission draw
+  description: An advance against future commissions, recoverable or non-recoverable, often given to ramping reps.
+  id_pattern: DRW-\d{6}
+  example: DRW-000072
+  relations:
+  - kind: related_to
+    to: entity.comp_plan_participant
+  synonyms:
+  - draw
+  - guaranteed draw
+  topic: bookings
+- id: entity.sales_team
+  name: Sales team
+  description: A group of reps under one first-line manager, the unit for team bookings, coverage and win rate.
+  id_pattern: TM-[A-Z]{2,6}-\d{2}
+  example: TM-ENTNA-03
+  synonyms:
+  - team
+  - pod
+  topic: pipeline
+- id: entity.sales_region
+  name: Sales region
+  description: A geographic grouping of teams and territories (NA, EMEA, APAC, LATAM) led by a regional VP.
+  id_pattern: RG-[A-Z]{2,6}
+  example: RG-EMEA
+  synonyms:
+  - region
+  - geo
+  - theatre
+  topic: pipeline
+- id: entity.sales_role
+  name: Sales role
+  description: A job role in the sales org (SDR, AE, SE, CSM, AM, manager) that determines quota type, comp plan and capacity assumptions.
+  id_pattern: ROLE-[A-Z]{2,8}
+  example: ROLE-AE
+  synonyms:
+  - job role
+  - selling role
+  topic: pipeline
+- id: entity.manager_hierarchy_node
+  name: Sales hierarchy node
+  description: A position in the sales management hierarchy (rep, manager, director, RVP, CRO) with effective dates, used to roll up quota, forecast and bookings.
+  id_pattern: HN-\d{5}
+  example: HN-00412
+  relations:
+  - kind: related_to
+    to: entity.rep
+  - kind: related_to
+    to: entity.sales_team
+  synonyms:
+  - roll-up node
+  - reporting line
+  topic: pipeline
+- id: entity.territory
+  name: Territory
+  description: A set of accounts defined by geography, industry, segment or named list, assigned to one owner for coverage and quota.
+  id_pattern: TER-[A-Z]{2,5}-\d{3}
+  example: TER-NAE-014
+  relations:
+  - kind: related_to
+    to: entity.sales_region
+  - kind: related_to
+    to: entity.rep
+  synonyms:
+  - patch
+  - book of business
+  topic: pipeline
+- id: entity.territory_model
+  name: Territory model
+  description: A versioned design of all territories and assignment rules for a fiscal year, balanced on potential and workload.
+  id_pattern: TMOD-FY\d{2}-v\d
+  example: TMOD-FY25-v2
+  relations:
+  - kind: related_to
+    to: entity.fiscal_year
+  synonyms:
+  - territory plan
+  - coverage model
+  topic: pipeline
+- id: entity.territory_assignment_rule
+  name: Territory assignment rule
+  description: A rule that places accounts into territories based on criteria such as billing country, state, employee count or industry.
+  id_pattern: TAR-\d{5}
+  example: TAR-00213
+  relations:
+  - kind: part_of
+    to: entity.territory_model
+  - kind: related_to
+    to: entity.territory
+  synonyms:
+  - routing rule
+  - account assignment rule
+  topic: pipeline
+- id: entity.named_account_assignment
+  name: Named account assignment
+  description: An explicit assignment of a strategic account to a territory or rep that overrides rule-based assignment.
+  id_pattern: NAA-\d{6}
+  example: NAA-003187
+  relations:
+  - kind: related_to
+    to: entity.account
+  - kind: related_to
+    to: entity.territory
+  synonyms:
+  - named account
+  - account carve-out
+  topic: pipeline
+- id: entity.territory_realignment
+  name: Territory realignment
+  description: A dated move of accounts between territories with rules for open deal ownership, pipeline credit and quota transfer.
+  id_pattern: TRA-FY\d{2}-\d{3}
+  example: TRA-FY25-007
+  relations:
+  - kind: related_to
+    to: entity.territory_model
+  synonyms:
+  - re-territory
+  - account reassignment
+  topic: pipeline
+- id: entity.capacity_plan
+  name: Sales capacity plan
+  description: A model of quota-carrying headcount, ramp and productivity used to test whether the bookings plan is achievable.
+  id_pattern: CAP-FY\d{2}-v\d
+  example: CAP-FY25-v3
+  relations:
+  - kind: related_to
+    to: entity.fiscal_year
+  synonyms:
+  - headcount plan
+  - capacity model
+  topic: pipeline
+- id: entity.rep_ramp_profile
+  name: Rep ramp profile
+  description: The schedule of reduced quota and expected productivity by month of tenure for a newly hired rep in a role.
+  id_pattern: RAMP-[A-Z]{2,6}-\d{2}
+  example: RAMP-AE-06
+  relations:
+  - kind: related_to
+    to: entity.sales_role
+  synonyms:
+  - ramp schedule
+  - onboarding ramp
+  topic: bookings
+- id: entity.headcount_requisition
+  name: Sales headcount requisition
+  description: An approved opening for a quota-carrying or support role with target territory and start date; drives capacity timing.
+  id_pattern: REQ-\d{5}
+  example: REQ-02213
+  relations:
+  - kind: related_to
+    to: entity.capacity_plan
+  - kind: related_to
+    to: entity.sales_role
+  synonyms:
+  - req
+  - open role
+  topic: pipeline
+- id: entity.forecast_submission
+  name: Forecast submission
+  description: A rep's or manager's weekly call for a period by category (commit, best case, pipeline) with any overrides.
+  id_pattern: FCS-FY\d{2}-W\d{2}-\d{5}
+  example: FCS-FY25-W19-00412
+  relations:
+  - kind: related_to
+    to: entity.rep
+  - kind: related_to
+    to: entity.fiscal_quarter
+  synonyms:
+  - forecast call
+  - weekly forecast
+  topic: pipeline
+- id: entity.forecast_adjustment
+  name: Forecast adjustment
+  description: A manager's override of a subordinate's forecast amount for a category, with reason, kept for accuracy analysis.
+  id_pattern: FCA-\d{7}
+  example: FCA-0012873
+  relations:
+  - kind: part_of
+    to: entity.forecast_submission
+  synonyms:
+  - forecast override
+  - manager judgment
+  topic: pipeline
+- id: entity.pipeline_snapshot
+  name: Pipeline snapshot
+  description: A dated copy of all open deals with stage, amount, close date and forecast category, enabling pipeline trend, slippage and waterfall analysis.
+  id_pattern: PSN-\d{8}
+  example: PSN-20240930
+  relations:
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - pipeline history
+  - weekly snapshot
+  topic: pipeline
+- id: entity.pipeline_generation_target
+  name: Pipeline generation target
+  description: The amount of new qualified pipeline a source (marketing, SDR, partner, AE) is expected to create in a period.
+  id_pattern: PGT-FY\d{2}-Q[1-4]-[A-Z]{2,8}
+  example: PGT-FY25-Q3-MKTG
+  relations:
+  - kind: related_to
+    to: entity.fiscal_quarter
+  synonyms:
+  - pipegen target
+  - pipeline creation target
+  topic: pipeline
+- id: entity.coverage_target
+  name: Pipeline coverage target
+  description: The required ratio of open pipeline to remaining quota for a segment and period (e.g. 3.0x), used to flag under-covered reps.
+  id_pattern: COV-FY\d{2}-Q[1-4]-[A-Z]{2,6}
+  example: COV-FY25-Q3-ENT
+  relations:
+  - kind: related_to
+    to: entity.fiscal_quarter
+  synonyms:
+  - coverage ratio target
+  topic: pipeline
+- id: entity.deal_risk_signal
+  name: Deal risk signal
+  description: An automated flag on a deal such as no activity in 14 days, close date pushed twice, single-threaded or missing economic buyer.
+  id_pattern: DRS-\d{8}
+  example: DRS-00412871
+  relations:
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - deal warning
+  - risk flag
+  topic: pipeline
+- id: entity.close_date_push
+  name: Close date push
+  description: An event recording that a deal's expected close date moved out, with old and new dates and whether it crossed a quarter boundary.
+  id_pattern: CDP-\d{8}
+  example: CDP-00098127
+  relations:
+  - kind: part_of
+    to: entity.deal
+  synonyms:
+  - slip
+  - slippage event
+  - push
+  topic: pipeline
+- id: entity.stage_definition
+  name: Stage definition
+  description: The documented meaning of a pipeline stage with entry and exit criteria, required fields and default probability.
+  id_pattern: STG-\d{2}
+  example: STG-03
+  synonyms:
+  - stage gate
+  - exit criteria
+  topic: win_rate
+- id: entity.sales_methodology
+  name: Sales methodology
+  description: The qualification and selling framework the org has adopted (MEDDICC, BANT, Challenger, Command of the Message) and the CRM fields it requires.
+  id_pattern: MTH-[A-Z]{3,10}
+  example: MTH-MEDDICC
+  synonyms:
+  - selling methodology
+  - qualification framework
+  topic: win_rate
+- id: entity.campaign
+  name: Campaign
+  description: A marketing initiative (webinar, event, paid program, email nurture) with type, budget, dates and channel; leads and contacts become campaign members.
+  id_pattern: CMPN-\d{6}
+  example: CMPN-002291
+  synonyms:
+  - marketing campaign
+  - program
+  topic: marketing
+- id: entity.campaign_member
+  name: Campaign member
+  description: A lead or contact's membership in a campaign with status (sent, registered, attended, responded) and first responded date.
+  id_pattern: CM-\d{9}
+  example: CM-001298734
+  relations:
+  - kind: part_of
+    to: entity.campaign
+  - kind: related_to
+    to: entity.contact
+  - kind: related_to
+    to: entity.lead
+  synonyms:
+  - campaign response
+  - program member
+  topic: marketing
+- id: entity.campaign_hierarchy
+  name: Campaign hierarchy
+  description: A parent campaign grouping child tactics under one initiative (e.g. a product launch) so cost and pipeline roll up.
+  id_pattern: CMH-\d{5}
+  example: CMH-00041
+  relations:
+  - kind: related_to
+    to: entity.campaign
+  synonyms:
+  - parent campaign
+  - initiative
+  topic: marketing
+- id: entity.campaign_cost
+  name: Campaign cost
+  description: An actual or committed spend line for a campaign (media, venue, vendor fees), used in cost per lead and pipeline ROI.
+  id_pattern: CCO-\d{7}
+  example: CCO-0012938
+  relations:
+  - kind: part_of
+    to: entity.campaign
+  synonyms:
+  - program spend
+  - marketing cost
+  topic: marketing
+- id: entity.marketing_touchpoint
+  name: Marketing touchpoint
+  description: A single interaction of a person with marketing (ad click, form fill, event attendance, content download) with timestamp and channel, the raw input to multi-touch attribution.
+  id_pattern: MTP-\d{10}
+  example: MTP-0004128739
+  relations:
+  - kind: related_to
+    to: entity.campaign
+  - kind: related_to
+    to: entity.contact
+  synonyms:
+  - touch
+  - interaction
+  topic: marketing
+- id: entity.attribution_model
+  name: Attribution model
+  description: The rule that distributes deal credit across touchpoints (first touch, last touch, linear, U-shaped, W-shaped, time decay, data-driven).
+  id_pattern: ATM-[A-Z_]{3,16}
+  example: ATM-W_SHAPED
+  synonyms:
+  - credit model
+  - multi-touch model
+  topic: marketing
+- id: entity.attribution_credit
+  name: Attribution credit
+  description: The share of a deal's pipeline or bookings assigned to one touchpoint or campaign under a specific attribution model.
+  id_pattern: ATC-\d{9}
+  example: ATC-000318274
+  relations:
+  - kind: related_to
+    to: entity.deal
+  - kind: related_to
+    to: entity.marketing_touchpoint
+  - kind: related_to
+    to: entity.attribution_model
+  synonyms:
+  - campaign influence
+  - influenced amount
+  topic: marketing
+- id: entity.campaign_influence
+  name: Campaign influence record
+  description: A CRM link between a campaign and a deal it influenced through a contact role, with influence percentage per model.
+  id_pattern: CIN-\d{8}
+  example: CIN-00918734
+  relations:
+  - kind: related_to
+    to: entity.campaign
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - opportunity influence
+  topic: marketing
+- id: entity.utm_link
+  name: UTM link
+  description: A tracked URL with utm_source, utm_medium, utm_campaign, utm_content and utm_term parameters used to attribute web visits.
+  id_pattern: UTM-\d{6}
+  example: UTM-012873
+  relations:
+  - kind: related_to
+    to: entity.campaign
+  synonyms:
+  - tracking link
+  - tagged URL
+  topic: marketing
+- id: entity.web_form
+  name: Web form
+  description: A website or landing page form (demo request, content download, contact sales) that creates or updates leads.
+  id_pattern: FORM-\d{4}
+  example: FORM-0213
+  relations:
+  - kind: related_to
+    to: entity.landing_page
+  synonyms:
+  - lead form
+  - inbound form
+  topic: marketing
+- id: entity.form_submission
+  name: Form submission
+  description: One completion of a web form with captured fields, hidden UTM values, consent flags and timestamp.
+  id_pattern: FSUB-\d{9}
+  example: FSUB-004128734
+  relations:
+  - kind: part_of
+    to: entity.web_form
+  - kind: related_to
+    to: entity.lead
+  synonyms:
+  - form fill
+  - conversion
+  topic: marketing
+- id: entity.landing_page
+  name: Landing page
+  description: A campaign-specific web page designed to convert visitors through a form, tracked for visits and conversion rate.
+  id_pattern: LP-\d{5}
+  example: LP-00412
+  relations:
+  - kind: related_to
+    to: entity.campaign
+  synonyms:
+  - LP
+  - campaign page
+  topic: marketing
+- id: entity.content_asset
+  name: Content asset
+  description: A piece of marketing content (whitepaper, ebook, analyst report, case study, video) that may be gated behind a form.
+  id_pattern: CA-\d{5}
+  example: CA-00918
+  synonyms:
+  - content piece
+  - gated asset
+  topic: marketing
+- id: entity.marketing_email
+  name: Marketing email
+  description: A designed email send (newsletter, nurture step, event invite) from the marketing automation platform.
+  id_pattern: ME-\d{6}
+  example: ME-004128
+  relations:
+  - kind: related_to
+    to: entity.campaign
+  - kind: related_to
+    to: entity.email_template
+  synonyms:
+  - email blast
+  - email send
+  topic: marketing
+- id: entity.nurture_program
+  name: Nurture program
+  description: An automated multi-step email track that educates leads over time until they reach MQL threshold.
+  id_pattern: NUR-\d{4}
+  example: NUR-0042
+  relations:
+  - kind: related_to
+    to: entity.campaign
+  synonyms:
+  - drip campaign
+  - engagement program
+  topic: marketing
+- id: entity.webinar
+  name: Webinar
+  description: An online event with registrations and attendees, a common mid-funnel campaign type.
+  id_pattern: WEB-\d{5}
+  example: WEB-00218
+  relations:
+  - kind: related_to
+    to: entity.campaign
+  synonyms:
+  - online event
+  - virtual event
+  topic: marketing
+- id: entity.field_event
+  name: Field event
+  description: An in-person event (conference booth, executive dinner, roadshow) with registrants, attendees and badge scans.
+  id_pattern: EVT-\d{5}
+  example: EVT-00093
+  relations:
+  - kind: related_to
+    to: entity.campaign
+  synonyms:
+  - trade show
+  - conference
+  - executive dinner
+  topic: marketing
+- id: entity.event_registration
+  name: Event registration
+  description: A person's registration for a webinar or field event with attendance status.
+  id_pattern: ERG-\d{8}
+  example: ERG-00412873
+  relations:
+  - kind: related_to
+    to: entity.webinar
+  - kind: related_to
+    to: entity.field_event
+  - kind: related_to
+    to: entity.contact
+  synonyms:
+  - registrant
+  - attendee record
+  topic: marketing
+- id: entity.paid_media_campaign
+  name: Paid media campaign
+  description: An advertising campaign on a paid channel (search, LinkedIn, display, review sites) with spend, impressions and clicks synced from the ad platform.
+  id_pattern: PMC-[A-Z]{2,4}-\d{6}
+  example: PMC-LI-004128
+  relations:
+  - kind: related_to
+    to: entity.campaign
+  synonyms:
+  - ad campaign
+  - paid campaign
+  topic: marketing
+- id: entity.ad_click
+  name: Ad click
+  description: A recorded click on a paid ad identified by the platform click id (gclid, li_fat_id), used to tie spend to leads.
+  id_pattern: CLK-[A-Za-z0-9_-]{10,40}
+  example: CLK-Cj0KCQjw8fW2BhD
+  relations:
+  - kind: related_to
+    to: entity.paid_media_campaign
+  synonyms:
+  - click id
+  - gclid
+  topic: marketing
+- id: entity.website_visitor
+  name: Website visitor
+  description: An anonymous or identified browser cookie profile with page views and sessions; reverse-IP may resolve it to an account.
+  id_pattern: VIS-[0-9a-f]{16}
+  example: VIS-a91c0e33f7b24d18
+  relations:
+  - kind: related_to
+    to: entity.lead
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - visitor
+  - anonymous visitor
+  topic: marketing
+- id: entity.web_session
+  name: Web session
+  description: A single visit to the website with landing page, referrer, UTM values, pages viewed and duration.
+  id_pattern: WS-\d{10}
+  example: WS-0918273645
+  relations:
+  - kind: part_of
+    to: entity.website_visitor
+  synonyms:
+  - visit
+  - session
+  topic: marketing
+- id: entity.intent_signal
+  name: Intent signal
+  description: Third-party or first-party evidence that an account is researching a topic (surge score, G2 category visits), used to prioritise outreach.
+  id_pattern: INT-\d{9}
+  example: INT-000412873
+  relations:
+  - kind: related_to
+    to: entity.account
+  - kind: related_to
+    to: entity.intent_topic
+  synonyms:
+  - buyer intent
+  - surge signal
+  topic: marketing
+- id: entity.intent_topic
+  name: Intent topic
+  description: A keyword topic monitored by an intent data provider, such as 'identity governance' or 'SSO pricing'.
+  id_pattern: ITP-\d{5}
+  example: ITP-00731
+  synonyms:
+  - intent keyword
+  - research topic
+  topic: marketing
+- id: entity.lead_score
+  name: Lead score
+  description: A point-in-time behavioural and demographic score for a lead or contact; crossing the threshold creates an MQL.
+  id_pattern: LSC-\d{9}
+  example: LSC-001928374
+  relations:
+  - kind: related_to
+    to: entity.lead
+  - kind: related_to
+    to: entity.lead_scoring_model
+  synonyms:
+  - behavior score
+  - fit score
+  topic: marketing
+- id: entity.lead_scoring_model
+  name: Lead scoring model
+  description: The versioned set of point rules for firmographic fit and engagement that produces lead scores and the MQL threshold.
+  id_pattern: LSM-v\d{1,2}
+  example: LSM-v7
+  relations:
+  - kind: related_to
+    to: entity.ideal_customer_profile
+  synonyms:
+  - scoring model
+  topic: marketing
+- id: entity.mql
+  name: Marketing qualified lead
+  description: A lead or contact that has met the marketing qualification threshold on a date; one person can generate several MQLs over time.
+  id_pattern: MQL-\d{8}
+  example: MQL-00412873
+  relations:
+  - kind: related_to
+    to: entity.lead
+  - kind: related_to
+    to: entity.contact
+  synonyms:
+  - MQL
+  - marketing qualified
+  topic: marketing
+- id: entity.sales_accepted_lead
+  name: Sales accepted lead
+  description: An MQL that sales has reviewed and agreed to work within the SLA, the handoff point between marketing and sales.
+  id_pattern: SAL-\d{8}
+  example: SAL-00231987
+  relations:
+  - kind: related_to
+    to: entity.mql
+  - kind: related_to
+    to: entity.rep
+  synonyms:
+  - SAL
+  - accepted lead
+  topic: marketing
+- id: entity.sales_qualified_lead
+  name: Sales qualified lead
+  description: A lead that sales has qualified as a real opportunity, typically creating a deal at the first stage.
+  id_pattern: SQL-\d{8}
+  example: SQL-00129834
+  relations:
+  - kind: related_to
+    to: entity.sales_accepted_lead
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - SQL
+  - sales qualified opportunity
+  - SQO
+  topic: win_rate
+- id: entity.product_qualified_lead
+  name: Product qualified lead
+  description: A trial or freemium user or workspace that hit product usage thresholds signalling buying intent.
+  id_pattern: PQL-\d{8}
+  example: PQL-00041287
+  relations:
+  - kind: related_to
+    to: entity.trial_signup
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - PQL
+  - product qualified account
+  topic: marketing
+- id: entity.trial_signup
+  name: Free trial signup
+  description: A self-serve trial account created by a prospect with start date, expiry, workspace and activation status.
+  id_pattern: TRL-\d{8}
+  example: TRL-00918273
+  relations:
+  - kind: related_to
+    to: entity.lead
+  synonyms:
+  - trial
+  - freemium signup
+  topic: marketing
+- id: entity.demo_request
+  name: Demo request
+  description: A high-intent inbound request for a sales demo, routed directly to sales with a speed-to-lead SLA.
+  id_pattern: DMR-\d{7}
+  example: DMR-0041287
+  relations:
+  - kind: related_to
+    to: entity.form_submission
+  - kind: related_to
+    to: entity.lead
+  synonyms:
+  - contact sales request
+  - hand-raiser
+  topic: marketing
+- id: entity.lead_routing_rule
+  name: Lead routing rule
+  description: A rule assigning inbound leads to queues or reps by territory, segment or round-robin.
+  id_pattern: LRR-\d{4}
+  example: LRR-0087
+  relations:
+  - kind: related_to
+    to: entity.territory
+  synonyms:
+  - assignment rule
+  - round robin
+  topic: marketing
+- id: entity.lead_queue
+  name: Lead queue
+  description: A holding queue of unassigned leads worked by SDRs, monitored for age and SLA breaches.
+  id_pattern: LQ-[A-Z_]{3,20}
+  example: LQ-INBOUND_NA
+  synonyms:
+  - SDR queue
+  - routing queue
+  topic: marketing
+- id: entity.list_import
+  name: List import
+  description: A batch upload of leads from an event, purchased list or partner, with source, row counts, duplicates and errors.
+  id_pattern: LIM-\d{6}
+  example: LIM-004128
+  relations:
+  - kind: related_to
+    to: entity.campaign
+  synonyms:
+  - lead import
+  - list upload
+  topic: marketing
+- id: entity.consent_record
+  name: Consent record
+  description: Proof of a person's marketing consent or opt-out with channel, legal basis, source and timestamp (GDPR, CASL).
+  id_pattern: CNS-\d{9}
+  example: CNS-001298734
+  relations:
+  - kind: related_to
+    to: entity.contact
+  - kind: related_to
+    to: entity.lead
+  synonyms:
+  - opt-in record
+  - subscription preference
+  topic: marketing
+- id: entity.suppression_list
+  name: Suppression list
+  description: A list of emails or domains excluded from marketing sends (unsubscribes, competitors, customers, hard bounces).
+  id_pattern: SUP-[A-Z_]{3,20}
+  example: SUP-GLOBAL_OPTOUT
+  synonyms:
+  - do-not-contact list
+  - exclusion list
+  topic: marketing
+- id: entity.marketing_budget
+  name: Marketing budget line
+  description: A planned spend allocation by program, channel or region for a fiscal period, compared with actual campaign costs.
+  id_pattern: MB-FY\d{2}-\d{4}
+  example: MB-FY25-0213
+  relations:
+  - kind: related_to
+    to: entity.fiscal_quarter
+  synonyms:
+  - program budget
+  - marketing plan line
+  topic: marketing
+- id: entity.chat_conversation
+  name: Chat conversation
+  description: A website chatbot or live-chat session that can qualify visitors and book meetings directly.
+  id_pattern: CHT-\d{9}
+  example: CHT-004128734
+  relations:
+  - kind: related_to
+    to: entity.website_visitor
+  - kind: related_to
+    to: entity.lead
+  synonyms:
+  - chatbot conversation
+  - live chat
+  topic: marketing
+- id: entity.referral
+  name: Customer referral
+  description: A prospect introduced by an existing customer or employee, tracked for referral rewards and source attribution.
+  id_pattern: RFL-\d{6}
+  example: RFL-000418
+  relations:
+  - kind: related_to
+    to: entity.customer_reference
+  - kind: related_to
+    to: entity.lead
+  synonyms:
+  - referral lead
+  topic: marketing
+- id: entity.partner
+  name: Partner
+  description: A reseller, distributor, system integrator, MSP, referral or technology partner that sources, influences or fulfils deals.
+  id_pattern: PTR-\d{5}
+  example: PTR-00318
+  relations:
+  - kind: related_to
+    to: entity.account
+  synonyms:
+  - channel partner
+  - reseller
+  - VAR
+  topic: deals
+- id: entity.partner_tier
+  name: Partner tier
+  description: The program level of a partner (registered, silver, gold, platinum) that sets discount margins and benefits.
+  id_pattern: PTT-[A-Z]{3,10}
+  example: PTT-PLATINUM
+  synonyms:
+  - partner level
+  - program tier
+  topic: deals
+- id: entity.deal_registration
+  name: Deal registration
+  description: A partner's claim on a specific opportunity, which if approved gives them protection and extra margin for a period.
+  id_pattern: DRG-\d{7}
+  example: DRG-0041287
+  relations:
+  - kind: related_to
+    to: entity.partner
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - deal reg
+  - partner registration
+  topic: marketing
+- id: entity.partner_contact
+  name: Partner contact
+  description: A person at a partner organisation who registers deals and transacts.
+  id_pattern: PCN-\d{6}
+  example: PCN-004128
+  relations:
+  - kind: part_of
+    to: entity.partner
+  synonyms:
+  - partner rep
+  topic: deals
+- id: entity.distributor_order
+  name: Distributor order
+  description: An order placed through a two-tier distributor, carrying reseller, end customer and buy price.
+  id_pattern: DO-\d{7}
+  example: DO-0012873
+  relations:
+  - kind: related_to
+    to: entity.partner
+  - kind: related_to
+    to: entity.sales_order
+  synonyms:
+  - channel order
+  - two-tier order
+  topic: bookings
+- id: entity.marketplace_private_offer
+  name: Marketplace private offer
+  description: A custom-priced offer sent through a cloud marketplace (AWS, Azure, GCP) that the customer accepts to buy against committed cloud spend.
+  id_pattern: MPO-[a-z0-9]{12}
+  example: MPO-o8k2v7q1n3ab
+  relations:
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - private offer
+  - cloud marketplace offer
+  topic: deals
+- id: entity.co_sell_opportunity
+  name: Co-sell opportunity
+  description: A deal shared with a cloud provider or alliance partner through their referral program, with partner rep and status.
+  id_pattern: COS-\d{7}
+  example: COS-0091827
+  relations:
+  - kind: related_to
+    to: entity.deal
+  - kind: related_to
+    to: entity.partner
+  synonyms:
+  - ACE opportunity
+  - alliance referral
+  topic: deals
+- id: entity.mdf_request
+  name: MDF request
+  description: A partner's request for market development funds to run a joint marketing activity, with budget and expected pipeline.
+  id_pattern: MDF-\d{6}
+  example: MDF-000318
+  relations:
+  - kind: related_to
+    to: entity.partner
+  - kind: related_to
+    to: entity.campaign
+  synonyms:
+  - market development funds request
+  - co-op funds
+  topic: marketing
+- id: entity.mdf_claim
+  name: MDF claim
+  description: Proof of performance submitted by a partner to be reimbursed for an approved MDF activity.
+  id_pattern: MDFC-\d{6}
+  example: MDFC-000318
+  relations:
+  - kind: part_of
+    to: entity.mdf_request
+  synonyms:
+  - fund claim
+  - proof of performance
+  topic: marketing
+- id: entity.crm_user
+  name: CRM user
+  description: A login in the CRM with profile, role and active flag; reps are a subset of users and deactivated users still own historical deals.
+  id_pattern: 005[A-Za-z0-9]{12}([A-Za-z0-9]{3})?
+  example: 005Hs00000A1bCdEAF
+  relations:
+  - kind: related_to
+    to: entity.rep
+  synonyms:
+  - user
+  - Salesforce user
+  topic: pipeline
+- id: entity.record_type
+  name: Record type
+  description: A CRM classification of deals (New Business, Renewal, Expansion, Services) that controls page layout, stages and reporting buckets.
+  id_pattern: RT-[A-Z_]{3,24}
+  example: RT-NEW_BUSINESS
+  synonyms:
+  - deal record type
+  - opportunity type
+  topic: deals
+- id: entity.picklist_value
+  name: Picklist value
+  description: One allowed value of a CRM category field with API name, label and active status; changing labels without mapping breaks history.
+  id_pattern: PKL-[a-z_]{3,30}-\d{2}
+  example: PKL-lead_source-07
+  relations:
+  - kind: related_to
+    to: entity.record_type
+  synonyms:
+  - dropdown value
+  - category value
+  topic: deals
+- id: entity.duplicate_record_set
+  name: Duplicate record set
+  description: A group of CRM records (deals, accounts, contacts or leads) flagged by matching rules as likely duplicates, pending merge.
+  id_pattern: DUP-\d{7}
+  example: DUP-0004128
+  relations:
+  - kind: related_to
+    to: entity.account
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - duplicate set
+  - match group
+  topic: deals
+- id: entity.merge_event
+  name: Record merge event
+  description: An audit record of a merge keeping a survivor id and listing absorbed record ids, so history can be re-pointed.
+  id_pattern: MRG-\d{7}
+  example: MRG-0001298
+  relations:
+  - kind: related_to
+    to: entity.duplicate_record_set
+  synonyms:
+  - merge log
+  - dedupe merge
+  topic: deals
+- id: entity.field_history_entry
+  name: Field history entry
+  description: A CRM audit row of one field change (old value, new value, user, timestamp) on a tracked object such as amount or close date.
+  id_pattern: FH-\d{10}
+  example: FH-0412873912
+  relations:
+  - kind: related_to
+    to: entity.deal
+  synonyms:
+  - field audit
+  - change history
+  topic: pipeline
+- id: entity.enrichment_record
+  name: Enrichment record
+  description: Data appended to a lead, contact or account from a vendor (title, phone, employee count, technographics) with source and date.
+  id_pattern: ENR-\d{8}
+  example: ENR-00412873
+  relations:
+  - kind: related_to
+    to: entity.lead
+  - kind: related_to
+    to: entity.company_firmographic_record
+  synonyms:
+  - data append
+  - enrichment
+  topic: marketing
+- id: entity.integration_sync_error
+  name: Integration sync error
+  description: A failed record sync between CRM, CPQ, billing or marketing automation, with object, error message and retry status.
+  id_pattern: SYE-\d{8}
+  example: SYE-00098127
+  synonyms:
+  - sync failure
+  - integration error
+  topic: deals
+- id: entity.enablement_course
+  name: Enablement course
+  description: A training module on product, methodology or process; completion and certification are tracked against rep ramp and win rate.
+  id_pattern: ENC-\d{4}
+  example: ENC-0213
+  synonyms:
+  - sales training
+  - learning module
+  topic: win_rate
+- id: entity.rep_certification
+  name: Rep certification
+  description: A rep's passed certification (pitch, demo, methodology) with date and score, often required before carrying full quota.
+  id_pattern: CERT-\d{6}
+  example: CERT-004128
+  relations:
+  - kind: related_to
+    to: entity.rep
+  - kind: related_to
+    to: entity.enablement_course
+  synonyms:
+  - certification
+  - skill certification
+  topic: win_rate
+- id: entity.sales_kickoff_cohort
+  name: Onboarding cohort
+  description: A group of reps hired in the same month and onboarded together, analysed for ramp time and productivity.
+  id_pattern: COH-\d{4}-\d{2}
+  example: COH-2024-07
+  relations:
+  - kind: related_to
+    to: entity.rep_ramp_profile
+  synonyms:
+  - hire cohort
+  - onboarding class
+  topic: win_rate

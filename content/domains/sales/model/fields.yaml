@@ -1,0 +1,2379 @@
+- id: field.deal_id
+  name: deal_id
+  type: id
+  entity: entity.deal
+  description: Primary identifier of the deal (opportunity) in the CRM.
+  example: D-01735
+  alternatives:
+  - name: opportunity_id
+  - name: opp_id
+- id: field.deal_name
+  name: deal_name
+  type: text
+  entity: entity.deal
+  description: Free-text deal name, conventionally 'Account - Product - Type'.
+  example: Northwind Health - Identity Platform - New Logo
+  alternatives:
+  - name: opportunity_name
+- id: field.deal_type
+  name: deal_type
+  type: category
+  entity: entity.deal
+  description: Commercial motion of the deal; drives bookings classification and comp rates.
+  example: New Logo
+  allowed_values:
+  - New Logo
+  - Expansion
+  - Renewal
+  - Cross-sell
+  - Services
+  alternatives:
+  - name: opportunity_type
+  - name: type
+- id: field.created_date
+  name: created_date
+  type: date
+  entity: entity.deal
+  description: Date the deal record was created in the CRM; start of the sales cycle and the date used for pipeline creation reporting.
+  example: '2024-03-14'
+  alternatives:
+  - name: created_at
+  - name: create_date
+- id: field.stage_entered_ts
+  name: stage_entered_ts
+  type: timestamp
+  entity: entity.deal
+  description: Timestamp the deal entered its current stage, used for stage age and stale-deal detection.
+  example: '2024-08-02T15:41:09Z'
+  alternatives:
+  - name: last_stage_change_date
+- id: field.probability_pct
+  name: probability_pct
+  type: percent
+  unit: '%'
+  entity: entity.deal
+  description: Win probability attached to the stage or overridden by the rep; used for weighted pipeline.
+  example: '40'
+  alternatives:
+  - name: probability
+- id: field.forecast_category
+  name: forecast_category
+  type: category
+  entity: entity.deal
+  description: Rep's forecast judgment for the deal, independent of stage.
+  example: Best Case
+  allowed_values:
+  - Pipeline
+  - Best Case
+  - Commit
+  - Closed
+  - Omitted
+  alternatives:
+  - name: forecast_category_name
+- id: field.is_closed
+  name: is_closed
+  type: boolean
+  entity: entity.deal
+  description: True when the deal is in Closed Won or Closed Lost.
+  example: 'false'
+  alternatives:
+  - name: closed
+- id: field.is_won
+  name: is_won
+  type: boolean
+  entity: entity.deal
+  description: True only for Closed Won deals.
+  example: 'true'
+  alternatives:
+  - name: won
+- id: field.expected_close_date_original
+  name: expected_close_date_original
+  type: date
+  entity: entity.deal
+  description: Close date set when the deal was first qualified, kept to measure slippage against the final close date.
+  example: '2024-06-28'
+  alternatives:
+  - name: original_close_date
+- id: field.close_date_push_count
+  name: close_date_push_count
+  type: integer
+  entity: entity.deal
+  description: Number of times the close date has moved later; two or more pushes is a common risk flag.
+  example: '3'
+  alternatives:
+  - name: push_count
+- id: field.arr_usd
+  name: arr_usd
+  type: currency
+  unit: USD
+  entity: entity.deal
+  description: Annual recurring revenue value of the deal's subscription lines, excluding one-time services.
+  example: '120000'
+  alternatives:
+  - name: arr
+  - name: acv_recurring
+- id: field.acv_usd
+  name: acv_usd
+  type: currency
+  unit: USD
+  entity: entity.deal
+  description: 'Annual contract value: total contract value divided by term years; may include services depending on policy.'
+  example: '135000'
+  alternatives:
+  - name: acv
+- id: field.tcv_usd
+  name: tcv_usd
+  type: currency
+  unit: USD
+  entity: entity.deal
+  description: Total contract value over the full committed term including services and ramp steps.
+  example: '405000'
+  alternatives:
+  - name: tcv
+  - name: total_contract_value
+- id: field.net_new_arr_usd
+  name: net_new_arr_usd
+  type: currency
+  unit: USD
+  entity: entity.deal
+  description: Incremental ARR the deal adds above the customer's prior ARR (for renewals, the uplift only).
+  example: '18000'
+  alternatives:
+  - name: net_new_arr
+  - name: incremental_arr
+- id: field.prior_arr_usd
+  name: prior_arr_usd
+  type: currency
+  unit: USD
+  entity: entity.deal
+  description: ARR of the subscriptions being renewed or expanded, the base for net new and renewal rate calculations.
+  example: '102000'
+  alternatives:
+  - name: renewable_arr
+  - name: available_to_renew
+- id: field.deal_currency
+  name: deal_currency
+  type: category
+  entity: entity.deal
+  description: ISO 4217 currency in which the deal is priced and contracted.
+  example: EUR
+  allowed_values:
+  - USD
+  - EUR
+  - GBP
+  - AUD
+  - JPY
+  - CAD
+  - SGD
+  alternatives:
+  - name: currency_iso_code
+  - name: currency
+- id: field.amount_corporate_usd
+  name: amount_corporate_usd
+  type: currency
+  unit: USD
+  entity: entity.deal
+  description: Deal amount converted to the corporate currency at the dated exchange rate of the close date.
+  example: '131240'
+  alternatives:
+  - name: converted_amount
+  - name: amount_usd_converted
+- id: field.contract_term_months
+  name: contract_term_months
+  type: integer
+  unit: months
+  entity: entity.deal
+  description: Committed subscription term in months.
+  example: '36'
+  alternatives:
+  - name: term_months
+  - name: term
+- id: field.next_step
+  name: next_step
+  type: text
+  entity: entity.deal
+  description: The next concrete action agreed with the buyer and its date, maintained by the rep.
+  example: 2024-09-12 security review call with CISO
+  alternatives:
+  - name: next_steps
+- id: field.deal_owner_id
+  name: deal_owner_id
+  type: id
+  entity: entity.deal
+  description: Sales rep who owns the deal and receives primary credit.
+  example: SR-104
+  alternatives:
+  - name: owner_id
+  - name: rep_id
+- id: field.primary_campaign_id
+  name: primary_campaign_id
+  type: id
+  entity: entity.deal
+  description: Campaign credited as the primary source of the deal (single-touch attribution).
+  example: CMPN-002291
+  alternatives:
+  - name: campaign_id
+  - name: primary_campaign_source
+- id: field.pipeline_source
+  name: pipeline_source
+  type: category
+  entity: entity.deal
+  description: Team that created the pipeline, distinct from lead_source channel.
+  example: Marketing
+  allowed_values:
+  - Marketing
+  - SDR Outbound
+  - AE Sourced
+  - Partner
+  - Customer Success
+  alternatives:
+  - name: opportunity_source
+  - name: sourced_by
+- id: field.closed_lost_reason
+  name: closed_lost_reason
+  type: category
+  entity: entity.deal
+  description: Primary reason a deal was lost, required on Closed Lost.
+  example: No Decision
+  allowed_values:
+  - Price
+  - Competitor
+  - No Decision
+  - Product Gap
+  - Timing
+  - Budget
+  - Unresponsive
+  - Duplicate
+  alternatives:
+  - name: loss_reason
+- id: field.closed_lost_detail
+  name: closed_lost_detail
+  type: text
+  entity: entity.deal
+  description: Free-text explanation of the loss to support win-loss analysis.
+  example: Chose incumbent after CFO froze new spend until FY26
+  alternatives:
+  - name: loss_notes
+- id: field.primary_competitor_id
+  name: primary_competitor_id
+  type: id
+  entity: entity.deal
+  description: Main competitor faced on the deal.
+  example: CMP-027
+  alternatives:
+  - name: main_competitor
+- id: field.days_in_stage
+  name: days_in_stage
+  type: integer
+  unit: days
+  entity: entity.deal
+  description: Days the deal has spent in its current stage as of the reporting date.
+  example: '47'
+  alternatives:
+  - name: stage_age_days
+- id: field.last_activity_date
+  name: last_activity_date
+  type: date
+  entity: entity.deal
+  description: Date of the most recent logged activity on the deal; feeds stale-deal rules.
+  example: '2024-09-03'
+  alternatives:
+  - name: last_activity
+- id: field.deal_region
+  name: deal_region
+  type: category
+  entity: entity.deal
+  description: Sales region of the owning territory at close, frozen for historical reporting.
+  example: EMEA
+  allowed_values:
+  - NA
+  - EMEA
+  - APAC
+  - LATAM
+  alternatives:
+  - name: region
+- id: field.has_economic_buyer
+  name: has_economic_buyer
+  type: boolean
+  entity: entity.deal
+  description: Whether an economic buyer contact role has been identified and met.
+  example: 'true'
+  alternatives:
+  - name: eb_identified
+- id: field.meddicc_score
+  name: meddicc_score
+  type: integer
+  unit: points
+  entity: entity.deal
+  description: Sum of MEDDICC element scores (0–3 each across 7 elements) indicating qualification strength.
+  example: '15'
+  alternatives:
+  - name: qualification_score
+- id: field.is_multi_year
+  name: is_multi_year
+  type: boolean
+  entity: entity.deal
+  description: True when the contract term exceeds 12 months.
+  example: 'true'
+  alternatives:
+  - name: multi_year
+- id: field.is_partner_involved
+  name: is_partner_involved
+  type: boolean
+  entity: entity.deal
+  description: True when a partner sourced, influenced or fulfils the deal.
+  example: 'false'
+  alternatives:
+  - name: partner_involved
+- id: field.partner_id
+  name: partner_id
+  type: id
+  entity: entity.deal
+  description: Partner associated with the deal as reseller, influencer or referrer.
+  example: PTR-00318
+  alternatives:
+  - name: reseller_id
+- id: field.booking_date
+  name: booking_date
+  type: date
+  entity: entity.deal
+  description: Date finance accepts the deal as booked, normally the countersignature date; may differ from CRM close date.
+  example: '2024-07-31'
+  alternatives:
+  - name: booked_date
+- id: field.fiscal_quarter_closed
+  name: fiscal_quarter_closed
+  type: text
+  entity: entity.deal
+  description: Fiscal quarter of the close date under the company calendar (FY starting 1 February).
+  example: FY25-Q2
+  alternatives:
+  - name: close_fiscal_quarter
+- id: field.weighted_amount_usd
+  name: weighted_amount_usd
+  type: currency
+  unit: USD
+  entity: entity.deal
+  description: Deal amount multiplied by probability; used for weighted pipeline views.
+  example: '48000'
+  alternatives:
+  - name: expected_revenue
+- id: field.discount_pct_total
+  name: discount_pct_total
+  type: percent
+  unit: '%'
+  entity: entity.deal
+  description: Overall discount of the synced quote's net price off list price.
+  example: '22.5'
+  alternatives:
+  - name: total_discount
+- id: field.account_name
+  name: account_name
+  type: text
+  entity: entity.account
+  description: Legal or trading name of the customer or prospect company.
+  example: Northwind Health Systems
+  alternatives:
+  - name: name
+  - name: company_name
+- id: field.account_type
+  name: account_type
+  type: category
+  entity: entity.account
+  description: Relationship of the account to the company.
+  example: Customer
+  allowed_values:
+  - Prospect
+  - Customer
+  - Former Customer
+  - Partner
+  - Competitor
+  alternatives:
+  - name: type
+- id: field.industry
+  name: industry
+  type: category
+  entity: entity.account
+  description: Industry classification derived from NAICS for segmentation and vertical reporting.
+  example: Healthcare
+  allowed_values:
+  - Financial Services
+  - Healthcare
+  - Manufacturing
+  - Retail
+  - Technology
+  - Public Sector
+  - Education
+  - Media
+  alternatives:
+  - name: vertical
+- id: field.employee_count
+  name: employee_count
+  type: integer
+  unit: employees
+  entity: entity.account
+  description: Number of employees, usually enriched from a data vendor; drives segment assignment.
+  example: '4200'
+  alternatives:
+  - name: number_of_employees
+  - name: employees
+- id: field.annual_revenue_usd
+  name: annual_revenue_usd
+  type: currency
+  unit: USD
+  entity: entity.account
+  description: Company annual revenue from enrichment, used for segmentation and ICP fit.
+  example: '850000000'
+  alternatives:
+  - name: annual_revenue
+- id: field.account_segment
+  name: account_segment
+  type: category
+  entity: entity.account
+  description: Segment assigned to the account by employee count bands, which deals inherit.
+  example: Mid-Market
+  allowed_values:
+  - SMB
+  - Mid-Market
+  - Enterprise
+  - Strategic
+  alternatives:
+  - name: account_tier
+  - name: customer_segment
+- id: field.billing_country
+  name: billing_country
+  type: category
+  entity: entity.account
+  description: ISO country of the billing address; primary input to territory and tax.
+  example: DE
+  alternatives:
+  - name: country
+  - name: billing_country_code
+- id: field.billing_state
+  name: billing_state
+  type: text
+  entity: entity.account
+  description: State or province of the billing address, used for US and Canada territory carving.
+  example: TX
+  alternatives:
+  - name: state
+- id: field.parent_account_id
+  name: parent_account_id
+  type: id
+  entity: entity.account
+  description: Immediate parent account in the corporate hierarchy.
+  example: ACC-0003
+  alternatives:
+  - name: parent_id
+- id: field.duns_number
+  name: duns_number
+  type: text
+  entity: entity.account
+  description: Nine-digit D-U-N-S identifier used to match and enrich the company.
+  example: '804735132'
+  alternatives:
+  - name: duns
+- id: field.website_domain
+  name: website_domain
+  type: text
+  entity: entity.account
+  description: Primary web domain, used for lead-to-account matching and deduplication.
+  example: northwindhealth.com
+  alternatives:
+  - name: website
+  - name: domain
+- id: field.account_owner_id
+  name: account_owner_id
+  type: id
+  entity: entity.account
+  description: Rep who owns the account relationship.
+  example: SR-117
+  alternatives:
+  - name: owner_id
+- id: field.current_arr_usd
+  name: current_arr_usd
+  type: currency
+  unit: USD
+  entity: entity.account
+  description: Sum of active subscription ARR for the account at the reporting date.
+  example: '245000'
+  alternatives:
+  - name: account_arr
+  - name: total_arr
+- id: field.customer_since_date
+  name: customer_since_date
+  type: date
+  entity: entity.account
+  description: Start date of the account's first subscription.
+  example: '2021-05-01'
+  alternatives:
+  - name: first_purchase_date
+- id: field.icp_fit_grade
+  name: icp_fit_grade
+  type: category
+  entity: entity.account
+  description: Grade of how well the account matches the ideal customer profile.
+  example: A
+  allowed_values:
+  - A
+  - B
+  - C
+  - D
+  alternatives:
+  - name: icp_tier
+  - name: fit_score
+- id: field.abm_tier
+  name: abm_tier
+  type: category
+  entity: entity.account
+  description: Account-based marketing tier assigned for the fiscal year.
+  example: Tier 1
+  allowed_values:
+  - Tier 1
+  - Tier 2
+  - Tier 3
+  - None
+  alternatives:
+  - name: target_tier
+- id: field.territory_id
+  name: territory_id
+  type: id
+  entity: entity.account
+  description: Territory to which the account is assigned.
+  example: TER-NAE-014
+  alternatives:
+  - name: territory
+- id: field.health_score
+  name: health_score
+  type: integer
+  unit: points
+  entity: entity.account
+  description: Latest customer health score from 0 to 100.
+  example: '72'
+  alternatives:
+  - name: customer_health
+- id: field.renewal_date
+  name: renewal_date
+  type: date
+  entity: entity.account
+  description: Next contract end date across the account's active subscriptions.
+  example: '2025-04-30'
+  alternatives:
+  - name: next_renewal_date
+- id: field.tech_stack
+  name: tech_stack
+  type: text
+  entity: entity.account
+  description: Known technologies in use from technographic enrichment, semicolon-delimited.
+  example: Okta;Workday;ServiceNow
+  alternatives:
+  - name: technographics
+- id: field.contact_email
+  name: contact_email
+  type: text
+  entity: entity.contact
+  description: Business email address; primary key for matching to marketing activity.
+  example: j.ortega@northwindhealth.com
+  alternatives:
+  - name: email
+- id: field.job_title
+  name: job_title
+  type: text
+  entity: entity.contact
+  description: Contact's job title as captured or enriched.
+  example: VP, IT Infrastructure
+  alternatives:
+  - name: title
+- id: field.job_level
+  name: job_level
+  type: category
+  entity: entity.contact
+  description: Seniority derived from job title for persona and scoring.
+  example: VP
+  allowed_values:
+  - C-Level
+  - VP
+  - Director
+  - Manager
+  - Individual Contributor
+  alternatives:
+  - name: seniority
+- id: field.job_function
+  name: job_function
+  type: category
+  entity: entity.contact
+  description: Department derived from job title.
+  example: IT
+  allowed_values:
+  - IT
+  - Security
+  - Finance
+  - HR
+  - Operations
+  - Procurement
+  - Executive
+  alternatives:
+  - name: department
+- id: field.persona_code
+  name: persona_code
+  type: category
+  entity: entity.contact
+  description: Buyer persona the contact maps to.
+  example: CISO
+  allowed_values:
+  - CISO
+  - IT Director
+  - VP Finance
+  - HR Leader
+  - Procurement
+  - End User
+  alternatives:
+  - name: persona
+- id: field.contact_role
+  name: contact_role
+  type: category
+  entity: entity.opportunity_contact_role
+  description: Buying role the contact plays on the deal.
+  example: Economic Buyer
+  allowed_values:
+  - Economic Buyer
+  - Champion
+  - Decision Maker
+  - Technical Evaluator
+  - Influencer
+  - Legal
+  - Procurement
+  - End User
+  alternatives:
+  - name: role
+- id: field.is_primary_contact
+  name: is_primary_contact
+  type: boolean
+  entity: entity.opportunity_contact_role
+  description: Whether this is the primary contact role on the deal, used by first-touch attribution.
+  example: 'true'
+  alternatives:
+  - name: is_primary
+- id: field.email_opt_out
+  name: email_opt_out
+  type: boolean
+  entity: entity.contact
+  description: Whether the person has unsubscribed from marketing email.
+  example: 'false'
+  alternatives:
+  - name: has_opted_out_of_email
+  - name: unsubscribed
+- id: field.lead_status
+  name: lead_status
+  type: category
+  entity: entity.lead
+  description: Working status of the lead in the funnel.
+  example: Working
+  allowed_values:
+  - New
+  - Working
+  - Nurture
+  - Qualified
+  - Disqualified
+  - Converted
+  alternatives:
+  - name: status
+- id: field.lead_disqualified_reason
+  name: lead_disqualified_reason
+  type: category
+  entity: entity.lead
+  description: Why a lead was disqualified.
+  example: No Budget
+  allowed_values:
+  - No Budget
+  - Not ICP
+  - Student
+  - Competitor
+  - Bad Data
+  - Existing Customer
+  - No Response
+  alternatives:
+  - name: disqualification_reason
+- id: field.lead_created_ts
+  name: lead_created_ts
+  type: timestamp
+  entity: entity.lead
+  description: When the lead record was created, the start of speed-to-lead measurement.
+  example: '2024-08-19T13:02:55Z'
+  alternatives:
+  - name: lead_created_at
+- id: field.first_response_ts
+  name: first_response_ts
+  type: timestamp
+  entity: entity.lead
+  description: When a sales user first contacted the lead after creation.
+  example: '2024-08-19T13:41:10Z'
+  alternatives:
+  - name: first_touch_ts
+- id: field.converted_date
+  name: converted_date
+  type: date
+  entity: entity.lead
+  description: Date the lead was converted to contact, account and optionally a deal.
+  example: '2024-08-27'
+  alternatives:
+  - name: conversion_date
+- id: field.converted_deal_id
+  name: converted_deal_id
+  type: id
+  entity: entity.lead
+  description: Deal created at lead conversion, linking marketing source to pipeline.
+  example: D-01802
+  alternatives:
+  - name: converted_opportunity_id
+- id: field.lead_source_detail
+  name: lead_source_detail
+  type: text
+  entity: entity.lead
+  description: Granular source below lead_source, e.g. event or vendor name.
+  example: Gartner IAM Summit 2024
+  alternatives:
+  - name: source_detail
+  - name: lead_source_description
+- id: field.behavior_score
+  name: behavior_score
+  type: integer
+  unit: points
+  entity: entity.lead_score
+  description: Engagement points from email, web and event activity, decayed over time.
+  example: '62'
+  alternatives:
+  - name: engagement_score
+- id: field.fit_score
+  name: fit_score
+  type: integer
+  unit: points
+  entity: entity.lead_score
+  description: Demographic and firmographic points measuring ICP fit.
+  example: '35'
+  alternatives:
+  - name: demographic_score
+- id: field.mql_date
+  name: mql_date
+  type: date
+  entity: entity.mql
+  description: Date the person crossed the MQL threshold.
+  example: '2024-07-09'
+  alternatives:
+  - name: mql_ts
+  - name: became_mql_date
+- id: field.sal_date
+  name: sal_date
+  type: date
+  entity: entity.sales_accepted_lead
+  description: Date sales accepted the MQL.
+  example: '2024-07-10'
+  alternatives:
+  - name: accepted_date
+- id: field.sql_date
+  name: sql_date
+  type: date
+  entity: entity.sales_qualified_lead
+  description: Date the lead was qualified by sales into an opportunity.
+  example: '2024-07-22'
+  alternatives:
+  - name: sqo_date
+- id: field.utm_source
+  name: utm_source
+  type: text
+  entity: entity.form_submission
+  description: utm_source captured in hidden form fields at conversion.
+  example: linkedin
+  alternatives:
+  - name: source_param
+- id: field.utm_medium
+  name: utm_medium
+  type: text
+  entity: entity.form_submission
+  description: utm_medium captured at conversion.
+  example: paid_social
+  alternatives:
+  - name: medium
+- id: field.utm_campaign
+  name: utm_campaign
+  type: text
+  entity: entity.form_submission
+  description: utm_campaign captured at conversion; joins to campaign naming.
+  example: fy25q3_iam_launch
+  alternatives:
+  - name: campaign_param
+- id: field.gdpr_legal_basis
+  name: gdpr_legal_basis
+  type: category
+  entity: entity.consent_record
+  description: Legal basis recorded for processing the person's data for marketing.
+  example: Consent
+  allowed_values:
+  - Consent
+  - Legitimate Interest
+  - Contract
+  - Not Applicable
+  alternatives:
+  - name: legal_basis
+- id: field.consent_ts
+  name: consent_ts
+  type: timestamp
+  entity: entity.consent_record
+  description: When consent or opt-out was captured.
+  example: '2024-05-02T09:14:00Z'
+  alternatives:
+  - name: opt_in_date
+- id: field.quote_id
+  name: quote_id
+  type: id
+  entity: entity.quote
+  description: Identifier of the quote in CPQ.
+  example: Q-0048812
+  alternatives:
+  - name: quote_number
+- id: field.quote_status
+  name: quote_status
+  type: category
+  entity: entity.quote
+  description: Lifecycle status of the quote version.
+  example: Awaiting Signature
+  allowed_values:
+  - Draft
+  - In Review
+  - Approved
+  - Sent
+  - Awaiting Signature
+  - Accepted
+  - Rejected
+  - Superseded
+  - Expired
+  alternatives:
+  - name: status
+- id: field.is_primary_quote
+  name: is_primary_quote
+  type: boolean
+  entity: entity.quote
+  description: Whether this quote is the primary one synced to the deal amount and line items.
+  example: 'true'
+  alternatives:
+  - name: primary
+  - name: synced_quote
+- id: field.quote_expiration_date
+  name: quote_expiration_date
+  type: date
+  entity: entity.quote
+  description: Date after which the quoted prices are no longer valid.
+  example: '2024-10-31'
+  alternatives:
+  - name: valid_until
+  - name: expiry_date
+- id: field.list_amount_usd
+  name: list_amount_usd
+  type: currency
+  unit: USD
+  entity: entity.quote
+  description: Sum of list price times quantity across quote lines before any discount.
+  example: '180000'
+  alternatives:
+  - name: list_total
+- id: field.quote_discount_pct
+  name: quote_discount_pct
+  type: percent
+  unit: '%'
+  entity: entity.quote
+  description: Overall discount of net amount off list amount on the quote.
+  example: '18'
+  alternatives:
+  - name: discount_pct
+  - name: total_discount_percent
+- id: field.additional_discount_usd
+  name: additional_discount_usd
+  type: currency
+  unit: USD
+  entity: entity.quote
+  description: Header-level discretionary discount applied on top of line discounts.
+  example: '5000'
+  alternatives:
+  - name: header_discount
+- id: field.approval_status
+  name: approval_status
+  type: category
+  entity: entity.quote
+  description: Overall approval state of the quote in the approval workflow.
+  example: Approved
+  allowed_values:
+  - Not Required
+  - Pending
+  - Approved
+  - Rejected
+  - Recalled
+  alternatives:
+  - name: approval_state
+- id: field.quote_sent_date
+  name: quote_sent_date
+  type: date
+  entity: entity.quote
+  description: Date the quote document was first sent to the customer.
+  example: '2024-09-04'
+  alternatives:
+  - name: presented_date
+- id: field.quote_signed_date
+  name: quote_signed_date
+  type: date
+  entity: entity.quote
+  description: Date the customer signed the quote or order form.
+  example: '2024-09-27'
+  alternatives:
+  - name: accepted_date
+  - name: signed_date
+- id: field.subscription_start_date
+  name: subscription_start_date
+  type: date
+  entity: entity.quote
+  description: Planned start date of subscriptions on the quote.
+  example: '2024-10-01'
+  alternatives:
+  - name: start_date
+- id: field.subscription_term_months
+  name: subscription_term_months
+  type: integer
+  unit: months
+  entity: entity.quote
+  description: Default subscription term for quote lines.
+  example: '12'
+  alternatives:
+  - name: term
+- id: field.billing_frequency
+  name: billing_frequency
+  type: category
+  entity: entity.quote
+  description: How often subscription charges are invoiced.
+  example: Annual
+  allowed_values:
+  - Monthly
+  - Quarterly
+  - Semiannual
+  - Annual
+  - Upfront
+  alternatives:
+  - name: billing_cycle
+- id: field.payment_terms_code
+  name: payment_terms_code
+  type: category
+  entity: entity.quote
+  description: Payment terms quoted to the customer.
+  example: Net 30
+  allowed_values:
+  - Due on Receipt
+  - Net 15
+  - Net 30
+  - Net 45
+  - Net 60
+  - Net 90
+  alternatives:
+  - name: payment_terms
+- id: field.price_book_id
+  name: price_book_id
+  type: id
+  entity: entity.quote
+  description: Price book used to price the quote.
+  example: PB-USD-2025
+  alternatives:
+  - name: pricebook_id
+- id: field.renewal_uplift_pct
+  name: renewal_uplift_pct
+  type: percent
+  unit: '%'
+  entity: entity.quote
+  description: Price increase applied to renewal lines relative to the expiring price.
+  example: '7'
+  alternatives:
+  - name: uplift
+- id: field.quantity
+  name: quantity
+  type: number
+  unit: units
+  entity: entity.quote_line
+  description: Number of units (seats, instances, packs) on the line.
+  example: '250'
+  alternatives:
+  - name: qty
+- id: field.list_unit_price_usd
+  name: list_unit_price_usd
+  type: currency
+  unit: USD
+  entity: entity.quote_line
+  description: List price per unit per billing period from the price book.
+  example: '96'
+  alternatives:
+  - name: list_price
+- id: field.net_unit_price_usd
+  name: net_unit_price_usd
+  type: currency
+  unit: USD
+  entity: entity.quote_line
+  description: Unit price after all discounts.
+  example: '78.72'
+  alternatives:
+  - name: net_price
+  - name: customer_price
+- id: field.line_discount_pct
+  name: line_discount_pct
+  type: percent
+  unit: '%'
+  entity: entity.quote_line
+  description: Discretionary discount entered on the line.
+  example: '18'
+  alternatives:
+  - name: discount
+- id: field.volume_discount_pct
+  name: volume_discount_pct
+  type: percent
+  unit: '%'
+  entity: entity.quote_line
+  description: System discount from the discount schedule tier for the quantity.
+  example: '5'
+  alternatives:
+  - name: tier_discount
+- id: field.partner_discount_pct
+  name: partner_discount_pct
+  type: percent
+  unit: '%'
+  entity: entity.quote_line
+  description: Margin given to the reseller on the line, based on partner tier and deal registration.
+  example: '20'
+  alternatives:
+  - name: channel_discount
+- id: field.line_net_total_usd
+  name: line_net_total_usd
+  type: currency
+  unit: USD
+  entity: entity.quote_line
+  description: Net price times quantity times prorated term for the line.
+  example: '236160'
+  alternatives:
+  - name: net_total
+- id: field.charge_type
+  name: charge_type
+  type: category
+  entity: entity.quote_line
+  description: How the line is charged.
+  example: Recurring
+  allowed_values:
+  - Recurring
+  - One-Time
+  - Usage
+  alternatives:
+  - name: charge_model
+- id: field.segment_index
+  name: segment_index
+  type: integer
+  entity: entity.quote_line
+  description: Ramp segment the line belongs to (1 = year 1).
+  example: '2'
+  alternatives:
+  - name: segment_number
+- id: field.prorate_multiplier
+  name: prorate_multiplier
+  type: number
+  entity: entity.quote_line
+  description: Factor applied to the annual price for partial-term (co-termed) lines.
+  example: '0.583'
+  alternatives:
+  - name: proration_factor
+- id: field.product_code
+  name: product_code
+  type: text
+  entity: entity.product
+  description: SKU code of the product.
+  example: KL-ENT-YR
+  alternatives:
+  - name: sku
+- id: field.product_family_code
+  name: product_family_code
+  type: category
+  entity: entity.product
+  description: Product family used for bookings by product line and comp rates.
+  example: Platform
+  allowed_values:
+  - Platform
+  - Add-on
+  - Support
+  - Professional Services
+  - Training
+  - Usage
+  alternatives:
+  - name: family
+- id: field.revenue_type
+  name: revenue_type
+  type: category
+  entity: entity.product
+  description: Revenue classification of the product for bookings and revenue recognition.
+  example: Subscription
+  allowed_values:
+  - Subscription
+  - Services
+  - Usage
+  - Perpetual License
+  - Hardware
+  alternatives:
+  - name: revenue_category
+- id: field.is_active_product
+  name: is_active_product
+  type: boolean
+  entity: entity.product
+  description: Whether the product can currently be quoted.
+  example: 'true'
+  alternatives:
+  - name: active
+- id: field.pricing_unit
+  name: pricing_unit
+  type: category
+  entity: entity.product
+  description: Unit of measure the product is priced in.
+  example: Per User
+  allowed_values:
+  - Per User
+  - Per Instance
+  - Per 1k API Calls
+  - Flat Fee
+  - Per Hour
+  alternatives:
+  - name: unit_of_measure
+- id: field.list_price_usd
+  name: list_price_usd
+  type: currency
+  unit: USD
+  entity: entity.price_book_entry
+  description: List price of the product in the price book, per pricing unit per year.
+  example: '96'
+  alternatives:
+  - name: unit_price
+- id: field.floor_price_usd
+  name: floor_price_usd
+  type: currency
+  unit: USD
+  entity: entity.price_book_entry
+  description: Minimum net unit price allowed without CRO approval.
+  example: '62'
+  alternatives:
+  - name: minimum_price
+- id: field.tier_lower_bound
+  name: tier_lower_bound
+  type: integer
+  unit: units
+  entity: entity.discount_tier
+  description: Lowest quantity included in the tier.
+  example: '101'
+  alternatives:
+  - name: lower_bound
+- id: field.tier_upper_bound
+  name: tier_upper_bound
+  type: integer
+  unit: units
+  entity: entity.discount_tier
+  description: Highest quantity included in the tier; blank for the last tier.
+  example: '500'
+  alternatives:
+  - name: upper_bound
+- id: field.tier_discount_pct
+  name: tier_discount_pct
+  type: percent
+  unit: '%'
+  entity: entity.discount_tier
+  description: Discount applied for quantities in the tier.
+  example: '10'
+  alternatives:
+  - name: tier_discount
+- id: field.approval_level
+  name: approval_level
+  type: category
+  entity: entity.approval_step
+  description: Approver level required for the step.
+  example: RVP
+  allowed_values:
+  - Manager
+  - RVP
+  - Deal Desk
+  - Finance
+  - Legal
+  - CRO
+  - CFO
+  alternatives:
+  - name: approver_level
+- id: field.approval_decision
+  name: approval_decision
+  type: category
+  entity: entity.approval_step
+  description: Decision recorded by the approver.
+  example: Approved
+  allowed_values:
+  - Pending
+  - Approved
+  - Rejected
+  - Reassigned
+  alternatives:
+  - name: decision
+- id: field.approval_decided_ts
+  name: approval_decided_ts
+  type: timestamp
+  entity: entity.approval_step
+  description: When the approver made the decision, used for approval cycle time.
+  example: '2024-09-05T18:22:40Z'
+  alternatives:
+  - name: decision_ts
+- id: field.discount_band
+  name: discount_band
+  type: category
+  entity: entity.approval_matrix
+  description: Discount band the matrix row covers.
+  example: 21-30%
+  allowed_values:
+  - 0-10%
+  - 11-20%
+  - 21-30%
+  - 31-40%
+  - '>40%'
+  alternatives:
+  - name: discount_range
+- id: field.deal_desk_request_type
+  name: deal_desk_request_type
+  type: category
+  entity: entity.deal_desk_request
+  description: Type of help requested from deal desk.
+  example: Non-standard pricing
+  allowed_values:
+  - Deal structure
+  - Non-standard pricing
+  - Non-standard terms
+  - Booking validation
+  - Ramp design
+  - Co-term
+  alternatives:
+  - name: request_type
+- id: field.deal_desk_turnaround_hours
+  name: deal_desk_turnaround_hours
+  type: number
+  unit: h
+  entity: entity.deal_desk_request
+  description: Business hours from request submission to resolution.
+  example: '6.5'
+  alternatives:
+  - name: turnaround_time
+- id: field.order_activated_date
+  name: order_activated_date
+  type: date
+  entity: entity.sales_order
+  description: Date the sales order was activated and handed to billing and provisioning.
+  example: '2024-10-01'
+  alternatives:
+  - name: activated_date
+- id: field.order_type
+  name: order_type
+  type: category
+  entity: entity.sales_order
+  description: Type of order created from the quote.
+  example: Amendment
+  allowed_values:
+  - New
+  - Amendment
+  - Renewal
+  - Cancellation
+  alternatives:
+  - name: type
+- id: field.order_line_arr_usd
+  name: order_line_arr_usd
+  type: currency
+  unit: USD
+  entity: entity.sales_order_line
+  description: Annualised recurring value of the order line.
+  example: '24000'
+  alternatives:
+  - name: line_arr
+- id: field.arr_classification
+  name: arr_classification
+  type: category
+  entity: entity.sales_order_line
+  description: How the line's ARR is classified in the ARR bridge.
+  example: Expansion
+  allowed_values:
+  - New
+  - Expansion
+  - Renewal
+  - Contraction
+  - Churn
+  - Reactivation
+  alternatives:
+  - name: booking_type
+- id: field.contract_start_date
+  name: contract_start_date
+  type: date
+  entity: entity.contract
+  description: Start date of the contract term.
+  example: '2024-02-01'
+  alternatives:
+  - name: start_date
+- id: field.contract_end_date
+  name: contract_end_date
+  type: date
+  entity: entity.contract
+  description: End date of the current contract term; drives renewal timing.
+  example: '2027-01-31'
+  alternatives:
+  - name: end_date
+- id: field.contract_status
+  name: contract_status
+  type: category
+  entity: entity.contract
+  description: Status of the contract record.
+  example: Activated
+  allowed_values:
+  - Draft
+  - Activated
+  - Expired
+  - Terminated
+  - Renewed
+  alternatives:
+  - name: status
+- id: field.auto_renew
+  name: auto_renew
+  type: boolean
+  entity: entity.contract
+  description: Whether the contract renews automatically absent notice.
+  example: 'true'
+  alternatives:
+  - name: evergreen
+  - name: auto_renewal
+- id: field.renewal_notice_days
+  name: renewal_notice_days
+  type: integer
+  unit: days
+  entity: entity.contract
+  description: Days before end date by which non-renewal notice must be given.
+  example: '60'
+  alternatives:
+  - name: notice_period_days
+- id: field.renewal_term_months
+  name: renewal_term_months
+  type: integer
+  unit: months
+  entity: entity.contract
+  description: Length of the renewal term if renewed.
+  example: '12'
+  alternatives:
+  - name: renewal_term
+- id: field.price_cap_pct
+  name: price_cap_pct
+  type: percent
+  unit: '%'
+  entity: entity.contract
+  description: Maximum renewal price increase permitted by the contract.
+  example: '5'
+  alternatives:
+  - name: renewal_cap
+- id: field.subscription_quantity
+  name: subscription_quantity
+  type: number
+  unit: units
+  entity: entity.subscription
+  description: Current quantity of the subscription.
+  example: '300'
+  alternatives:
+  - name: quantity
+- id: field.subscription_arr_usd
+  name: subscription_arr_usd
+  type: currency
+  unit: USD
+  entity: entity.subscription
+  description: Annualised value of the subscription at its current price and quantity.
+  example: '28800'
+  alternatives:
+  - name: arr
+- id: field.subscription_mrr_usd
+  name: subscription_mrr_usd
+  type: currency
+  unit: USD
+  entity: entity.subscription
+  description: 'Monthly recurring revenue: subscription ARR divided by 12.'
+  example: '2400'
+  alternatives:
+  - name: mrr
+- id: field.subscription_status
+  name: subscription_status
+  type: category
+  entity: entity.subscription
+  description: Current state of the subscription.
+  example: Active
+  allowed_values:
+  - Pending
+  - Active
+  - Suspended
+  - Cancelled
+  - Expired
+  alternatives:
+  - name: status
+- id: field.subscription_end_date
+  name: subscription_end_date
+  type: date
+  entity: entity.subscription
+  description: Date the subscription term ends.
+  example: '2025-01-31'
+  alternatives:
+  - name: end_date
+- id: field.revised_by_amendment_id
+  name: revised_by_amendment_id
+  type: id
+  entity: entity.subscription
+  description: Amendment that most recently changed this subscription.
+  example: AMD-001982
+  alternatives:
+  - name: amendment_id
+- id: field.invoice_date
+  name: invoice_date
+  type: date
+  entity: entity.invoice
+  description: Date the invoice was issued.
+  example: '2024-10-01'
+  alternatives:
+  - name: issue_date
+- id: field.invoice_due_date
+  name: invoice_due_date
+  type: date
+  entity: entity.invoice
+  description: Date payment is due under payment terms.
+  example: '2024-10-31'
+  alternatives:
+  - name: due_date
+- id: field.invoice_amount_usd
+  name: invoice_amount_usd
+  type: currency
+  unit: USD
+  entity: entity.invoice
+  description: Total invoice amount including tax.
+  example: '31104'
+  alternatives:
+  - name: invoice_total
+- id: field.invoice_status
+  name: invoice_status
+  type: category
+  entity: entity.invoice
+  description: Payment status of the invoice.
+  example: Paid
+  allowed_values:
+  - Draft
+  - Posted
+  - Partially Paid
+  - Paid
+  - Overdue
+  - Void
+  alternatives:
+  - name: status
+- id: field.days_past_due
+  name: days_past_due
+  type: integer
+  unit: days
+  entity: entity.invoice
+  description: Days the invoice is beyond its due date; used for collected-cash comp holds.
+  example: '14'
+  alternatives:
+  - name: dpd
+- id: field.snapshot_month
+  name: snapshot_month
+  type: date
+  entity: entity.arr_snapshot
+  description: Month-end date of the ARR snapshot.
+  example: '2024-09-30'
+  alternatives:
+  - name: as_of_month
+- id: field.ending_arr_usd
+  name: ending_arr_usd
+  type: currency
+  unit: USD
+  entity: entity.arr_snapshot
+  description: Account ARR at the snapshot month end.
+  example: '245000'
+  alternatives:
+  - name: arr
+- id: field.movement_type
+  name: movement_type
+  type: category
+  entity: entity.arr_movement
+  description: Classification of the ARR change between snapshots.
+  example: Expansion
+  allowed_values:
+  - New
+  - Expansion
+  - Contraction
+  - Churn
+  - Reactivation
+  - FX
+  alternatives:
+  - name: arr_movement_type
+- id: field.movement_arr_usd
+  name: movement_arr_usd
+  type: currency
+  unit: USD
+  entity: entity.arr_movement
+  description: Signed ARR change; negative for contraction and churn.
+  example: '-12000'
+  alternatives:
+  - name: arr_delta
+- id: field.booking_type
+  name: booking_type
+  type: category
+  entity: entity.booking_entry
+  description: Booking category used in finance reporting.
+  example: New Logo
+  allowed_values:
+  - New Logo
+  - Expansion
+  - Renewal
+  - Services
+  alternatives:
+  - name: bookings_category
+- id: field.booked_arr_usd
+  name: booked_arr_usd
+  type: currency
+  unit: USD
+  entity: entity.booking_entry
+  description: ARR counted as booked for the entry under the finance definition (subscription only).
+  example: '120000'
+  alternatives:
+  - name: bookings_arr
+- id: field.booked_services_usd
+  name: booked_services_usd
+  type: currency
+  unit: USD
+  entity: entity.booking_entry
+  description: One-time services value on the booking, included only in sales-comp bookings.
+  example: '15000'
+  alternatives:
+  - name: services_bookings
+- id: field.booking_fiscal_period
+  name: booking_fiscal_period
+  type: text
+  entity: entity.booking_entry
+  description: Fiscal period to which the booking is dated.
+  example: FY25-P06
+  alternatives:
+  - name: fiscal_period
+- id: field.renewal_status
+  name: renewal_status
+  type: category
+  entity: entity.renewal_opportunity
+  description: Status of the renewal.
+  example: At Risk
+  allowed_values:
+  - Not Started
+  - On Track
+  - At Risk
+  - Renewed
+  - Churned
+  - Partially Renewed
+  alternatives:
+  - name: status
+- id: field.renewal_due_date
+  name: renewal_due_date
+  type: date
+  entity: entity.renewal_opportunity
+  description: Contract end date the renewal must close by.
+  example: '2025-01-31'
+  alternatives:
+  - name: due_date
+- id: field.renewed_arr_usd
+  name: renewed_arr_usd
+  type: currency
+  unit: USD
+  entity: entity.renewal_opportunity
+  description: ARR retained at renewal before uplift and expansion.
+  example: '96000'
+  alternatives:
+  - name: retained_arr
+- id: field.churn_arr_usd
+  name: churn_arr_usd
+  type: currency
+  unit: USD
+  entity: entity.churn_event
+  description: ARR lost in the churn event.
+  example: '28800'
+  alternatives:
+  - name: lost_arr
+- id: field.churn_effective_date
+  name: churn_effective_date
+  type: date
+  entity: entity.churn_event
+  description: Date the subscription ended for churn reporting.
+  example: '2024-08-31'
+  alternatives:
+  - name: effective_date
+- id: field.churn_type
+  name: churn_type
+  type: category
+  entity: entity.churn_event
+  description: Whether the whole customer or only some products were lost.
+  example: Logo
+  allowed_values:
+  - Logo
+  - Product
+  - Partial
+  alternatives:
+  - name: churn_category
+- id: field.nps_score
+  name: nps_score
+  type: integer
+  unit: points
+  entity: entity.nps_response
+  description: Likelihood-to-recommend answer from 0 to 10.
+  example: '9'
+  alternatives:
+  - name: score
+- id: field.nps_category
+  name: nps_category
+  type: category
+  entity: entity.nps_response
+  description: Classification of the score.
+  example: Promoter
+  allowed_values:
+  - Promoter
+  - Passive
+  - Detractor
+  alternatives:
+  - name: respondent_type
+- id: field.rep_name
+  name: rep_name
+  type: text
+  entity: entity.rep
+  description: Full name of the sales rep.
+  example: Priya Raman
+  alternatives:
+  - name: owner_name
+- id: field.rep_role
+  name: rep_role
+  type: category
+  entity: entity.rep
+  description: Selling role of the rep.
+  example: Account Executive
+  allowed_values:
+  - SDR
+  - BDR
+  - Account Executive
+  - Account Manager
+  - Sales Engineer
+  - Customer Success Manager
+  - Sales Manager
+  alternatives:
+  - name: role
+- id: field.rep_hire_date
+  name: rep_hire_date
+  type: date
+  entity: entity.rep
+  description: Start date of the rep, used to compute tenure and ramp.
+  example: '2024-03-04'
+  alternatives:
+  - name: hire_date
+  - name: start_date
+- id: field.manager_rep_id
+  name: manager_rep_id
+  type: id
+  entity: entity.rep
+  description: Rep id of the first-line manager.
+  example: SR-012
+  alternatives:
+  - name: manager_id
+- id: field.team_id
+  name: team_id
+  type: id
+  entity: entity.rep
+  description: Sales team the rep belongs to.
+  example: TM-ENTNA-03
+  alternatives:
+  - name: team
+- id: field.is_quota_carrying
+  name: is_quota_carrying
+  type: boolean
+  entity: entity.rep
+  description: Whether the rep carries an individual quota.
+  example: 'true'
+  alternatives:
+  - name: quota_carrying
+- id: field.ote_usd
+  name: ote_usd
+  type: currency
+  unit: USD
+  entity: entity.comp_plan_participant
+  description: 'On-target earnings: base salary plus target variable at 100% attainment.'
+  example: '260000'
+  alternatives:
+  - name: ote
+- id: field.base_salary_usd
+  name: base_salary_usd
+  type: currency
+  unit: USD
+  entity: entity.comp_plan_participant
+  description: Annual base salary portion of OTE.
+  example: '130000'
+  alternatives:
+  - name: base
+- id: field.pay_mix
+  name: pay_mix
+  type: text
+  entity: entity.comp_plan_participant
+  description: Base-to-variable split of OTE.
+  example: 50/50
+  alternatives:
+  - name: mix
+- id: field.quarterly_quota_usd
+  name: quarterly_quota_usd
+  type: currency
+  unit: USD
+  entity: entity.quota_assignment
+  description: Quota for the fiscal quarter after any relief.
+  example: '300000'
+  alternatives:
+  - name: quota_q
+- id: field.quota_type
+  name: quota_type
+  type: category
+  entity: entity.quota_assignment
+  description: Measure the quota applies to.
+  example: New ARR
+  allowed_values:
+  - New ARR
+  - Net New ARR
+  - Renewal ARR
+  - Total Bookings
+  - Pipeline Generated
+  - Meetings
+  alternatives:
+  - name: measure
+- id: field.ramp_month
+  name: ramp_month
+  type: integer
+  unit: months
+  entity: entity.quota_assignment
+  description: Month of tenure for ramping reps (1–6); quota is prorated during ramp.
+  example: '3'
+  alternatives:
+  - name: tenure_month
+- id: field.credit_pct
+  name: credit_pct
+  type: percent
+  unit: '%'
+  entity: entity.credit_transaction
+  description: Share of the transaction credited to the payee.
+  example: '50'
+  alternatives:
+  - name: split_pct
+- id: field.credited_amount_usd
+  name: credited_amount_usd
+  type: currency
+  unit: USD
+  entity: entity.credit_transaction
+  description: Amount of quota credit given to the payee.
+  example: '60000'
+  alternatives:
+  - name: credit_amount
+- id: field.commission_rate_pct
+  name: commission_rate_pct
+  type: percent
+  unit: '%'
+  entity: entity.compensation_plan
+  description: Base commission rate on credited bookings up to 100% attainment.
+  example: '10.8'
+  alternatives:
+  - name: base_rate
+- id: field.accelerator_multiplier
+  name: accelerator_multiplier
+  type: number
+  entity: entity.accelerator_tier
+  description: Multiplier on the base rate for attainment in this tier.
+  example: '1.5'
+  alternatives:
+  - name: multiplier
+- id: field.earned_commission_usd
+  name: earned_commission_usd
+  type: currency
+  unit: USD
+  entity: entity.commission_statement
+  description: Commission earned in the period.
+  example: '18450'
+  alternatives:
+  - name: earnings
+- id: field.split_pct
+  name: split_pct
+  type: percent
+  unit: '%'
+  entity: entity.opportunity_split
+  description: Percentage of the deal credited to the split owner.
+  example: '30'
+  alternatives:
+  - name: percentage
+- id: field.split_type
+  name: split_type
+  type: category
+  entity: entity.opportunity_split
+  description: Whether the split is revenue (totals 100%) or overlay (may exceed 100%).
+  example: Overlay
+  allowed_values:
+  - Revenue
+  - Overlay
+  alternatives:
+  - name: split_category
+- id: field.territory_type
+  name: territory_type
+  type: category
+  entity: entity.territory
+  description: Basis on which the territory is carved.
+  example: Geographic
+  allowed_values:
+  - Geographic
+  - Named Account
+  - Industry
+  - Segment
+  - Hybrid
+  alternatives:
+  - name: carve_type
+- id: field.territory_potential_usd
+  name: territory_potential_usd
+  type: currency
+  unit: USD
+  entity: entity.territory
+  description: Estimated total addressable spend in the territory, used to balance territories.
+  example: '14500000'
+  alternatives:
+  - name: tam
+- id: field.account_count
+  name: account_count
+  type: integer
+  unit: accounts
+  entity: entity.territory
+  description: Number of accounts assigned to the territory.
+  example: '340'
+  alternatives:
+  - name: accounts
+- id: field.commit_amount_usd
+  name: commit_amount_usd
+  type: currency
+  unit: USD
+  entity: entity.forecast_submission
+  description: Amount the submitter commits to closing in the period.
+  example: '410000'
+  alternatives:
+  - name: commit
+- id: field.best_case_amount_usd
+  name: best_case_amount_usd
+  type: currency
+  unit: USD
+  entity: entity.forecast_submission
+  description: Commit plus upside the submitter believes is achievable.
+  example: '560000'
+  alternatives:
+  - name: best_case
+- id: field.forecast_submitted_ts
+  name: forecast_submitted_ts
+  type: timestamp
+  entity: entity.forecast_submission
+  description: When the forecast was submitted.
+  example: '2024-09-09T16:00:00Z'
+  alternatives:
+  - name: submitted_at
+- id: field.snapshot_date
+  name: snapshot_date
+  type: date
+  entity: entity.pipeline_snapshot
+  description: Date the pipeline snapshot was taken.
+  example: '2024-09-30'
+  alternatives:
+  - name: as_of_date
+- id: field.snapshot_stage
+  name: snapshot_stage
+  type: category
+  entity: entity.pipeline_snapshot
+  description: Deal stage on the snapshot date.
+  example: Proposal
+  allowed_values:
+  - Discovery
+  - Evaluation
+  - Proposal
+  - Negotiation
+  - Closed Won
+  - Closed Lost
+  alternatives:
+  - name: stage
+- id: field.snapshot_amount_usd
+  name: snapshot_amount_usd
+  type: currency
+  unit: USD
+  entity: entity.pipeline_snapshot
+  description: Deal amount on the snapshot date.
+  example: '85000'
+  alternatives:
+  - name: amount
+- id: field.from_stage
+  name: from_stage
+  type: category
+  entity: entity.stage_history_entry
+  description: Stage the deal left.
+  example: Evaluation
+  allowed_values:
+  - Discovery
+  - Evaluation
+  - Proposal
+  - Negotiation
+  alternatives:
+  - name: previous_stage
+- id: field.to_stage
+  name: to_stage
+  type: category
+  entity: entity.stage_history_entry
+  description: Stage the deal entered.
+  example: Proposal
+  allowed_values:
+  - Discovery
+  - Evaluation
+  - Proposal
+  - Negotiation
+  - Closed Won
+  - Closed Lost
+  alternatives:
+  - name: new_stage
+- id: field.entered_ts
+  name: entered_ts
+  type: timestamp
+  entity: entity.stage_history_entry
+  description: When the deal entered the new stage.
+  example: '2024-08-02T15:41:09Z'
+  alternatives:
+  - name: changed_ts
+- id: field.risk_signal_type
+  name: risk_signal_type
+  type: category
+  entity: entity.deal_risk_signal
+  description: Kind of automated deal risk detected.
+  example: No Activity 14d
+  allowed_values:
+  - No Activity 14d
+  - Close Date Pushed
+  - Single Threaded
+  - No Economic Buyer
+  - Amount Decreased
+  - Past Close Date
+  alternatives:
+  - name: signal_type
+- id: field.campaign_type
+  name: campaign_type
+  type: category
+  entity: entity.campaign
+  description: Kind of campaign.
+  example: Webinar
+  allowed_values:
+  - Webinar
+  - Field Event
+  - Paid Search
+  - Paid Social
+  - Content Syndication
+  - Email
+  - Direct Mail
+  - Partner
+  alternatives:
+  - name: type
+- id: field.campaign_channel
+  name: campaign_channel
+  type: category
+  entity: entity.campaign
+  description: Marketing channel grouping used for attribution reporting.
+  example: Paid Social
+  allowed_values:
+  - Organic Search
+  - Paid Search
+  - Paid Social
+  - Events
+  - Email
+  - Content Syndication
+  - Referral
+  - Partner
+  - Direct
+  alternatives:
+  - name: channel
+- id: field.campaign_start_date
+  name: campaign_start_date
+  type: date
+  entity: entity.campaign
+  description: Start date of the campaign.
+  example: '2024-07-15'
+  alternatives:
+  - name: start_date
+- id: field.budgeted_cost_usd
+  name: budgeted_cost_usd
+  type: currency
+  unit: USD
+  entity: entity.campaign
+  description: Planned spend for the campaign.
+  example: '40000'
+  alternatives:
+  - name: budget
+- id: field.actual_cost_usd
+  name: actual_cost_usd
+  type: currency
+  unit: USD
+  entity: entity.campaign
+  description: Actual spend recorded for the campaign.
+  example: '37250'
+  alternatives:
+  - name: actual_cost
+- id: field.member_status
+  name: member_status
+  type: category
+  entity: entity.campaign_member
+  description: Response status of the member in the campaign.
+  example: Attended
+  allowed_values:
+  - Sent
+  - Registered
+  - Attended
+  - No Show
+  - Responded
+  - Downloaded
+  alternatives:
+  - name: status
+- id: field.has_responded
+  name: has_responded
+  type: boolean
+  entity: entity.campaign_member
+  description: Whether the member status counts as a response.
+  example: 'true'
+  alternatives:
+  - name: responded
+- id: field.first_responded_date
+  name: first_responded_date
+  type: date
+  entity: entity.campaign_member
+  description: Date the member first reached a responded status.
+  example: '2024-07-24'
+  alternatives:
+  - name: responded_date
+- id: field.touchpoint_ts
+  name: touchpoint_ts
+  type: timestamp
+  entity: entity.marketing_touchpoint
+  description: When the touch occurred.
+  example: '2024-06-11T10:22:31Z'
+  alternatives:
+  - name: touch_ts
+- id: field.touchpoint_position
+  name: touchpoint_position
+  type: category
+  entity: entity.marketing_touchpoint
+  description: Position of the touch in the journey for position-based models.
+  example: Lead Creation
+  allowed_values:
+  - First Touch
+  - Lead Creation
+  - Opportunity Creation
+  - Closed
+  - Middle
+  alternatives:
+  - name: position
+- id: field.attribution_model_code
+  name: attribution_model_code
+  type: category
+  entity: entity.attribution_credit
+  description: Model under which the credit was computed.
+  example: W-Shaped
+  allowed_values:
+  - First Touch
+  - Last Touch
+  - Linear
+  - U-Shaped
+  - W-Shaped
+  - Time Decay
+  - Data-Driven
+  alternatives:
+  - name: model
+- id: field.attribution_weight_pct
+  name: attribution_weight_pct
+  type: percent
+  unit: '%'
+  entity: entity.attribution_credit
+  description: Share of the deal credited to the touchpoint under the model.
+  example: '30'
+  alternatives:
+  - name: credit_pct
+- id: field.attributed_pipeline_usd
+  name: attributed_pipeline_usd
+  type: currency
+  unit: USD
+  entity: entity.attribution_credit
+  description: Deal amount multiplied by the attribution weight.
+  example: '25500'
+  alternatives:
+  - name: influenced_pipeline
+- id: field.impressions
+  name: impressions
+  type: integer
+  unit: impressions
+  entity: entity.paid_media_campaign
+  description: Number of ad impressions served.
+  example: '412000'
+  alternatives:
+  - name: impr
+- id: field.clicks
+  name: clicks
+  type: integer
+  unit: clicks
+  entity: entity.paid_media_campaign
+  description: Number of ad clicks.
+  example: '3180'
+  alternatives:
+  - name: click_count
+- id: field.ad_spend_usd
+  name: ad_spend_usd
+  type: currency
+  unit: USD
+  entity: entity.paid_media_campaign
+  description: Spend reported by the ad platform.
+  example: '21400'
+  alternatives:
+  - name: spend
+  - name: cost
+- id: field.intent_surge_score
+  name: intent_surge_score
+  type: integer
+  unit: points
+  entity: entity.intent_signal
+  description: Provider score (0–100) of how strongly the account's research on the topic exceeds its baseline.
+  example: '78'
+  alternatives:
+  - name: surge_score
+- id: field.trial_activated
+  name: trial_activated
+  type: boolean
+  entity: entity.trial_signup
+  description: Whether the trial reached the activation milestone.
+  example: 'true'
+  alternatives:
+  - name: activated
+- id: field.activity_type
+  name: activity_type
+  type: category
+  entity: entity.sales_activity
+  description: Kind of activity logged.
+  example: Call
+  allowed_values:
+  - Call
+  - Email
+  - Meeting
+  - LinkedIn
+  - Demo
+  - Note
+  alternatives:
+  - name: type
+- id: field.activity_date
+  name: activity_date
+  type: date
+  entity: entity.sales_activity
+  description: Date the activity happened.
+  example: '2024-09-03'
+  alternatives:
+  - name: activity_ts
+- id: field.call_duration_sec
+  name: call_duration_sec
+  type: integer
+  unit: s
+  entity: entity.sales_activity
+  description: Duration of a logged call.
+  example: '412'
+  alternatives:
+  - name: duration
+- id: field.call_disposition
+  name: call_disposition
+  type: category
+  entity: entity.sales_activity
+  description: Outcome of an outbound call.
+  example: Connected
+  allowed_values:
+  - Connected
+  - Left Voicemail
+  - No Answer
+  - Wrong Number
+  - Meeting Booked
+  alternatives:
+  - name: disposition
+- id: field.talk_ratio_pct
+  name: talk_ratio_pct
+  type: percent
+  unit: '%'
+  entity: entity.call_recording
+  description: Share of call time the rep was speaking.
+  example: '46'
+  alternatives:
+  - name: rep_talk_pct
+- id: field.enrollment_status
+  name: enrollment_status
+  type: category
+  entity: entity.sequence_enrollment
+  description: Current state of the prospect in the sequence.
+  example: Replied
+  allowed_values:
+  - Active
+  - Paused
+  - Finished
+  - Replied
+  - Bounced
+  - Opted Out
+  - Meeting Booked
+  alternatives:
+  - name: status
+- id: field.current_step_number
+  name: current_step_number
+  type: integer
+  entity: entity.sequence_enrollment
+  description: Step the prospect has reached.
+  example: '4'
+  alternatives:
+  - name: step
+- id: field.meeting_held
+  name: meeting_held
+  type: boolean
+  entity: entity.meeting_booked
+  description: Whether the booked meeting actually took place (not a no-show).
+  example: 'true'
+  alternatives:
+  - name: held
+- id: field.registration_status
+  name: registration_status
+  type: category
+  entity: entity.deal_registration
+  description: Status of the partner's deal registration.
+  example: Approved
+  allowed_values:
+  - Submitted
+  - Approved
+  - Rejected
+  - Expired
+  - Converted
+  alternatives:
+  - name: status
+- id: field.registration_expiry_date
+  name: registration_expiry_date
+  type: date
+  entity: entity.deal_registration
+  description: Date the registration protection lapses unless the deal closes or is extended.
+  example: '2024-12-31'
+  alternatives:
+  - name: expiry_date
+- id: field.partner_type
+  name: partner_type
+  type: category
+  entity: entity.partner
+  description: Partner business model.
+  example: Reseller
+  allowed_values:
+  - Reseller
+  - Distributor
+  - System Integrator
+  - MSP
+  - Referral
+  - Technology
+  - Cloud Marketplace
+  alternatives:
+  - name: type
+- id: field.poc_status
+  name: poc_status
+  type: category
+  entity: entity.proof_of_concept
+  description: Status of the proof of concept.
+  example: Success
+  allowed_values:
+  - Planned
+  - In Progress
+  - Success
+  - Failed
+  - Cancelled
+  alternatives:
+  - name: status
+- id: field.poc_success_criteria_met
+  name: poc_success_criteria_met
+  type: integer
+  entity: entity.proof_of_concept
+  description: Number of written success criteria met.
+  example: '5'
+  alternatives:
+  - name: criteria_met
+- id: field.competitor_strength
+  name: competitor_strength
+  type: category
+  entity: entity.opportunity_competitor
+  description: Assessed threat of the competitor on the deal.
+  example: High
+  allowed_values:
+  - Low
+  - Medium
+  - High
+  alternatives:
+  - name: threat_level
+- id: field.map_completion_pct
+  name: map_completion_pct
+  type: percent
+  unit: '%'
+  entity: entity.mutual_action_plan
+  description: Share of mutual action plan milestones completed on time.
+  example: '60'
+  alternatives:
+  - name: completion
+- id: field.envelope_status
+  name: envelope_status
+  type: category
+  entity: entity.esignature_envelope
+  description: Status of the signature envelope.
+  example: Sent
+  allowed_values:
+  - Created
+  - Sent
+  - Delivered
+  - Completed
+  - Declined
+  - Voided
+  alternatives:
+  - name: status
+- id: field.exchange_rate_to_usd
+  name: exchange_rate_to_usd
+  type: number
+  entity: entity.exchange_rate
+  description: Units of USD per one unit of the transaction currency.
+  example: '1.0832'
+  alternatives:
+  - name: fx_rate
+  - name: conversion_rate
+- id: field.is_duplicate
+  name: is_duplicate
+  type: boolean
+  entity: entity.duplicate_record_set
+  description: Whether a reviewer confirmed the set as true duplicates.
+  example: 'true'
+  alternatives:
+  - name: confirmed_duplicate
+- id: field.survivor_record_id
+  name: survivor_record_id
+  type: id
+  entity: entity.merge_event
+  description: Id of the record kept after the merge.
+  example: D-01735
+  alternatives:
+  - name: master_record_id
+- id: field.old_value
+  name: old_value
+  type: text
+  entity: entity.field_history_entry
+  description: Field value before the change.
+  example: '2024-09-30'
+  alternatives:
+  - name: previous_value
+- id: field.new_value
+  name: new_value
+  type: text
+  entity: entity.field_history_entry
+  description: Field value after the change.
+  example: '2024-12-20'
+  alternatives:
+  - name: changed_value
