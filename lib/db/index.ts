@@ -68,12 +68,13 @@ export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
 }
 
 /** Run read-only SQL against the source data with a statement timeout. Returns rows as arrays. */
-export async function runReadOnly(sql: string, timeoutMs = 8000): Promise<{ columns: string[]; rows: unknown[][] }> {
+export async function runReadOnly(sql: string, timeoutMs = 8000, schema = "ridgeline"): Promise<{ columns: string[]; rows: unknown[][] }> {
   const c = await pool().connect();
   try {
     await c.query("BEGIN READ ONLY");
     await c.query(`SET LOCAL statement_timeout = ${Math.floor(timeoutMs)}`);
-    await c.query("SET LOCAL search_path = ridgeline");
+    if (!/^[a-z_]+$/.test(schema)) throw new Error("bad schema");
+    await c.query(`SET LOCAL search_path = ${schema}`);
     const res = await c.query({ text: sql, rowMode: "array" });
     await c.query("COMMIT");
     return { columns: res.fields.map((f) => f.name), rows: res.rows as unknown[][] };

@@ -10,7 +10,7 @@ AI Context Database captures this meaning and keeps it current, in nine steps:
 
 | # | Step | What happens |
 |---|---|---|
-| 1 | **Discover what you need** | A branching journey, one decision per screen: industry → parts of the business → the questions you'd ask (or your own, typed or spoken) → "same word, different meaning" for only the terms those questions hinge on (or "it depends on the report") → a summary of what was learned (with personas and an optional map) → on to the data. Saves `intent_profile.json`; pinned definitions become fragments. Non-energy domains are profiled, then run on the Ridgeline demo data. |
+| 1 | **Discover what you need** | A branching journey, one decision per screen: industry → parts of the business → the questions you'd ask (or your own, typed or spoken) → "same word, different meaning" for only the terms those questions hinge on (or "it depends on the report") → a summary of what was learned (with personas and an optional map) → on to the data. Saves `intent_profile.json`; pinned definitions become fragments. The industry picked here decides whose data steps 2–9 run on. |
 | 2 | **Sources & coverage** | Tables, documents, wiki export and a metrics YAML as cards behind an MCP-style connector; preview + coverage strip of priority terms; terms no source covers. |
 | 3 | **Messiness report** | Generic checks (they never read the trap list): duplicates, unit mix, nulls, stale statuses, renamed values, re-sent rows, two documents disagreeing. |
 | 4 | **Context extraction** | Documents → typed fragments (`definition`, `rule`, `mapping`, `value_set`, `exception`, `tribal_fact`, `learned_rule`) with source span, owner, trust grade A–F, confidence, section, lean text (accepted only if it answers the same questions and adds no claims), stored in three stores, plus links. |
@@ -20,12 +20,20 @@ AI Context Database captures this meaning and keeps it current, in nine steps:
 | 8 | **Feedback & learning** | 👎 + hint → 3–8 SQL variants → keep the one that matches → learned rule (approval required); small mismatch = new version, big mismatch = branch with its own scope; links thicken/thin. |
 | 9 | **Memory tiers & proof** | Two strengths (established × fresh) → front of mind / dormant / on probation / archived, with hysteresis; consolidation; the accuracy ladder, question × document heatmap, tier counts, hit rate. |
 
-The demo company is **Ridgeline Energy**, a fictional drilling operator with synthetic data.
+Each industry in Step 1 has its own fictional company with synthetic data, eight documents, eight planted traps and an eval set:
+
+| Industry | Company | Postgres schema | Data | Eval set |
+|---|---|---|---|---|
+| Energy & Operations | **Ridgeline Energy** (drilling) | `ridgeline` | 10 tables: rigs, wells, wellbores, daily reports, events, bit runs, sensor readings, jobs, … | 51 answerable + 5 unanswerable |
+| Financial Services | **NorthStar Lending** (mortgages) | `northstar` | 6 tables: branches, loan officers, applications, rate locks, milestones, fundings | 41 + 5 |
+| B2B Sales & Identity | **Keyline Identity** (identity security) | `keyline` | 5 tables: reps, accounts, deals, stage history, quotes | 35 + 5 |
+
+Picking a different industry in Step 1 switches the workspace to that company's data and starts a fresh context database. Ridgeline stays the default. "Something else" suggests the closest of the three.
 
 ## Results (offline, deterministic)
 
-Execution-based on the 56-question eval set (51 answerable + 5 unanswerable), through the real pipeline
-(extract → retrieve → answer), recomputed by `npm run ladder`:
+Each ladder is scored by running the SQL on the real pipeline (extract → retrieve → answer) and is recomputed by `npm run ladder`.
+Ridgeline uses the 56-question eval set (51 answerable + 5 unanswerable):
 
 | Rung | Correct | |
 |---|---|---|
@@ -45,6 +53,23 @@ Execution-based on the 56-question eval set (51 answerable + 5 unanswerable), th
 - 10 corrections on a thin context (glossary only): 19 → 34 of 51. The other 4 corrections could not be learned from a hint alone (an alarm threshold, the NPT % formula, a memo's cost rule). They stay flagged. That's the honest failure case.
 - Tokens: about 160 sent per question vs about 4,000 to send every document. Lean text trims fragments by about 6% (modest, and only where the check passes).
 
+The other two industries tell the same story with their own documents:
+
+| Rung | NorthStar Lending (41) | Keyline Identity (35) |
+|---|---|---|
+| Schema only | 8 | 5 |
+| + Glossary | 11 | 8 |
+| + Reporting standard | 18 | 15 |
+| + Lock desk manual / CPQ quote guide | 22 | 18 |
+| + Data guide | 28 | 23 |
+| + Finance memo | 35 | 28 |
+| **+ Second memo (conflict)** | **32** (Capital Markets defines *loan margin* gross) | **25** (Sales comp defines *bookings* with services) |
+| Conflict resolved | 35 | 28 |
+| + Wiki / Slack | 39 | 33 |
+| + Branch plan / Quota plan | 41 | 35 |
+
+They never guess on unanswerable questions either. In both, the plan documents already bring the ladder to 100%, so the learning rung adds nothing. The "10 corrections on a thin context" experiment still lifts 11 → 18 (lending) and 8 → 12 (sales).
+
 ## How answering works without an API key
 
 With `ANTHROPIC_API_KEY` set, Claude writes the SQL from the lit fragments (structured output checked with zod,
@@ -58,9 +83,12 @@ question. Missing context means it falls back to what a schema-only analyst woul
 assumption. When it can't ground a question, it abstains. Accuracy therefore rises and falls with what the
 context database actually knows; the ladder above is that mechanism, not a lookup of gold answers.
 
-The offline extractor (`lib/engine/recognizers.ts`) is a recognizer library for the drilling domain: each
-recognizer fires only if its statement appears in a loaded document, and parses the payload from the matched
-span. It is domain-specific by design; the LLM path replaces it for other domains.
+The offline extractor is a recognizer library per industry (`lib/engine/recognizers.ts` for drilling,
+`lib/domains/<industry>/recognizers.ts` for the others). Each recognizer fires only if its statement appears in a
+loaded document, and parses the payload from the matched span. Each industry also has its own semantic compiler
+(`lib/domains/<industry>/compile.ts`). `lib/domains/index.ts` is the registry that the generic engine asks for these
+domain-specific parts: schema, recognizers, compiler, routing words, learnable rules, health-check probes and the
+ladder plan. With an API key, Claude extracts and writes SQL for any of them.
 
 ## Tech stack
 
@@ -69,7 +97,7 @@ span. It is domain-specific by design; the LLM path replaces it for other domain
 - **AI:** Anthropic Claude via the official SDK (default `claude-opus-5-5`), with zod-checked structured outputs, prompt caching and server-side refusal fallbacks; OpenAI speech-to-text for voice input
 - **Access:** the login page is hidden for now. Every visitor goes straight in with their own guest workspace (`/api/auth/auto`). Admins and invitees sign in at `/login?admin=1`; set `REQUIRE_LOGIN=1` to bring the login page back. Guests together are capped at `GUEST_DAILY_TOTAL_USD` per day (default $5), on top of the $0.50 each.
 - **Data and accounts:** Postgres (Neon in production, plain Postgres locally). Source data lives in schema `ridgeline`, the context database in schema `ctx`, and accounts, guests, profiles, usage and feedback in `public`. Signed session cookies (HMAC); invite-only accounts plus guest login; usage tracking with cost estimates, per-person spending limits (HTTP 402 when reached) and an admin dashboard.
-- **Quality:** 334 Vitest tests, including real-Postgres service tests. 15 Playwright tests (Chromium) cover the nine-step walkthrough, steps unlocking as you go, keyboard discovery with Back, free-text domain finding, predict-then-reveal, phone width (no horizontal scroll), reduced motion and the invite flow.
+- **Quality:** 360 Vitest tests, including real-Postgres service tests and per-industry checks: gold SQL, traps, recognizers, compiler, messiness and ladder. 16 Playwright tests (Chromium) cover the nine-step walkthrough, steps unlocking as you go, keyboard discovery with Back, a full NorthStar Lending run, free-text domain finding, predict-then-reveal, phone width (no horizontal scroll), reduced motion and the invite flow.
 - **Experience:** a guided journey (sidebar checkmarks, one "Next step" action per page, a "what to do here" line, empty states that say what's missing); a predict-then-reveal moment before the accuracy ladder; nothing conveyed by colour alone; visible keyboard focus; reduced motion respected; phone layouts checked
 
 ## Run it locally
@@ -77,8 +105,8 @@ span. It is domain-specific by design; the LLM path replaces it for other domain
 ```bash
 npm install
 cp .env.example .env.local        # set DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL/ADMIN_PASSWORD
-npm run db:setup                  # create tables + seed synthetic Ridgeline data (~2s)
-npm run ladder                    # precompute the accuracy ladder (~4s)
+npm run db:setup                  # create tables + seed all three companies' synthetic data (~5s)
+npm run ladder                    # precompute the accuracy ladder for each industry (~10s)
 npm run dev                       # http://localhost:3000 — opens straight on Step 1 (admin: /login?admin=1)
 ```
 
@@ -94,13 +122,13 @@ E2E_BASE_URL=http://localhost:3100 npm run e2e
 # If Playwright's bundled Chromium isn't installed: PLAYWRIGHT_CHROMIUM_PATH=/path/to/chrome
 ```
 
-`npm run eval` checks the eval set: gold must score 100%, and the schema-only reference must differ from gold
-exactly on the questions that need a document.
+`npm run eval` checks every industry's eval set: gold must score 100%, and the schema-only reference must differ
+from gold exactly on the questions that need a document.
 
 ## Deploy (Vercel + Neon)
 
 1. Create a Neon database. Set `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (plus the optional keys) in Vercel.
-2. Seed once from your machine: `DATABASE_URL=<neon url> npm run db:setup && npm run ladder`.
+2. Seed once from your machine: `DATABASE_URL=<neon url> npm run db:setup && npm run ladder` (all three industries).
 3. Deploy. `vercel-build` runs the idempotent migration before `next build`.
 
 Long routes (`/api/ladder`, `/api/context`) declare `maxDuration`; the ladder is precomputed and only recomputed on demand.
@@ -113,20 +141,26 @@ If the app shows an error or lands on **/setup**, that page lists what is missin
 app/                    pages (overview, steps/1–9, login, admin) and API routes
 components/             UI: shell, intent map, glow graph, charts, scenes, icons, voice button
 lib/
-  sim/                  seeded generator + the 8 planted traps + Postgres seeding
+  sim/                  Ridgeline generator + its 8 traps, shared schema loader, seeding for all industries
+  domains/              registry + lending/ and sales/: generator with traps, recognizers, compiler
   engine/               intent, sources, messiness, recognizers, extract, lean, store,
                         router, retrieve, compile, answer, health, learn, tiers, ladder
   ai/                   Claude (zod + caching + metering) and speech-to-text
   auth/ privacy/ usage/ db/
   services.ts           what the API routes call (tested directly against Postgres)
 content/
-  domains/drilling/     domain_pack.yaml, rules.yaml (traps), docs/ (8 documents + metrics YAML)
-  domains/lending|sales light packs for domain detection
-  eval/questions.yaml   56 questions with gold SQL (Postgres)
+  domains/<industry>/   domain_pack.yaml, rules.yaml (traps), docs/ (8 documents + metrics YAML)
+  domains/lending|sales/questions.yaml   46 and 40 questions with gold SQL
+  eval/questions.yaml   Ridgeline's 56 questions with gold SQL (Postgres)
 tests/                  vitest      e2e/  playwright
 ```
 
 ## Planted traps
+
+Every trap is described in its industry's `rules.yaml`, with the document that explains it and a detection query.
+The Step 3 messiness checks find them without reading that file.
+
+**Ridgeline Energy**
 
 1. Rig R-07's March daily reports are duplicated.
 2. R-03 and R-11 report depth in metres.
@@ -136,6 +170,28 @@ tests/                  vitest      e2e/  playwright
 6. `jobs.cost_usd` includes mobilisation for Apex Drilling and Kestrel Wireline only.
 7. `wells.status = 'Drilling'` is stale with no report in 60+ days.
 8. The report day runs 06:00–06:00.
+
+**NorthStar Lending**
+
+1. Broker applications from March 2024 were loaded twice (count distinct borrower + application date).
+2. Branches B-07 and B-08 record `loan_amount` in thousands.
+3. A NULL `investor` means the loan is held in portfolio.
+4. Every rate-lock change is a new row; only the highest `lock_seq` is current, though older rows can still say `Locked`.
+5. `Conventional 30` was renamed `Conventional 30 Fixed` on 2024-05-01.
+6. For Atlas Capital and Pinecrest Funding, `gain_on_sale_usd` already includes the fee income.
+7. `In Process` with no milestone for 45+ days is not active pipeline.
+8. Milestone timestamps are UTC; the business day is Eastern (UTC−5).
+
+**Keyline Identity**
+
+1. EMEA deals created in February 2024 were imported twice.
+2. APAC reps SR-129 to SR-132 have `amount_usd` in thousands.
+3. A NULL `source` means attribution is under review (Unattributed), not Sales.
+4. Every quote change is a new row; only the highest `quote_version` is current.
+5. The `SMB` segment was renamed `SMB Velocity` on 2024-05-01.
+6. The Strategic team's `amount_usd` already includes services.
+7. Open deals with no stage change for 90+ days are not real pipeline.
+8. Quarters are fiscal: the fiscal year starts 1 February, so Q2 is May–July.
 
 ## Inspiration
 

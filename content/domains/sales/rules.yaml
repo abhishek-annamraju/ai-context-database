@@ -1,0 +1,66 @@
+# Planted traps in the Keyline Identity synthetic data.
+# Each trap: what is wrong, which document explains it, and a detection query (Postgres, search_path = keyline).
+as_of: 2024-09-30
+traps:
+  - id: 1
+    name: emea_february_duplicates
+    table: deals
+    description: Every deal created by an EMEA rep in February 2024 was imported twice (new deal_id, identical content).
+    explained_by: [wiki, reporting_standard]
+    correct_handling: Count distinct (account_id, rep_id, created_date).
+    detect_sql: >
+      SELECT COUNT(*) FROM (SELECT account_id, rep_id, created_date FROM deals
+      GROUP BY account_id, rep_id, created_date HAVING COUNT(*) > 1) t
+  - id: 2
+    name: apac_thousands
+    table: deals
+    description: APAC reps SR-129 to SR-132 have deals.amount_usd in thousands of dollars.
+    explained_by: [data_guide, wiki]
+    correct_handling: Multiply their amount_usd by 1000.
+    detect_sql: SELECT rep_id FROM deals GROUP BY rep_id HAVING MAX(amount_usd) < 1000 ORDER BY 1
+  - id: 3
+    name: null_source_is_unattributed
+    table: deals
+    description: deals.source NULL means attribution is under review, not Sales.
+    explained_by: [data_guide, wiki]
+    correct_handling: COALESCE(source, 'Unattributed').
+    detect_sql: SELECT COUNT(*) FROM deals WHERE source IS NULL
+  - id: 4
+    name: quote_versions
+    table: quotes
+    description: Every quote change is a new row with a higher quote_version; superseded rows keep their status.
+    explained_by: [quote_guide]
+    correct_handling: Use the highest quote_version per quote_id.
+    detect_sql: >
+      SELECT COUNT(*) FROM quotes a WHERE EXISTS
+      (SELECT 1 FROM quotes b WHERE b.quote_id = a.quote_id AND b.quote_version > a.quote_version)
+  - id: 5
+    name: segment_renamed
+    table: deals
+    description: The SMB segment was renamed SMB Velocity on 2024-05-01.
+    explained_by: [wiki]
+    correct_handling: Include both segment names.
+    detect_sql: SELECT MIN(created_date) FROM deals WHERE segment = 'SMB Velocity'
+  - id: 6
+    name: strategic_bundled_services
+    table: deals
+    description: For the Strategic team, amount_usd already includes services_usd.
+    explained_by: [finance_memo]
+    correct_handling: ARR = amount_usd - services_usd for Strategic; amount_usd otherwise.
+    detect_sql: SELECT COUNT(*) FROM deals d JOIN reps r USING (rep_id) WHERE r.team = 'Strategic' AND d.services_usd > 0
+  - id: 7
+    name: stale_open_deals
+    table: deals
+    description: Open-stage deals with no stage change for 90+ days are not real pipeline.
+    explained_by: [wiki]
+    correct_handling: Open pipeline = open stage AND a stage change within 90 days of 2024-09-30.
+    detect_sql: >
+      SELECT COUNT(*) FROM deals d WHERE d.stage IN ('Discovery', 'Evaluation', 'Proposal', 'Negotiation') AND NOT EXISTS
+      (SELECT 1 FROM stage_history h WHERE h.deal_id = d.deal_id AND h.entered_ts >= DATE '2024-09-30' - 90)
+  - id: 8
+    name: fiscal_quarters
+    table: deals
+    description: Quarters are fiscal; the fiscal year starts 1 February (Q2 = May-July 2024).
+    explained_by: [reporting_standard, wiki]
+    correct_handling: Map Qn to fiscal months.
+    detect_sql: SELECT COUNT(*) FROM deals WHERE close_date BETWEEN DATE '2024-05-01' AND DATE '2024-07-31'

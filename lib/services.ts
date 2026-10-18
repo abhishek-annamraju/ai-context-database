@@ -15,7 +15,7 @@ import { checkLean } from "./engine/lean";
 import { buildVariants, parseHint, propose, scoreVariants, type Proposal } from "./engine/learn";
 import { runLadder, type LadderResult } from "./engine/ladder";
 import { messinessReport } from "./engine/messiness";
-import { RECOGNIZERS } from "./engine/recognizers";
+import { DEFAULT_DOMAIN, hasModule, mod, recognizerFor } from "./domains";
 import { retrieve } from "./engine/retrieve";
 import { route } from "./engine/router";
 import { coverage, defaultTerms, listResources, readResource } from "./engine/sources";
@@ -26,21 +26,35 @@ import {
 import { consolidate, type Signals } from "./engine/tiers";
 import { textOf, tokens, type ConflictResolution, type Fragment, type Link } from "./engine/types";
 
-export const DOMAIN = "drilling";
-export const ALL_DOCS = () => loadPack(DOMAIN).documents.map((d) => d.id);
+export const DOMAIN = DEFAULT_DOMAIN;
+export const ALL_DOCS = (domain = DOMAIN) => loadPack(domain).documents.map((d) => d.id);
+
+/** The industry a workspace runs on: the one chosen in Step 1 when it has data, else the drilling demo. */
+export async function domainOf(uid: string): Promise<string> {
+  const d = (await getProfile(uid))?.domain;
+  return hasModule(d) ? d : DOMAIN;
+}
+
+/** Switching industry starts a fresh context database: fragments, links, queries and resolutions belong to one domain's data. */
+export async function resetWorkspace(uid: string) {
+  await q("DELETE FROM ctx.links WHERE workspace_id = $1", [uid]);
+  await q("DELETE FROM ctx.fragments WHERE workspace_id = $1", [uid]);
+  await q("DELETE FROM ctx.query_log WHERE workspace_id = $1", [uid]);
+  await q("DELETE FROM ctx.workspace_meta WHERE workspace_id = $1", [uid]);
+}
 
 // ------------------------------------------------------------------ packs, state, profile
 export function packsSummary() {
   return listDomains().map((d) => {
     const p = loadPack(d);
-    return { domain: d, name: p.name, app_name: p.app_name, summary: p.summary, hasData: !!p.database };
+    return { domain: d, name: p.name, app_name: p.app_name, summary: p.summary, hasData: hasModule(d) && p.documents.length > 0 };
   });
 }
 
 /** The parts of a pack the browser needs (no file paths). */
 export function clientPack(domain: string): DomainPack {
   const p = loadPack(domain);
-  return { ...p, documents: p.documents.map((d) => ({ ...d, file: "" })) };
+  return { ...p, documents: p.documents.map((d) => ({ ...d, file: "" })), tables: hasModule(domain) ? mod(domain).ui.tables : undefined };
 }
 
 export async function loadState(uid: string) {
@@ -64,6 +78,9 @@ export async function getProfile(uid: string): Promise<IntentProfile | null> {
 export async function saveProfile(uid: string, st: IntentState) {
   const pack = loadPack(st.domain);
   const prof = buildProfile(pack, st);
+  const before = await domainOf(uid);
+  const after = hasModule(pack.domain) ? pack.domain : DOMAIN;
+  if (before !== after) await resetWorkspace(uid);
   await q(
     `INSERT INTO intent_profiles (user_id, profile) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET profile = EXCLUDED.profile, updated_at = now()`,
     [uid, JSON.stringify(prof)],
@@ -77,10 +94,10 @@ export async function saveProfile(uid: string, st: IntentState) {
   }
   await q(`DELETE FROM ctx.fragments WHERE workspace_id = $1 AND payload->>'pinned' = 'true'`, [uid]);
   let pinned = 0;
-  if (pack.domain === DOMAIN) {
+  if (hasModule(pack.domain)) {
     for (const d of prof.pinned_definitions) {
       if (!d.concept) continue;
-      const rec = RECOGNIZERS.find((r) => r.key === d.concept!.key);
+      const rec = recognizerFor(pack.domain, d.concept.key);
       const text = `Team definition (pinned in Step 1): ${d.term} — ${d.label}. ${d.definition}`;
       const f: Fragment = {
         id: `${uid}:intent:${d.concept.key}${d.concept.scope ? `.${d.concept.scope}` : ""}`, type: "definition", section: rec?.section ?? "intent", subject: rec?.subject ?? d.term,
@@ -93,40 +110,47 @@ export async function saveProfile(uid: string, st: IntentState) {
       pinned++;
     }
   }
-  return { profile: prof, queued, pinned };
+  return { profile: prof, queued, pinned, domain: after, reset: before !== after };
 }
 
 // ------------------------------------------------------------------ Step 2 & 3
 export async function sourcesView(uid: string) {
-  const pack = loadPack(DOMAIN);
-  const cat = await loadCatalog();
   const prof = await getProfile(uid);
+  const domain = hasModule(prof?.domain) ? prof!.domain : DOMAIN;
+  const pack = loadPack(domain);
+  const cat = await loadCatalog(domain);
   const terms = prof?.priority_terms?.length ? prof.priority_terms.filter((t) => pack.key_terms.some((k) => k.term === t) || pack.ambiguous_terms.some((a) => a.term === t)) : defaultTerms(pack);
   const cov = coverage(pack, cat, terms.length ? terms : defaultTerms(pack));
-  return { terms, fromProfile: !!prof, ...cov };
+  return { domain, company: mod(domain).company, terms, fromProfile: !!prof, ...cov };
 }
 
-export async function sourcePreview(uri: string) {
-  const pack = loadPack(DOMAIN);
-  const src = listResources(pack, await loadCatalog()).find((s) => s.uri === uri);
+export async function sourcePreview(uid: string, uri: string) {
+  const domain = await domainOf(uid);
+  const pack = loadPack(domain);
+  const cat = await loadCatalog(domain);
+  const src = listResources(pack, cat).find((s) => s.uri === uri);
   if (!src) throw new Error("unknown source");
-  return { source: src, ...(await readResource(pack, src)) };
+  return { source: src, ...(await readResource(pack, src, 12, cat.schema)) };
 }
 
-export async function messinessView() {
-  return messinessReport(loadPack(DOMAIN), await loadCatalog());
+export async function messinessView(uid: string) {
+  const domain = await domainOf(uid);
+  return messinessReport(loadPack(domain), await loadCatalog(domain));
 }
 
 // ------------------------------------------------------------------ Step 4
-export async function extractWorkspace(uid: string, docIds: string[] = ALL_DOCS(), useLLM = false) {
+export async function extractWorkspace(uid: string, docIds?: string[], useLLM = false) {
   const prof = await getProfile(uid);
-  const ex = await extract(docIds, { idPrefix: uid, priorityTerms: prof?.priority_terms ?? [], useLLM, userId: uid });
+  const domain = await domainOf(uid);
+  const all = ALL_DOCS(domain);
+  docIds = (docIds ?? all).filter((d) => all.includes(d));
+  const ex = await extract(docIds, { domain, idPrefix: uid, priorityTerms: prof?.priority_terms ?? [], useLLM, userId: uid });
   await saveExtraction(uid, ex, docIds);
   return { fragments: ex.fragments.length, links: ex.links.length, mode: ex.mode };
 }
 
 export async function contextView(uid: string) {
-  const [fragments, links, meta] = await Promise.all([loadFragments(uid, true), loadLinks(uid), getMeta(uid)]);
+  const [fragments, links, meta, domain] = await Promise.all([loadFragments(uid, true), loadLinks(uid), getMeta(uid), domainOf(uid)]);
   const leanChecks = Object.fromEntries(fragments.map((f) => [f.id, checkLean(f.original_text, f.lean_text)]));
   const byType: Record<string, number> = {}, bySection: Record<string, number> = {};
   let orig = 0, sent = 0;
@@ -136,8 +160,8 @@ export async function contextView(uid: string) {
     orig += tokens(f.original_text);
     sent += tokens(textOf(f));
   }
-  const docsTokens = meta.loaded_docs.reduce((s, d) => s + tokens(readDoc(DOMAIN, d)), 0);
-  return { fragments, links, leanChecks, byType, bySection, tokens: { original: orig, lean: sent, saved: orig - sent, documents: docsTokens }, loadedDocs: meta.loaded_docs, llm: llmAvailable() };
+  const docsTokens = meta.loaded_docs.reduce((s, d) => s + tokens(safeDoc(domain, d)), 0);
+  return { domain, documents: loadPack(domain).documents.map((d) => ({ id: d.id, title: d.title })), fragments, links, leanChecks, byType, bySection, tokens: { original: orig, lean: sent, saved: orig - sent, documents: docsTokens }, loadedDocs: meta.loaded_docs, llm: llmAvailable() };
 }
 
 export async function reviewFragment(uid: string, id: string, action: "accept" | "reject" | "approve" | "archive") {
@@ -153,7 +177,7 @@ export const versions = fragmentVersions;
 
 // ------------------------------------------------------------------ Step 5
 export async function healthView(uid: string) {
-  const [mem, cat] = await Promise.all([loadMemory(uid), loadCatalog()]);
+  const [mem, cat] = await Promise.all([loadMemory(uid), domainOf(uid).then(loadCatalog)]);
   return healthCheck(mem, cat);
 }
 
@@ -179,9 +203,10 @@ export async function unresolveConflict(uid: string, key: string) {
 
 // ------------------------------------------------------------------ Steps 6 & 7
 export async function ask(uid: string, question: string, persona: string | null, opts: { useLLM?: boolean } = {}): Promise<Answer & { queryId: number }> {
-  const [mem, cat, hits, meta, prof] = await Promise.all([loadMemory(uid), loadCatalog(), textSearch(uid, question), getMeta(uid), getProfile(uid)]);
+  const domain = await domainOf(uid);
+  const [mem, cat, hits, meta, prof] = await Promise.all([loadMemory(uid), loadCatalog(domain), textSearch(uid, question), getMeta(uid), getProfile(uid)]);
   const pinned = Object.fromEntries((prof?.pinned_definitions ?? []).map((d) => [d.term, d.option]));
-  const docsTokens = meta.loaded_docs.reduce((s, d) => s + tokens(readDoc(DOMAIN, d)), 0);
+  const docsTokens = meta.loaded_docs.reduce((s, d) => s + tokens(safeDoc(domain, d)), 0);
   const a = await answer({ question, memory: mem, catalog: cat, persona, pinned, userId: uid, useLLM: opts.useLLM ?? true, textHits: hits, everythingTokens: docsTokens || undefined });
   const litIds = a.lit.filter((l) => l.glow >= 0.3 || l.front).map((l) => l.id);
   await recordUse(uid, a.used);
@@ -213,12 +238,13 @@ export async function feedback(uid: string, queryId: number, verdict: "up" | "do
   await adjustLinks(uid, log.used, -0.1);
   if (!hintText) return { kind: "weakened" };
   const hint = parseHint(hintText);
-  const [mem, cat] = await Promise.all([loadMemory(uid), loadCatalog()]);
-  const r = retrieve(log.question, mem, route(log.question));
+  const domain = await domainOf(uid);
+  const [mem, cat] = await Promise.all([loadMemory(uid), loadCatalog(domain)]);
+  const r = retrieve(log.question, mem, route(log.question, domain));
   const byId = new Map(mem.fragments.map((f) => [f.id, f]));
   const lit = r.lit.map((l) => byId.get(l.id)!).filter((f) => f && f.status === "active");
-  const variants = await scoreVariants(buildVariants(log.question, lit, mem, cat, log.persona), hint);
-  const proposal = propose(log.question, variants, mem, log.persona, uid);
+  const variants = await scoreVariants(buildVariants(log.question, lit, mem, cat, log.persona), hint, cat.schema);
+  const proposal = propose(log.question, variants, mem, log.persona, uid, domain);
   return { kind: "proposal", hint, variants: variants.map((v) => ({ ...v, rows: v.rows?.slice(0, 8), rowCount: v.rows?.length ?? 0 })), proposal };
 }
 
@@ -253,10 +279,11 @@ export async function recentQueries(uid: string, limit = 20) {
 
 /** Accuracy before vs after corrections on this workspace (eval set, execution-based). */
 export async function workspaceAccuracy(uid: string) {
-  const [mem, cat] = await Promise.all([loadMemory(uid), loadCatalog()]);
+  const domain = await domainOf(uid);
+  const [mem, cat] = await Promise.all([loadMemory(uid), loadCatalog(domain)]);
   const { judge, summarize } = await import("./eval");
   const res = [];
-  for (const qq of loadQuestions()) {
+  for (const qq of loadQuestions(domain)) {
     const a = await answer({ question: qq.question, memory: mem, catalog: cat, execute: false });
     res.push(await judge(qq, { sql: a.status === "answered" ? a.sql : null }));
   }
@@ -310,15 +337,31 @@ export async function memoryView(uid: string) {
   };
 }
 
-export async function latestLadder(): Promise<LadderResult | null> {
-  return (await one<{ result: LadderResult }>("SELECT result FROM ctx.ladder_runs ORDER BY id DESC LIMIT 1"))?.result ?? null;
+export async function latestLadder(domain = DOMAIN): Promise<LadderResult | null> {
+  return (await one<{ result: LadderResult }>("SELECT result FROM ctx.ladder_runs WHERE domain = $1 ORDER BY id DESC LIMIT 1", [domain]))?.result ?? null;
 }
 
-export async function recomputeLadder(): Promise<LadderResult> {
-  const res = await runLadder(await loadCatalog());
-  await q("INSERT INTO ctx.ladder_runs (result) VALUES ($1)", [JSON.stringify(res)]);
+export async function recomputeLadder(domain = DOMAIN): Promise<LadderResult> {
+  const res = await runLadder(await loadCatalog(domain));
+  await q("INSERT INTO ctx.ladder_runs (result, domain) VALUES ($1, $2)", [JSON.stringify(res), domain]);
   return res;
 }
+
+/** What the browser needs to talk about the workspace's industry: company, examples, personas, ladder story. */
+export async function domainView(uid: string) {
+  const domain = await domainOf(uid);
+  const m = mod(domain);
+  const pack = loadPack(domain);
+  return { domain, company: m.company, name: pack.name, ui: m.ui, dip: m.ladder.dip, documents: pack.documents.length, schema: m.schema };
+}
+
+const safeDoc = (domain: string, d: string) => {
+  try {
+    return readDoc(domain, d);
+  } catch {
+    return "";
+  }
+};
 
 // ------------------------------------------------------------------ admin
 export async function adminOverview() {
@@ -357,6 +400,7 @@ export async function usageForUser(uid: string) {
 }
 
 export async function overview(uid: string) {
+  const domain = await domainOf(uid);
   const [prof, frag, meta, queries, ladder] = await Promise.all([
     getProfile(uid),
     one<{ n: number; pending: number; front: number }>(
@@ -368,9 +412,10 @@ export async function overview(uid: string) {
       "SELECT COUNT(*)::int n, COUNT(*) FILTER (WHERE verdict = 'up')::int up, COUNT(*) FILTER (WHERE verdict = 'down')::int down FROM ctx.query_log WHERE workspace_id = $1",
       [uid],
     ),
-    latestLadder(),
+    latestLadder(domain),
   ]);
   return {
+    domain, company: mod(domain).company, hook: mod(domain).ui.hook, ui: mod(domain).ui,
     profile: prof ? { readiness: prof.readiness, personas: prof.personas.length, questions: prof.confirmed_questions.length, pinned: prof.pinned_definitions.length, closing: prof.closing_line } : null,
     fragments: frag?.n ?? 0, pending: frag?.pending ?? 0, frontOfMind: frag?.front ?? 0,
     loadedDocs: meta.loaded_docs.length, resolved: meta.resolved_conflicts.length, corrections: meta.corrections, consolidated: !!meta.last_consolidated_at,

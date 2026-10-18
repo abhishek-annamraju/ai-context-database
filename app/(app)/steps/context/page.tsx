@@ -12,15 +12,16 @@ import type { Fragment, Link } from "@/lib/engine/types";
 interface Ctx {
   fragments: Fragment[]; links: Link[]; leanChecks: Record<string, LeanCheck>; byType: Record<string, number>; bySection: Record<string, number>;
   tokens: { original: number; lean: number; saved: number; documents: number }; loadedDocs: string[]; llm: boolean;
+  /** The workspace industry's documents. */
+  documents: { id: string; title: string }[];
 }
-const DOCS = [
-  ["glossary", "Drilling glossary"], ["reporting_standard", "Daily reporting standard"], ["npt_manual", "NPT classification manual"], ["sensor_guide", "Sensor data handling guide"],
-  ["finance_memo", "Finance cost memo"], ["ops_memo", "Ops cost memo"], ["wiki", "Wiki / Slack export"], ["well_plans", "Well-plan summaries"], ["metrics", "Metrics catalogue (YAML)"],
-] as const;
 
 export default function ContextPage() {
   const { data, error, loading, reload } = useApi<Ctx>("/api/context");
-  const [docs, setDocs] = useState<string[]>(DOCS.map(([d]) => d));
+  const DOCS = (data?.documents ?? []).map((d) => [d.id, d.title] as const);
+  // null = every document (the default); a list once the person unticks one.
+  const [picked, setDocs] = useState<string[] | null>(null);
+  const docs = picked ?? DOCS.map(([d]) => d);
   const [useLLM, setUseLLM] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);

@@ -31,7 +31,7 @@ export interface Recognizer {
 }
 
 /** Find the paragraph / list item / table that contains a regex match. */
-function span(text: string, re: RegExp): { start: number; end: number; m: RegExpExecArray } | null {
+export function span(text: string, re: RegExp): { start: number; end: number; m: RegExpExecArray } | null {
   const m = re.exec(text);
   if (!m) return null;
   let start = text.lastIndexOf("\n", m.index);
@@ -48,7 +48,7 @@ function span(text: string, re: RegExp): { start: number; end: number; m: RegExp
   return { start, end, m };
 }
 
-function tableBlock(text: string, headerRe: RegExp): { start: number; end: number; rows: string[][] } | null {
+export function tableBlock(text: string, headerRe: RegExp): { start: number; end: number; rows: string[][] } | null {
   const m = headerRe.exec(text);
   if (!m) return null;
   const start = text.lastIndexOf("\n", m.index) + 1;
@@ -65,7 +65,7 @@ function tableBlock(text: string, headerRe: RegExp): { start: number; end: numbe
   return { start, end: start + len - 1, rows: rows.slice(1) };
 }
 
-const simple = (re: RegExp, payload: (m: RegExpExecArray, s: string) => Record<string, unknown> = () => ({})) => (text: string): Hit | null => {
+export const simple = (re: RegExp, payload: (m: RegExpExecArray, s: string) => Record<string, unknown> = () => ({})) => (text: string): Hit | null => {
   const s = span(text, new RegExp(re.source, re.flags.replace("g", "")));
   return s ? { start: s.start, end: s.end, payload: payload(s.m, text.slice(s.start, s.end)) } : null;
 };

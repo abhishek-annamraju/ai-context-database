@@ -1,6 +1,7 @@
 /** Execution-based evaluation: run predicted and gold SQL, compare result sets unordered (2 dp). */
 import { runReadOnly } from "./db";
 import { loadQuestions, type EvalQuestion } from "./content";
+import { schemaOf } from "./engine/catalog";
 
 export type Prediction = { sql: string | null; abstained?: boolean; meta?: Record<string, unknown> };
 export type Predictor = (q: EvalQuestion) => Promise<Prediction>;
@@ -46,8 +47,9 @@ export function sameResult(a: unknown[][], b: unknown[][]): boolean {
 const goldCache = new Map<string, unknown[][]>();
 export async function goldRows(q: EvalQuestion): Promise<unknown[][]> {
   if (!q.gold_sql) return [];
-  if (!goldCache.has(q.id)) goldCache.set(q.id, (await runReadOnly(q.gold_sql)).rows);
-  return goldCache.get(q.id)!;
+  const k = `${q.domain}:${q.id}`;
+  if (!goldCache.has(k)) goldCache.set(k, (await runReadOnly(q.gold_sql, 8000, schemaOf(q.domain))).rows);
+  return goldCache.get(k)!;
 }
 
 export async function judge(q: EvalQuestion, p: Prediction): Promise<QuestionResult> {
@@ -56,7 +58,7 @@ export async function judge(q: EvalQuestion, p: Prediction): Promise<QuestionRes
   if (!q.answerable) return { ...base, abstained, correct: abstained };
   if (abstained) return { ...base, abstained, correct: false };
   try {
-    const got = await runReadOnly(p.sql!);
+    const got = await runReadOnly(p.sql!, 8000, schemaOf(q.domain));
     return { ...base, abstained, correct: sameResult(got.rows, await goldRows(q)) };
   } catch (e) {
     return { ...base, abstained, correct: false, error: String((e as Error).message).split("\n")[0] };

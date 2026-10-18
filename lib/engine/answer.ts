@@ -11,7 +11,8 @@ import { runReadOnly } from "../db";
 import { loadPack } from "../content";
 import { claudeJson, llmAvailable } from "../ai/claude";
 import { schemaDDL, type Catalog } from "./catalog";
-import { compile, type Conflict } from "./compile";
+import { compileFor, mod } from "../domains";
+import type { Conflict } from "./compile";
 import { terms } from "./embed";
 import { retrieve, type Retrieval } from "./retrieve";
 import { route, type Route } from "./router";
@@ -67,7 +68,7 @@ export function permissionCheck(sql: string, cat: Catalog): Check {
   if (FORBIDDEN.test(noStrings)) return { name: "permission", ok: false, detail: `forbidden keyword: ${noStrings.match(FORBIDDEN)![0]}` };
   const ctes = new Set([...noStrings.matchAll(/\b(\w+)\s+AS\s*\(/gi)].map((m) => m[1].toLowerCase()));
   const refs = [...noStrings.matchAll(/\b(?:from|join)\s+([a-z_][\w.]*)/gi)].map((m) => m[1].toLowerCase()).filter((r) => !ctes.has(r));
-  const bad = refs.filter((r) => !cat.tables.includes(r.replace(/^ridgeline\./, "")));
+  const bad = refs.filter((r) => !cat.tables.includes(r.startsWith(`${cat.schema}.`) ? r.slice(cat.schema.length + 1) : r));
   if (bad.length) return { name: "permission", ok: false, detail: `not allowed: ${[...new Set(bad)].join(", ")}` };
   return { name: "permission", ok: true, detail: `read-only, tables: ${[...new Set(refs)].join(", ") || "-"}` };
 }
@@ -114,7 +115,7 @@ const LlmAnswer = z.object({
 
 async function llmSql(input: AnswerInput, lit: Fragment[]) {
   const system = [
-    "You write Postgres SQL for Ridgeline Energy's drilling database (search_path = ridgeline). Use only the tables below.",
+    `You write Postgres SQL for ${mod(input.catalog.domain).llm.describe} (search_path = ${input.catalog.schema}). Use only the tables below.`,
     "Business meaning comes from the context fragments in the request; when a fragment defines a term, rule, mapping or exception, apply it.",
     "If the fragments conflict and nothing in the question says which applies, or the data cannot answer the question, return sql = null with a short reason and two did_you_mean options.",
     `Schema:\n${schemaDDL(input.catalog)}`,
@@ -131,7 +132,8 @@ async function llmSql(input: AnswerInput, lit: Fragment[]) {
 }
 
 export async function answer(input: AnswerInput): Promise<Answer> {
-  const r = route(input.question);
+  const domain = input.catalog.domain;
+  const r = route(input.question, domain);
   const ret: Retrieval = retrieve(input.question, input.memory, r, { textHits: input.textHits, everythingTokens: input.everythingTokens });
   const byId = new Map(input.memory.fragments.map((f) => [f.id, f]));
   const litFrags = ret.lit.map((l) => byId.get(l.id)!);
@@ -162,18 +164,18 @@ export async function answer(input: AnswerInput): Promise<Answer> {
     }
   }
   if (engine === "compiler") {
-    const c = compile(input.question, input.catalog, { fragments: litFrags, resolutions: input.memory.resolutions, persona: input.persona, pinned: input.pinned });
+    const c = compileFor(input.question, input.catalog, { fragments: litFrags, resolutions: input.memory.resolutions, persona: input.persona, pinned: input.pinned });
     family = c.family;
     used = c.used;
     if (c.kind === "abstain") {
-      abstain = { reason: c.reason, did_you_mean: c.did_you_mean.length ? c.did_you_mean : didYouMean(input.question), conflict: c.conflict };
+      abstain = { reason: c.reason, did_you_mean: c.did_you_mean.length ? c.did_you_mean : didYouMean(input.question, domain), conflict: c.conflict };
     } else {
       sql = c.sql;
       assumptions = c.assumptions;
       if (assumptions.length && ret.totalGlow < GLOW_MIN) {
         abstain = {
           reason: `Not enough context: answering would mean assuming ${assumptions.join("; ")}.`,
-          did_you_mean: didYouMean(input.question),
+          did_you_mean: didYouMean(input.question, domain),
         };
       }
     }
@@ -187,7 +189,7 @@ export async function answer(input: AnswerInput): Promise<Answer> {
   }
   if (input.execute === false) return { ...base, engine, status: "answered", sql, checks: [perm], summary: "", assumptions, used, family };
   try {
-    const res = await runReadOnly(sql!);
+    const res = await runReadOnly(sql!, 8000, input.catalog.schema);
     const checks = [perm, ...sanityChecks(input.question, res.columns, res.rows)];
     const one = res.rows.length === 1 && res.rows[0].length === 1;
     const fmt = (v: unknown) => (typeof v === "number" ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : v === null ? "NULL" : String(v));

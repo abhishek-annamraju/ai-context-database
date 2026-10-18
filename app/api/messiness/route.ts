@@ -5,6 +5,6 @@ import { messinessView } from "@/lib/services";
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async () => {
-  await requireUser();
-  return { issues: await messinessView() };
+  const u = await requireUser();
+  return { issues: await messinessView(u.id) };
 });

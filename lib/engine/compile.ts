@@ -27,7 +27,7 @@ export type CompileResult =
   | { kind: "sql"; sql: string; family: string; used: string[]; assumptions: string[] }
   | { kind: "abstain"; reason: string; family: string; used: string[]; did_you_mean: string[]; conflict?: Conflict };
 
-class Ctx {
+export class Ctx {
   used = new Set<string>();
   assumptions: string[] = [];
   constructor(public c: CompileContext) {}
@@ -58,7 +58,7 @@ class Ctx {
   }
 }
 
-class Abstain extends Error {
+export class Abstain extends Error {
   constructor(public reason: string, public did_you_mean: string[] = [], public conflict?: Conflict) {
     super(reason);
   }
@@ -96,8 +96,8 @@ export function parsePeriod(text: string): Period | null {
 const rigIds = (t: string) => [...new Set((t.match(/\bR-\d{2}\b/gi) ?? []).map((s) => s.toUpperCase()))];
 const wellboreIds = (t: string) => [...new Set((t.match(/\bW-\d{3}-(?:MB|ST\d)\b/gi) ?? []).map((s) => s.toUpperCase()))];
 const wellIds = (t: string) => [...new Set((t.match(/\bW-\d{3}\b(?!-)/gi) ?? []).map((s) => s.toUpperCase()))];
-const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
-const inList = (xs: readonly string[]) => `(${xs.map(lit).join(", ")})`;
+export const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
+export const inList = (xs: readonly string[]) => `(${xs.map(lit).join(", ")})`;
 const has = (t: string, re: RegExp) => re.test(t);
 
 const SENSOR_WORDS: [RegExp, string][] = [
@@ -152,7 +152,6 @@ function costExpr(x: Ctx, mode: "exclude" | "include" | "raw"): string {
 }
 
 // ------------------------------------------------------------------------------ families
-type Handler = (t: string, raw: string, x: Ctx, cat: Catalog) => string | null;
 
 const EVENT_RE = /\bnpt\b|non-productive|downtime|\bkicks?\b|stuck pipe|equipment failure|well control|waiting on (weather|materials)|\bwow\b|lost time/;
 
@@ -463,15 +462,16 @@ const FUNCTION_WORDS = new Set(
   ("a an the of in on for by to and or is are was were be been what which who how many much per each every this that these those last " +
     "our we do did does with from at as have has it its me my show give list total all any there still currently used use using " +
     "operate operates run ran log logged drilled count number average mean avg highest lowest most least max min maximum minimum top " +
-    "sum overall across between compared compare versus vs than more less ridgeline status statuses have been s").split(" "),
+    "sum overall across between compared compare versus vs than more less status statuses have been s").split(" "),
 );
 
 function stem(w: string) {
   return w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w;
 }
 
-function generic(t: string, raw: string, x: Ctx, cat: Catalog): string | null {
-  const words = (t.match(/[a-z][a-z-]*/g) ?? []).filter((w) => !FUNCTION_WORDS.has(w)).map(stem).filter((w) => !FUNCTION_WORDS.has(w));
+export function generic(t: string, raw: string, x: Ctx, cat: Catalog, extra: string[] = ["ridgeline"]): string | null {
+  const skip = (w: string) => FUNCTION_WORDS.has(w) || extra.includes(w);
+  const words = (t.match(/[a-z][a-z-]*/g) ?? []).filter((w) => !skip(w)).map(stem).filter((w) => !skip(w));
   // vocabulary from the schema
   const tableWords = new Map<string, string>();
   for (const tb of cat.tables) for (const w of tb.split("_")) tableWords.set(stem(w), tb);
@@ -534,6 +534,8 @@ function generic(t: string, raw: string, x: Ctx, cat: Catalog): string | null {
   return `SELECT ${measure} FROM ${table}${where}`;
 }
 
+export type Handler = (t: string, raw: string, x: Ctx, cat: Catalog) => string | null;
+
 const HANDLERS: [string, Handler][] = [
   ["not_stored", (t, _r, x) => notStored(t, x)],
   ["npt_percent", (t, r, x) => nptPercent(t, r, x)],
@@ -547,11 +549,17 @@ const HANDLERS: [string, Handler][] = [
   ["generic", generic],
 ];
 
+/** Drilling compiler (Ridgeline). Other domains bring their own handlers (lib/domains). */
 export function compile(question: string, cat: Catalog, context: CompileContext): CompileResult {
+  return runHandlers(HANDLERS, question, cat, context);
+}
+
+/** Try each question family in order; the first that produces SQL (or abstains) wins. */
+export function runHandlers(handlers: [string, Handler][], question: string, cat: Catalog, context: CompileContext): CompileResult {
   const x = new Ctx(context);
   const raw = question.trim();
   const t = raw.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ");
-  for (const [family, h] of HANDLERS) {
+  for (const [family, h] of handlers) {
     try {
       const sql = h(t, raw, x, cat);
       if (sql) return { kind: "sql", sql, family, used: [...x.used], assumptions: x.assumptions };

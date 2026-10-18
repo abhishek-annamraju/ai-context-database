@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 export const GET = handle(async (req: Request) => {
   const u = await requireUser();
   const uri = new URL(req.url).searchParams.get("uri");
-  return uri ? sourcePreview(uri) : sourcesView(u.id);
+  return uri ? sourcePreview(u.id, uri) : sourcesView(u.id);
 });

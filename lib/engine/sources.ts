@@ -2,7 +2,7 @@
  * Step 2 - connect sources and see what's inside.
  *
  * Sources are exposed through a small MCP-style connector: each one is a resource
- * with a URI (postgres://ridgeline/<table> or file://<path>) that can be listed and
+ * with a URI (postgres://<schema>/<table> or file://<path>) that can be listed and
  * read. Coverage checks which priority terms each source mentions (by synonyms).
  */
 import { q } from "../db";
@@ -13,7 +13,7 @@ import { phraseHits } from "./intent";
 export interface Source { uri: string; name: string; kind: "table" | "document" | "wiki" | "metrics_yaml"; owner: string; connector: "mcp"; table?: string; docId?: string }
 
 export function listResources(pack: DomainPack, cat: Catalog): Source[] {
-  const out: Source[] = cat.tables.map((t) => ({ uri: `postgres://ridgeline/${t}`, name: t, kind: "table" as const, owner: "Data Platform", connector: "mcp" as const, table: t }));
+  const out: Source[] = cat.tables.map((t) => ({ uri: `postgres://${cat.schema}/${t}`, name: t, kind: "table" as const, owner: "Data Platform", connector: "mcp" as const, table: t }));
   for (const d of pack.documents) {
     const kind = d.kind === "wiki" ? "wiki" : d.kind === "metrics_yaml" ? "metrics_yaml" : "document";
     out.push({ uri: `file://${d.file}`, name: d.title, kind, owner: d.owner, connector: "mcp", docId: d.id });
@@ -21,10 +21,10 @@ export function listResources(pack: DomainPack, cat: Catalog): Source[] {
   return out;
 }
 
-export async function readResource(pack: DomainPack, src: Source, limit = 12): Promise<{ columns?: string[]; rows?: unknown[][]; text?: string; rowCount?: number }> {
+export async function readResource(pack: DomainPack, src: Source, limit = 12, schema = "ridgeline"): Promise<{ columns?: string[]; rows?: unknown[][]; text?: string; rowCount?: number }> {
   if (src.kind === "table") {
-    const rows = await q(`SELECT * FROM ridgeline."${src.table}" LIMIT ${Math.min(100, Math.max(1, limit))}`);
-    const [{ n }] = await q<{ n: number }>(`SELECT COUNT(*)::int AS n FROM ridgeline."${src.table}"`);
+    const rows = await q(`SELECT * FROM ${schema}."${src.table}" LIMIT ${Math.min(100, Math.max(1, limit))}`);
+    const [{ n }] = await q<{ n: number }>(`SELECT COUNT(*)::int AS n FROM ${schema}."${src.table}"`);
     const columns = rows.length ? Object.keys(rows[0]) : [];
     return { columns, rows: rows.map((r) => columns.map((c) => r[c])), rowCount: n };
   }

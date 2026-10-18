@@ -22,28 +22,29 @@ const SEV = { high: 0, medium: 1, low: 2 };
 const FT_PER_M = 3.28084;
 const qi = (s: string) => `"${s}"`;
 
-async function duplicates(cat: Catalog, table: string): Promise<Issue[]> {
+async function duplicates(cat: Catalog, table: string, groupCols: string[]): Promise<Issue[]> {
   const cols = cat.byTable[table];
   const first = cols[0].name;
-  const [{ n, nd }] = await q<{ n: number; nd: number }>(`SELECT COUNT(*)::int n, COUNT(DISTINCT ${qi(first)})::int nd FROM ridgeline.${table}`);
+  const [{ n, nd }] = await q<{ n: number; nd: number }>(`SELECT COUNT(*)::int n, COUNT(DISTINCT ${qi(first)})::int nd FROM ${cat.schema}.${table}`);
   if (!(first.endsWith("_id") && n === nd)) return [];
   const rest = cols.slice(1).map((c) => qi(c.name)).join(", ");
   const sql = `SELECT ${rest}, COUNT(*) AS copies FROM ${table} GROUP BY ${rest} HAVING COUNT(*) > 1`;
-  const rows = await q(sql.replace(` FROM ${table}`, ` FROM ridgeline.${table}`));
+  const rows = await q(sql.replace(` FROM ${table}`, ` FROM ${cat.schema}.${table}`));
   if (!rows.length) return [];
   const extra = rows.reduce((s, r) => s + Number(r.copies) - 1, 0);
   const details: Record<string, unknown> = {};
-  if ("rig_id" in rows[0]) {
+  const g = groupCols.find((gc) => gc in rows[0]);
+  if (g) {
     const by: Record<string, number> = {};
-    for (const r of rows) by[r.rig_id as string] = (by[r.rig_id as string] ?? 0) + 1;
-    details.by_rig_id = by;
+    for (const r of rows) by[r[g] as string] = (by[r[g] as string] ?? 0) + 1;
+    details[`by_${g}`] = by;
   }
   const dateCol = cols.find((c) => c.type === "date")?.name;
   if (dateCol) {
     const ds = rows.map((r) => String(r[dateCol])).sort();
     details.date_range = [ds[0], ds[ds.length - 1]];
   }
-  const rigs = Object.keys((details.by_rig_id as Record<string, number>) ?? {});
+  const rigs = g ? Object.keys(details[`by_${g}`] as Record<string, number>) : [];
   const where = rigs.length === 1 ? ` (all on ${rigs[0]}${details.date_range ? `, ${(details.date_range as string[]).join(" to ")}` : ""})` : "";
   return [{ check: "duplicates", severity: "high", source: table, message: `${extra} rows in ${table} duplicate another row except for ${first}${where}.`, count: extra, column: first, evidence_sql: sql, details }];
 }
@@ -52,17 +53,28 @@ async function versionedRows(cat: Catalog, table: string): Promise<Issue[]> {
   const cols = cat.byTable[table];
   const ver = cols.find((c) => /integer|bigint/.test(c.type) && /(_key|version|_seq)$/.test(c.name));
   if (!ver) return [];
-  const natural = cols.filter((c) => c !== ver && /text|timestamp|date/.test(c.type)).map((c) => c.name);
-  const value = cols.find((c) => c !== ver && !natural.includes(c.name));
-  const nat = natural.map(qi).join(", ");
-  const sql = `SELECT ${nat}, COUNT(*) AS versions FROM ${table} GROUP BY ${nat} HAVING COUNT(*) > 1`;
-  const [{ n }] = await q<{ n: number }>(`SELECT COUNT(*)::int n FROM (${sql.replace(`FROM ${table}`, `FROM ridgeline.${table}`)}) t`);
+  const versionsOf = async (natural: string[]) => {
+    const nat = natural.map(qi).join(", ");
+    const sql = `SELECT ${nat}, COUNT(*) AS versions FROM ${table} GROUP BY ${nat} HAVING COUNT(*) > 1`;
+    const [{ n }] = await q<{ n: number }>(`SELECT COUNT(*)::int n FROM (${sql.replace(`FROM ${table}`, `FROM ${cat.schema}.${table}`)}) t`);
+    return { nat, sql, n };
+  };
+  // Same descriptive columns, different version number; else the same identifiers re-issued.
+  let natural = cols.filter((c) => c !== ver && /text|timestamp|date/.test(c.type)).map((c) => c.name);
+  let found = await versionsOf(natural);
+  if (!found.n) {
+    natural = cols.filter((c) => c !== ver && c.type === "text" && c.name.endsWith("_id")).map((c) => c.name);
+    if (!natural.length) return [];
+    found = await versionsOf(natural);
+  }
+  const { nat, sql, n } = found;
   if (!n) return [];
+  const value = cols.find((c) => c !== ver && !natural.includes(c.name) && /double|numeric|integer/.test(c.type));
   let msg = `${n.toLocaleString("en-US")} records in ${table} have several versions (same ${natural.join(", ")}; different ${ver.name}).`;
   const details: Record<string, unknown> = { version_column: ver.name, natural_key: natural };
   if (value) {
     const [{ k }] = await q<{ k: number }>(
-      `SELECT COUNT(*)::int k FROM (SELECT ${qi(value.name)} v, ${qi(ver.name)} ver, ROW_NUMBER() OVER (PARTITION BY ${nat} ORDER BY ${qi(ver.name)} DESC) rn FROM ridgeline.${table}) t WHERE rn = 1 AND v IS NULL AND ver > 1`,
+      `SELECT COUNT(*)::int k FROM (SELECT ${qi(value.name)} v, ${qi(ver.name)} ver, ROW_NUMBER() OVER (PARTITION BY ${nat} ORDER BY ${qi(ver.name)} DESC) rn FROM ${cat.schema}.${table}) t WHERE rn = 1 AND v IS NULL AND ver > 1`,
     );
     details.latest_version_null = k;
     if (k) msg += ` In ${k} of them the newest version has a NULL ${value.name}: "latest non-null" and "latest" disagree.`;
@@ -70,22 +82,24 @@ async function versionedRows(cat: Catalog, table: string): Promise<Issue[]> {
   return [{ check: "versioned_rows", severity: "medium", source: table, message: msg, count: n, column: ver.name, evidence_sql: sql, details }];
 }
 
-async function unitMix(cat: Catalog, table: string, groupCols: string[]): Promise<Issue[]> {
+async function unitMix(cat: Catalog, table: string, groupCols: string[], factor: number, note: string): Promise<Issue[]> {
   const cols = cat.byTable[table];
   const g = groupCols.find((gc) => cols.some((c) => c.name === gc));
   if (!g) return [];
   const flagged = new Map<string, { cols: string[]; ratio: number }>();
   for (const c of cols.filter((c) => c.type === "double precision")) {
     const rows = await q<{ grp: string; mx: number }>(
-      `SELECT ${qi(g)} grp, percentile_cont(0.5) WITHIN GROUP (ORDER BY ${qi(c.name)}) mx FROM ridgeline.${table} WHERE ${qi(c.name)} > 0 GROUP BY 1`,
+      `SELECT ${qi(g)} grp, percentile_cont(0.5) WITHIN GROUP (ORDER BY ${qi(c.name)}) mx FROM ${cat.schema}.${table} WHERE ${qi(c.name)} > 0 GROUP BY 1`,
     );
     const vals = rows.filter((r) => r.mx !== null);
     if (vals.length < 4 || vals.some((r) => r.mx <= 0)) continue;
     const sorted = vals.map((r) => r.mx).sort((a, b) => a - b);
     const med = sorted[Math.floor(sorted.length / 2)];
-    // a group sitting roughly 1/3.28 of the typical level (allowing for deeper or shallower wells)
-    const low = vals.filter((r) => r.mx / med > 0.5 / FT_PER_M && r.mx / med < 1.65 / FT_PER_M);
-    const normal = vals.filter((r) => r.mx / med > 0.7 && r.mx / med < 1.4);
+    // a group sitting roughly 1/factor of the typical level (allowing for bigger or smaller cases)
+    // A large factor (thousands) leaves room for groups of very different sizes; a small one (feet/metres) does not.
+    const [lo, hi, nlo, nhi] = factor >= 100 ? [0.2, 5, 0.1, 10] : [0.5, 1.65, 0.7, 1.4];
+    const low = vals.filter((r) => r.mx / med > lo / factor && r.mx / med < hi / factor);
+    const normal = vals.filter((r) => r.mx / med > nlo && r.mx / med < nhi);
     if (low.length && normal.length >= vals.length / 2) {
       const key = low.map((r) => r.grp).sort().join(",");
       const ratio = med / (low.reduce((s, r) => s + r.mx, 0) / low.length);
@@ -95,7 +109,7 @@ async function unitMix(cat: Catalog, table: string, groupCols: string[]): Promis
   }
   return [...flagged.entries()].map(([key, v]) => ({
     check: "unit_mix", severity: "high" as const, source: table,
-    message: `${table}.${v.cols.join(" / ")}: ${key.split(",").join(", ")} run ~${v.ratio.toFixed(2)}x lower than the other ${g}s — looks like metres vs feet.`,
+    message: `${table}.${v.cols.join(" / ")}: ${key.split(",").join(", ")} run ~${v.ratio.toFixed(2)}x lower than the other ${g}s — looks like ${note}.`,
     count: key.split(",").length, column: v.cols.join(", "),
     evidence_sql: `SELECT ${g}, percentile_cont(0.5) WITHIN GROUP (ORDER BY ${v.cols[0]}) AS median FROM ${table} GROUP BY 1 ORDER BY 2`, details: { groups: key.split(","), ratio: Math.round(v.ratio * 1000) / 1000 },
   }));
@@ -104,7 +118,7 @@ async function unitMix(cat: Catalog, table: string, groupCols: string[]): Promis
 async function nulls(cat: Catalog, table: string): Promise<Issue[]> {
   const cols = cat.byTable[table];
   const sel = cols.map((c) => `COUNT(*) FILTER (WHERE ${qi(c.name)} IS NULL)::int AS ${qi(c.name)}`).join(", ");
-  const [row] = await q<Record<string, number>>(`SELECT COUNT(*)::int AS __n, ${sel} FROM ridgeline.${table}`);
+  const [row] = await q<Record<string, number>>(`SELECT COUNT(*)::int AS __n, ${sel} FROM ${cat.schema}.${table}`);
   const n = row.__n;
   const out: Issue[] = [];
   for (const c of cols) {
@@ -121,20 +135,21 @@ async function nulls(cat: Catalog, table: string): Promise<Issue[]> {
   return out;
 }
 
-async function staleStatus(cfg: NonNullable<DomainPack["messiness"]>["freshness"], asOf: string): Promise<Issue[]> {
+async function staleStatus(cat: Catalog, cfg: NonNullable<DomainPack["messiness"]>["freshness"], asOf: string): Promise<Issue[]> {
+  const sc = cat.schema;
   const out: Issue[] = [];
   for (const f of cfg ?? []) {
     const active = f.active_values.map((v) => `'${v}'`).join(", ");
-    const seen = f.last_seen_sql.trim().replace(/\bFROM (\w+)/g, "FROM ridgeline.$1").replace(/\bJOIN (\w+)/g, "JOIN ridgeline.$1");
-    const sql = `WITH seen AS (${seen}) SELECT t.${f.key} AS key, seen.last_seen FROM ridgeline.${f.table} t LEFT JOIN seen ON seen.key = t.${f.key}
+    const seen = f.last_seen_sql.trim().replace(/\bFROM (\w+)/g, `FROM ${sc}.$1`).replace(/\bJOIN (\w+)/g, `JOIN ${sc}.$1`);
+    const sql = `WITH seen AS (${seen}) SELECT t.${f.key} AS key, seen.last_seen FROM ${sc}.${f.table} t LEFT JOIN seen ON seen.key = t.${f.key}
       WHERE t.${f.status_col} IN (${active}) AND (seen.last_seen IS NULL OR seen.last_seen < DATE '${asOf}' - ${Number(f.max_age_days)})`;
     const rows = await q<{ key: string }>(sql);
     if (!rows.length) continue;
     const keys = rows.map((r) => r.key).sort();
     out.push({
       check: "stale_status", severity: "high", source: f.table, column: f.status_col, count: keys.length,
-      message: `${keys.length} rows in ${f.table} say ${f.status_col} in (${active}) but show no activity for ${f.max_age_days}+ days before ${asOf}: ${keys.join(", ")}.`,
-      evidence_sql: sql.replace(/ridgeline\./g, ""), details: { keys },
+      message: `${keys.length} rows in ${f.table} say ${f.status_col} in (${active}) but show no activity for ${f.max_age_days}+ days before ${asOf}: ${keys.slice(0, 12).join(", ")}${keys.length > 12 ? ` and ${keys.length - 12} more` : ""}.`,
+      evidence_sql: sql.split(`${sc}.`).join(""), details: { keys },
     });
   }
   return out;
@@ -152,7 +167,7 @@ async function renamedValues(cat: Catalog, table: string, dateCol: string): Prom
   const out: Issue[] = [];
   for (const c of cat.byTable[table].filter((c) => c.type === "text" && !c.name.endsWith("_id") && c.name !== "status")) {
     const rows = await q<{ v: string; first_seen: string; last_seen: string; n: number }>(
-      `SELECT ${qi(c.name)} v, MIN(${qi(dateCol)})::text first_seen, MAX(${qi(dateCol)})::text last_seen, COUNT(*)::int n FROM ridgeline.${table}
+      `SELECT ${qi(c.name)} v, MIN(${qi(dateCol)})::text first_seen, MAX(${qi(dateCol)})::text last_seen, COUNT(*)::int n FROM ${cat.schema}.${table}
        WHERE ${qi(dateCol)} IS NOT NULL AND ${qi(c.name)} IS NOT NULL GROUP BY 1`,
     );
     if (rows.length < 2 || rows.length > 40) continue;
@@ -211,9 +226,10 @@ export async function messinessReport(pack: DomainPack, cat: Catalog): Promise<I
   const asOf = String(cfg.as_of ?? "2024-09-30");
   const issues: Issue[] = [];
   for (const t of cat.tables) {
-    issues.push(...(await duplicates(cat, t)), ...(await versionedRows(cat, t)), ...(await unitMix(cat, t, cfg.group_columns ?? [])), ...(await nulls(cat, t)));
+    const groups = cfg.group_columns ?? [];
+    issues.push(...(await duplicates(cat, t, groups)), ...(await versionedRows(cat, t)), ...(await unitMix(cat, t, groups, cfg.unit_factor ?? FT_PER_M, cfg.unit_note ?? "metres vs feet")), ...(await nulls(cat, t)));
   }
-  issues.push(...(await staleStatus(cfg.freshness, asOf)));
+  issues.push(...(await staleStatus(cat, cfg.freshness, asOf)));
   for (const [t, dc] of Object.entries(cfg.rename_date_columns ?? {})) issues.push(...(await renamedValues(cat, t, dc)));
   issues.push(...termClash(pack));
   return issues.sort((a, b) => SEV[a.severity] - SEV[b.severity] || a.check.localeCompare(b.check) || a.source.localeCompare(b.source));

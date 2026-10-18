@@ -1,48 +1,124 @@
-# Secondary domain (light). Data generator and docs are a stretch goal; this pack powers Step 1 domain detection.
 domain: sales
 name: B2B Sales Pipeline
 app_name: Keyline Identity
 summary: pipeline, bookings and win rate
-database: null
+database: postgres://keyline
 keywords: [deal, opportunity, pipeline, stage, account, quota, bookings, arr, win rate, closed won, crm, cpq, quote,
-  forecast, sales rep, territory, marketing touch, lead, mql, sql, fiscal quarter, churn, renewal]
+  forecast, sales rep, territory, marketing, lead, attribution, fiscal quarter, churn, renewal, discount, coverage]
+
 personas:
-  - {id: sales_leader, name: Sales Leader, description: Owns the number; cares about pipeline coverage and forecast., keywords: [forecast, pipeline, quota, bookings]}
-  - {id: revops, name: RevOps Analyst, description: Keeps CRM and CPQ honest; cares about stage history and definitions., keywords: [stage, crm, cpq, quote, owner]}
-  - {id: marketing, name: Marketing Ops, description: Measures sourced pipeline and attribution., keywords: [marketing touch, lead, mql, attribution, sourced]}
+  - id: sales_leader
+    name: Sales Leader
+    description: Owns the number; cares about bookings, quota attainment and pipeline coverage.
+    keywords: [forecast, pipeline, quota, bookings, attainment, coverage, win rate]
+  - id: revops
+    name: RevOps Analyst
+    description: Keeps CRM and CPQ honest; cares about deal counts, quotes and definitions.
+    keywords: [stage, crm, cpq, quote, discount, deals, cycle]
+  - id: marketing
+    name: Marketing Ops
+    description: Measures sourced pipeline and attribution.
+    keywords: [marketing, source, attribution, sourced, unattributed]
+  - id: finance_analyst
+    name: Finance Analyst
+    description: Reports ARR bookings to the board.
+    keywords: [arr, bookings, services, finance, revenue]
+
 key_terms:
-  - {term: closed won, synonyms: [won, closed won, bookings], priority: high}
-  - {term: deal amount, synonyms: [amount, arr, acv, net price], priority: high}
-  - {term: fiscal year, synonyms: [fiscal, quarter, fy], priority: medium}
+  - {term: bookings, synonyms: [bookings, booked, arr], priority: high}
+  - {term: win rate, synonyms: [win rate, won, closed won], priority: high}
+  - {term: open pipeline, synonyms: [open pipeline, open deals, currently open, pipeline], priority: high}
+  - {term: fiscal quarter, synonyms: [q1, q2, q3, q4, fiscal, quarter], priority: high}
+  - {term: deals, synonyms: [deals, deal, duplicate, created], priority: medium}
+  - {term: deal amount, synonyms: [deal amount, amount, thousands], priority: medium}
+  - {term: current quote, synonyms: [quote, quotes, discount, signed, awaiting signature], priority: medium}
+  - {term: source, synonyms: [source, attribution, unattributed, marketing-sourced], priority: medium}
+  - {term: segment, synonyms: [segment, smb, mid-market, enterprise], priority: low}
+  - {term: quota, synonyms: [quota, attainment, coverage, hit quota], priority: low}
+  - {term: sales cycle, synonyms: [sales cycle, cycle, days to close], priority: low}
+  - {term: NPS, synonyms: [nps, net promoter], priority: low}
+
 ambiguous_terms:
-  - term: closed won
-    question: "Is a deal *won* when the CRM says Closed Won, or when the quote is signed?"
+  - term: bookings
+    question: "Do *bookings* include one-time services, or ARR only?"
     options:
-      - {id: crm, label: CRM stage Closed Won, definition: "stage = 'Closed Won'"}
-      - {id: signed_quote, label: Signed quote, definition: "CPQ quote status = 'Signed'"}
-  - term: deal amount
-    question: "Is *deal amount* the CRM amount or the CPQ net price?"
+      - {id: arr_only, label: ARR only, definition: "Bookings = subscription ARR on won deals (Finance).", concept: {key: metric.bookings, payload: {services: exclude}, scope: finance}}
+      - {id: with_services, label: Including services, definition: "Bookings = subscription plus services (Sales comp).", concept: {key: metric.bookings, payload: {services: include}, scope: sales}}
+  - term: win rate
+    question: "Is *win rate* won deals over closed deals, or over every deal created?"
     options:
-      - {id: crm_amount, label: CRM amount, definition: "deals.amount"}
-      - {id: cpq_net, label: CPQ net price, definition: "quotes.net_price"}
+      - {id: over_closed, label: Over closed deals, definition: "Win rate = won ÷ (won + lost).", concept: {key: term.win_rate, payload: {denominator: closed}}}
+      - {id: over_all, label: Over all deals, definition: "Win rate = won ÷ all deals.", concept: {key: term.win_rate, payload: {denominator: all}}}
+  - term: fiscal quarter
+    question: "When your team says *Q2*, is that a calendar quarter or a fiscal quarter?"
+    options:
+      - {id: fiscal, label: Fiscal (year starts 1 February), definition: "Q2 = May–July 2024.", concept: {key: rule.fiscal_calendar, payload: {start_month: 2}}}
+      - {id: calendar, label: Calendar, definition: "Q2 = April–June 2024."}
+
 candidate_questions:
-  - {id: s01, text: "Bookings by rep this fiscal quarter", personas: [sales_leader], terms: [closed won, fiscal year]}
-  - {id: s02, text: "Win rate by segment", personas: [sales_leader, revops], terms: [closed won]}
-  - {id: s03, text: "Pipeline coverage for next quarter", personas: [sales_leader], terms: [fiscal year]}
-  - {id: s04, text: "Average sales cycle by deal size", personas: [revops], terms: []}
-  - {id: s05, text: "Deals that changed owner in the last 90 days", personas: [revops], terms: []}
-  - {id: s06, text: "Marketing-sourced pipeline by channel", personas: [marketing], terms: []}
-  - {id: s07, text: "Gap between CRM amount and quoted net price", personas: [revops], terms: [deal amount]}
-  - {id: s08, text: "Stage conversion rates", personas: [revops], terms: []}
-  - {id: s09, text: "Attainment vs quota by territory", personas: [sales_leader], terms: [fiscal year]}
-  - {id: s10, text: "Deals stuck in negotiation for 30+ days", personas: [sales_leader, revops], terms: []}
-  - {id: s11, text: "First-touch attribution for won deals", personas: [marketing], terms: [closed won]}
-  - {id: s12, text: "Renewal bookings vs new logo bookings", personas: [sales_leader], terms: [closed won]}
+  - {id: s01, text: "What were bookings by rep in Q2?", personas: [sales_leader, finance_analyst], terms: [bookings, fiscal quarter]}
+  - {id: s02, text: "What is the win rate by team?", personas: [sales_leader, revops], terms: [win rate]}
+  - {id: s03, text: "Which reps have less than the required pipeline coverage?", personas: [sales_leader], terms: [open pipeline, quota]}
+  - {id: s04, text: "What is the average sales cycle in days for won deals by segment?", personas: [revops], terms: [sales cycle, segment]}
+  - {id: s05, text: "How many deals are currently open?", personas: [sales_leader, revops], terms: [open pipeline]}
+  - {id: s06, text: "How many deals came from each source?", personas: [marketing], terms: [source]}
+  - {id: s07, text: "How many quotes are awaiting signature?", personas: [revops], terms: [current quote]}
+  - {id: s08, text: "What is the average discount on current quotes?", personas: [revops], terms: [current quote]}
+  - {id: s09, text: "Which reps hit their quota in Q2?", personas: [sales_leader], terms: [quota, bookings, fiscal quarter]}
+  - {id: s10, text: "What is the open pipeline amount by team?", personas: [sales_leader], terms: [open pipeline, deal amount]}
+  - {id: s11, text: "How many deals created since May 2024 are unattributed?", personas: [marketing], terms: [source]}
+  - {id: s12, text: "What was the total ARR booked in August 2024?", personas: [finance_analyst, sales_leader], terms: [bookings]}
+  - {id: s13, text: "How many deals were created in February 2024?", personas: [revops], terms: [deals]}
+  - {id: s14, text: "What is the average deal amount of New Logo deals by team?", personas: [sales_leader], terms: [deal amount]}
+  - {id: s15, text: "How many deals were won in Q2?", personas: [sales_leader], terms: [win rate, fiscal quarter]}
+  - {id: s16, text: "What is the win rate for New Logo deals?", personas: [sales_leader, marketing], terms: [win rate]}
+  - {id: s17, text: "What is the total net price of signed quotes?", personas: [revops, finance_analyst], terms: [current quote]}
+  - {id: s18, text: "How many SMB deals were created?", personas: [sales_leader], terms: [segment, deals]}
+
 subdomains:
-  - {id: pipeline, label: Pipeline & forecast, icon: funnel, personas: [sales_leader], terms: [fiscal year], questions: [s03, s10, s08]}
-  - {id: bookings, label: Bookings & quota, icon: target, personas: [sales_leader], terms: [closed won, fiscal year], questions: [s01, s09, s12]}
-  - {id: deals, label: Deals & quotes, icon: tag, personas: [revops], terms: [deal amount, closed won], questions: [s07, s04, s05]}
-  - {id: marketing, label: Marketing attribution, icon: megaphone, personas: [marketing], terms: [closed won], questions: [s06, s11]}
-  - {id: win_rate, label: Win rate & conversion, icon: chart, personas: [sales_leader, revops], terms: [closed won], questions: [s02, s08]}
+  - {id: pipeline, label: Pipeline & forecast, icon: funnel, personas: [sales_leader], terms: [open pipeline, quota],
+     questions: [s05, s10, s03, s04]}
+  - {id: bookings, label: Bookings & quota, icon: target, personas: [sales_leader, finance_analyst], terms: [bookings, fiscal quarter, quota],
+     questions: [s01, s09, s12, s15]}
+  - {id: deals, label: Deals & quotes, icon: tag, personas: [revops], terms: [current quote, deal amount, deals],
+     questions: [s07, s08, s17, s13, s14]}
+  - {id: marketing, label: Marketing attribution, icon: megaphone, personas: [marketing], terms: [source],
+     questions: [s06, s11, s16]}
+  - {id: win_rate, label: Win rate & conversion, icon: chart, personas: [sales_leader, revops], terms: [win rate],
+     questions: [s02, s16, s15, s04, s18]}
+
+extraction_hints:
+  bookings: Finance and Sales comp bookings memos
+  win rate: glossary definition (closed deals only)
+  open pipeline: stale deal rule
+  fiscal quarter: reporting standard (FY starts 1 February)
+  current quote: CPQ quote guide (latest version)
+  deal amount: APAC thousands
+
 fragment_types: [definition, rule, mapping, value_set, exception, tribal_fact, learned_rule]
-documents: []
+
+documents:
+  - {id: glossary, file: docs/01_sales_glossary.md, title: Sales glossary, owner: Revenue Operations, kind: glossary}
+  - {id: reporting_standard, file: docs/02_sales_reporting_standard.md, title: Sales reporting standard, owner: Revenue Operations, kind: standard}
+  - {id: quote_guide, file: docs/03_cpq_quote_guide.md, title: CPQ quote guide, owner: Deal Desk, kind: manual}
+  - {id: data_guide, file: docs/04_crm_data_guide.md, title: CRM data handling guide, owner: Data Platform, kind: guide}
+  - {id: finance_memo, file: docs/05_finance_bookings_memo.md, title: Finance bookings memo, owner: Corporate Finance, kind: memo}
+  - {id: sales_memo, file: docs/06_sales_comp_memo.md, title: Sales comp bookings memo, owner: Sales Operations, kind: memo}
+  - {id: wiki, file: docs/07_wiki_slack_export.md, title: Wiki / Slack export, owner: Data Platform, kind: wiki}
+  - {id: quota_plan, file: docs/08_quota_plan.md, title: FY2025 quota plan, owner: Revenue Operations, kind: plan}
+  - {id: metrics, file: docs/metrics.yaml, title: Metrics catalogue (YAML), owner: BI team, kind: metrics_yaml}
+
+messiness:
+  as_of: 2024-09-30
+  group_columns: [rep_id]
+  unit_factor: 1000
+  unit_note: thousands of dollars vs dollars
+  freshness:
+    - table: deals
+      key: deal_id
+      status_col: stage
+      active_values: [Discovery, Evaluation, Proposal, Negotiation]
+      max_age_days: 90
+      last_seen_sql: >
+        SELECT deal_id AS key, MAX(entered_ts)::date AS last_seen FROM stage_history GROUP BY 1
+  rename_date_columns: {deals: created_date}

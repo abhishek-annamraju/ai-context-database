@@ -180,3 +180,6 @@ CREATE TABLE IF NOT EXISTS eval_candidates (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, question)
 );
+
+-- One ladder per domain.
+ALTER TABLE ctx.ladder_runs ADD COLUMN IF NOT EXISTS domain text NOT NULL DEFAULT 'drilling';

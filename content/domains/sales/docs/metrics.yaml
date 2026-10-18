@@ -1,0 +1,18 @@
+# Metrics catalogue export (BI semantic layer). Thin by design: names and owners, little logic.
+metrics:
+  - name: deals_created
+    owner: Revenue Operations
+    table: deals
+    expression: COUNT(*)
+  - name: win_rate
+    owner: Sales Operations
+    table: deals
+    expression: COUNT(*) WHERE stage = 'Closed Won' / COUNT(*)   # TODO closed only?
+  - name: bookings
+    owner: Finance
+    table: deals
+    expression: SUM(amount_usd)   # TODO services?
+  - name: open_pipeline
+    owner: Revenue Operations
+    table: deals
+    expression: SUM(amount_usd) WHERE stage NOT IN ('Closed Won', 'Closed Lost')

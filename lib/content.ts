@@ -15,6 +15,9 @@ export interface DocMeta { id: string; file: string; title: string; owner: strin
 export interface MessinessConfig {
   as_of?: string;
   group_columns?: string[];
+  /** Ratio a mis-unit group sits below the rest (3.28084 for metres vs feet, 1000 for thousands). */
+  unit_factor?: number;
+  unit_note?: string;
   freshness?: { table: string; key: string; status_col: string; active_values: string[]; max_age_days: number; last_seen_sql: string }[];
   rename_date_columns?: Record<string, string>;
 }
@@ -35,6 +38,8 @@ export interface DomainPack {
   database: string | null;
   messiness?: MessinessConfig;
   ladder?: string[];
+  /** Set for the browser: how much source data the domain has (e.g. "6 tables"). */
+  tables?: string;
 }
 
 export interface EvalQuestion {
@@ -47,6 +52,8 @@ export interface EvalQuestion {
   persona: string;
   answerable: boolean;
   did_you_mean?: string[];
+  /** Set on load from the file the question came from. */
+  domain: string;
 }
 
 const cache = new Map<string, unknown>();
@@ -84,9 +91,16 @@ export function loadRules(domain = "drilling"): { id: number; name: string; tabl
   return YAML.parse(fs.readFileSync(path.join(CONTENT, "domains", domain, "rules.yaml"), "utf8")).traps;
 }
 
-export function loadQuestions(): EvalQuestion[] {
-  return cached("questions", () => {
-    const raw = YAML.parse(fs.readFileSync(path.join(CONTENT, "eval", "questions.yaml"), "utf8"));
-    return (raw.questions as EvalQuestion[]).map((q) => ({ ...q, answerable: q.answerable ?? true, needs_docs: q.needs_docs ?? [] }));
+/** The eval set for a domain: content/eval/questions.yaml for drilling, content/domains/<d>/questions.yaml otherwise. */
+export function questionsFile(domain = "drilling"): string {
+  return domain === "drilling" ? path.join(CONTENT, "eval", "questions.yaml") : path.join(CONTENT, "domains", domain, "questions.yaml");
+}
+
+export function loadQuestions(domain = "drilling"): EvalQuestion[] {
+  return cached(`questions:${domain}`, () => {
+    const file = questionsFile(domain);
+    if (!fs.existsSync(file)) return [];
+    const raw = YAML.parse(fs.readFileSync(file, "utf8"));
+    return (raw.questions as EvalQuestion[]).map((q) => ({ ...q, domain, answerable: q.answerable ?? true, needs_docs: q.needs_docs ?? [] }));
   });
 }

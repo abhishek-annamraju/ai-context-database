@@ -64,7 +64,7 @@ describe("workflow through the services", () => {
     const src = await S.sourcesView(uid);
     expect(src.fromProfile).toBe(true);
     expect(src.terms).toContain("downtime");
-    expect((await S.messinessView()).length).toBeGreaterThan(5);
+    expect((await S.messinessView(uid)).length).toBeGreaterThan(5);
   });
   it("Step 4: extraction fills all three stores and keeps pinned fragments", async () => {
     const r = await S.extractWorkspace(uid);

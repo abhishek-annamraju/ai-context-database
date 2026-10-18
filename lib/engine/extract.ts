@@ -9,7 +9,8 @@ import { z } from "zod";
 import { loadPack, readDoc, type DocMeta } from "../content";
 import { claudeJson, llmAvailable } from "../ai/claude";
 import { checkLean, compress } from "./lean";
-import { metricsCatalogFragments, RECOGNIZERS, type Recognizer } from "./recognizers";
+import { mod } from "../domains";
+import { metricsCatalogFragments, type Recognizer } from "./recognizers";
 import type { Fragment, FragmentType, Link, LinkKind } from "./types";
 
 export const TRUST_BY_KIND: Record<string, Fragment["trust_grade"]> = {
@@ -65,6 +66,7 @@ function priorityBoost(f: Fragment, terms: string[]) {
 
 export function extractOffline(docIds: string[], opts: ExtractOptions): Extraction {
   const pack = loadPack(opts.domain ?? "drilling");
+  const recognizers = mod(pack.domain).recognizers;
   const fragments: Fragment[] = [];
   const leanChecks: Extraction["leanChecks"] = {};
   const triggerMap: Record<string, string[]> = {};
@@ -89,7 +91,7 @@ export function extractOffline(docIds: string[], opts: ExtractOptions): Extracti
       }
       continue;
     }
-    for (const r of RECOGNIZERS) {
+    for (const r of recognizers) {
       const hit = r.find(text);
       if (!hit) continue;
       const original = text.slice(hit.start, hit.end).trim();
@@ -99,7 +101,7 @@ export function extractOffline(docIds: string[], opts: ExtractOptions): Extracti
       const type: FragmentType = informal && r.informalType ? r.informalType : r.type;
       const f: Fragment = {
         ...baseFragment(doc, text, opts.idPrefix, r.key + (hit.scope ? `.${hit.scope}` : "")),
-        type, section: r.section, subject: r.subject, key: r.key, title: r.title + (hit.scope ? ` (${hit.scope === "finance" ? "Finance" : "Ops"})` : ""),
+        type, section: r.section, subject: r.subject, key: r.key, title: r.title + (hit.scope ? ` (${scopeLabel(hit.scope)})` : ""),
         original_text: original, lean_text: lean, use_lean: lc.accepted, payload: { ...hit.payload, triggers: r.triggers },
         source_span: { doc: docId, start: hit.start, end: hit.end }, scope: hit.scope ?? null,
       };
@@ -111,18 +113,22 @@ export function extractOffline(docIds: string[], opts: ExtractOptions): Extracti
     if (triggerMap[f.id]) f.payload = { ...f.payload, triggers: triggerMap[f.id] };
     priorityBoost(f, opts.priorityTerms ?? []);
   }
-  return { fragments, links: buildLinks(fragments), leanChecks, mode: "offline" };
+  return { fragments, links: buildLinks(fragments, pack.domain), leanChecks, mode: "offline" };
 }
 
+const SCOPE_LABEL: Record<string, string> = { finance: "Finance", ops: "Ops", capital_markets: "Capital Markets", sales: "Sales" };
+export const scopeLabel = (s: string) => SCOPE_LABEL[s] ?? s.replace(/_/g, " ");
+
 /** Links from declared relations, conflicting definitions, and restatements of the same concept. */
-export function buildLinks(fragments: Fragment[]): Link[] {
+export function buildLinks(fragments: Fragment[], domain = "drilling"): Link[] {
   const links: Link[] = [];
   const byKey = new Map<string, Fragment[]>();
   for (const f of fragments) if (f.key) byKey.set(f.key, [...(byKey.get(f.key) ?? []), f]);
   const add = (src: string, dst: string, kind: LinkKind, strength = 0.5) => {
     if (src !== dst && !links.some((l) => l.src === src && l.dst === dst && l.kind === kind)) links.push({ src, dst, kind, strength });
   };
-  const recByKey = new Map<string, Recognizer>(RECOGNIZERS.map((r) => [r.key, r]));
+  const m = mod(domain);
+  const recByKey = new Map<string, Recognizer>(m.recognizers.map((r) => [r.key, r]));
   for (const f of fragments) {
     for (const rel of recByKey.get(f.key ?? "")?.relates ?? []) for (const g of byKey.get(rel.key) ?? []) add(f.id, g.id, rel.kind, 0.6);
   }
@@ -136,12 +142,14 @@ export function buildLinks(fragments: Fragment[]): Link[] {
       }
   }
   // Catalogue metrics touch the same concept as the manuals: link them so the health check can compare.
-  const downtime = byKey.get("term.downtime")?.[0];
-  const cat = byKey.get("metric.catalog.downtime_hours")?.[0];
-  if (downtime && cat) add(cat.id, downtime.id, "defines", 0.4);
-  const cpf = byKey.get("metric.cost_per_foot") ?? [];
-  const catCpf = byKey.get("metric.catalog.cost_per_foot")?.[0];
-  for (const c of cpf) if (catCpf) add(catCpf.id, c.id, "defines", 0.4);
+  for (const [name, keys] of Object.entries(m.catalogLinks)) {
+    const cat = byKey.get(`metric.catalog.${name}`)?.[0];
+    if (!cat) continue;
+    for (const k of keys) {
+      const fs = byKey.get(k) ?? [];
+      for (const f of fs.some((g) => g.scope) ? fs : fs.slice(0, 1)) add(cat.id, f.id, "defines", 0.4);
+    }
+  }
   return links;
 }
 
@@ -168,7 +176,8 @@ const LlmExtraction = z.object({ fragments: z.array(LlmFragment) });
 
 export async function extractWithLLM(docIds: string[], opts: ExtractOptions): Promise<Extraction> {
   const pack = loadPack(opts.domain ?? "drilling");
-  const catalogue = RECOGNIZERS.map((r) => `- ${r.key} (${r.type}): ${r.title}`).join("\n");
+  const m = mod(pack.domain);
+  const catalogue = m.recognizers.map((r) => `- ${r.key} (${r.type}): ${r.title}`).join("\n");
   const offline = extractOffline(docIds, opts);
   const fragments: Fragment[] = [];
   const leanChecks: Extraction["leanChecks"] = {};
@@ -184,7 +193,7 @@ export async function extractWithLLM(docIds: string[], opts: ExtractOptions): Pr
         "You turn business documents into small typed pieces of meaning (fragments) for an analytics context database.",
         "Copy each quote exactly from the document. Use a concept key from the catalogue only when the quote states that concept; payloads for known keys use the same field names as the catalogue examples.",
         `Concept catalogue:\n${catalogue}`,
-        `Example payloads: term.downtime {categories: [...]}, rule.report_day {start_hour: 6}, exception.metric_rigs {rigs: [...], factor: 3.28084}, metric.cost_per_foot {mobilisation: "exclude"|"include"} with scope finance|ops.`,
+        `Example payloads: ${m.llm.payloads}`,
       ].join("\n\n"),
       prompt: `Team priorities: ${(opts.priorityTerms ?? []).join(", ") || "none given"}\nDocument "${doc.title}" (owner ${doc.owner}):\n\n${text}`,
     });
@@ -207,7 +216,7 @@ export async function extractWithLLM(docIds: string[], opts: ExtractOptions): Pr
   }
   // Keep any recognised concept the model missed.
   for (const o of offline.fragments) if (!fragments.some((f) => f.id === o.id)) (fragments.push(o), (leanChecks[o.id] = offline.leanChecks[o.id]));
-  return { fragments, links: buildLinks(fragments), leanChecks, mode: "llm" };
+  return { fragments, links: buildLinks(fragments, pack.domain), leanChecks, mode: "llm" };
 }
 
 export async function extract(docIds: string[], opts: ExtractOptions): Promise<Extraction> {

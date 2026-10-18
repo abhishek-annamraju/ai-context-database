@@ -7,7 +7,7 @@
  */
 import { runReadOnly } from "../db";
 import type { Catalog } from "./catalog";
-import { compile } from "./compile";
+import { compileFor, mod } from "../domains";
 import type { Memory } from "./store";
 import { textOf, tokens, type Fragment } from "./types";
 
@@ -24,14 +24,10 @@ export interface HealthIssue {
 
 export interface HealthReport { score: number; issues: HealthIssue[]; topFixes: HealthIssue[]; counts: Record<string, number> }
 
-const PROBES: Record<string, string> = {
-  "metric.cost_per_foot": "What was the cost per foot of wellbore W-001-MB?",
-  "term.downtime": "How many hours of downtime did the fleet have in total?",
-};
 const PENALTY = { high: 12, medium: 5, low: 1.5 };
 
-async function scalar(sql: string): Promise<unknown> {
-  const r = await runReadOnly(sql);
+async function scalar(sql: string, schema: string): Promise<unknown> {
+  const r = await runReadOnly(sql, 8000, schema);
   const v = r.rows[0]?.[0];
   return typeof v === "number" ? Math.round(v * 100) / 100 : v;
 }
@@ -52,7 +48,8 @@ export async function checkConflicts(mem: Memory, cat: Catalog): Promise<HealthI
     const a = byId.get(l.src), b = byId.get(l.dst);
     if (!a || !b || a.status !== "active" || b.status !== "active") continue;
     const key = b.key ?? a.key ?? "";
-    const probe = PROBES[key] ?? PROBES[a.key ?? ""];
+    const probes = mod(cat.domain).probes;
+    const probe = probes[key] ?? probes[a.key ?? ""];
     if (!probe) continue;
     const pair = [a.id, b.id].sort().join("|");
     if (seen.has(pair)) continue;
@@ -62,10 +59,10 @@ export async function checkConflicts(mem: Memory, cat: Catalog): Promise<HealthI
       let sql: string | null = null;
       if (f.payload.catalog) sql = catalogSql(f);
       else {
-        const c = compile(probe, cat, { fragments: [f, ...mem.fragments.filter((g) => g.key !== f.key && g.status === "active")], resolutions: [], persona: null });
+        const c = compileFor(probe, cat, { fragments: [f, ...mem.fragments.filter((g) => g.key !== f.key && g.status === "active")], resolutions: [], persona: null });
         sql = c.kind === "sql" ? c.sql : null;
       }
-      if (sql) evidence.push({ label: `${f.title} [${f.source_id}, ${f.trust_grade}]`, sql, value: await scalar(sql).catch((e) => `error: ${e.message}`) });
+      if (sql) evidence.push({ label: `${f.title} [${f.source_id}, ${f.trust_grade}]`, sql, value: await scalar(sql, cat.schema).catch((e) => `error: ${e.message}`) });
     }
     if (evidence.length === 2 && evidence[0].value !== evidence[1].value) {
       const resolved = mem.resolutions.some((r) => r.key === key);
@@ -76,14 +73,14 @@ export async function checkConflicts(mem: Memory, cat: Catalog): Promise<HealthI
         fragments: [a.id, b.id], evidence,
         fix: resolved ? "Resolution in place." : a.trust_grade !== b.trust_grade && (a.payload.catalog || b.payload.catalog)
           ? `Prefer the higher-trust definition (${a.trust_grade < b.trust_grade ? a.title : b.title}) and retire the other.`
-          : "Branch the definition by scope (e.g. Finance vs Ops) so each team gets its own.",
+          : `Branch the definition by scope (${[a.scope, b.scope].filter(Boolean).join(" vs ") || "e.g. Finance vs Ops"}) so each team gets its own.`,
       });
     }
   }
   return out;
 }
 
-export async function healthCheck(mem: Memory, cat: Catalog, asOf = "2024-09-30"): Promise<HealthReport> {
+export async function healthCheck(mem: Memory, cat: Catalog, asOf = mod(cat.domain).asOf): Promise<HealthReport> {
   const issues: HealthIssue[] = await checkConflicts(mem, cat);
   const active = mem.fragments.filter((f) => f.status === "active");
   const linked = new Set(mem.links.flatMap((l) => [l.src, l.dst]));

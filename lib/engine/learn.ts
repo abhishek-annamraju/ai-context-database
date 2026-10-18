@@ -11,10 +11,9 @@
 import { runReadOnly } from "../db";
 import { loadPack } from "../content";
 import type { Catalog } from "./catalog";
-import { compile } from "./compile";
+import { compileFor, mod, recognizerFor, type Learnable } from "../domains";
 import { terms } from "./embed";
 import type { Memory } from "./store";
-import { RECOGNIZERS } from "./recognizers";
 import type { Fragment, Link } from "./types";
 
 export interface Hint { rows?: number; min?: number; max?: number; value?: number; text: string }
@@ -34,23 +33,13 @@ export function parseHint(text: string): Hint {
   return h;
 }
 
-/** Context that feedback can teach, when the documents never said it. */
-interface Learnable { key: string; title: string; applies: RegExp; payloads: Record<string, unknown>[]; section: string; subject: string }
-
-const STATIC_LEARNABLE: Learnable[] = [
-  { key: "rule.depth_tolerance", title: "Compare converted depths with a tolerance", applies: /depth|td\b|planned/, payloads: [{ ft: 1 }, { ft: 10 }], section: "depth", subject: "daily_reports" },
-  { key: "rule.distinct_report_days", title: "Count distinct report dates", applies: /days|reports? (filed|did)|longer than planned/, payloads: [{}], section: "reporting", subject: "daily_reports" },
-  { key: "exception.duplicate_reports", title: "Dedupe daily reports on (rig, report date)", applies: /footage|feet|drilling hours|reports/, payloads: [{ keys: ["rig_id", "report_date"] }], section: "data_quality", subject: "daily_reports" },
-  { key: "rule.report_day", title: "Report day starts at 06:00", applies: /day|q[1-4]|january|february|march|april|may|june|july|august|september/, payloads: [{ start_hour: 6 }], section: "reporting", subject: "events" },
-];
-
 /** Static learnables plus every concrete meaning the domain pack offers for an ambiguous term. */
 export function learnables(domain = "drilling"): Learnable[] {
-  const out = [...STATIC_LEARNABLE];
+  const out = mod(domain).learnables.map((l) => ({ ...l, payloads: [...l.payloads] }));
   for (const a of loadPack(domain).ambiguous_terms) {
     for (const o of a.options) {
       if (!o.concept || o.concept.scope) continue;
-      const rec = RECOGNIZERS.find((r) => r.key === o.concept!.key);
+      const rec = recognizerFor(domain, o.concept.key);
       const words = [a.term, ...(rec?.triggers ?? [])].map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
       const existing = out.find((l) => l.key === o.concept!.key);
       if (existing) {
@@ -80,11 +69,11 @@ export function buildVariants(question: string, litFrags: Fragment[], mem: Memor
   const t = question.toLowerCase();
   const out: Variant[] = [];
   const push = (label: string, frags: Fragment[], change: Variant["change"], p = persona) => {
-    const c = compile(question, cat, { fragments: frags, resolutions: mem.resolutions, persona: p });
+    const c = compileFor(question, cat, { fragments: frags, resolutions: mem.resolutions, persona: p });
     if (c.kind === "sql" && !out.some((v) => v.sql === c.sql)) out.push({ label, sql: c.sql, change });
   };
   push("current context", litFrags, {});
-  for (const l of learnables()) {
+  for (const l of learnables(cat.domain)) {
     if (!l.applies.test(t)) continue;
     for (const p of l.payloads) {
       if (litFrags.some((f) => f.key === l.key && JSON.stringify(f.payload) === JSON.stringify(p))) continue;
@@ -93,7 +82,7 @@ export function buildVariants(question: string, litFrags: Fragment[], mem: Memor
   }
   for (const f of litFrags) if (f.key) push(`drop: ${f.title}`, litFrags.filter((g) => g.key !== f.key), { drop: f.key });
   const scopes = [...new Set(litFrags.filter((f) => f.scope).map((f) => f.scope!))];
-  for (const s of scopes) push(`use the ${s} definition`, litFrags, { scope: s }, s === "finance" ? "finance_analyst" : "ops_manager");
+  for (const s of scopes) push(`use the ${s} definition`, litFrags, { scope: s }, mod(cat.domain).scopePersona[s] ?? s);
   return out.slice(0, 8);
 }
 
@@ -117,10 +106,10 @@ function distance(rows: unknown[][], h: Hint): number {
 
 export const matchesHint = (rows: unknown[][], h: Hint) => distance(rows, h) <= (h.value !== undefined ? 0.02 : 0.001);
 
-export async function scoreVariants(variants: Variant[], hint: Hint): Promise<Variant[]> {
+export async function scoreVariants(variants: Variant[], hint: Hint, schema = "ridgeline"): Promise<Variant[]> {
   for (const v of variants) {
     try {
-      v.rows = (await runReadOnly(v.sql)).rows;
+      v.rows = (await runReadOnly(v.sql, 8000, schema)).rows;
       v.distance = distance(v.rows, hint);
       v.matches = matchesHint(v.rows, hint);
     } catch (e) {
@@ -147,14 +136,14 @@ function mainNumber(rows: unknown[][] | undefined): number | null {
 }
 
 /** Decide what to store from the best variant. */
-export function propose(question: string, variants: Variant[], mem: Memory, persona: string | null, wsPrefix: string): Proposal {
+export function propose(question: string, variants: Variant[], mem: Memory, persona: string | null, wsPrefix: string, domain = "drilling"): Proposal {
   const current = variants[0];
   const best = variants.filter((v) => v.matches && v !== current).sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))[0] ?? null;
   if (!best) return { kind: "none", variant: null, fragment: null, links: [], relativeChange: null, explanation: "No variant matched the hint. The question stays flagged for a human." };
   const a = mainNumber(current.rows), b = mainNumber(best.rows);
   const rel = a !== null && b !== null && a !== 0 ? Math.abs(b - a) / Math.abs(a) : null;
   const conceptKey = best.change.add?.key ?? best.change.drop ?? null;
-  const conceptTriggers = RECOGNIZERS.find((r) => r.key === conceptKey)?.triggers ?? [];
+  const conceptTriggers = recognizerFor(domain, conceptKey)?.triggers ?? [];
   const questionTerms = terms(question).filter((w) => !w.includes(" ") && w.length > 3 && !/\d/.test(w));
   const triggers = [...new Set([...conceptTriggers, ...questionTerms])].slice(0, 12);
   const now = new Date().toISOString().slice(0, 10);
@@ -180,7 +169,7 @@ export function propose(question: string, variants: Variant[], mem: Memory, pers
     return { kind: "branch", variant: best, fragment: f, links: def ? [{ src: f.id, dst: def.id, kind: "branch_of", strength: 0.6 }] : [], relativeChange: rel, explanation: `Big mismatch (${rel === null ? "n/a" : Math.round(rel * 100) + "%"}): the ${best.change.scope} definition fits this team, so it branches instead of overwriting.` };
   }
   if (best.change.add) {
-    const l = learnables().find((x) => x.key === best.change.add!.key)!;
+    const l = learnables(domain).find((x) => x.key === best.change.add!.key)!;
     const existing = mem.fragments.find((f) => f.type === "learned_rule" && f.key === l.key);
     const small = rel !== null && rel < 0.15;
     const f: Fragment = {

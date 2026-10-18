@@ -61,11 +61,11 @@ export default function MemoryPage() {
 
       <Card className="mt-6" title="The ladder: accuracy after each step" action={<Button onClick={recompute} disabled={busy === "l"}>{busy === "l" ? "Running the ladder…" : "Recompute"}</Button>}>
         {lad.loading ? <Spinner /> : L ? (
-          <PredictReveal before={L.rungs.find((r) => r.name.startsWith("+ Finance"))?.correct ?? 0} after={L.rungs.find((r) => r.name.includes("conflict)"))?.correct ?? 0}>
+          <PredictReveal before={L.rungs.find((r) => r.name === (L.dip?.before ?? "+ Finance memo"))?.correct ?? 0} after={L.rungs.find((r) => r.name.includes("conflict)"))?.correct ?? 0} total={L.rungs[0].total} dip={L.dip}>
             <LadderChart rungs={L.rungs} />
             <div className="mt-4 grid gap-3 sm:grid-cols-4">
               <Stat label="Schema only" value={`${Math.round(L.rungs[0].accuracy * 100)}%`} hint={`${L.rungs[0].correct}/${L.rungs[0].total}`} />
-              <Stat label="Conflict dip" value={(() => { const i = L.rungs.findIndex((r) => r.name.includes("conflict)")); return i > 0 ? `${L.rungs[i - 1].correct} → ${L.rungs[i].correct}` : "—"; })()} hint="Ops memo contradicts Finance" />
+              <Stat label="Conflict dip" value={(() => { const i = L.rungs.findIndex((r) => r.name.includes("conflict)")); return i > 0 ? `${L.rungs[i - 1].correct} → ${L.rungs[i].correct}` : "—"; })()} hint={`${L.dip?.second ?? "Ops memo"} contradicts ${L.dip?.first ?? "Finance memo"}`} />
               <Stat label="Final" value={`${Math.round(L.rungs[L.rungs.length - 1].accuracy * 100)}%`} hint={`${L.rungs[L.rungs.length - 1].correct}/${L.rungs[L.rungs.length - 1].total}`} />
               <Stat label="Unanswerable" value={`${L.rungs[L.rungs.length - 1].abstained_unanswerable} refused`} hint={`${L.rungs[L.rungs.length - 1].guessed_unanswerable} guessed`} />
             </div>

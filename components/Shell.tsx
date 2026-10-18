@@ -78,7 +78,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <img src="/images/logo.svg" alt="" className="h-8 w-8" />
           <div>
             <div className="font-serif text-base font-semibold leading-tight">Context Database</div>
-            <div className="text-xs text-ink-faint">Ridgeline Energy</div>
+            <div className="text-xs text-ink-faint">{progress?.company ?? "Ridgeline Energy"}</div>
           </div>
         </Link>
         <div className="mb-4"><Progress value={j.done / j.total} label={j.done ? `${j.done} ${j.done === 1 ? "step" : "steps"} done` : "Your journey"} tone="ok" /></div>

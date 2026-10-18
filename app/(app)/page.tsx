@@ -13,6 +13,7 @@ interface Overview {
   profile: { readiness: number; personas: number; questions: number; pinned: number; closing: string } | null;
   fragments: number; pending: number; frontOfMind: number; loadedDocs: number; resolved: number; corrections: number; consolidated: boolean;
   queries: number; up: number; down: number;
+  domain?: string; company?: string; hook?: string;
   ladder: { first: { accuracy: number }; last: { accuracy: number }; rungs: { name: string; accuracy: number; correct: number; total: number }[] } | null;
 }
 
@@ -40,7 +41,7 @@ export default function OverviewPage() {
   };
   return (
     <>
-      <PageHeader title="A memory for what business data means" intro={<>AI analytics rarely fails at SQL. It fails at meaning: that <em>downtime</em> counts only unplanned breakdowns, that the report day starts at 06:00, that rig R-07&apos;s March reports are duplicated. This workspace captures that meaning for <strong>Ridgeline Energy</strong> (synthetic drilling data) and keeps it current.</>} />
+      <PageHeader title="A memory for what business data means" intro={<>AI analytics rarely fails at SQL. It fails at meaning: {data?.hook ?? "that downtime counts only unplanned breakdowns, that the report day starts at 06:00, that rig R-07's March reports are duplicated"}. This workspace captures that meaning for <strong>{data?.company ?? "Ridgeline Energy"}</strong> (synthetic data) and keeps it current. Change industry in Step 1.</>} />
       {data && (
         <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-paper-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
           {j.next ? (

@@ -58,7 +58,7 @@ export default function HealthPage() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   {i.kind === "conflict" && i.conflictKey && !i.title.startsWith("Resolved") && (
                     <>
-                      <Button variant="primary" disabled={!!busy} onClick={() => resolve(i, { mode: "branch", default_scope: null })}>Branch by scope (Finance / Ops)</Button>
+                      <Button variant="primary" disabled={!!busy} onClick={() => resolve(i, { mode: "branch", default_scope: null })}>Branch by scope (each team keeps its own)</Button>
                       {i.fragments.map((id) => <Button key={id} disabled={!!busy} onClick={() => resolve(i, { mode: "prefer", prefer: id })}>Prefer {id.split(":").slice(-2).join(":")}</Button>)}
                     </>
                   )}

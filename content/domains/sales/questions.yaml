@@ -1,0 +1,412 @@
+# Keyline Identity eval set (Postgres dialect, run with search_path = keyline).
+# Same fields as content/eval/questions.yaml. Results compared as unordered multisets of rows, numbers rounded to 2 decimals.
+domain: sales
+as_of: '2024-09-30'
+questions:
+- id: k01
+  question: How many sales reps does Keyline have?
+  gold_sql: SELECT COUNT(*) FROM reps
+  naive_sql: SELECT COUNT(*) FROM reps
+  difficulty: easy
+  needs_docs: []
+  persona: sales_leader
+  answerable: true
+- id: k02
+  question: How many accounts are there in each region?
+  gold_sql: SELECT region, COUNT(*) FROM accounts GROUP BY region
+  naive_sql: SELECT region, COUNT(*) FROM accounts GROUP BY region
+  difficulty: easy
+  needs_docs: []
+  persona: revops
+  answerable: true
+- id: k03
+  question: How many reps are on each team?
+  gold_sql: SELECT team, COUNT(*) FROM reps GROUP BY team
+  naive_sql: SELECT team, COUNT(*) FROM reps GROUP BY team
+  difficulty: easy
+  needs_docs: []
+  persona: sales_leader
+  answerable: true
+- id: k04
+  question: Which rep has the highest annual quota?
+  gold_sql: SELECT rep_id FROM reps ORDER BY annual_quota_usd DESC LIMIT 1
+  naive_sql: SELECT rep_id FROM reps ORDER BY annual_quota_usd DESC LIMIT 1
+  difficulty: easy
+  needs_docs: []
+  persona: sales_leader
+  answerable: true
+- id: k05
+  question: How many accounts are in the Healthcare industry?
+  gold_sql: SELECT COUNT(*) FROM accounts WHERE industry = 'Healthcare'
+  naive_sql: SELECT COUNT(*) FROM accounts WHERE industry = 'Healthcare'
+  difficulty: easy
+  needs_docs: []
+  persona: marketing
+  answerable: true
+- id: k06
+  question: How many deals were lost in August 2024?
+  gold_sql: SELECT COUNT(*) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d WHERE d.stage = 'Closed Lost' AND d.close_date
+    BETWEEN DATE '2024-08-01' AND DATE '2024-08-31'
+  naive_sql: SELECT COUNT(*) FROM deals d WHERE d.stage = 'Closed Lost' AND d.close_date BETWEEN DATE '2024-08-01' AND DATE '2024-08-31'
+  difficulty: easy
+  needs_docs: []
+  persona: sales_leader
+  answerable: true
+- id: k07
+  question: What was the total services amount on won deals in August 2024?
+  gold_sql: SELECT SUM(d.services_usd) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d WHERE d.stage = 'Closed Won' AND d.close_date
+    BETWEEN DATE '2024-08-01' AND DATE '2024-08-31'
+  naive_sql: SELECT SUM(d.services_usd) FROM deals d WHERE d.stage = 'Closed Won' AND d.close_date BETWEEN DATE '2024-08-01' AND DATE '2024-08-31'
+  difficulty: medium
+  needs_docs: []
+  persona: revops
+  answerable: true
+- id: k08
+  question: How many deals were created in February 2024?
+  gold_sql: SELECT COUNT(*) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d WHERE d.created_date BETWEEN DATE '2024-02-01'
+    AND DATE '2024-02-29'
+  naive_sql: SELECT COUNT(*) FROM deals d WHERE d.created_date BETWEEN DATE '2024-02-01' AND DATE '2024-02-29'
+  difficulty: medium
+  needs_docs:
+  - reporting_standard
+  persona: revops
+  answerable: true
+- id: k09
+  question: How many deals did each rep create in February 2024?
+  gold_sql: SELECT d.rep_id, COUNT(*) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d WHERE d.created_date BETWEEN DATE '2024-02-01'
+    AND DATE '2024-02-29' GROUP BY d.rep_id
+  naive_sql: SELECT d.rep_id, COUNT(*) FROM deals d WHERE d.created_date BETWEEN DATE '2024-02-01' AND DATE '2024-02-29' GROUP BY d.rep_id
+  difficulty: medium
+  needs_docs:
+  - reporting_standard
+  persona: sales_leader
+  answerable: true
+- id: k10
+  question: How many deals of each type were created?
+  gold_sql: SELECT d.deal_type, COUNT(*) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d GROUP BY d.deal_type
+  naive_sql: SELECT d.deal_type, COUNT(*) FROM deals d GROUP BY d.deal_type
+  difficulty: medium
+  needs_docs:
+  - reporting_standard
+  persona: revops
+  answerable: true
+- id: k11
+  question: What is the total deal amount for rep SR-130?
+  gold_sql: SELECT SUM(d.amount_usd * CASE WHEN d.rep_id IN ('SR-129', 'SR-130', 'SR-131', 'SR-132') THEN 1000 ELSE 1 END) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER
+    BY account_id, rep_id, created_date, deal_id) d WHERE d.rep_id IN ('SR-130')
+  naive_sql: SELECT SUM(d.amount_usd) FROM deals d WHERE d.rep_id IN ('SR-130')
+  difficulty: medium
+  needs_docs:
+  - data_guide
+  persona: revops
+  answerable: true
+- id: k12
+  question: What is the average deal amount of New Logo deals by team?
+  gold_sql: SELECT r.team, AVG(d.amount_usd * CASE WHEN d.rep_id IN ('SR-129', 'SR-130', 'SR-131', 'SR-132') THEN 1000 ELSE 1 END) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals
+    ORDER BY account_id, rep_id, created_date, deal_id) d JOIN reps r USING (rep_id) WHERE d.deal_type = 'New Logo' GROUP BY r.team
+  naive_sql: SELECT r.team, AVG(d.amount_usd) FROM deals d JOIN reps r USING (rep_id) WHERE d.deal_type = 'New Logo' GROUP BY r.team
+  difficulty: medium
+  needs_docs:
+  - data_guide
+  - reporting_standard
+  persona: sales_leader
+  answerable: true
+- id: k13
+  question: Which rep has the lowest average deal amount?
+  gold_sql: SELECT d.rep_id FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d GROUP BY d.rep_id ORDER BY AVG(d.amount_usd * CASE
+    WHEN d.rep_id IN ('SR-129', 'SR-130', 'SR-131', 'SR-132') THEN 1000 ELSE 1 END) ASC LIMIT 1
+  naive_sql: SELECT d.rep_id FROM deals d GROUP BY d.rep_id ORDER BY AVG(d.amount_usd) ASC LIMIT 1
+  difficulty: medium
+  needs_docs:
+  - data_guide
+  persona: revops
+  answerable: true
+- id: k14
+  question: How many deals came from each source?
+  gold_sql: SELECT COALESCE(d.source, 'Unattributed'), COUNT(*) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d GROUP BY 1
+  naive_sql: SELECT d.source, COUNT(*) FROM deals d GROUP BY 1
+  difficulty: medium
+  needs_docs:
+  - data_guide
+  - reporting_standard
+  persona: marketing
+  answerable: true
+- id: k15
+  question: How many deals created since May 2024 are unattributed?
+  gold_sql: SELECT COUNT(*) FROM deals d WHERE d.source IS NULL AND d.created_date >= DATE '2024-05-01'
+  naive_sql: SELECT COUNT(*) FROM deals d WHERE d.source = 'Unattributed' AND d.created_date >= DATE '2024-05-01'
+  difficulty: medium
+  needs_docs:
+  - data_guide
+  persona: marketing
+  answerable: true
+- id: k16
+  question: How many quotes are awaiting signature?
+  gold_sql: SELECT COUNT(*) FROM (SELECT DISTINCT ON (quote_id) * FROM quotes ORDER BY quote_id, quote_version DESC) q WHERE q.status = 'Sent'
+  naive_sql: SELECT COUNT(DISTINCT q.quote_id) FROM quotes q WHERE q.status = 'Sent'
+  difficulty: medium
+  needs_docs:
+  - quote_guide
+  persona: revops
+  answerable: true
+- id: k17
+  question: What is the average discount on current quotes?
+  gold_sql: SELECT AVG(q.discount_pct) FROM (SELECT DISTINCT ON (quote_id) * FROM quotes ORDER BY quote_id, quote_version DESC) q
+  naive_sql: SELECT AVG(q.discount_pct) FROM quotes q
+  difficulty: medium
+  needs_docs:
+  - quote_guide
+  persona: revops
+  answerable: true
+- id: k18
+  question: What is the total net price of signed quotes?
+  gold_sql: SELECT SUM(q.net_price_usd) FROM (SELECT DISTINCT ON (quote_id) * FROM quotes ORDER BY quote_id, quote_version DESC) q WHERE q.status = 'Signed'
+  naive_sql: SELECT SUM(q.net_price_usd) FROM quotes q WHERE q.status = 'Signed'
+  difficulty: hard
+  needs_docs:
+  - quote_guide
+  persona: revops
+  answerable: true
+- id: k19
+  question: How many SMB deals were created?
+  gold_sql: SELECT COUNT(*) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d WHERE d.segment IN ('SMB', 'SMB Velocity')
+  naive_sql: SELECT COUNT(*) FROM deals d WHERE d.segment = 'SMB'
+  difficulty: medium
+  needs_docs:
+  - reporting_standard
+  - wiki
+  persona: sales_leader
+  answerable: true
+- id: k20
+  question: How many SMB deals were created in July 2024?
+  gold_sql: SELECT COUNT(*) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d WHERE d.segment IN ('SMB', 'SMB Velocity') AND
+    d.created_date BETWEEN DATE '2024-07-01' AND DATE '2024-07-31'
+  naive_sql: SELECT COUNT(*) FROM deals d WHERE d.segment = 'SMB' AND d.created_date BETWEEN DATE '2024-07-01' AND DATE '2024-07-31'
+  difficulty: medium
+  needs_docs:
+  - wiki
+  persona: sales_leader
+  answerable: true
+- id: k21
+  question: What was the total ARR booked in August 2024?
+  gold_sql: SELECT SUM(d.amount_usd * CASE WHEN d.rep_id IN ('SR-129', 'SR-130', 'SR-131', 'SR-132') THEN 1000 ELSE 1 END - CASE WHEN r.team = 'Strategic' THEN d.services_usd ELSE 0 END) FROM (SELECT DISTINCT
+    ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d JOIN reps r USING (rep_id) WHERE d.stage = 'Closed Won' AND d.close_date BETWEEN DATE '2024-08-01'
+    AND DATE '2024-08-31'
+  naive_sql: SELECT SUM(d.amount_usd) FROM deals d WHERE d.stage = 'Closed Won' AND d.close_date BETWEEN DATE '2024-08-01' AND DATE '2024-08-31'
+  difficulty: hard
+  needs_docs:
+  - finance_memo
+  - data_guide
+  persona: sales_leader
+  answerable: true
+- id: k22
+  question: What were total bookings including services in August 2024?
+  gold_sql: SELECT SUM(d.amount_usd * CASE WHEN d.rep_id IN ('SR-129', 'SR-130', 'SR-131', 'SR-132') THEN 1000 ELSE 1 END + CASE WHEN r.team = 'Strategic' THEN 0 ELSE d.services_usd END) FROM (SELECT DISTINCT
+    ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d JOIN reps r USING (rep_id) WHERE d.stage = 'Closed Won' AND d.close_date BETWEEN DATE '2024-08-01'
+    AND DATE '2024-08-31'
+  naive_sql: SELECT SUM(d.amount_usd + d.services_usd) FROM deals d WHERE d.stage = 'Closed Won' AND d.close_date BETWEEN DATE '2024-08-01' AND DATE '2024-08-31'
+  difficulty: hard
+  needs_docs:
+  - finance_memo
+  - data_guide
+  persona: sales_leader
+  answerable: true
+- id: k23
+  question: What were bookings by team in August 2024?
+  gold_sql: SELECT r.team, SUM(d.amount_usd * CASE WHEN d.rep_id IN ('SR-129', 'SR-130', 'SR-131', 'SR-132') THEN 1000 ELSE 1 END - CASE WHEN r.team = 'Strategic' THEN d.services_usd ELSE 0 END) FROM (SELECT
+    DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d JOIN reps r USING (rep_id) WHERE d.stage = 'Closed Won' AND d.close_date BETWEEN DATE
+    '2024-08-01' AND DATE '2024-08-31' GROUP BY r.team
+  naive_sql: SELECT r.team, SUM(d.amount_usd) FROM deals d JOIN reps r USING (rep_id) WHERE d.stage = 'Closed Won' AND d.close_date BETWEEN DATE '2024-08-01' AND DATE '2024-08-31' GROUP BY r.team
+  difficulty: hard
+  needs_docs:
+  - finance_memo
+  - data_guide
+  persona: sales_leader
+  answerable: true
+- id: k24
+  question: What were bookings by rep in Q2?
+  gold_sql: SELECT d.rep_id, SUM(d.amount_usd * CASE WHEN d.rep_id IN ('SR-129', 'SR-130', 'SR-131', 'SR-132') THEN 1000 ELSE 1 END - CASE WHEN r.team = 'Strategic' THEN d.services_usd ELSE 0 END) FROM
+    (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d JOIN reps r USING (rep_id) WHERE d.stage = 'Closed Won' AND d.close_date BETWEEN
+    DATE '2024-05-01' AND DATE '2024-07-31' GROUP BY d.rep_id
+  naive_sql: SELECT d.rep_id, SUM(d.amount_usd) FROM deals d JOIN reps r USING (rep_id) WHERE d.stage = 'Closed Won' AND d.close_date BETWEEN DATE '2024-04-01' AND DATE '2024-06-30' GROUP BY d.rep_id
+  difficulty: hard
+  needs_docs:
+  - reporting_standard
+  - finance_memo
+  - data_guide
+  persona: sales_leader
+  answerable: true
+- id: k25
+  question: What were total bookings for the Strategic team in Q2?
+  gold_sql: SELECT SUM(d.amount_usd * CASE WHEN d.rep_id IN ('SR-129', 'SR-130', 'SR-131', 'SR-132') THEN 1000 ELSE 1 END - CASE WHEN r.team = 'Strategic' THEN d.services_usd ELSE 0 END) FROM (SELECT DISTINCT
+    ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d JOIN reps r USING (rep_id) WHERE d.stage = 'Closed Won' AND r.team = 'Strategic' AND d.close_date
+    BETWEEN DATE '2024-05-01' AND DATE '2024-07-31'
+  naive_sql: SELECT SUM(d.amount_usd) FROM deals d JOIN reps r USING (rep_id) WHERE d.stage = 'Closed Won' AND r.team = 'Strategic' AND d.close_date BETWEEN DATE '2024-04-01' AND DATE '2024-06-30'
+  difficulty: hard
+  needs_docs:
+  - reporting_standard
+  - finance_memo
+  persona: sales_leader
+  answerable: true
+- id: k26
+  question: What is the win rate by team?
+  gold_sql: SELECT r.team, 100.0 * COUNT(*) FILTER (WHERE d.stage = 'Closed Won') / COUNT(*) FILTER (WHERE d.stage IN ('Closed Won', 'Closed Lost')) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date)
+    * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d JOIN reps r USING (rep_id) GROUP BY r.team
+  naive_sql: SELECT r.team, 100.0 * COUNT(*) FILTER (WHERE d.stage = 'Closed Won') / COUNT(*) FROM deals d JOIN reps r USING (rep_id) GROUP BY r.team
+  difficulty: medium
+  needs_docs:
+  - glossary
+  - reporting_standard
+  persona: sales_leader
+  answerable: true
+- id: k27
+  question: What is the win rate for New Logo deals?
+  gold_sql: SELECT 100.0 * COUNT(*) FILTER (WHERE d.stage = 'Closed Won') / COUNT(*) FILTER (WHERE d.stage IN ('Closed Won', 'Closed Lost')) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) *
+    FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d WHERE d.deal_type = 'New Logo'
+  naive_sql: SELECT 100.0 * COUNT(*) FILTER (WHERE d.stage = 'Closed Won') / COUNT(*) FROM deals d WHERE d.deal_type = 'New Logo'
+  difficulty: medium
+  needs_docs:
+  - glossary
+  - reporting_standard
+  persona: sales_leader
+  answerable: true
+- id: k28
+  question: What is the win rate for deals created since May 2024?
+  gold_sql: SELECT 100.0 * COUNT(*) FILTER (WHERE d.stage = 'Closed Won') / COUNT(*) FILTER (WHERE d.stage IN ('Closed Won', 'Closed Lost')) FROM deals d WHERE d.created_date >= DATE '2024-05-01'
+  naive_sql: SELECT 100.0 * COUNT(*) FILTER (WHERE d.stage = 'Closed Won') / COUNT(*) FROM deals d WHERE d.created_date >= DATE '2024-05-01'
+  difficulty: medium
+  needs_docs:
+  - glossary
+  persona: revops
+  answerable: true
+- id: k29
+  question: How many deals are currently open?
+  gold_sql: SELECT COUNT(*) FROM deals d WHERE d.stage IN ('Discovery', 'Evaluation', 'Proposal', 'Negotiation') AND EXISTS (SELECT 1 FROM stage_history h WHERE h.deal_id = d.deal_id AND h.entered_ts >=
+    DATE '2024-09-30' - 90)
+  naive_sql: SELECT COUNT(*) FROM deals d WHERE d.stage IN ('Discovery', 'Evaluation', 'Proposal', 'Negotiation')
+  difficulty: medium
+  needs_docs:
+  - wiki
+  persona: sales_leader
+  answerable: true
+- id: k30
+  question: What is the open pipeline amount by team?
+  gold_sql: SELECT r.team, SUM(d.amount_usd * CASE WHEN d.rep_id IN ('SR-129', 'SR-130', 'SR-131', 'SR-132') THEN 1000 ELSE 1 END) FROM deals d JOIN reps r USING (rep_id) WHERE d.stage IN ('Discovery',
+    'Evaluation', 'Proposal', 'Negotiation') AND EXISTS (SELECT 1 FROM stage_history h WHERE h.deal_id = d.deal_id AND h.entered_ts >= DATE '2024-09-30' - 90) GROUP BY r.team
+  naive_sql: SELECT r.team, SUM(d.amount_usd) FROM deals d JOIN reps r USING (rep_id) WHERE d.stage IN ('Discovery', 'Evaluation', 'Proposal', 'Negotiation') GROUP BY r.team
+  difficulty: hard
+  needs_docs:
+  - wiki
+  - data_guide
+  persona: sales_leader
+  answerable: true
+- id: k31
+  question: How many deals were won in Q2?
+  gold_sql: SELECT COUNT(*) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d WHERE d.stage = 'Closed Won' AND d.close_date BETWEEN
+    DATE '2024-05-01' AND DATE '2024-07-31'
+  naive_sql: SELECT COUNT(*) FROM deals d WHERE d.stage = 'Closed Won' AND d.close_date BETWEEN DATE '2024-04-01' AND DATE '2024-06-30'
+  difficulty: medium
+  needs_docs:
+  - reporting_standard
+  persona: sales_leader
+  answerable: true
+- id: k32
+  question: How many deals were created in Q1?
+  gold_sql: SELECT COUNT(*) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d WHERE d.created_date BETWEEN DATE '2024-02-01'
+    AND DATE '2024-04-30'
+  naive_sql: SELECT COUNT(*) FROM deals d WHERE d.created_date BETWEEN DATE '2024-01-01' AND DATE '2024-03-31'
+  difficulty: medium
+  needs_docs:
+  - reporting_standard
+  persona: revops
+  answerable: true
+- id: k33
+  question: What is the average sales cycle in days for won deals by segment?
+  gold_sql: SELECT CASE WHEN d.segment IN ('SMB', 'SMB Velocity') THEN 'SMB Velocity' ELSE d.segment END, AVG(d.close_date - d.created_date) FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) *
+    FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d WHERE d.stage = 'Closed Won' GROUP BY 1
+  naive_sql: SELECT d.segment, AVG(d.close_date - d.created_date) FROM deals d WHERE d.stage = 'Closed Won' GROUP BY 1
+  difficulty: hard
+  needs_docs:
+  - wiki
+  - reporting_standard
+  persona: revops
+  answerable: true
+- id: k34
+  question: Which reps hit their quota in Q2?
+  gold_sql: SELECT r.rep_id FROM reps r JOIN (SELECT d.rep_id, SUM(d.amount_usd * CASE WHEN d.rep_id IN ('SR-129', 'SR-130', 'SR-131', 'SR-132') THEN 1000 ELSE 1 END - CASE WHEN r.team = 'Strategic' THEN
+    d.services_usd ELSE 0 END) AS b FROM (SELECT DISTINCT ON (account_id, rep_id, created_date) * FROM deals ORDER BY account_id, rep_id, created_date, deal_id) d JOIN reps r USING (rep_id) WHERE d.stage
+    = 'Closed Won' AND d.close_date BETWEEN DATE '2024-05-01' AND DATE '2024-07-31' GROUP BY d.rep_id) k USING (rep_id) WHERE k.b >= r.annual_quota_usd / 4
+  naive_sql: SELECT r.rep_id FROM reps r JOIN (SELECT d.rep_id, SUM(d.amount_usd) AS b FROM deals d WHERE d.stage = 'Closed Won' AND d.close_date BETWEEN DATE '2024-04-01' AND DATE '2024-06-30' GROUP BY
+    d.rep_id) k USING (rep_id) WHERE k.b >= r.annual_quota_usd
+  difficulty: hard
+  needs_docs:
+  - quota_plan
+  - reporting_standard
+  - finance_memo
+  - data_guide
+  persona: sales_leader
+  answerable: true
+- id: k35
+  question: Which reps have less than the required pipeline coverage?
+  gold_sql: SELECT r.rep_id FROM reps r LEFT JOIN (SELECT d.rep_id, SUM(d.amount_usd * CASE WHEN d.rep_id IN ('SR-129', 'SR-130', 'SR-131', 'SR-132') THEN 1000 ELSE 1 END) AS p FROM deals d WHERE d.stage
+    IN ('Discovery', 'Evaluation', 'Proposal', 'Negotiation') AND EXISTS (SELECT 1 FROM stage_history h WHERE h.deal_id = d.deal_id AND h.entered_ts >= DATE '2024-09-30' - 90) GROUP BY d.rep_id) p USING
+    (rep_id) WHERE COALESCE(p.p, 0) < 1.5 * r.annual_quota_usd / 4
+  naive_sql: SELECT r.rep_id FROM reps r LEFT JOIN (SELECT d.rep_id, SUM(d.amount_usd) AS p FROM deals d WHERE d.stage IN ('Discovery', 'Evaluation', 'Proposal', 'Negotiation') GROUP BY d.rep_id) p USING
+    (rep_id) WHERE COALESCE(p.p, 0) < r.annual_quota_usd / 4
+  difficulty: hard
+  needs_docs:
+  - quota_plan
+  - wiki
+  - data_guide
+  persona: sales_leader
+  answerable: true
+- id: v1
+  question: What is our net promoter score by account?
+  gold_sql: null
+  naive_sql: null
+  difficulty: hard
+  needs_docs: []
+  persona: marketing
+  answerable: false
+  did_you_mean:
+  - accounts by industry
+- id: v2
+  question: What was the churn rate in 2023?
+  gold_sql: null
+  naive_sql: null
+  difficulty: hard
+  needs_docs: []
+  persona: sales_leader
+  answerable: false
+  did_you_mean:
+  - renewal deals lost
+- id: v3
+  question: How much commission did each rep earn?
+  gold_sql: null
+  naive_sql: null
+  difficulty: hard
+  needs_docs: []
+  persona: sales_leader
+  answerable: false
+  did_you_mean:
+  - bookings by rep
+- id: v4
+  question: Which deals came from the Las Vegas conference?
+  gold_sql: null
+  naive_sql: null
+  difficulty: hard
+  needs_docs: []
+  persona: marketing
+  answerable: false
+  did_you_mean:
+  - deals by source
+- id: v5
+  question: What is the customer lifetime value by segment?
+  gold_sql: null
+  naive_sql: null
+  difficulty: hard
+  needs_docs: []
+  persona: revops
+  answerable: false
+  did_you_mean:
+  - average deal amount by segment

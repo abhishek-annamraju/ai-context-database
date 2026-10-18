@@ -6,6 +6,7 @@
  */
 import { create } from "zustand";
 import type { DomainPack } from "@/lib/content";
+import type { DomainUi } from "@/lib/domains";
 import type { Answer } from "@/lib/engine/answer";
 import type { IntentState } from "@/lib/engine/intent";
 import type { Progress } from "@/lib/journey";
@@ -30,8 +31,11 @@ interface Synced {
   ladderPrediction: "up" | "same" | "down" | "skipped" | null;
 }
 
+/** /api/overview: journey progress plus the industry the workspace runs on. */
+export type Overview = Progress & { fragments: number; domain?: string; company?: string; hook?: string; ui?: DomainUi };
+
 interface Store extends Synced {
-  progress: (Progress & { fragments: number }) | null;
+  progress: Overview | null;
   refreshProgress: () => Promise<void>;
   markVisited: (slug: string) => void;
   me: Me | null;
@@ -62,7 +66,7 @@ export const useApp = create<Store>((set, get) => ({
   me: null,
   progress: null,
   refreshProgress: async () => {
-    const p = await api<Progress & { fragments: number }>("/api/overview").catch(() => null);
+    const p = await api<Overview>("/api/overview").catch(() => null);
     if (p) set({ progress: p });
   },
   markVisited: (slug) => {

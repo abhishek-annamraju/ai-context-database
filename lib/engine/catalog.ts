@@ -2,30 +2,36 @@
 import { q } from "../db";
 
 export interface Column { table: string; name: string; type: string; values?: string[] }
-export interface Catalog { tables: string[]; columns: Column[]; byTable: Record<string, Column[]> }
+export interface Catalog { domain: string; schema: string; tables: string[]; columns: Column[]; byTable: Record<string, Column[]> }
 
-let catalogCache: Promise<Catalog> | null = null;
+/** Postgres schema holding each domain's source data. */
+export const SCHEMAS: Record<string, string> = { drilling: "ridgeline", lending: "northstar", sales: "keyline" };
+export const schemaOf = (domain: string) => SCHEMAS[domain] ?? "ridgeline";
 
-export function loadCatalog(): Promise<Catalog> {
-  if (!catalogCache) catalogCache = build().catch((e) => ((catalogCache = null), Promise.reject(e)));
-  return catalogCache;
+const catalogCache = new Map<string, Promise<Catalog>>();
+
+export function loadCatalog(domain = "drilling"): Promise<Catalog> {
+  if (!catalogCache.has(domain)) catalogCache.set(domain, build(domain).catch((e) => (catalogCache.delete(domain), Promise.reject(e))));
+  return catalogCache.get(domain)!;
 }
 
 export function resetCatalog() {
-  catalogCache = null;
+  catalogCache.clear();
 }
 
-async function build(): Promise<Catalog> {
+async function build(domain: string): Promise<Catalog> {
+  const schema = schemaOf(domain);
   const cols = await q<{ table_name: string; column_name: string; data_type: string }>(
     `SELECT table_name, column_name, data_type FROM information_schema.columns
-     WHERE table_schema = 'ridgeline' ORDER BY table_name, ordinal_position`,
+     WHERE table_schema = $1 ORDER BY table_name, ordinal_position`,
+    [schema],
   );
   const columns: Column[] = [];
   for (const c of cols) {
     const col: Column = { table: c.table_name, name: c.column_name, type: c.data_type };
     if (c.data_type === "text" && !c.column_name.endsWith("_id") && c.column_name !== "description") {
       const vals = await q<{ v: string }>(
-        `SELECT DISTINCT "${c.column_name}" AS v FROM ridgeline."${c.table_name}" WHERE "${c.column_name}" IS NOT NULL LIMIT 41`,
+        `SELECT DISTINCT "${c.column_name}" AS v FROM ${schema}."${c.table_name}" WHERE "${c.column_name}" IS NOT NULL LIMIT 41`,
       );
       if (vals.length <= 40) col.values = vals.map((r) => r.v).sort();
     }
@@ -34,7 +40,7 @@ async function build(): Promise<Catalog> {
   const tables = [...new Set(columns.map((c) => c.table))];
   const byTable: Record<string, Column[]> = {};
   for (const c of columns) (byTable[c.table] ??= []).push(c);
-  return { tables, columns, byTable };
+  return { domain, schema, tables, columns, byTable };
 }
 
 export function schemaDDL(cat: Catalog): string {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { handle } from "@/lib/http";
 import { requireUser } from "@/lib/auth/session";
-import { ALL_DOCS, contextView, extractWorkspace, reviewFragment, versions } from "@/lib/services";
+import { contextView, extractWorkspace, reviewFragment, versions } from "@/lib/services";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -21,8 +21,7 @@ const Extract = z.object({ docs: z.array(z.string()).optional(), useLLM: z.boole
 export const POST = handle(async (req: Request) => {
   const u = await requireUser();
   const b = Extract.parse(await req.json().catch(() => ({})));
-  const docs = (b.docs ?? ALL_DOCS()).filter((d) => ALL_DOCS().includes(d));
-  return extractWorkspace(u.id, docs, b.useLLM);
+  return extractWorkspace(u.id, b.docs, b.useLLM);
 });
 
 const Review = z.object({ id: z.string(), action: z.enum(["accept", "reject", "approve", "archive"]) });

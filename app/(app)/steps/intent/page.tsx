@@ -364,8 +364,10 @@ function Summary({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
       let s = st;
       for (const p of personas) s = I.decidePersona(s, p.id, keep.includes(p.id) ? "accepted" : "rejected");
       if (extra.trim()) s = I.addPersona(s, extra.trim());
-      await api("/api/intent/profile", { method: "POST", json: { state: s } });
-      set({ intent: { ...s, stage: "next" } });
+      const r = await api<{ reset: boolean }>("/api/intent/profile", { method: "POST", json: { state: s } });
+      // A new industry means new data: earlier questions and predictions belong to the old one.
+      set(r.reset ? { intent: { ...s, stage: "next" }, last: null, history: [], ladderPrediction: null, persona: null } : { intent: { ...s, stage: "next" } });
+      await useApp.getState().refreshProgress();
     } catch (e) {
       setError(e);
     } finally {
@@ -416,10 +418,9 @@ function Row({ icon, label, children }: { icon: string; label: string; children:
 
 // ------------------------------------------------------------------ next
 function Next({ pack, go }: { pack: DomainPack; go: (s: I.Stage) => void }) {
-  const demo = pack.domain === DEMO_DOMAIN;
   const docs = pack.documents.filter((d) => d.kind !== "wiki" && d.kind !== "metrics_yaml").length;
   const stack = [
-    { icon: "table", title: "Operations data", sub: "10 tables" },
+    { icon: "table", title: `${pack.app_name} data`, sub: pack.tables ?? "tables" },
     { icon: "file", title: "Documents", sub: `${docs} files` },
     { icon: "chat", title: "Wiki", sub: "1 source" },
     { icon: "chart", title: "Metrics", sub: "1 file" },
@@ -428,11 +429,9 @@ function Next({ pack, go }: { pack: DomainPack; go: (s: I.Stage) => void }) {
     <Frame stage="next" title="Now let's explore your data" intro="We've learned what you're asking. Next: what your tables, documents and other sources can actually tell us, and what's missing."
       back={() => go("summary")}
       primary={<Link href="/steps/sources" className="inline-flex min-h-[44px] items-center rounded-lg bg-brand px-5 text-sm font-medium text-white hover:bg-[#162c49]">Continue to data sources →</Link>}>
-      {!demo && (
-        <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
-          {pack.app_name}&apos;s data isn&apos;t connected in this prototype. The next steps run on the <strong>Ridgeline Energy</strong> demo data so you can see the whole journey.
-        </p>
-      )}
+      <p className="mb-4 text-sm text-ink-soft" role="status">
+        The next steps run on <strong className="text-ink">{pack.app_name}</strong>&apos;s synthetic data: {pack.summary}. All names and numbers are invented.
+      </p>
       <div className="relative mx-auto h-48 max-w-md" aria-hidden>
         {stack.map((c, i) => (
           <div key={c.title} className="animate-stage-in absolute w-40 rounded-xl border border-paper-line bg-white p-3 shadow-md"

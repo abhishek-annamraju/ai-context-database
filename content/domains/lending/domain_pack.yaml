@@ -1,48 +1,125 @@
-# Secondary domain (light). Data generator and docs are a stretch goal; this pack powers Step 1 domain detection.
 domain: lending
 name: Mortgage Lender Analytics
 app_name: NorthStar Lending
-summary: pull-through, cycle time and loan profitability
-database: null
-keywords: [loan, mortgage, application, pull-through, lock, rate lock, funded, closing, loan officer, branch,
-  underwriting, milestone, appraisal, cycle time, origination, profitability, borrower, fico, ltv]
+summary: pull-through, pipeline and loan margin
+database: postgres://northstar
+keywords: [loan, mortgage, application, pull-through, lock, rate lock, funded, funding, closing, loan officer, branch,
+  underwriting, milestone, appraisal, cycle time, origination, profitability, margin, borrower, fico, ltv, investor, broker, pipeline]
+
 personas:
-  - {id: branch_manager, name: Branch Manager, description: Runs a branch; cares about loan officer productivity and pull-through., keywords: [branch, loan officer, pull-through, funded]}
-  - {id: capital_markets, name: Capital Markets Analyst, description: Manages locks and pricing; cares about lock expiry and margins., keywords: [lock, pricing, margin, expiry]}
-  - {id: ops_lead, name: Operations Lead, description: Owns the pipeline; cares about milestone cycle times., keywords: [milestone, cycle time, underwriting, closing]}
+  - id: branch_manager
+    name: Branch Manager
+    description: Runs a branch; cares about loan officer productivity, pull-through and plan.
+    keywords: [branch, loan officer, pull-through, funded, plan, target, minimum]
+  - id: capital_markets
+    name: Capital Markets Analyst
+    description: Manages locks, pricing and loan sales; cares about lock expiry, investors and gross margin.
+    keywords: [lock, pricing, margin, expiry, investor, portfolio, rate]
+  - id: ops_lead
+    name: Operations Lead
+    description: Owns the pipeline; cares about milestone throughput, cycle time and stuck files.
+    keywords: [milestone, cycle time, underwriting, closing, pipeline, in process, withdrawn]
+  - id: finance_analyst
+    name: Finance Analyst
+    description: Reports revenue and net margin per funded loan.
+    keywords: [revenue, net margin, cost, fee, gain on sale, bps, profitability]
+
 key_terms:
   - {term: pull-through, synonyms: [pull-through, pull through, conversion], priority: high}
-  - {term: profitability, synonyms: [profit, margin, gross, net], priority: high}
-  - {term: cycle time, synonyms: [cycle time, days to close, turn time], priority: medium}
+  - {term: margin, synonyms: [margin, profitability, bps, basis points], priority: high}
+  - {term: active pipeline, synonyms: [active pipeline, in process, currently in process, pipeline], priority: high}
+  - {term: current lock, synonyms: [rate lock, lock, locks, expiring, expire, extended], priority: high}
+  - {term: business day, synonyms: [business day, each day, per day, on each], priority: medium}
+  - {term: applications, synonyms: [applications, application, duplicate, borrower_ref], priority: medium}
+  - {term: loan amount, synonyms: [loan amount, thousands, loan size], priority: medium}
+  - {term: investor, synonyms: [investor, portfolio, sold], priority: medium}
+  - {term: revenue, synonyms: [revenue, fee income, gain on sale], priority: medium}
+  - {term: product, synonyms: [product, conventional 30, jumbo, fha], priority: low}
+  - {term: plan, synonyms: [plan, target, behind, minimum, pace], priority: low}
+  - {term: cycle time, synonyms: [cycle time, days to fund, application to funding], priority: low}
+  - {term: DTI, synonyms: [dti, debt-to-income], priority: low}
+
 ambiguous_terms:
   - term: pull-through
     question: "Is *pull-through* funded loans over all applications, or over locked loans only?"
     options:
-      - {id: over_apps, label: Over all applications, definition: "funded / applications"}
-      - {id: over_locks, label: Over locked loans, definition: "funded / locked"}
-  - term: profitability
-    question: "Is loan *profitability* gross (revenue) or net of origination costs?"
+      - {id: over_apps, label: Over all applications, definition: "Pull-through = funded ÷ all applications.", concept: {key: term.pull_through, payload: {denominator: applications}}}
+      - {id: over_locks, label: Over locked loans, definition: "Pull-through = funded ÷ loans with a rate lock.", concept: {key: term.pull_through, payload: {denominator: locks}}}
+  - term: margin
+    question: "Is loan *margin* gross (revenue only) or net of origination costs?"
     options:
-      - {id: gross, label: Gross, definition: "Revenue only"}
-      - {id: net, label: Net of costs, definition: "Revenue minus loan costs"}
+      - {id: gross, label: Gross, definition: "Margin = revenue in bps of funded volume (Capital Markets).", concept: {key: metric.loan_margin, payload: {net: false}, scope: capital_markets}}
+      - {id: net, label: Net of costs, definition: "Margin = revenue minus origination cost, in bps (Finance).", concept: {key: metric.loan_margin, payload: {net: true}, scope: finance}}
+  - term: active pipeline
+    question: "Is the *active pipeline* every application marked In Process, or only ones with recent activity?"
+    options:
+      - {id: all_in_process, label: Everything marked In Process, definition: "Active pipeline = status In Process."}
+      - {id: recent, label: Only files with recent activity, definition: "Active pipeline = In Process with a milestone in the last 45 days.", concept: {key: rule.stale_pipeline, payload: {status: In Process, max_age_days: 45}}}
+
 candidate_questions:
-  - {id: l01, text: "Pull-through rate by loan officer last month", personas: [branch_manager], terms: [pull-through]}
-  - {id: l02, text: "Average days from application to funding by branch", personas: [ops_lead], terms: [cycle time]}
-  - {id: l03, text: "Locks expiring in the next 7 days", personas: [capital_markets], terms: []}
-  - {id: l04, text: "Net profitability per funded loan by channel", personas: [capital_markets, branch_manager], terms: [profitability]}
-  - {id: l05, text: "Applications stuck in underwriting for more than 10 days", personas: [ops_lead], terms: [cycle time]}
-  - {id: l06, text: "Funded volume by branch this quarter", personas: [branch_manager], terms: []}
-  - {id: l07, text: "Loan officer ranking by funded units", personas: [branch_manager], terms: []}
-  - {id: l08, text: "Average FICO of funded loans by product", personas: [capital_markets], terms: []}
-  - {id: l09, text: "Withdrawn applications by reason", personas: [ops_lead], terms: [pull-through]}
-  - {id: l10, text: "Gross margin per loan by month", personas: [capital_markets], terms: [profitability]}
-  - {id: l11, text: "Time spent per milestone", personas: [ops_lead], terms: [cycle time]}
-  - {id: l12, text: "Lock-to-fund conversion by product", personas: [capital_markets], terms: [pull-through]}
+  - {id: l01, text: "What is the pull-through rate by branch?", personas: [branch_manager, capital_markets], terms: [pull-through, current lock]}
+  - {id: l02, text: "How many applications are currently in process?", personas: [ops_lead], terms: [active pipeline]}
+  - {id: l03, text: "How many rate locks expire in the next 7 days?", personas: [capital_markets], terms: [current lock]}
+  - {id: l04, text: "What was the loan margin in bps by channel?", personas: [finance_analyst, capital_markets], terms: [margin, revenue]}
+  - {id: l05, text: "Which branches are behind plan?", personas: [branch_manager], terms: [plan]}
+  - {id: l06, text: "What was the total funded amount last quarter?", personas: [branch_manager, capital_markets], terms: []}
+  - {id: l07, text: "How many applications did each branch take in March 2024?", personas: [branch_manager, ops_lead], terms: [applications]}
+  - {id: l08, text: "What is the average loan amount of Retail applications by branch?", personas: [branch_manager], terms: [loan amount]}
+  - {id: l09, text: "How many applications were withdrawn for each reason?", personas: [ops_lead], terms: [applications, pull-through]}
+  - {id: l10, text: "What was the total revenue by investor?", personas: [finance_analyst, capital_markets], terms: [revenue, investor]}
+  - {id: l11, text: "How many applications entered underwriting on each business day last week?", personas: [ops_lead], terms: [business day]}
+  - {id: l12, text: "What is the average number of days from application to funding by branch?", personas: [ops_lead], terms: [cycle time]}
+  - {id: l13, text: "How many Conventional 30 applications did we take?", personas: [capital_markets], terms: [product, applications]}
+  - {id: l14, text: "How many funded loans went to each investor?", personas: [capital_markets], terms: [investor]}
+  - {id: l15, text: "How many rate locks have been extended at least once?", personas: [capital_markets], terms: [current lock]}
+  - {id: l16, text: "How many active loan officers funded fewer loans than the monthly minimum?", personas: [branch_manager], terms: [plan]}
+  - {id: l17, text: "What was the net margin in bps by channel?", personas: [finance_analyst], terms: [margin, revenue]}
+  - {id: l18, text: "How many active pipeline applications does each branch have?", personas: [ops_lead, branch_manager], terms: [active pipeline]}
+
 subdomains:
-  - {id: pipeline, label: Loan pipeline & cycle time, icon: chart, personas: [ops_lead], terms: [cycle time], questions: [l02, l05, l11]}
-  - {id: pull_through, label: Pull-through & conversion, icon: funnel, personas: [branch_manager, capital_markets], terms: [pull-through], questions: [l01, l12, l09]}
-  - {id: pricing_locks, label: Pricing & rate locks, icon: tag, personas: [capital_markets], terms: [], questions: [l03, l10, l12]}
-  - {id: profitability, label: Loan profitability, icon: coins, personas: [capital_markets, branch_manager], terms: [profitability], questions: [l04, l10]}
-  - {id: branches, label: Branch & officer performance, icon: building, personas: [branch_manager], terms: [], questions: [l06, l07, l01, l08]}
+  - {id: pipeline, label: Loan pipeline & cycle time, icon: chart, personas: [ops_lead], terms: [active pipeline, business day, cycle time],
+     questions: [l02, l18, l11, l12, l09, l07]}
+  - {id: pull_through, label: Pull-through & conversion, icon: funnel, personas: [branch_manager, capital_markets], terms: [pull-through],
+     questions: [l01, l09, l07, l03]}
+  - {id: pricing_locks, label: Pricing & rate locks, icon: tag, personas: [capital_markets], terms: [current lock, investor],
+     questions: [l03, l15, l14, l13, l01]}
+  - {id: profitability, label: Loan profitability, icon: coins, personas: [finance_analyst, capital_markets], terms: [margin, revenue],
+     questions: [l04, l17, l10, l06]}
+  - {id: branches, label: Branch & officer performance, icon: building, personas: [branch_manager], terms: [plan, loan amount],
+     questions: [l05, l16, l08, l01, l06]}
+
+extraction_hints:
+  pull-through: glossary definition (funded over locked)
+  margin: Finance and Capital Markets margin memos
+  active pipeline: stale In Process rule
+  current lock: lock desk manual (latest lock_seq)
+  business day: reporting standard (UTC to Eastern)
+  loan amount: legacy LOS thousands
+
 fragment_types: [definition, rule, mapping, value_set, exception, tribal_fact, learned_rule]
-documents: []
+
+documents:
+  - {id: glossary, file: docs/01_lending_glossary.md, title: Mortgage glossary, owner: Mortgage Operations, kind: glossary}
+  - {id: reporting_standard, file: docs/02_pipeline_reporting_standard.md, title: Pipeline reporting standard, owner: Operations Excellence, kind: standard}
+  - {id: lock_manual, file: docs/03_lock_desk_manual.md, title: Lock desk manual, owner: Capital Markets, kind: manual}
+  - {id: data_guide, file: docs/04_loan_data_guide.md, title: Loan data handling guide, owner: Data Platform, kind: guide}
+  - {id: finance_memo, file: docs/05_finance_margin_memo.md, title: Finance margin memo, owner: Corporate Finance, kind: memo}
+  - {id: capmkt_memo, file: docs/06_capital_markets_margin_memo.md, title: Capital Markets margin memo, owner: Capital Markets, kind: memo}
+  - {id: wiki, file: docs/07_wiki_slack_export.md, title: Wiki / Slack export, owner: Data Platform, kind: wiki}
+  - {id: branch_plan, file: docs/08_branch_production_plan.md, title: Branch production plan, owner: Retail Lending Leadership, kind: plan}
+  - {id: metrics, file: docs/metrics.yaml, title: Metrics catalogue (YAML), owner: BI team, kind: metrics_yaml}
+
+messiness:
+  as_of: 2024-09-30
+  group_columns: [branch_id]
+  unit_factor: 1000
+  unit_note: thousands of dollars vs dollars
+  freshness:
+    - table: applications
+      key: app_id
+      status_col: status
+      active_values: [In Process]
+      max_age_days: 45
+      last_seen_sql: >
+        SELECT app_id AS key, MAX(entered_ts)::date AS last_seen FROM milestones GROUP BY 1
+  rename_date_columns: {applications: app_date}

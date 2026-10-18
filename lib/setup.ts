@@ -29,6 +29,8 @@ export async function setupStatus(): Promise<{ ok: boolean; checks: Check[] }> {
   checks.push({ id: "migrated", ok: !!migrated?.ok, label: "Tables are created", fix: "Redeploy (the build runs the migration), or run `npm run db:migrate` with DATABASE_URL set to your Neon URL." });
   const seeded = await one<{ ok: boolean }>("SELECT to_regclass('ridgeline.sensor_readings') IS NOT NULL AS ok");
   checks.push({ id: "seeded", ok: !!seeded?.ok, label: "Ridgeline source data is loaded", fix: "From your machine: `DATABASE_URL=<neon url> npm run db:seed`." });
+  const others = await one<{ ok: boolean }>("SELECT to_regclass('northstar.milestones') IS NOT NULL AND to_regclass('keyline.stage_history') IS NOT NULL AS ok");
+  checks.push({ id: "seeded_more", ok: !!others?.ok, label: "NorthStar Lending and Keyline Identity data is loaded (optional)", fix: "From your machine: `DATABASE_URL=<neon url> npm run db:seed` (seeds all three industries)." });
   if (migrated?.ok) {
     const ladder = await one<{ n: number }>("SELECT COUNT(*)::int n FROM ctx.ladder_runs");
     checks.push({ id: "ladder", ok: (ladder?.n ?? 0) > 0, label: "Accuracy ladder is precomputed (optional)", fix: "From your machine: `DATABASE_URL=<neon url> npm run ladder`, or press Recompute in Step 9." });
@@ -38,7 +40,7 @@ export async function setupStatus(): Promise<{ ok: boolean; checks: Check[] }> {
   return finish(checks);
 }
 
-const OPTIONAL = new Set(["ladder", "admin"]);
+const OPTIONAL = new Set(["ladder", "admin", "seeded_more"]);
 const finish = (checks: Check[]) => ({ ok: checks.every((c) => c.ok || OPTIONAL.has(c.id)), checks });
 const short = (e: unknown) => String((e as Error)?.message ?? e).split("\n")[0].slice(0, 200);
 function safeHost() {

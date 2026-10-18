@@ -1,0 +1,66 @@
+# Planted traps in the NorthStar Lending synthetic data.
+# Each trap: what is wrong, which document explains it, and a detection query (Postgres, search_path = northstar).
+as_of: 2024-09-30
+traps:
+  - id: 1
+    name: broker_march_duplicates
+    table: applications
+    description: Every Broker channel application from March 2024 was re-sent by the broker portal (new app_id, identical content).
+    explained_by: [wiki, reporting_standard]
+    correct_handling: Count distinct (borrower_ref, app_date).
+    detect_sql: >
+      SELECT COUNT(*) FROM (SELECT borrower_ref, app_date FROM applications
+      GROUP BY borrower_ref, app_date HAVING COUNT(*) > 1) t
+  - id: 2
+    name: legacy_los_thousands
+    table: applications
+    description: B-07 and B-08 record applications.loan_amount in thousands of dollars.
+    explained_by: [data_guide, wiki]
+    correct_handling: Multiply B-07/B-08 loan_amount by 1000.
+    detect_sql: SELECT branch_id FROM applications GROUP BY branch_id HAVING MAX(loan_amount) < 10000 ORDER BY 1
+  - id: 3
+    name: null_investor_is_portfolio
+    table: fundings
+    description: fundings.investor NULL means the loan is held in portfolio.
+    explained_by: [data_guide, wiki]
+    correct_handling: COALESCE(investor, 'Portfolio').
+    detect_sql: SELECT COUNT(*) FROM fundings WHERE investor IS NULL
+  - id: 4
+    name: lock_versions
+    table: rate_locks
+    description: Every lock change is a new row with a higher lock_seq; superseded rows can still say Locked.
+    explained_by: [lock_manual]
+    correct_handling: Use the highest lock_seq per lock_id.
+    detect_sql: >
+      SELECT COUNT(*) FROM rate_locks r WHERE r.lock_status = 'Locked'
+      AND EXISTS (SELECT 1 FROM rate_locks s WHERE s.lock_id = r.lock_id AND s.lock_seq > r.lock_seq)
+  - id: 5
+    name: product_renamed
+    table: applications
+    description: Conventional 30 was renamed Conventional 30 Fixed on 2024-05-01.
+    explained_by: [wiki]
+    correct_handling: Include both product names.
+    detect_sql: SELECT MIN(app_date) FROM applications WHERE product = 'Conventional 30 Fixed'
+  - id: 6
+    name: all_in_investors
+    table: fundings
+    description: For Atlas Capital and Pinecrest Funding, gain_on_sale_usd already includes fee_income_usd.
+    explained_by: [finance_memo]
+    correct_handling: Revenue = gain_on_sale_usd + fee_income_usd except for those two investors.
+    detect_sql: SELECT COUNT(*) FROM fundings WHERE investor IN ('Atlas Capital', 'Pinecrest Funding')
+  - id: 7
+    name: stale_in_process
+    table: applications
+    description: status 'In Process' with no milestone for 45+ days is not active pipeline.
+    explained_by: [wiki]
+    correct_handling: Active = In Process AND a milestone within 45 days of 2024-09-30.
+    detect_sql: >
+      SELECT COUNT(*) FROM applications a WHERE a.status = 'In Process' AND NOT EXISTS
+      (SELECT 1 FROM milestones m WHERE m.app_id = a.app_id AND m.entered_ts >= DATE '2024-09-30' - 45)
+  - id: 8
+    name: business_day_utc
+    table: milestones
+    description: milestones.entered_ts is UTC; the business day is Eastern (UTC-5 for 2024 reporting).
+    explained_by: [reporting_standard, wiki]
+    correct_handling: (entered_ts - INTERVAL '5 hours')::date.
+    detect_sql: SELECT COUNT(*) FROM milestones WHERE EXTRACT(HOUR FROM entered_ts) < 5

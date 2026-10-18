@@ -167,6 +167,36 @@ test("discovery works from the keyboard and Back keeps answers", async ({ page }
   await expect(page.getByRole("button", { name: /Well costs/ })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("another industry runs on its own data: NorthStar Lending", async ({ page }) => {
+  await guest(page);
+  await page.getByRole("button", { name: /Financial Services/ }).click();
+  await page.getByRole("button", { name: /Pull-through & conversion/ }).click();
+  await page.getByRole("button", { name: "Continue →" }).click();
+  await page.getByRole("button", { name: "What is the pull-through rate by branch?" }).click();
+  await page.getByRole("button", { name: "Continue →" }).click();
+  const meaning = page.getByRole("heading", { name: "Same word, different meaning" });
+  const learned = page.getByRole("heading", { name: "Here's what we've learned" });
+  await expect(meaning.or(learned)).toBeVisible();
+  while (await meaning.isVisible()) {
+    const locks = page.getByLabel(/Over locked loans/);
+    if (await locks.count()) await locks.check();
+    else await page.getByLabel("It depends on the report").check();
+    await page.getByRole("button", { name: "Continue →" }).click();
+    await expect(meaning.or(learned)).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Looks good →" }).click();
+  await expect(page.getByText(/run on NorthStar Lending/)).toBeVisible();
+  await page.getByRole("link", { name: "Continue to data sources →" }).click();
+  await page.getByRole("button", { name: /rate_locks/ }).click();
+  await expect(page.getByText("postgres://northstar/rate_locks")).toBeVisible();
+  await expect(page.locator("aside").getByText("NorthStar Lending")).toBeVisible();
+
+  await page.goto("/steps/answer");
+  await page.getByLabel("Question").fill("What is the pull-through rate for Broker applications?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByText(/^Answer: /)).toBeVisible();
+});
+
 test("something else: free text finds the closest world", async ({ page }) => {
   await guest(page);
   await page.getByRole("button", { name: /Something else/ }).click();

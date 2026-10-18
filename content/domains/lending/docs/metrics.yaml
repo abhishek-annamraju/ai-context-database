@@ -1,0 +1,21 @@
+# Metrics catalogue export (BI semantic layer). Thin by design: names and owners, little logic.
+metrics:
+  - name: applications
+    owner: Operations Excellence
+    table: applications
+    expression: COUNT(*)
+  - name: pull_through
+    owner: Capital Markets
+    table: applications
+    expression: COUNT(*) WHERE status = 'Funded' / COUNT(*)   # TODO locks?
+  - name: revenue
+    owner: Finance
+    table: fundings
+    expression: SUM(gain_on_sale_usd + fee_income_usd)
+  - name: loan_margin_bps
+    owner: Finance
+    expression: revenue / SUM(funded_amount) * 10000
+  - name: active_pipeline
+    owner: Operations Excellence
+    table: applications
+    expression: COUNT(*) WHERE status = 'In Process'

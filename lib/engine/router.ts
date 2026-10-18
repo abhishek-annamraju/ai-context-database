@@ -5,6 +5,7 @@
  *   rule_check  is / are / which ... currently, over plan, in alarm -> graph walk
  *   fuzzy       anything else         -> text search
  */
+import { mod } from "../domains";
 import { parsePeriod } from "./compile";
 
 export type QuestionClass = "metric" | "lookup" | "rule_check" | "fuzzy";
@@ -19,24 +20,13 @@ export interface Route {
   reason: string;
 }
 
-const SECTION_WORDS: [string, RegExp][] = [
-  ["npt", /\bnpt\b|downtime|kick|stuck pipe|equipment failure|weather|responsib|under review|lost time|breakdown/],
-  ["depth", /footage|feet|\bft\b|depth|\bmd\b|tvd|metres|meters|deepest|drilled/],
-  ["cost", /cost|spend|mobili[sz]ation|per foot|\$/],
-  ["sensors", /sensor|reading|alarm|hook ?load|standpipe|torque|\bgas\b/],
-  ["wells", /\bwells?\b|status|field|spud|drilling now|currently drilling/],
-  ["reporting", /report day|daily report|reports filed|days on|\bdays\b|\bday\b/],
-  ["plans", /planned|plan\b|afe|target depth|longer than/],
-  ["performance", /\brop\b|rate of penetration|bit/],
-  ["data_quality", /duplicate|r-07/],
-];
-
-export function route(question: string): Route {
+export function route(question: string, domain = "drilling"): Route {
+  const m = mod(domain);
   const t = question.toLowerCase();
-  const sections = SECTION_WORDS.filter(([, re]) => re.test(t)).map(([s]) => s);
+  const sections = m.sections.filter(([, re]) => re.test(t)).map(([s]) => s);
   const temporal = !!parsePeriod(t) || /report day|per day|each day/.test(t);
   if (temporal && !sections.includes("reporting")) sections.push("reporting");
-  const entities = [...new Set(t.toUpperCase().match(/\b[RW]-\d{2,3}(?:-(?:MB|ST\d))?\b/g) ?? [])];
+  const entities = [...new Set(question.toUpperCase().match(m.entities) ?? [])];
   let cls: QuestionClass;
   let reason: string;
   if (/currently|right now|in alarm|over plan|longer than planned|not (yet )?reached|still|no valid|stale/.test(t)) {
