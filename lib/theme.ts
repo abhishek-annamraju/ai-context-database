@@ -6,7 +6,7 @@
  */
 export const color = {
   paper: { DEFAULT: "#F8FAFF", card: "#FFFFFF", line: "#E1E7F2", edge: "#C9D2E3", blue: "#EAF2FF", peri: "#E8EEFF" },
-  ink: { DEFAULT: "#171A35", soft: "#64708B", faint: "#737D96" },
+  ink: { DEFAULT: "#171A35", soft: "#64708B", faint: "#67718B" },
   brand: { DEFAULT: "#4F46E5", deep: "#4338CA", muted: "#C7C9F7", soft: "#EEF0FF" },
   glow: { DEFAULT: "#6D4AFF", muted: "#CFC4FF", soft: "#F1EDFF" },
   cyan: { DEFAULT: "#22B8E6", deep: "#0E86AD", soft: "#E6F7FD" },

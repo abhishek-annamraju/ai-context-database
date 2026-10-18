@@ -34,8 +34,8 @@ export function AskBox({ showUnanswerable }: { showUnanswerable?: boolean }) {
     <div className="rounded-xl border border-paper-line bg-white p-4">
       <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(e) => (e.preventDefault(), ask())}>
         <label htmlFor="ask" className="sr-only">Question</label>
-        <input id="ask" value={q} onChange={(e) => setQ(e.target.value)} className="flex-1 rounded-lg border border-paper-line px-3 py-2" placeholder={ui?.placeholder ?? "Ask a question about Ridgeline's drilling data"} />
-        <select aria-label="Persona" value={persona ?? ""} onChange={(e) => set({ persona: e.target.value || null })} className="rounded-lg border border-paper-line px-2 py-2 text-sm">
+        <input id="ask" value={q} onChange={(e) => setQ(e.target.value)} className="min-h-[40px] flex-1 rounded-xl border border-paper-line bg-paper-card px-3 py-2" placeholder={ui?.placeholder ?? "Ask a question about Ridgeline's drilling data"} />
+        <select aria-label="Persona" value={persona ?? ""} onChange={(e) => set({ persona: e.target.value || null })} className="min-h-[40px] rounded-xl border border-paper-line bg-paper-card px-2 py-2 text-sm">
           {personas.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <Button type="submit" variant="primary" disabled={busy || q.trim().length < 3}>{busy ? "Thinking…" : "Ask"}</Button>

@@ -11,6 +11,8 @@ const TONE = { high: "bad", medium: "warn", low: "neutral" } as const;
 export default function HealthPage() {
   const { data, error, loading, reload } = useApi<HealthReport>("/api/health");
   const [busy, setBusy] = useState<string | null>(null);
+  // Minor items (orphans, stale notes) wait behind one click so the fixes that matter stay on screen.
+  const [showMinor, setShowMinor] = useState(false);
   const act = async (key: string, fn: () => Promise<unknown>) => {
     setBusy(key);
     try { await fn(); await reload(); } finally { setBusy(null); }
@@ -20,7 +22,7 @@ export default function HealthPage() {
 
   return (
     <>
-      <PageHeader step={5} title="Context health check" intro="Conflicts are tested, not guessed: both definitions run on sample data and the outputs are compared." todo="Fix the top items: start with the cost-per-foot conflict." />
+      <PageHeader step={5} title="Context health check" intro="Conflicts are tested, not guessed: both definitions run on sample data and the outputs are compared." todo="Fix the top items: start with the conflict, where two sources define the same term differently." />
       <ErrorNote error={error} />
       {loading && !data ? <Spinner label="Running health rules" /> : data && (
         <>
@@ -35,8 +37,8 @@ export default function HealthPage() {
               <ol className="list-decimal space-y-1 pl-5 text-sm">{data.topFixes.map((i, k) => <li key={k}><span className="font-medium">{i.title}</span> — {i.fix}</li>)}</ol>
             ) : <p className="text-sm text-ok">Nothing urgent.</p>}
           </Card>
-          <div className="mt-5 space-y-3">
-            {data.issues.map((i, k) => (
+          <div className="mt-5 grid gap-3 2xl:grid-cols-2">
+            {data.issues.filter((i) => showMinor || i.severity !== "low" || i.kind === "conflict").map((i, k) => (
               <Card key={k}>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={TONE[i.severity]}>{i.severity}</Badge>
@@ -59,7 +61,7 @@ export default function HealthPage() {
                   {i.kind === "conflict" && i.conflictKey && !i.title.startsWith("Resolved") && (
                     <>
                       <Button variant="primary" disabled={!!busy} onClick={() => resolve(i, { mode: "branch", default_scope: null })}>Branch by scope (each team keeps its own)</Button>
-                      {i.fragments.map((id) => <Button key={id} disabled={!!busy} onClick={() => resolve(i, { mode: "prefer", prefer: id })}>Prefer {id.split(":").slice(-2).join(":")}</Button>)}
+                      {i.fragments.map((id) => <Button key={id} className="max-w-full break-all text-left" disabled={!!busy} onClick={() => resolve(i, { mode: "prefer", prefer: id })}>Prefer {id.split(":").slice(-2).join(":")}</Button>)}
                     </>
                   )}
                   {i.kind === "conflict" && i.title.startsWith("Resolved") && <Button variant="ghost" onClick={() => resolve(i, { mode: "undo" })}>Undo resolution</Button>}
@@ -74,9 +76,14 @@ export default function HealthPage() {
               </Card>
             ))}
           </div>
+          {data.issues.some((i) => i.severity === "low" && i.kind !== "conflict") && (
+            <Button className="mt-3" onClick={() => setShowMinor((v) => !v)} aria-expanded={showMinor}>
+              {showMinor ? "Hide minor items" : `Show ${data.issues.filter((i) => i.severity === "low" && i.kind !== "conflict").length} minor items`}
+            </Button>
+          )}
         </>
       )}
-      <StepFooter slug="health" hint="Resolve the cost-per-foot conflict to finish this step." />
+      <StepFooter slug="health" hint="Resolve the conflict to finish this step." />
     </>
   );
 }

@@ -9,6 +9,7 @@ import { useApp, type LastQuery } from "@/lib/client/store";
 import { useApi } from "@/lib/client/useApi";
 import type { Proposal, Variant } from "@/lib/engine/learn";
 import type { LadderResult } from "@/lib/engine/ladder";
+import { Icon } from "@/components/Icon";
 
 interface FeedbackRes { kind: string; links?: number; hint?: unknown; variants?: (Variant & { rowCount: number })[]; proposal?: Proposal }
 interface Acc { accuracy: number; correct: number; total: number; wrong: string[] }
@@ -68,11 +69,11 @@ export default function LearningPage() {
           <p className="text-sm text-ink-soft">{last?.question}</p>
           {a.sql && <div className="mt-2"><Code>{a.sql}</Code></div>}
           <div className="mt-4 flex flex-wrap items-end gap-2">
-            <Button variant="ok" disabled={busy} onClick={() => send("up")}>👍 Right</Button>
+            <Button variant="ok" disabled={busy} onClick={() => send("up")}><Icon name="thumbUp" className="h-4 w-4" /> Right</Button>
             <label className="flex-1 text-sm"><span className="text-ink-soft">Hint for a wrong answer</span>
               <input value={hint} onChange={(e) => setHint(e.target.value)} placeholder="should be about 12 rows / range 150–300 / about 4,512" className="mt-1 w-full rounded-lg border border-paper-line px-3 py-2" />
             </label>
-            <Button variant="danger" disabled={busy} onClick={() => send("down")}>👎 Wrong</Button>
+            <Button variant="danger" disabled={busy} onClick={() => send("down")}><Icon name="thumbDown" className="h-4 w-4" /> Wrong</Button>
           </div>
           <ErrorNote error={error} />
           {busy && <div className="mt-3"><Spinner label="Trying variants" /></div>}
@@ -125,7 +126,7 @@ export default function LearningPage() {
             <>
               <p className="text-sm text-ink-soft">Starting from a thin context ({exp.from}), each wrong answer gets the hint a person would give.</p>
               <div className="mt-3 grid grid-cols-2 gap-3"><Stat label="Before" value={`${exp.before}/${exp.total}`} /><Stat label="After 10 corrections" value={`${exp.after}/${exp.total}`} /></div>
-              <ul className="mt-3 space-y-1 text-xs">{exp.corrections.map((c, i) => <li key={i}>{c.fixed ? "✅" : "✖️"} <span className="text-ink-soft">{c.kind.replace("_", " ")}</span> · {c.question} <span className="text-ink-faint">({c.hint})</span></li>)}</ul>
+              <ul className="mt-3 space-y-1 text-xs">{exp.corrections.map((c, i) => <li key={i} className="flex items-start gap-1.5"><span className={c.fixed ? "text-ok" : "text-bad"}><Icon name={c.fixed ? "check" : "x"} className="h-4 w-4" /><span className="sr-only">{c.fixed ? "fixed" : "not fixed"}</span></span> <span><span className="text-ink-soft">{c.kind.replace("_", " ")}</span> · {c.question} <span className="text-ink-faint">({c.hint})</span></span></li>)}</ul>
             </>
           ) : <p className="text-sm text-ink-soft">Compute the ladder in <Link href="/steps/memory" className="text-brand underline">Step 9</Link> to see this experiment.</p>}
         </Card>

@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { api } from "@/lib/client/api";
 import { Button } from "./ui";
+import { Icon } from "./Icon";
 
 /** Record a question and transcribe it (OpenAI speech-to-text; text is scrubbed server-side). */
 export function VoiceButton({ onText, enabled }: { onText: (t: string) => void; enabled: boolean }) {
@@ -42,7 +43,8 @@ export function VoiceButton({ onText, enabled }: { onText: (t: string) => void; 
   return (
     <span className="inline-flex items-center gap-2">
       <Button type="button" onClick={() => (rec ? (rec.stop(), setRec(null)) : start())} disabled={busy} aria-pressed={!!rec}>
-        {rec ? "■ Stop" : busy ? "Transcribing…" : "🎙 Speak"}
+        <Icon name={rec ? "stop" : "mic"} className="h-4 w-4" />
+        {rec ? "Stop" : busy ? "Transcribing…" : "Speak"}
       </Button>
       {err && <span className="text-xs text-bad">{err}</span>}
     </span>

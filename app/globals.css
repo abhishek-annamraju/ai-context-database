@@ -16,6 +16,9 @@ body {
   color: theme("colors.ink.DEFAULT");
 }
 
+/* Grid items may shrink below their content (wide tables and SQL scroll inside instead of widening the page). */
+.grid > * { min-width: 0; }
+
 /* Visible keyboard focus everywhere (mouse clicks don't show it). */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid theme("colors.brand.DEFAULT");

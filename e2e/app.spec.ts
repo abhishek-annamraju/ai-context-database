@@ -57,6 +57,7 @@ test("guest walks through all nine steps", async ({ page }) => {
   await page.goto("/steps/context");
   await page.getByRole("button", { name: "Extract", exact: true }).click();
   await expect(page.getByText("Tokens saved by lean text")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: /^Show all \d+ fragments$/ }).click();
   await expect(page.getByRole("button", { name: "Report day runs 06:00–06:00 →" }).first()).toBeVisible();
 
   // Step 6 + 7: conflict -> abstain, then answer
@@ -87,7 +88,7 @@ test("guest walks through all nine steps", async ({ page }) => {
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByText(/Last answer/)).toBeVisible();
   await page.getByPlaceholder(/should be about/).fill("should be 8 rows");
-  await page.getByRole("button", { name: "👎 Wrong" }).click();
+  await page.getByRole("button", { name: "Wrong", exact: true }).click();
   await expect(page.getByText("matches hint").first()).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Approve & re-ask" }).click();
   await expect(page.getByText(/Approved “Learned/)).toBeVisible({ timeout: 30_000 });
@@ -217,7 +218,7 @@ test("predict before the ladder is revealed", async ({ page }) => {
 
 test.describe("phone width", () => {
   test.use({ viewport: { width: 375, height: 800 } });
-  for (const path of ["/", "/steps/intent", "/steps/sources", "/steps/context", "/steps/retrieval", "/steps/memory"]) {
+  for (const path of ["/", "/steps/intent", "/steps/sources", "/steps/messiness", "/steps/context", "/steps/health", "/steps/retrieval", "/steps/answer", "/steps/learning", "/steps/memory"]) {
     test(`no horizontal page scroll on ${path}`, async ({ page }) => {
       await guest(page);
       await page.goto(path);

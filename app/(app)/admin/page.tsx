@@ -79,7 +79,7 @@ export default function AdminPage() {
           <Card className="mt-5" title="Feedback">
             {data.feedback.map((f) => (
               <div key={f.id} className="border-t border-paper-line py-2 text-sm">
-                <Badge tone={f.kind === "app" ? "brand" : f.rating && f.rating > 0 ? "ok" : "bad"}>{f.kind === "app" ? "app" : f.rating && f.rating > 0 ? "👍" : "👎"}</Badge> <span className="font-medium">{f.name}</span> <span className="text-ink-faint">{new Date(f.created_at).toLocaleString()}</span>
+                <Badge tone={f.kind === "app" ? "brand" : f.rating && f.rating > 0 ? "ok" : "bad"}>{f.kind === "app" ? "app" : f.rating && f.rating > 0 ? "right" : "wrong"}</Badge> <span className="font-medium">{f.name}</span> <span className="text-ink-faint">{new Date(f.created_at).toLocaleString()}</span>
                 <div>{f.question}</div>{f.hint && <div className="text-ink-soft">hint: {f.hint}</div>}
               </div>
             ))}

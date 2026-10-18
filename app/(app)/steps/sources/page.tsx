@@ -5,8 +5,12 @@ import { Badge, Card, DataTable, ErrorNote, PageHeader, Progress, Spinner } from
 import { api } from "@/lib/client/api";
 import { useApi } from "@/lib/client/useApi";
 import type { Coverage, Source } from "@/lib/engine/sources";
+import { Icon } from "@/components/Icon";
 
-const ICON: Record<string, string> = { table: "🗄️", document: "📄", wiki: "💬", metrics_yaml: "📐" };
+const ICON: Record<string, string> = { table: "database", document: "file", wiki: "chat", metrics_yaml: "chart" };
+const KindIcon = ({ kind }: { kind: string }) => (
+  <span className={kind === "table" ? "text-brand" : "text-cyan-deep"}><Icon name={ICON[kind] ?? "file"} className="h-5 w-5" /></span>
+);
 
 interface Preview { source: Source; columns?: string[]; rows?: unknown[][]; text?: string; rowCount?: number }
 
@@ -33,7 +37,7 @@ export default function SourcesPage() {
             {data.perSource.map((c) => (
               <button key={c.source.uri} onClick={() => show(c)} className={`rounded-xl border bg-white p-4 text-left transition-colors hover:border-brand ${open?.source.uri === c.source.uri ? "border-brand ring-1 ring-brand" : "border-paper-line"}`}>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-medium">{ICON[c.source.kind]} {c.source.name}</div>
+                  <div className="flex items-center gap-2 font-medium"><KindIcon kind={c.source.kind} /> {c.source.name}</div>
                 </div>
                 <div className="mt-1 text-xs text-ink-faint">{c.source.kind.replace("_", " ")} · {c.source.owner}</div>
                 <div className="mt-1 text-xs text-ok">● connected via MCP</div>
@@ -42,7 +46,7 @@ export default function SourcesPage() {
             ))}
           </div>
           {open && (
-            <Card className="mt-6" title={<>{ICON[open.source.kind]} {open.source.name} <code className="ml-2 text-xs font-normal text-ink-faint">{open.source.uri}</code></>}>
+            <Card className="mt-6" title={<span className="inline-flex flex-wrap items-center gap-2"><KindIcon kind={open.source.kind} /> {open.source.name} <code className="ml-2 text-xs font-normal text-ink-faint">{open.source.uri}</code></span>}>
               <div className="mb-4 flex flex-wrap gap-1.5" aria-label="Coverage strip">
                 {data.terms.map((t) => <Badge key={t} tone={open.covered.includes(t) ? "ok" : "neutral"}>{open.covered.includes(t) ? "✓ " : ""}{t}</Badge>)}
               </div>

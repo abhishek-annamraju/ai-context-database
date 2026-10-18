@@ -5,6 +5,7 @@ import { AskBox } from "@/components/AskBox";
 import { Badge, Button, Card, Code, DataTable, PageHeader } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useApp, type LastQuery } from "@/lib/client/store";
+import { Icon } from "@/components/Icon";
 
 export default function AnswerPage() {
   const { last, set, persona, history } = useApp();
@@ -53,7 +54,7 @@ export default function AnswerPage() {
             <Card title="Checks">
               {a.checks.length ? (
                 <ul className="space-y-2 text-sm">{a.checks.map((c) => (
-                  <li key={c.name} className="flex items-start gap-2"><span aria-hidden>{c.ok ? "✅" : "⚠️"}</span><span><span className="font-medium">{c.name}</span><span className="block text-ink-soft">{c.detail}</span></span></li>
+                  <li key={c.name} className="flex items-start gap-2"><span className={c.ok ? "text-ok" : "text-warn"}><Icon name={c.ok ? "check" : "warn"} className="h-5 w-5" /><span className="sr-only">{c.ok ? "passed: " : "warning: "}</span></span><span><span className="font-medium">{c.name}</span><span className="block text-ink-soft">{c.detail}</span></span></li>
                 ))}</ul>
               ) : <p className="text-sm text-ink-soft">No query was run.</p>}
             </Card>

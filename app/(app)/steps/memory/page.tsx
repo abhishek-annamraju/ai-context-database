@@ -76,7 +76,7 @@ export default function MemoryPage() {
       {L && ladderPrediction && (
         <Card className="mt-6" title="Heatmap: which document fixed which question">
           <Heatmap rows={L.heatmap} rungs={L.rungs.map((r) => r.name)} />
-          <p className="mt-2 text-xs text-ink-faint">★ amber = the rung that made the question correct; ✓ green = still correct; empty grey = wrong. A ✓ turning empty is a regression (the conflict).</p>
+          <p className="mt-2 text-xs text-ink-faint">★ violet = the rung that made the question correct; ✓ green = still correct; empty grey = wrong. A ✓ turning empty is a regression (the conflict).</p>
         </Card>
       )}
       <StepFooter slug="memory" hint="Run consolidation to finish this step." />

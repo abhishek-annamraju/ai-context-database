@@ -3,7 +3,7 @@ import { StepFooter } from "@/components/StepFooter";
 import { useMemo, useState } from "react";
 import { EdgeLegend, GlowGraph } from "@/components/GlowGraph";
 import { HBar } from "@/components/Charts";
-import { Badge, Button, Card, ErrorNote, PageHeader, Spinner, Stat, TRUST_TONE } from "@/components/ui";
+import { Badge, Button, Card, cx, ErrorNote, PageHeader, Spinner, Stat, TRUST_TONE } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useApi } from "@/lib/client/useApi";
 import type { LeanCheck } from "@/lib/engine/lean";
@@ -17,6 +17,9 @@ interface Ctx {
   documents: { id: string; title: string }[];
 }
 
+/** The fragment list opens with a handful; the rest is one click away (the graph above already shows them all). */
+const FIRST_FRAGMENTS = 8;
+
 export default function ContextPage() {
   const { data, error, loading, reload } = useApi<Ctx>("/api/context");
   const DOCS = (data?.documents ?? []).map((d) => [d.id, d.title] as const);
@@ -27,6 +30,7 @@ export default function ContextPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
   const [filter, setFilter] = useState<string>("all");
+  const [showAll, setShowAll] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [vers, setVers] = useState<{ version: number; lean_text: string; reason: string; created_at: string }[] | null>(null);
 
@@ -105,13 +109,18 @@ export default function ContextPage() {
           <div className="mt-5 flex flex-wrap items-center gap-2">
             {["all", ...Object.keys(data.byType)].map((t) => <Button key={t} variant={filter === t ? "primary" : "secondary"} onClick={() => setFilter(t)}>{t}</Button>)}
           </div>
-          <div className="mt-3 space-y-3">
-            {frags.map((f) => (
+          <div className="mt-3 grid gap-3 2xl:grid-cols-2">
+            {(showAll ? frags : frags.slice(0, FIRST_FRAGMENTS)).map((f) => (
               <Card key={f.id} className={f.status === "rejected" ? "opacity-50" : ""}>
                 <FragmentDetail f={f} lc={data.leanChecks[f.id]} compact onOpen={() => pick(f.id)} />
               </Card>
             ))}
           </div>
+          {frags.length > FIRST_FRAGMENTS && (
+            <Button className="mt-3" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
+              {showAll ? "Show fewer fragments" : `Show all ${frags.length} fragments`}
+            </Button>
+          )}
           <div className="mt-6">{extractor}</div>
         </>
       )}
@@ -134,7 +143,7 @@ function FragmentDetail({ f, lc, compact, onOpen }: { f: Fragment; lc?: LeanChec
         {compact && onOpen && <button onClick={onOpen} className="ml-auto text-brand hover:underline">{f.title} →</button>}
       </div>
       <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <div><div className="mb-1 text-xs font-semibold uppercase text-ink-faint">Original</div><p className="whitespace-pre-wrap text-sm text-ink-soft">{f.original_text}</p></div>
+        <div><div className="mb-1 text-xs font-semibold uppercase text-ink-faint">Original</div><p className={cx("whitespace-pre-wrap text-sm text-ink-soft", compact && "line-clamp-5")}>{f.original_text}</p></div>
         <div>
           <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase text-ink-faint">
             Lean {lc && (lc.accepted ? <Badge tone="ok">kept · −{lc.tokensOriginal - lc.tokensLean} tok</Badge> : <Badge tone="warn">rejected, original kept</Badge>)}

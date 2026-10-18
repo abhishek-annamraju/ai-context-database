@@ -67,10 +67,10 @@ export default function OverviewPage() {
           <Stat label="Schema-only accuracy" value={data.ladder ? `${Math.round(data.ladder.first.accuracy * 100)}%` : "—"} hint="eval set, execution-based" />
           <Stat label="With full context" value={data.ladder ? `${Math.round(data.ladder.last.accuracy * 100)}%` : "—"} hint="after documents + feedback" />
           <Stat label="Your fragments" value={data.fragments} hint={`${data.loadedDocs} sources loaded`} />
-          <Stat label="Questions asked" value={data.queries} hint={`${data.up} 👍 · ${data.down} 👎`} />
+          <Stat label="Questions asked" value={data.queries} hint={`${data.up} rated right · ${data.down} wrong`} />
         </div>
       )}
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_1.2fr]">
         <Card title="The nine steps">
           <ol className="space-y-1">
             {STEPS.map((s) => {
