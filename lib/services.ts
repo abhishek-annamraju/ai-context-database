@@ -5,7 +5,8 @@
  */
 import { one, q } from "./db";
 import { HttpError } from "./auth/session";
-import { listDomains, loadPack, loadQuestions, readDoc, readSourceFile, type DomainPack } from "./content";
+import { listDomains, loadPack, loadQuestions, readDoc, readSourceBytes, type DomainPack } from "./content";
+import { isBinaryPreviewable, mimeOf, previewBytes } from "./files/preview";
 import { llmAvailable } from "./ai/claude";
 import { answer, type Answer } from "./engine/answer";
 import { loadCatalog } from "./engine/catalog";
@@ -129,16 +130,17 @@ export async function sourcesView(uid: string) {
 
 export async function sourcePreview(uid: string, uri: string) {
   if (uri.startsWith("upload://")) {
-    const u = await one<Upload>("SELECT id, name, mime, size, content, created_at FROM ctx.uploads WHERE id = $1 AND workspace_id = $2", [Number(uri.slice(9)) || 0, uid]);
+    const u = await one<Upload & { data: Buffer | null }>("SELECT id, name, mime, size, content, data, created_at FROM ctx.uploads WHERE id = $1 AND workspace_id = $2", [Number(uri.slice(9)) || 0, uid]);
     if (!u) throw new HttpError(404, "unknown file");
     return { source: { uri, name: u.name, kind: "file" }, mime: u.mime, size: u.size, ...previewUpload(u) };
   }
   const domain = await domainOf(uid);
   if (uri.startsWith("source://")) {
     const [system, ...rest] = uri.slice(9).split("/");
-    const text = readSourceFile(domain, system, rest.join("/"));
-    if (text === null) throw new HttpError(404, "unknown file");
-    return { source: { uri, name: rest.at(-1)!, kind: "file" }, ...previewText(rest.at(-1)!, text) };
+    const name = rest.at(-1)!;
+    const bytes = readSourceBytes(domain, system, rest.join("/"));
+    if (bytes === null) throw new HttpError(404, "unknown file");
+    return { source: { uri, name, kind: "file" }, ...(isBinaryPreviewable(name) ? previewBytes(name, bytes) : previewText(name, bytes.toString("utf8"))) };
   }
   const pack = loadPack(domain);
   const cat = await loadCatalog(domain);
@@ -165,8 +167,34 @@ export async function uploadFile(uid: string, name: string, mime: string, bytes:
       content = null;
     }
   }
-  const row = await one<{ id: number }>("INSERT INTO ctx.uploads (workspace_id, name, mime, size, content) VALUES ($1,$2,$3,$4,$5) RETURNING id", [uid, clean, mime || "application/octet-stream", bytes.byteLength, content]);
-  return { id: row!.id, uri: `upload://${row!.id}`, name: clean, previewable: content !== null };
+  // PDFs, Office files and images keep their bytes: they're read for the preview and can be downloaded.
+  const data = content === null && isBinaryPreviewable(clean) ? Buffer.from(bytes) : null;
+  const row = await one<{ id: number }>("INSERT INTO ctx.uploads (workspace_id, name, mime, size, content, data) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id", [uid, clean, mime || mimeOf(clean), bytes.byteLength, content, data]);
+  return { id: row!.id, uri: `upload://${row!.id}`, name: clean, previewable: content !== null || data !== null };
+}
+
+/** The file itself, for downloads and images. Only sample files and this workspace's uploads. */
+export async function sourceRaw(uid: string, uri: string): Promise<{ name: string; mime: string; bytes: Buffer }> {
+  if (uri.startsWith("upload://")) {
+    const u = await one<{ name: string; mime: string; content: string | null; data: Buffer | null }>("SELECT name, mime, content, data FROM ctx.uploads WHERE id = $1 AND workspace_id = $2", [Number(uri.slice(9)) || 0, uid]);
+    const bytes = u?.data ?? (u?.content != null ? Buffer.from(u.content, "utf8") : null);
+    if (!u || !bytes) throw new HttpError(404, "unknown file");
+    // The type comes from the name (never the browser-supplied one), so nothing can be served as HTML.
+    return { name: u.name, mime: mimeOf(u.name), bytes };
+  }
+  if (uri.startsWith("source://")) {
+    const [system, ...rest] = uri.slice(9).split("/");
+    const bytes = readSourceBytes(await domainOf(uid), system, rest.join("/"));
+    if (!bytes) throw new HttpError(404, "unknown file");
+    return { name: rest.at(-1)!, mime: mimeOf(rest.at(-1)!), bytes };
+  }
+  if (uri.startsWith("file://")) {
+    const domain = await domainOf(uid);
+    const doc = loadPack(domain).documents.find((d) => `file://${d.file}` === uri);
+    if (!doc) throw new HttpError(404, "unknown file");
+    return { name: doc.file.split("/").pop()!, mime: mimeOf(doc.file), bytes: Buffer.from(readDoc(domain, doc.id), "utf8") };
+  }
+  throw new HttpError(400, "Only files can be downloaded.");
 }
 
 export async function deleteUpload(uid: string, id: number) {

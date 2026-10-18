@@ -6,6 +6,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
+import * as O from "../lib/files/office";
 import { build as buildDrilling } from "../lib/sim/generator";
 import { build as buildLending } from "../lib/domains/lending/generator";
 import { build as buildSales } from "../lib/domains/sales/generator";
@@ -22,14 +24,14 @@ const csv = (head: string[], rows: (string | number)[][]) =>
   [head, ...rows].map((r) => r.map((v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v)).join(",")).join("\n") + "\n";
 const rows = <T,>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
 
-type Files = Record<string, string>;
+type Files = Record<string, string | Buffer>;
 const out = (domain: string, files: Files) => {
   const root = path.join("content", "domains", domain, "sources");
   fs.rmSync(root, { recursive: true, force: true });
   for (const [rel, body] of Object.entries(files)) {
     const p = path.join(root, rel);
     fs.mkdirSync(path.dirname(p), { recursive: true });
-    fs.writeFileSync(p, body.trimStart());
+    fs.writeFileSync(p, typeof body === "string" ? body.trimStart() : body);
   }
   console.log(domain, Object.keys(files).length, "files");
 };
@@ -355,6 +357,107 @@ for (const q of ["Q1", "Q2", "Q3"]) for (const team of ["Strategic", "Enterprise
 for (const [t, body] of [["Multi-year deals", "Book first-year ARR only. Prepay discounts need Finance."], ["Partner-sourced deals", "Tag LeadSource = Partner. Partner deals pay 10% referral, not counted in rep bookings until signed."], ["Renewals", "Renewals are booked at the uplifted ARR; flat renewals still count as bookings for Finance, not for comp."], ["Quote versions", "Only the latest accepted version counts. Supersede older versions before sending a new one."]] as const) sales[`notion/Deal Desk - ${t}.md`] = `# ${t}\n\n${body}\n`;
 models(sales, "keyline", [["win_rate", "select segment, count(*) filter (where stage = 'Closed Won')::float / nullif(count(*) filter (where stage in ('Closed Won', 'Closed Lost')), 0) as win_rate\nfrom SRC'deals'END group by 1"], ["cycle_time", "select deal_id, max(entered_ts) - min(entered_ts) as cycle from SRC'stage_history'END group by 1"], ["quota_attainment", "select rep_id, annual_quota_usd from SRC'reps'END"]]);
 
-out("drilling", drilling);
-out("lending", lending);
-out("sales", sales);
+// ------------------------------------------------------------------ other formats: PDF, Word, Excel, PowerPoint, PNG
+const titleOf = (md: string, fallback: string) => md.match(/^#\s+(.*)/m)?.[1].replace(/\*\*/g, "") ?? fallback;
+const asPdf = (md: string, fallback: string) => O.pdf(titleOf(md, fallback), O.mdBlocks(md).filter((b, i) => !(i === 0 && "h" in b)));
+const asDocx = (md: string, fallback: string) => O.docx(titleOf(md, fallback), O.mdBlocks(md).filter((b, i) => !(i === 0 && "h" in b)));
+function asSlides(md: string, fallback: string): O.Slide[] {
+  const slides: O.Slide[] = [];
+  for (const b of O.mdBlocks(md)) {
+    if ("h" in b) slides.push({ title: b.text, bullets: [] });
+    else {
+      const cur = slides.at(-1) ?? (slides.push({ title: fallback, bullets: [] }), slides[0]);
+      if ("table" in b) cur.bullets.push(...b.table.slice(1, 7).map((r) => r.filter(Boolean).join(" · ")));
+      else cur.bullets.push("li" in b ? b.li : b.p);
+    }
+  }
+  return slides.map((x) => ({ ...x, bullets: x.bullets.slice(0, 7) }));
+}
+const sheetFromCsv = (name: string, text: string): O.Sheet => {
+  const [head = [], ...body] = text.trim().split("\n").map((l) => l.split(","));
+  return { name, rows: [head, ...body.map((r) => r.map((v) => (v !== "" && !Number.isNaN(Number(v)) && !/^0\d/.test(v) ? Number(v) : v)))] };
+};
+const pending: Promise<void>[] = [];
+function chart(files: Files, rel: string, title: string, data: [string, number][], color: string) {
+  const W = 960, H = 540, max = Math.max(...data.map((d) => d[1]), 1), bw = (W - 140) / data.length;
+  const bars = data.map(([l, v], i) => {
+    const h = ((H - 170) * v) / max, x = 90 + i * bw, y = H - 80 - h;
+    return `<rect x="${x + 6}" y="${y}" width="${bw - 12}" height="${h}" rx="6" fill="${color}"/><text x="${x + bw / 2}" y="${H - 52}" font-size="15" text-anchor="middle" fill="#171A35">${l}</text><text x="${x + bw / 2}" y="${y - 8}" font-size="14" text-anchor="middle" fill="#64708B">${Math.round(v).toLocaleString("en-US")}</text>`;
+  }).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Arial, Helvetica, sans-serif"><rect width="100%" height="100%" fill="#F8FAFF"/><text x="40" y="54" font-size="28" font-weight="700" fill="#171A35">${title}</text><line x1="80" y1="${H - 80}" x2="${W - 40}" y2="${H - 80}" stroke="#C9D2E3" stroke-width="2"/>${bars}</svg>`;
+  pending.push(sharp(Buffer.from(svg)).png().toBuffer().then((b) => void (files[rel] = b)));
+}
+const pickKeys = (files: Files, re: RegExp, n = Infinity) => Object.keys(files).filter((k) => re.test(k) && typeof files[k] === "string").slice(0, n);
+
+{
+  const f = buildDrilling().frames as unknown as Record<string, R[]>;
+  // Morning reports as PDFs: the last three report days of every rig.
+  for (const k of pickKeys(drilling, /^wellview\/Daily drilling reports\/.*DDR\.md$/)) {
+    const day3 = /\/(\d{4}-\d{2}-\d{2}) /.exec(k)?.[1] ?? "";
+    if (day3 >= "2024-09-28") drilling[k.replace("Daily drilling reports", "Morning reports (PDF)").replace(/\.md$/, ".pdf")] = asPdf(drilling[k] as string, "Daily drilling report");
+  }
+  for (const k of pickKeys(drilling, /^gdrive\/HSE\/.*\.md$/)) drilling[k.replace(/\.md$/, ".pdf")] = asPdf(drilling[k] as string, "HSE report");
+  for (const k of pickKeys(drilling, /^gdrive\/Engineering\/Programs\/.*\.md$/)) drilling[k.replace(/\.md$/, ".docx")] = asDocx(drilling[k] as string, "Drilling program");
+  drilling["gdrive/Operations/Rig move checklist.docx"] = asDocx(drilling["gdrive/Operations/Rig move checklist.md"] as string, "Rig move checklist");
+  drilling["sap/Work orders 2024.xlsx"] = O.xlsx(pickKeys(drilling, /^sap\/Work orders\/.*\.csv$/).map((k) => sheetFromCsv(k.split("/").pop()!.slice(0, 4), drilling[k] as string)));
+  drilling["dcs/Alarm summary.xlsx"] = O.xlsx(pickKeys(drilling, /^dcs\/Alarm journals\/.*\.csv$/).map((k) => sheetFromCsv(k.split("/").pop()!.slice(0, 4), drilling[k] as string)));
+  drilling["sharepoint/Finance/Monthly job costs 2024.xlsx"] = O.xlsx(pickKeys(drilling, /^sharepoint\/Finance\/Monthly job costs\/.*\.csv$/).map((k) => sheetFromCsv(k.split("/").pop()!.replace(".csv", ""), drilling[k] as string)));
+  drilling["sharepoint/Finance/AFE tracker 2024.xlsx"] = O.xlsx([sheetFromCsv("AFE", drilling["sharepoint/Finance/AFE budgets 2024.csv"] as string), sheetFromCsv("Rate card", drilling["sharepoint/Procurement/Contractor rate card 2024.csv"] as string)]);
+  for (const j of f.jobs.slice(-14)) drilling[`sharepoint/Procurement/Invoices/INV-${String(j.job_id).slice(-5)} ${j.contractor}.pdf`] = O.pdf(`Invoice INV-${String(j.job_id).slice(-5)}`, O.mdBlocks(`**${j.contractor}** · billed to Ridgeline Energy\n\n| Item | Amount |\n|---|---|\n| ${j.job_type} on ${j.wellbore_id} (${j.start_date} to ${j.end_date}) | ${money(j.cost_usd)} |\n| Mobilisation | ${money(j.mobilisation_usd)} |\n| Total | ${money(Number(j.cost_usd) + Number(j.mobilisation_usd))} |\n\nPayment terms: net 45. PO ${int(450000, 459999)}.`));
+  for (const k of pickKeys(drilling, /^files\/Meeting notes\/.*\.md$/, 6)) drilling[k.replace(/\.md$/, ".docx")] = asDocx(drilling[k] as string, "Ops review");
+  const npt = Object.entries(by(f.events.filter((e) => e.event_type === "NPT"), "rig_id")).map(([r, es]) => [r, es.reduce((s2, e) => s2 + Number(e.duration_hr), 0)] as [string, number]).sort();
+  drilling["files/Ops review - September.pptx"] = O.pptx([
+    { title: "Ops review — September 2024", bullets: ["12 rigs, 60 wells, 9 months of data", "Focus: downtime, cost per foot, days vs AFE"] },
+    { title: "NPT hours by rig", bullets: npt.map(([r, h]) => `${r}: ${h.toFixed(1)} h`).slice(0, 7) },
+    { title: "Open questions", bullets: ["Downtime: unplanned only, or all NPT?", "Cost per foot: with or without mobilisation?", "R-07 March duplicates: deduped yet?"] },
+    { title: "Actions", bullets: ["Label Finance vs Ops cost per foot", "Fix R-07 torque sensor", "Convert metric depths before comparing"] },
+  ]);
+  drilling["files/Board update Q3.pptx"] = O.pptx(asSlides(`# Board update — Q3 2024\n\n- Drilling on plan in Permian West and Montney South\n- Two wells over AFE days\n\n## Safety\n\n- Zero lost-time incidents\n- 41 stop-work calls\n\n## Cost\n\n- Cost per foot excludes mobilisation (Finance definition)\n- Ops view includes it for well comparisons`, "Board update"));
+  chart(drilling, "files/Charts/NPT hours by rig.png", "NPT hours by rig, 2024", npt, "#4F46E5");
+  const footage = months.map((m) => [m.slice(5), f.daily_reports.filter((r) => String(r.report_date).startsWith(m)).reduce((s2, r) => s2 + Math.max(0, Number(r.md_end) - Number(r.md_start)), 0)] as [string, number]);
+  chart(drilling, "gdrive/Reports/Footage drilled by month.png", "Footage drilled by month (ft)", footage, "#0E9ACB");
+  chart(drilling, "sharepoint/Finance/Job cost by month.png", "Job cost by month ($k)", months.map((m) => [m.slice(5), f.jobs.filter((j) => String(j.start_date).startsWith(m)).reduce((s2, j) => s2 + Number(j.cost_usd), 0) / 1000] as [string, number]), "#0F9B78");
+}
+
+{
+  const f = buildLending().frames as unknown as Record<string, R[]>;
+  for (const k of pickKeys(lending, /^los\/Loan files\/.*\.md$/, 25)) lending[k.replace("Loan files", "Loan estimates (PDF)").replace(/\.md$/, " - loan estimate.pdf")] = asPdf(lending[k] as string, "Loan estimate");
+  for (const k of pickKeys(lending, /^gdrive\/Retail\/Branch reviews\/.*\.md$/)) lending[k.replace(/\.md$/, ".docx")] = asDocx(lending[k] as string, "Branch review");
+  for (const k of pickKeys(lending, /^confluence\/.*\.md$/)) lending[k.replace(/^confluence\//, "confluence/PDF exports/").replace(/\.md$/, ".pdf")] = asPdf(lending[k] as string, "Confluence page");
+  lending["ledger/Funding report 2024.xlsx"] = O.xlsx(pickKeys(lending, /^ledger\/Funding reports\/.*\.csv$/).map((k) => sheetFromCsv(k.split("/").pop()!.replace(".csv", ""), lending[k] as string)));
+  lending["lockdesk/Rate sheets (last 5 days).xlsx"] = O.xlsx(pickKeys(lending, /^lockdesk\/Rate sheets\/.*\.csv$/, 5).map((k) => sheetFromCsv(k.split("/").pop()!.slice(0, 10), lending[k] as string)));
+  lending["sharepoint/Finance/Branch P&L 2024.xlsx"] = O.xlsx(pickKeys(lending, /^sharepoint\/Finance\/Branch P&L\/.*\.csv$/).map((k) => sheetFromCsv(k.split("/").pop()!.slice(0, 2), lending[k] as string)));
+  lending["sharepoint/Finance/Margin review Q3.pptx"] = O.pptx([
+    { title: "Margin review — Q3 2024", bullets: ["Gain on sale vs all-in margin", "Investor mix shift toward private buyers"] },
+    { title: "Two definitions", bullets: ["Finance: gain on sale + fees − origination cost", "Capital Markets: gain on sale only"] },
+    { title: "By investor", bullets: Object.entries(by(f.fundings, "investor")).map(([inv, fs2]) => `${inv}: ${fs2.length} loans, ${money(fs2.reduce((s2, x) => s2 + Number(x.gain_on_sale_usd), 0))} gain on sale`) },
+  ]);
+  for (const a of f.applications.filter((x) => x.status === "Funded").slice(-12)) lending[`los/Closing disclosures/${a.app_id} closing disclosure.pdf`] = O.pdf(`Closing disclosure ${a.app_id}`, O.mdBlocks(`| | |\n|---|---|\n| Borrower | ${a.borrower_ref} |\n| Product | ${a.product} |\n| Loan amount | ${money(a.loan_amount)} |\n| LTV | ${a.ltv}% |\n| Channel | ${a.channel} |\n\nThis is a demo document generated for the AI Context Database.`));
+  for (const k of pickKeys(lending, /^files\/Meeting notes\/.*\.md$/, 6)) lending[k.replace(/\.md$/, ".docx")] = asDocx(lending[k] as string, "Pipeline huddle");
+  lending["files/Pipeline huddle deck.pptx"] = O.pptx(asSlides(`# Pipeline huddle\n\n- Pull-through counts the latest lock only\n- Wholesale is Broker since April\n\n## Phoenix\n\n- 14 files in underwriting > 5 days\n- Contract underwriter starts Monday\n\n## Actions\n\n- Report expired vs relocked separately\n- Fix B-07/B-08 loan amounts entered in thousands`, "Pipeline huddle"));
+  chart(lending, "files/Charts/Applications by month.png", "Applications by month", months.map((m) => [m.slice(5), f.applications.filter((a) => String(a.app_date).startsWith(m)).length] as [string, number]), "#4F46E5");
+  chart(lending, "gdrive/Reports/Funded volume by branch.png", "Funded loans by branch", Object.entries(by(f.applications.filter((a) => a.status === "Funded"), "branch_id")).sort().map(([b, xs]) => [b, xs.length] as [string, number]), "#0F9B78");
+  chart(lending, "sharepoint/Finance/Gain on sale by investor.png", "Gain on sale by investor ($k)", Object.entries(by(f.fundings, "investor")).map(([inv, xs]) => [inv.split(" ")[0], xs.reduce((s2, x) => s2 + Number(x.gain_on_sale_usd), 0) / 1000] as [string, number]), "#7C4DFF");
+}
+
+{
+  const f = buildSales().frames as unknown as Record<string, R[]>;
+  for (const k of pickKeys(sales, /^cpq\/Quotes\/.*\.md$/, 25)) sales[k.replace("Quotes", "Quote PDFs").replace(/\.md$/, ".pdf")] = asPdf(sales[k] as string, "Quote");
+  for (const k of pickKeys(sales, /^crm\/Account plans\/.*\.md$/, 15)) sales[k.replace(/\.md$/, ".docx")] = asDocx(sales[k] as string, "Account plan");
+  for (const k of pickKeys(sales, /^gdrive\/RevOps\/QBRs\/.*\.md$/)) sales[k.replace(/\.md$/, ".pptx")] = O.pptx(asSlides(sales[k] as string, "QBR"));
+  for (const k of pickKeys(sales, /^notion\/.*\.md$/)) sales[k.replace(/^notion\//, "notion/PDF exports/").replace(/\.md$/, ".pdf")] = asPdf(sales[k] as string, "Notion page");
+  sales["sharepoint/Finance/Bookings FY2024.xlsx"] = O.xlsx(pickKeys(sales, /^sharepoint\/Finance\/Bookings\/.*\.csv$/).map((k) => sheetFromCsv(k.split("/").pop()!.replace(".csv", ""), sales[k] as string)));
+  sales["sharepoint/Sales Ops/Commission calculator.xlsx"] = O.xlsx([sheetFromCsv("September", sales["sharepoint/Sales Ops/Commission statements Sep.csv"] as string), sheetFromCsv("Ramp", sales["hris/Ramp schedule.csv"] as string)]);
+  for (const d of f.deals.filter((x) => x.stage === "Closed Won").slice(-12)) sales[`cpq/Signed order forms/${d.deal_id} order form.pdf`] = O.pdf(`Order form ${d.deal_id}`, O.mdBlocks(`Customer ${d.account_id} · ${d.deal_type} · signed ${d.close_date}\n\n| Item | Amount |\n|---|---|\n| Subscription (annual) | ${money(Number(d.amount_usd) - Number(d.services_usd ?? 0))} |\n| Professional services | ${money(d.services_usd ?? 0)} |\n| Total | ${money(d.amount_usd)} |\n\nThis is a demo document generated for the AI Context Database.`));
+  for (const k of pickKeys(sales, /^files\/Meeting notes\/.*\.md$/, 6)) sales[k.replace(/\.md$/, ".docx")] = asDocx(sales[k] as string, "Forecast call");
+  sales["files/Board deck Q3.pptx"] = O.pptx(asSlides(`# Board deck — Q3 2024\n\n- Two bookings numbers: Finance (ARR, services excluded) and Sales comp\n\n## Pipeline\n\n- Coverage 2.8x for Q4\n- SMB Velocity tracked separately since May\n\n## Asks\n\n- Agree on one bookings definition for external reporting`, "Board deck"));
+  chart(sales, "files/Charts/Deals created by month.png", "Deals created by month", months.map((m) => [m.slice(5), f.deals.filter((d) => String(d.created_date).startsWith(m)).length] as [string, number]), "#4F46E5");
+  chart(sales, "gdrive/Reports/Closed-won by segment.png", "Closed-won deals by segment", Object.entries(by(f.deals.filter((d) => d.stage === "Closed Won"), "segment")).map(([sg, xs]) => [sg, xs.length] as [string, number]), "#E0457A");
+  chart(sales, "sharepoint/Finance/Won ARR by team.png", "Won amount by team ($k)", Object.entries(by(f.deals.filter((d) => d.stage === "Closed Won").map((d) => ({ ...d, team: f.reps.find((r) => r.rep_id === d.rep_id)?.team })), "team")).map(([t, xs]) => [t, xs.reduce((s2, d) => s2 + Number(d.amount_usd), 0) / 1000] as [string, number]), "#D97F00");
+}
+
+Promise.all(pending).then(() => {
+  out("drilling", drilling);
+  out("lending", lending);
+  out("sales", sales);
+});

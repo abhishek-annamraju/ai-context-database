@@ -1,0 +1,59 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [7 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 1014 >>
+stream
+BT
+/F2 18 Tf 1 0 0 1 50 742 Tm (Daily drilling report DR000949) Tj
+/F3 8 Tf 1 0 0 1 50 726 Tm (                                            ) Tj
+/F3 8 Tf 1 0 0 1 50 715 Tm (Rig             R-04 Prairie Hawk           ) Tj
+/F3 8 Tf 1 0 0 1 50 704 Tm (Wellbore        W-020-MB - Montney 020 \(Mont) Tj
+/F3 8 Tf 1 0 0 1 50 693 Tm (Report day      2024-09-30 06:00 -> next day ) Tj
+/F3 8 Tf 1 0 0 1 50 682 Tm (Depth           8,112.5 -> 8,309.2 ft MD \(196) Tj
+/F3 8 Tf 1 0 0 1 50 671 Tm (Drilling hours  13.26                       ) Tj
+/F3 8 Tf 1 0 0 1 50 660 Tm (NPT hours       3.5                         ) Tj
+/F3 8 Tf 1 0 0 1 50 649 Tm (Status          Drilling ahead              ) Tj
+/F2 13 Tf 1 0 0 1 50 627 Tm (Events) Tj
+/F1 10 Tf 1 0 0 1 50 614 Tm ( -  23:00-02:30 NPT - Waiting on Weather \(3.5 h, Operator\): High winds, crane ops suspended) Tj
+/F1 10 Tf 1 0 0 1 50 598 Tm (Signed: night and day toolpushers, Prairie Hawk.) Tj
+/F1 8 Tf 1 0 0 1 50 36 Tm (Daily drilling report DR000949 - page 1 of 1) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Title (Daily drilling report DR000949) /Producer (AI Context Database demo) >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000415 00000 n 
+0000001481 00000 n 
+0000001627 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R /Info 8 0 R >>
+startxref
+1725
+%%EOF

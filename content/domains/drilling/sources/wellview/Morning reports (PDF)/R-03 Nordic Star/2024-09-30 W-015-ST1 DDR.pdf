@@ -1,0 +1,59 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [7 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 940 >>
+stream
+BT
+/F2 18 Tf 1 0 0 1 50 742 Tm (Daily drilling report DR000706) Tj
+/F3 8 Tf 1 0 0 1 50 726 Tm (                                            ) Tj
+/F3 8 Tf 1 0 0 1 50 715 Tm (Rig             R-03 Nordic Star            ) Tj
+/F3 8 Tf 1 0 0 1 50 704 Tm (Wellbore        W-015-ST1 - Haltenbanken 015) Tj
+/F3 8 Tf 1 0 0 1 50 693 Tm (Report day      2024-09-30 06:00 -> next day ) Tj
+/F3 8 Tf 1 0 0 1 50 682 Tm (Depth           3,320.9 -> 3,414.8 ft MD \(93.) Tj
+/F3 8 Tf 1 0 0 1 50 671 Tm (Drilling hours  14.16                       ) Tj
+/F3 8 Tf 1 0 0 1 50 660 Tm (NPT hours       2.5                         ) Tj
+/F3 8 Tf 1 0 0 1 50 649 Tm (Status          Drilling ahead              ) Tj
+/F2 13 Tf 1 0 0 1 50 627 Tm (Events) Tj
+/F1 10 Tf 1 0 0 1 50 614 Tm ( -  No events logged.) Tj
+/F1 10 Tf 1 0 0 1 50 598 Tm (Signed: night and day toolpushers, Nordic Star.) Tj
+/F1 8 Tf 1 0 0 1 50 36 Tm (Daily drilling report DR000706 - page 1 of 1) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Title (Daily drilling report DR000706) /Producer (AI Context Database demo) >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000415 00000 n 
+0000001406 00000 n 
+0000001552 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R /Info 8 0 R >>
+startxref
+1650
+%%EOF

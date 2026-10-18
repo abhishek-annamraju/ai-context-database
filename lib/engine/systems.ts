@@ -7,6 +7,7 @@
 import { q } from "../db";
 import { sourceFiles, type DomainPack, type SourceFile, type SourceSystem } from "../content";
 import type { Catalog } from "./catalog";
+import { isBinaryPreviewable, previewBytes, previewText, type FilePreview } from "../files/preview";
 
 export interface SystemEntry {
   uri: string;
@@ -118,42 +119,16 @@ export function resolveTable(pack: DomainPack, cat: Catalog, uri: string): { tab
   return { table: it.table, latest };
 }
 
-/** A small CSV/TSV reader for uploaded files: quoted fields, commas inside quotes, doubled quotes. */
-export function parseDelimited(text: string, sep = text.split("\n")[0].includes("\t") ? "\t" : ","): string[][] {
-  const out: string[][] = [];
-  let row: string[] = [], cell = "", quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') (cell += '"'), i++;
-      else if (c === '"') quoted = false;
-      else cell += c;
-    } else if (c === '"') quoted = true;
-    else if (c === sep) row.push(cell), (cell = "");
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++;
-      row.push(cell), out.push(row), (row = []), (cell = "");
-    } else cell += c;
-  }
-  if (cell || row.length) row.push(cell), out.push(row);
-  return out.filter((r) => r.some((x) => x.trim()));
-}
+export { parseDelimited, previewText } from "../files/preview";
 
 const TEXT = /^(text\/|application\/(json|xml|yaml|x-yaml|csv|sql|x-ndjson))/;
 const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|ya?ml|xml|sql|log|ini|toml|las|html?)$/i;
-/** Uploads we can show as text. Everything else is kept as a listing with its size and type. */
+/** Uploads we can show as text. */
 export const isTextual = (name: string, mime: string) => TEXT.test(mime) || TEXT_EXT.test(name);
+export { isBinaryPreviewable };
 
-/** Preview text by its file name: delimited files as a table, anything else as text. */
-export function previewText(name: string, text: string, mime = ""): { columns?: string[]; rows?: unknown[][]; rowCount?: number; text?: string } {
-  if (/\.(csv|tsv)$/i.test(name) || /csv|tab-separated/.test(mime)) {
-    const [head, ...body] = parseDelimited(text);
-    if (head) return { columns: head, rows: body.slice(0, 50), rowCount: body.length };
-  }
-  return { text };
-}
-
-export function previewUpload(u: Upload): { columns?: string[]; rows?: unknown[][]; rowCount?: number; text?: string; note?: string } {
-  if (u.content === null) return { note: `${u.mime || "This file type"} can't be previewed here. It's stored with its name and size.` };
-  return previewText(u.name, u.content, u.mime);
+export function previewUpload(u: Upload & { data?: Buffer | null }): FilePreview {
+  if (u.content !== null) return previewText(u.name, u.content, u.mime);
+  if (u.data) return previewBytes(u.name, u.data);
+  return { note: `${u.mime || "This file type"} can't be previewed here. It's stored with its name and size.` };
 }

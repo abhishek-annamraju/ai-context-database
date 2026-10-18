@@ -117,10 +117,11 @@ export function sourceFiles(domain: string): SourceFile[] {
 }
 
 /** Read one listed source file. Only files that `sourceFiles` lists can be read. */
-export function readSourceFile(domain: string, system: string, rel: string): string | null {
+export function readSourceBytes(domain: string, system: string, rel: string): Buffer | null {
   const f = sourceFiles(domain).find((x) => x.system === system && x.rel === rel);
-  return f ? fs.readFileSync(path.join(CONTENT, "domains", domain, "sources", system, ...rel.split("/")), "utf8") : null;
+  return f ? fs.readFileSync(path.join(CONTENT, "domains", domain, "sources", system, ...rel.split("/"))) : null;
 }
+export const readSourceFile = (domain: string, system: string, rel: string) => readSourceBytes(domain, system, rel)?.toString("utf8") ?? null;
 
 export function docPath(domain: string, doc: DocMeta): string {
   return path.join(CONTENT, "domains", domain, doc.file);

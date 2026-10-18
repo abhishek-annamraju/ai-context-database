@@ -324,6 +324,22 @@ test("Step 2 browses systems by connector: tables with rows and columns, live fe
   await page.getByRole("button", { name: /R-03 crew handover notes/ }).click();
   await expect(page.getByText(/Mud pump 2 liner leak/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0);
+  await page.getByRole("button", { name: /Board update Q3\.pptx/ }).click();
+  await expect(page.getByText("PowerPoint deck · 3 slides")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Slide 2: Safety/ })).toBeVisible();
+  await page.getByRole("button", { name: /NPT hours by rig\.png/ }).click();
+  await expect(page.getByRole("img", { name: /NPT hours by rig/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download" })).toHaveAttribute("href", /download=1/);
+
+  await page.getByRole("button", { name: /Finance & Ops SharePoint/ }).click();
+  await page.getByRole("button", { name: /Monthly job costs 2024\.xlsx/ }).click();
+  await expect(page.getByText(/Excel workbook · 9 sheets/)).toBeVisible();
+  await page.getByRole("tab", { name: "2024-03" }).click();
+  await expect(page.getByRole("tab", { name: "2024-03" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: /INV-\d+ .*\.pdf/ }).first().click();
+  await expect(page.getByText(/PDF · 1 page/)).toBeVisible();
+  await expect(page.getByText(/Payment terms: net 45/)).toBeVisible();
+
   await page.getByRole("button", { name: /^Slack/ }).click();
   await page.getByRole("button", { name: /#rig-ops/ }).click();
   await expect(page.getByText(/R-07 is back on bottom/)).toBeVisible();

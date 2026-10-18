@@ -20,7 +20,18 @@ interface Preview {
   text?: string;
   note?: string;
   mime?: string;
+  markdown?: boolean;
+  sheets?: { name: string; columns: string[]; rows: unknown[][]; rowCount: number }[];
+  image?: boolean;
+  format?: string;
 }
+
+const EXT_BADGE: Record<string, string> = {
+  pdf: "bg-tint-rose-ink", docx: "bg-tint-indigo-ink", xlsx: "bg-tint-teal-ink", pptx: "bg-tint-amber-ink", png: "bg-tint-violet-ink",
+  csv: "bg-tint-teal-solid", md: "bg-ink-soft", json: "bg-tint-cyan-ink", sql: "bg-tint-cyan-ink", las: "bg-tint-amber-solid",
+};
+const extOf = (name: string) => name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? "";
+const rawUrl = (uri: string, download = false) => `/api/sources/raw?uri=${encodeURIComponent(uri)}${download ? "&download=1" : ""}`;
 interface View { terms: string[]; fromProfile: boolean; uncovered: string[]; systems: SystemView[] }
 
 const KIND: Record<SystemKind, { icon: string; tint: number; label: string }> = {
@@ -172,7 +183,9 @@ const SystemPanel = forwardRef<HTMLElement, { system: SystemView; onChanged: () 
                 <li key={e.uri}>
                   <button onClick={() => setSel(e)} aria-current={sel?.uri === e.uri ? "true" : undefined}
                     className={cx("flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left", sel?.uri === e.uri ? "bg-brand-soft ring-1 ring-brand" : "hover:bg-paper")}>
-                    <Icon name={e.kind === "table" || /\.(csv|tsv|parquet)$/i.test(e.name) ? "table" : /\.(json|ya?ml|sql|las)$/i.test(e.name) ? "code" : e.name.startsWith("#") ? "chat" : "file"} className={cx("mt-0.5 h-4 w-4 shrink-0", t.ink)} />
+                    {e.kind === "table" ? <Icon name="table" className={cx("mt-0.5 h-4 w-4 shrink-0", t.ink)} /> : (
+                      <span aria-hidden className={cx("mt-0.5 w-10 shrink-0 rounded px-1 py-0.5 text-center text-[9px] font-bold uppercase text-white", EXT_BADGE[extOf(e.path ?? e.name) || extOf(e.name)] ?? "bg-ink-faint")}>{(extOf(e.path ?? e.name) || extOf(e.name)).slice(0, 4) || "file"}</span>
+                    )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-ink">{e.name}</span>
                       {e.path && e.path !== e.name && <span className="block truncate text-xs text-ink-soft">{e.path}</span>}
@@ -216,9 +229,13 @@ function EntryPreview({ entry, canDelete, onDeleted }: { entry: SystemEntry; can
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h3 className="min-w-0 flex-1 truncate font-semibold text-ink">{entry.name}</h3>
         {entry.live && <Button variant="secondary" onClick={load}><Icon name="refresh" className="h-4 w-4" />Refresh</Button>}
+        {entry.kind !== "table" && !entry.uri.startsWith("s3://") && (
+          <a href={rawUrl(entry.uri, true)} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-brand/25 bg-white px-3.5 text-sm font-medium text-ink hover:bg-brand-soft"><Icon name="download" className="h-4 w-4" />Download</a>
+        )}
         {canDelete && <Button variant="danger" onClick={remove}><Icon name="trash" className="h-4 w-4" />Remove</Button>}
       </div>
-      <code className="mb-3 block break-all text-xs text-ink-soft">{entry.uri}</code>
+      <code className="mb-1 block break-all text-xs text-ink-soft">{entry.uri}</code>
+      {p?.format && <p className="mb-3 text-sm font-medium text-ink">{p.format}</p>}
       <ErrorNote error={error} />
       {!p && !error ? <Spinner /> : p && (
         p.rows ? (
@@ -233,7 +250,12 @@ function EntryPreview({ entry, canDelete, onDeleted }: { entry: SystemEntry; can
             )}
             <DataTable columns={p.columns ?? []} rows={p.rows} max={25} />
           </>
-        ) : p.text !== undefined && /\.(md|markdown)$/i.test(entry.uri) ? (
+        ) : p.sheets ? (
+          <Workbook sheets={p.sheets} />
+        ) : p.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={rawUrl(entry.uri)} alt={`${entry.name} (chart)`} className="max-h-[560px] w-full rounded-lg border border-paper-line object-contain" />
+        ) : p.text !== undefined && (p.markdown || /\.(md|markdown)$/i.test(entry.uri)) ? (
           <div className="max-h-[600px] overflow-auto rounded-lg border border-paper-line p-4"><Markdown text={p.text} /></div>
         ) : p.text !== undefined ? (
           <pre className="max-h-[520px] overflow-auto whitespace-pre-wrap rounded-lg bg-paper p-4 text-sm leading-relaxed text-ink">{p.text}</pre>
@@ -241,6 +263,21 @@ function EntryPreview({ entry, canDelete, onDeleted }: { entry: SystemEntry; can
           <p className="rounded-lg bg-paper p-4 text-sm text-ink">{p.note}</p>
         )
       )}
+    </div>
+  );
+}
+
+function Workbook({ sheets }: { sheets: NonNullable<Preview["sheets"]> }) {
+  const [i, setI] = useState(0);
+  const sh = sheets[i];
+  return (
+    <div>
+      <div role="tablist" aria-label="Sheets" className="mb-3 flex flex-wrap gap-1.5">
+        {sheets.map((x, j) => (
+          <button key={x.name + j} role="tab" aria-selected={i === j} onClick={() => setI(j)} className={cx("min-h-[36px] rounded-lg border px-3 text-sm", i === j ? "border-tint-teal-solid bg-tint-teal-soft font-semibold text-tint-teal-ink" : "border-paper-line bg-white text-ink hover:bg-paper")}>{x.name}</button>
+        ))}
+      </div>
+      {sh && <><p className="mb-2 text-sm text-ink">{sh.rowCount.toLocaleString("en-US")} rows · {sh.columns.length} columns</p><DataTable columns={sh.columns} rows={sh.rows} max={25} /></>}
     </div>
   );
 }
@@ -277,7 +314,7 @@ function Uploader({ onUploaded }: { onUploaded: () => void }) {
         className={cx("flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed px-3 py-5 text-center text-sm", drag ? "border-brand bg-brand-soft" : "border-paper-edge bg-paper hover:border-brand/50")}>
         <Icon name="upload" className="h-6 w-6 text-brand" />
         <span className="font-medium text-ink">{busy ? "Uploading…" : "Drop files here or choose files"}</span>
-        <span className="text-xs text-ink-soft">CSV, TSV, Markdown, text, JSON or YAML show their contents. Up to 2 MB each.</span>
+        <span className="text-xs text-ink-soft">PDF, Word, Excel, PowerPoint, images, CSV and text files open here. Up to 2 MB each.</span>
         <input ref={input} type="file" multiple className="sr-only" onChange={(e) => send(e.target.files)} aria-label="Upload files" />
       </label>
       <ErrorNote error={error} />

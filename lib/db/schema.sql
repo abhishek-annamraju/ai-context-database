@@ -195,3 +195,4 @@ CREATE TABLE IF NOT EXISTS ctx.uploads (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS uploads_workspace ON ctx.uploads (workspace_id, created_at DESC);
+ALTER TABLE ctx.uploads ADD COLUMN IF NOT EXISTS data bytea;
