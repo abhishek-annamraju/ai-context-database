@@ -1,0 +1,2147 @@
+# Industry library: metrics for B2B sales. Extends model.yaml; domain knowledge only.
+- id: metric.open_pipeline_amount
+  name: Open pipeline amount
+  description: Total value of active opportunities; the basic measure of future bookings capacity.
+  formula: sum of first-year amount of open deals in Discovery to Negotiation, excluding stale deals
+  grain: team / day
+  unit: USD
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [field.deal_amount_usd, field.stage, rule.stale_pipeline, rule.open_pipeline_stage_set]
+- id: metric.open_pipeline_count
+  name: Open deal count
+  description: Number of active opportunities, used alongside amount to spot reliance on a few large deals.
+  formula: count of distinct open deals in Discovery to Negotiation, excluding stale deals
+  grain: team / day
+  unit: deals
+  direction: higher_is_better
+  owner_role: revops
+  topic: pipeline
+  depends_on: [rule.distinct_deals, rule.open_pipeline_stage_set]
+- id: metric.qualified_pipeline_amount
+  name: Qualified pipeline amount
+  description: Pipeline that has passed qualification; the basis for coverage targets.
+  formula: sum of amount of open deals in Evaluation, Proposal or Negotiation closing in the quarter
+  grain: team / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.qualified_pipeline_definition, field.deal_amount_usd]
+- id: metric.weighted_pipeline
+  name: Weighted pipeline
+  description: Probability-adjusted expected value of open pipeline, a simple statistical forecast.
+  formula: sum over open deals of amount × stage default probability
+  grain: team / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.weighted_pipeline_convention, rule.stage_probability_mapping]
+- id: metric.pipeline_coverage_ratio
+  name: Pipeline coverage ratio
+  description: How many dollars of pipeline exist per dollar of quota still to close; target band about 3x.
+  formula: open pipeline closing in the quarter ÷ (quota for the quarter − bookings closed to date)
+  grain: rep / quarter
+  unit: x
+  direction: target_band
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.coverage_uses_remaining_quota, metric.open_pipeline_amount, metric.quota_attainment]
+- id: metric.starting_pipeline_coverage
+  name: Starting pipeline coverage
+  description: Coverage at the moment the quarter opens, the strongest early predictor of attainment.
+  formula: qualified pipeline closing in the quarter at the start-of-quarter snapshot ÷ quarterly quota
+  grain: team / quarter
+  unit: x
+  direction: target_band
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.starting_pipeline_snapshot, metric.qualified_pipeline_amount]
+- id: metric.next_quarter_coverage
+  name: Next-quarter coverage
+  description: Tracks whether next quarter's pipeline is being built in time.
+  formula: qualified pipeline closing next quarter ÷ next quarter's quota
+  grain: team / week
+  unit: x
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [metric.qualified_pipeline_amount]
+- id: metric.pipeline_created_amount
+  name: Pipeline created
+  description: New qualified pipeline generated in a period; the leading input to future bookings.
+  formula: sum of amount of deals created in the period that reached Evaluation
+  grain: team / month
+  unit: USD
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [field.deal_amount_usd, rule.qualified_pipeline_definition]
+- id: metric.pipeline_created_count
+  name: Opportunities created
+  description: Volume of new opportunities, regardless of qualification.
+  formula: count of distinct deals created in the period
+  grain: team / month
+  unit: deals
+  direction: higher_is_better
+  owner_role: revops
+  topic: pipeline
+  depends_on: [rule.distinct_deals]
+- id: metric.pipeline_generation_attainment
+  name: Pipeline generation attainment
+  description: Progress against the target for pipeline needed next quarter.
+  formula: qualified pipeline created in the quarter ÷ pipeline generation target
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [metric.pipeline_created_amount, rule.pipeline_generation_target]
+- id: metric.pipeline_by_source_mix
+  name: Pipeline source mix
+  description: Share of new pipeline from each origin, used to balance inbound, outbound and partner investment.
+  formula: pipeline created from a source ÷ total pipeline created
+  grain: source / quarter
+  unit: '%'
+  direction: target_band
+  owner_role: marketing
+  topic: pipeline
+  depends_on: [metric.pipeline_created_amount, field.lead_source]
+- id: metric.pipeline_velocity
+  name: Pipeline velocity
+  description: Expected dollars closed per day from the current funnel; combines volume, size, conversion and speed.
+  formula: (qualified open deals × average deal size × win rate) ÷ average sales cycle days
+  grain: team / quarter
+  unit: USD/day
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [term.win_rate, term.sales_cycle, metric.average_deal_size]
+- id: metric.avg_days_in_stage
+  name: Average days in stage
+  description: How long deals sit in each stage; rising values signal stalls.
+  formula: average of days between entering and exiting a stage for deals that exited it in the period
+  grain: stage / quarter
+  unit: days
+  direction: lower_is_better
+  owner_role: revops
+  topic: pipeline
+  depends_on: [rule.stage_history_source_of_truth]
+- id: metric.open_deal_age
+  name: Average open deal age
+  description: Age of the open book; an ageing pipeline converts poorly.
+  formula: average of days since created date across open deals
+  grain: team / day
+  unit: days
+  direction: lower_is_better
+  owner_role: revops
+  topic: pipeline
+  depends_on: [rule.created_date_immutable]
+- id: metric.aged_deal_share
+  name: Aged deal share
+  description: Proportion of pipeline exceeding twice the normal time in stage.
+  formula: open deals flagged by the stage aging alert ÷ open deals
+  grain: team / week
+  unit: '%'
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.stage_age_alert, metric.open_pipeline_count]
+- id: metric.stale_pipeline_share
+  name: Stale pipeline share
+  description: How much nominally open pipeline is actually inactive.
+  formula: amount of open deals meeting the stale definition ÷ amount of all open-stage deals before stale exclusion
+  grain: team / week
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: pipeline
+  depends_on: [rule.stale_pipeline]
+- id: metric.slipped_deal_rate
+  name: Slipped deal rate
+  description: Share of planned deals that moved to a later quarter.
+  formula: deals that slipped out of the quarter ÷ deals in the quarter at the start-of-quarter snapshot
+  grain: team / quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.slipped_deal_definition]
+- id: metric.slipped_pipeline_amount
+  name: Slipped pipeline amount
+  description: Dollar value of deals pushed out of the quarter they were planned in.
+  formula: sum of amount of deals that slipped out of the quarter
+  grain: team / quarter
+  unit: USD
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.slipped_deal_definition]
+- id: metric.average_push_count
+  name: Average close date pushes
+  description: How often reps move close dates; a measure of forecast discipline.
+  formula: total close date changes to a later date ÷ deals closed in the period
+  grain: rep / quarter
+  unit: pushes
+  direction: lower_is_better
+  owner_role: revops
+  topic: pipeline
+  depends_on: [field.close_date, rule.field_history_tracking]
+- id: metric.pulled_in_amount
+  name: Pulled-in pipeline
+  description: Late in-quarter acceleration; useful but often discount-driven.
+  formula: sum of amount of deals whose close date moved into the current quarter after week 4
+  grain: team / quarter
+  unit: USD
+  direction: target_band
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.pushed_into_quarter_flag]
+- id: metric.pipeline_waterfall_net_change
+  name: Net pipeline change
+  description: Explains how the pipeline moved over a period by component.
+  formula: ending open pipeline − starting open pipeline (= created + pulled in + increases − won − lost − pushed
+    out − decreases)
+  grain: team / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [metric.open_pipeline_amount, rule.starting_pipeline_snapshot]
+- id: metric.commit_amount
+  name: Commit forecast
+  description: The number the team is committing to deliver this quarter.
+  formula: closed-won bookings to date + amount of open deals in Commit for the quarter
+  grain: team / week
+  unit: USD
+  direction: target_band
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.commit_criteria, metric.bookings]
+- id: metric.best_case_amount
+  name: Best case forecast
+  description: Upper end of the realistic outcome range.
+  formula: commit forecast + amount of open deals in Best Case for the quarter
+  grain: team / week
+  unit: USD
+  direction: target_band
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.best_case_criteria, metric.commit_amount]
+- id: metric.forecast_accuracy
+  name: Forecast accuracy
+  description: How close the forecast call at a given week was to the final result.
+  formula: 1 − abs(actual bookings − week-N forecast call) ÷ actual bookings
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [metric.bookings, rule.forecast_snapshot_immutable]
+- id: metric.forecast_bias
+  name: Forecast bias
+  description: Signed error that shows systematic over- or under-calling; target near zero.
+  formula: (week-N forecast call − actual bookings) ÷ actual bookings
+  grain: team / quarter
+  unit: '%'
+  direction: target_band
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [metric.bookings, rule.forecast_snapshot_immutable]
+- id: metric.commit_conversion_rate
+  name: Commit conversion rate
+  description: How reliable Commit is as a category; should be 90% or more.
+  formula: amount of week-3 Commit deals that closed won in the quarter ÷ amount in Commit at week 3
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.commit_criteria]
+- id: metric.best_case_conversion_rate
+  name: Best case conversion rate
+  description: Typical yield of upside deals, used to set realistic upside expectations.
+  formula: amount of week-3 Best Case deals that closed won in the quarter ÷ amount in Best Case at week 3
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.best_case_criteria]
+- id: metric.manager_override_delta
+  name: Manager override delta
+  description: Size and direction of judgment the manager adds on top of rep calls.
+  formula: manager forecast call − sum of rep forecast calls
+  grain: manager / week
+  unit: USD
+  direction: target_band
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.manager_override_recorded]
+- id: metric.forecast_submission_compliance
+  name: Forecast submission compliance
+  description: Discipline of the forecast process.
+  formula: forecasts submitted by the deadline ÷ forecasts due
+  grain: team / week
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: pipeline
+  depends_on: [rule.forecast_submission_cadence]
+- id: metric.gap_to_plan
+  name: Gap to plan
+  description: Dollars still needed beyond what is closed or committed.
+  formula: quarterly quota − (bookings to date + commit open amount)
+  grain: team / quarter
+  unit: USD
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [metric.commit_amount, metric.quota_attainment]
+- id: metric.late_stage_pipeline_share
+  name: Late-stage pipeline share
+  description: Maturity of the pipeline; too low late in the quarter signals a miss.
+  formula: amount in Proposal or Negotiation ÷ open pipeline amount
+  grain: team / quarter
+  unit: '%'
+  direction: target_band
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.late_stage_definition, metric.open_pipeline_amount]
+- id: metric.next_step_compliance
+  name: Next step compliance
+  description: Hygiene measure of whether deals have a planned next action.
+  formula: open deals in Evaluation or later with a valid next step and date within 14 days ÷ open deals in Evaluation
+    or later
+  grain: team / week
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: pipeline
+  depends_on: [rule.next_step_required]
+- id: metric.past_due_close_date_share
+  name: Past-due close date share
+  description: Share of open deals with impossible close dates.
+  formula: open deals with close date before today ÷ open deals
+  grain: team / week
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: pipeline
+  depends_on: [rule.past_close_date_open_deal]
+- id: metric.pipeline_per_rep
+  name: Pipeline per ramped rep
+  description: Average pipeline each productive rep is carrying.
+  formula: qualified open pipeline ÷ number of fully ramped reps
+  grain: team / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [metric.qualified_pipeline_amount, rule.new_hire_quota_ramp]
+- id: metric.pipeline_concentration_top10
+  name: Top-10 deal concentration
+  description: Dependence of the forecast on a handful of deals.
+  formula: amount of the 10 largest open deals closing in the quarter ÷ open pipeline closing in the quarter
+  grain: team / quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [metric.open_pipeline_amount]
+- id: metric.in_quarter_create_close_share
+  name: Create-and-close in quarter share
+  description: How much of the number comes from deals not in starting pipeline.
+  formula: bookings from deals created and closed in the same quarter ÷ total bookings
+  grain: team / quarter
+  unit: '%'
+  direction: target_band
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [metric.bookings, rule.starting_pipeline_snapshot]
+- id: metric.starting_pipeline_conversion
+  name: Starting pipeline conversion
+  description: Yield of the pipeline that existed when the quarter began; used to set coverage targets.
+  formula: closed-won amount from deals in the start-of-quarter snapshot ÷ starting qualified pipeline amount
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.starting_pipeline_snapshot]
+- id: metric.renewal_pipeline_amount
+  name: Renewal pipeline
+  description: ARR up for renewal in the period, the base for renewal and gross retention forecasting.
+  formula: sum of expiring ARR on renewal opportunities with end dates in the period
+  grain: team / quarter
+  unit: USD
+  direction: target_band
+  owner_role: finance_analyst
+  topic: pipeline
+  depends_on: [rule.renewal_pipeline_separate]
+- id: metric.deal_review_coverage
+  name: Large deal review coverage
+  description: Whether big deals are being inspected as the policy requires.
+  formula: large open deals reviewed in the last 14 days ÷ open deals at or above the review threshold
+  grain: team / fortnight
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.deal_review_threshold]
+- id: metric.pipeline_hygiene_score
+  name: Pipeline hygiene score
+  description: Composite data quality score for the pipeline used in forecasting.
+  formula: open deals passing all hygiene checks (close date, amount, next step, stage criteria) ÷ open deals
+  grain: team / week
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: pipeline
+  depends_on: [rule.weekly_pipeline_scrub, metric.next_step_compliance, metric.past_due_close_date_share]
+- id: metric.early_stage_pipeline_ratio
+  name: Early-stage to late-stage ratio
+  description: Balance between future and near-term pipeline.
+  formula: amount in Discovery and Evaluation ÷ amount in Proposal and Negotiation
+  grain: team / quarter
+  unit: x
+  direction: target_band
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.late_stage_definition]
+- id: metric.rep_forecast_variance
+  name: Rep forecast variance
+  description: Individual rep calling accuracy normalised by quota size.
+  formula: abs(rep week-3 call − rep actual bookings) ÷ rep quarterly quota
+  grain: rep / quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: pipeline
+  depends_on: [rule.forecast_snapshot_immutable, metric.bookings]
+- id: metric.new_logo_arr
+  name: New logo ARR
+  description: Recurring revenue added from newly acquired customers.
+  formula: sum of first-year ARR on Closed Won deals that meet the new logo definition
+  grain: team / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.new_logo_definition, metric.bookings]
+- id: metric.expansion_arr
+  name: Expansion ARR
+  description: Growth generated from the installed base.
+  formula: sum of net ARR increase from upsell, cross-sell and uplift on existing customers
+  grain: team / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.expansion_definition]
+- id: metric.contraction_arr
+  name: Contraction ARR
+  description: ARR lost from customers who stay but spend less.
+  formula: sum of ARR reductions from downsells on customers who remain active
+  grain: segment / quarter
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.downsell_netting]
+- id: metric.churned_arr
+  name: Churned ARR
+  description: ARR lost from customers who left entirely, recognised at contract end.
+  formula: sum of ARR of subscriptions that ended without renewal in the period
+  grain: segment / quarter
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.churn_recognition_date]
+- id: metric.gross_new_arr
+  name: Gross new ARR
+  description: All ARR added before subtracting losses.
+  formula: new logo ARR + expansion ARR
+  grain: company / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.new_logo_arr, metric.expansion_arr]
+- id: metric.net_new_arr
+  name: Net new ARR
+  description: Net growth in recurring revenue in the period.
+  formula: new logo ARR + expansion ARR + reactivation ARR − contraction ARR − churned ARR
+  grain: company / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.gross_new_arr, metric.contraction_arr, metric.churned_arr]
+- id: metric.ending_arr
+  name: Ending ARR
+  description: Total contracted recurring revenue in force at period end.
+  formula: beginning ARR + net new ARR
+  grain: company / month
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.net_new_arr, rule.arr_definition]
+- id: metric.arr_growth_rate
+  name: ARR growth rate
+  description: Year-over-year growth of the recurring revenue base.
+  formula: (ending ARR − ending ARR one year earlier) ÷ ending ARR one year earlier
+  grain: company / year
+  unit: '%'
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.ending_arr]
+- id: metric.net_revenue_retention
+  name: Net revenue retention (NRR)
+  description: How much the existing customer base grows or shrinks on its own.
+  formula: ARR today from customers active 12 months ago ÷ their ARR 12 months ago (includes expansion, contraction
+    and churn; excludes new logos)
+  grain: cohort / year
+  unit: '%'
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.expansion_arr, metric.contraction_arr, metric.churned_arr]
+- id: metric.gross_revenue_retention
+  name: Gross revenue retention (GRR)
+  description: Retention of the base ignoring expansion; a pure measure of losses.
+  formula: (ARR 12 months ago − contraction − churn from that cohort) ÷ ARR 12 months ago, capped at 100%
+  grain: cohort / year
+  unit: '%'
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.contraction_arr, metric.churned_arr]
+- id: metric.logo_churn_rate
+  name: Logo churn rate
+  description: Share of customers who leave, regardless of size.
+  formula: customers lost in the period ÷ customers at the start of the period
+  grain: segment / year
+  unit: '%'
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.churned_arr]
+- id: metric.logo_retention_rate
+  name: Logo retention rate
+  description: Share of customers kept over the period.
+  formula: 1 − logo churn rate
+  grain: segment / year
+  unit: '%'
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.logo_churn_rate]
+- id: metric.gross_renewal_rate
+  name: Gross renewal rate
+  description: Proportion of expiring ARR that renewed.
+  formula: ARR renewed (capped at the expiring amount) ÷ ARR up for renewal in the period
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.renewal_pipeline_amount]
+- id: metric.renewal_uplift_rate
+  name: Renewal uplift rate
+  description: Price and quantity growth achieved at renewal.
+  formula: (renewed ARR − expiring ARR on renewed contracts) ÷ expiring ARR on renewed contracts
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.flat_renewal_not_new_arr, rule.renewal_uplift_cap]
+- id: metric.on_time_renewal_rate
+  name: On-time renewal rate
+  description: Share of renewals closed without lapse.
+  formula: renewals executed on or before the contract end date ÷ renewals due
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: bookings
+  depends_on: [rule.churn_recognition_date]
+- id: metric.total_bookings_with_services
+  name: Total bookings incl. services
+  description: Bookings under the broader definition used for some comp plans.
+  formula: ARR bookings + one-time services value on Closed Won deals
+  grain: rep / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.bookings, field.services_usd, rule.finance_vs_comp_bookings_labels]
+- id: metric.services_bookings
+  name: Services bookings
+  description: Value of one-time professional services sold.
+  formula: sum of services_usd on Closed Won deals
+  grain: team / quarter
+  unit: USD
+  direction: target_band
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [field.services_usd]
+- id: metric.services_attach_rate
+  name: Services attach rate
+  description: How often implementation services are sold with new subscriptions.
+  formula: Closed Won new-logo deals with services_usd > 0 ÷ Closed Won new-logo deals
+  grain: segment / quarter
+  unit: '%'
+  direction: target_band
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [field.services_usd]
+- id: metric.services_to_arr_ratio
+  name: Services-to-ARR ratio
+  description: Mix of non-recurring to recurring value; high ratios dilute gross margin.
+  formula: services bookings ÷ ARR bookings
+  grain: segment / quarter
+  unit: '%'
+  direction: target_band
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.services_bookings, metric.bookings]
+- id: metric.annual_contract_value
+  name: Average ACV
+  description: Typical annualised contract size.
+  formula: sum of ACV on Closed Won subscription deals ÷ number of those deals
+  grain: segment / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.acv_definition]
+- id: metric.total_contract_value
+  name: TCV booked
+  description: Total committed value signed, including out-years and services.
+  formula: sum of TCV on Closed Won deals
+  grain: team / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.tcv_definition]
+- id: metric.average_contract_term
+  name: Average contract term
+  description: Typical commitment length; longer terms improve retention visibility.
+  formula: sum of committed term months on Closed Won subscription deals ÷ number of deals
+  grain: segment / quarter
+  unit: months
+  direction: target_band
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.tcv_definition]
+- id: metric.multi_year_share
+  name: Multi-year deal share
+  description: Share of deals locking in multiple years.
+  formula: Closed Won deals with committed term over 12 months ÷ Closed Won subscription deals
+  grain: segment / quarter
+  unit: '%'
+  direction: target_band
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.average_contract_term]
+- id: metric.prepaid_multi_year_share
+  name: Prepaid multi-year share
+  description: How much multi-year value is collected in cash upfront.
+  formula: TCV of multi-year deals billed upfront ÷ TCV of all multi-year deals
+  grain: company / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.multi_year_comp_credit]
+- id: metric.bookings_vs_plan
+  name: Bookings attainment vs plan
+  description: Company-level delivery against the operating plan.
+  formula: ARR bookings ÷ planned ARR bookings
+  grain: company / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.bookings]
+- id: metric.bookings_growth_yoy
+  name: Bookings growth YoY
+  description: Growth in sales output adjusted for seasonality.
+  formula: (bookings this quarter − bookings same fiscal quarter last year) ÷ bookings same quarter last year
+  grain: company / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.bookings, rule.fiscal_calendar]
+- id: metric.bookings_linearity
+  name: Bookings linearity
+  description: How evenly bookings arrive; back-loaded quarters strain operations and invite discounting.
+  formula: bookings in the first two months of the quarter ÷ total quarter bookings
+  grain: company / quarter
+  unit: '%'
+  direction: target_band
+  owner_role: sales_leader
+  topic: bookings
+  depends_on: [metric.bookings]
+- id: metric.last_week_bookings_share
+  name: Last-week bookings share
+  description: Degree of quarter-end hockey stick.
+  formula: bookings executed in the last 7 days of the quarter ÷ total quarter bookings
+  grain: company / quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: bookings
+  depends_on: [metric.bookings, rule.quarter_end_cutoff]
+- id: metric.team_quota_attainment
+  name: Team quota attainment
+  description: Team-level performance against quota, excluding overlay credit.
+  formula: sum of credited bookings for the team ÷ team quota
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: bookings
+  depends_on: [metric.quota_attainment, rule.overlay_credit]
+- id: metric.pct_reps_at_quota
+  name: Reps at quota
+  description: Health of quota setting; 60-70% is a common healthy band.
+  formula: ramped reps with attainment ≥ 100% ÷ ramped reps
+  grain: team / year
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: bookings
+  depends_on: [metric.quota_attainment, rule.new_hire_quota_ramp]
+- id: metric.attainment_median
+  name: Median rep attainment
+  description: Typical rep performance, robust to outliers.
+  formula: median of quota attainment across ramped reps
+  grain: team / year
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: bookings
+  depends_on: [metric.quota_attainment]
+- id: metric.arr_per_ramped_rep
+  name: ARR per ramped rep
+  description: Productivity of a fully ramped rep, the basis of capacity plans.
+  formula: ARR bookings by ramped reps ÷ average number of ramped reps
+  grain: team / year
+  unit: USD
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: bookings
+  depends_on: [metric.bookings, rule.new_hire_quota_ramp]
+- id: metric.quota_capacity
+  name: Quota capacity
+  description: Bookings the sales force can deliver at 100% attainment given current hiring and ramp.
+  formula: sum over reps of full quota × ramp percentage for the period
+  grain: company / quarter
+  unit: USD
+  direction: target_band
+  owner_role: sales_leader
+  topic: bookings
+  depends_on: [rule.new_hire_quota_ramp, field.annual_quota_usd]
+- id: metric.rep_ramp_time
+  name: Rep ramp time
+  description: How long new hires take to become productive.
+  formula: median months from start date until a rep books a quarter at or above full productivity
+  grain: hire cohort
+  unit: months
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: bookings
+  depends_on: [rule.new_hire_quota_ramp]
+- id: metric.magic_number
+  name: Sales efficiency (magic number)
+  description: ARR generated per dollar of sales and marketing spend.
+  formula: net new ARR in the quarter ÷ sales and marketing expense in the prior quarter
+  grain: company / quarter
+  unit: ratio
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.net_new_arr]
+- id: metric.customer_acquisition_cost
+  name: Customer acquisition cost (CAC)
+  description: Fully loaded cost to acquire one new customer.
+  formula: new-business sales and marketing expense ÷ new logos won
+  grain: company / quarter
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.marketing_cost_allocation, metric.new_logo_count]
+- id: metric.cac_payback_months
+  name: CAC payback
+  description: Months of gross profit needed to recover acquisition cost.
+  formula: prior-quarter sales and marketing expense ÷ (net new ARR × gross margin %) × 12
+  grain: company / quarter
+  unit: months
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.net_new_arr, metric.customer_acquisition_cost]
+- id: metric.customer_lifetime_value
+  name: Customer lifetime value (LTV)
+  description: Gross profit expected from a customer over its life.
+  formula: average ARR per customer × gross margin % ÷ annual logo churn rate
+  grain: segment / year
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.arr_per_customer, metric.logo_churn_rate]
+- id: metric.ltv_to_cac
+  name: LTV to CAC ratio
+  description: Return on acquisition spend; 3x or more is the usual benchmark.
+  formula: customer lifetime value ÷ customer acquisition cost
+  grain: segment / year
+  unit: ratio
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.customer_lifetime_value, metric.customer_acquisition_cost]
+- id: metric.saas_quick_ratio
+  name: SaaS quick ratio
+  description: 'Growth efficiency: ARR added for each dollar lost.'
+  formula: (new logo ARR + expansion ARR) ÷ (contraction ARR + churned ARR)
+  grain: company / quarter
+  unit: ratio
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.gross_new_arr, metric.contraction_arr, metric.churned_arr]
+- id: metric.arr_per_customer
+  name: ARR per customer
+  description: Average recurring revenue per customer.
+  formula: ending ARR ÷ active customers at period end
+  grain: segment / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.ending_arr]
+- id: metric.new_logo_count
+  name: New logos won
+  description: Number of customers acquired.
+  formula: count of distinct ultimate parent accounts with a Closed Won new logo deal
+  grain: team / quarter
+  unit: customers
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: bookings
+  depends_on: [rule.new_logo_definition, rule.account_hierarchy_rollup]
+- id: metric.active_customer_count
+  name: Active customers
+  description: Size of the customer base.
+  formula: count of ultimate parent accounts with at least one active subscription
+  grain: company / month
+  unit: customers
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.account_hierarchy_rollup]
+- id: metric.remaining_performance_obligation
+  name: Remaining performance obligation (RPO)
+  description: Total future revenue under contract, disclosed under ASC 606.
+  formula: contracted revenue not yet recognised, including billed deferred revenue and unbilled backlog
+  grain: company / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.asc606_contract_criteria, rule.tcv_definition]
+- id: metric.current_rpo
+  name: Current RPO (cRPO)
+  description: Near-term contracted revenue, a forward indicator of revenue growth.
+  formula: portion of RPO expected to be recognised within the next 12 months
+  grain: company / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.remaining_performance_obligation]
+- id: metric.commission_expense_rate
+  name: Effective commission rate
+  description: Variable cost of sales per dollar booked.
+  formula: commissions and bonuses paid to quota carriers ÷ credited bookings
+  grain: team / year
+  unit: '%'
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [metric.bookings]
+- id: metric.ote_to_quota_ratio
+  name: Quota to OTE ratio
+  description: Productivity expectation per dollar of target pay; commonly 4-6x for AEs.
+  formula: annual quota ÷ on-target earnings
+  grain: role / year
+  unit: x
+  direction: target_band
+  owner_role: sales_leader
+  topic: bookings
+  depends_on: [field.annual_quota_usd]
+- id: metric.bookings_reconciliation_variance
+  name: Bookings reconciliation variance
+  description: Agreement between CRM bookings and billing records.
+  formula: abs(CRM Closed Won ARR − billing system new subscription ARR) ÷ CRM Closed Won ARR
+  grain: company / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.monthly_bookings_reconciliation]
+- id: metric.clawback_rate
+  name: Commission clawback rate
+  description: Share of paid commission reversed for non-payment or early cancellation.
+  formula: commission clawed back ÷ commission paid
+  grain: company / year
+  unit: '%'
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: bookings
+  depends_on: [rule.commission_clawback]
+- id: metric.average_deal_size
+  name: Average deal size
+  description: Typical value of a won deal; a key driver of pipeline velocity and capacity plans.
+  formula: sum of first-year amount of Closed Won deals ÷ count of Closed Won deals
+  grain: segment / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: deals
+  depends_on: [field.deal_amount_usd, rule.distinct_deals]
+- id: metric.median_deal_size
+  name: Median deal size
+  description: Typical deal size without distortion from a few very large deals.
+  formula: median first-year amount of Closed Won deals
+  grain: segment / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: deals
+  depends_on: [field.deal_amount_usd]
+- id: metric.average_open_deal_amount
+  name: Average open deal amount
+  description: Average size of deals in progress; compared with won deal size to spot inflated amounts.
+  formula: open pipeline amount ÷ open deal count
+  grain: team / day
+  unit: USD
+  direction: target_band
+  owner_role: revops
+  topic: deals
+  depends_on: [metric.open_pipeline_amount, metric.open_pipeline_count]
+- id: metric.deals_created_count
+  name: Deals created
+  description: Volume of opportunity creation by period.
+  formula: count of distinct deals by created date in the period, excluding duplicates and test deals
+  grain: segment / month
+  unit: deals
+  direction: higher_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.distinct_deals, rule.test_deal_exclusion]
+- id: metric.average_discount_pct
+  name: Average discount
+  description: Typical discount offered per quote.
+  formula: simple average of (list price − net price) ÷ list price across current quotes
+  grain: team / quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.discount_measured_against_list, rule.current_quote, field.net_price_usd]
+- id: metric.weighted_average_discount
+  name: Dollar-weighted discount
+  description: Discount weighted by deal size, reflecting the actual dollars given away.
+  formula: (sum of list price − sum of net price) ÷ sum of list price across current quotes
+  grain: team / quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.discount_measured_against_list, rule.current_quote]
+- id: metric.effective_discount_pct
+  name: Effective discount
+  description: Discount including free months, free seats and other concessions.
+  formula: (list value − net value + dollar value of concessions) ÷ list value
+  grain: deal
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.effective_discount_includes_concessions]
+- id: metric.discount_dollars
+  name: Discount dollars
+  description: Revenue given up through discounting.
+  formula: sum of (list price − net price) on signed quotes
+  grain: team / quarter
+  unit: USD
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: deals
+  depends_on: [field.net_price_usd, rule.current_quote]
+- id: metric.price_realization
+  name: Price realization
+  description: Share of list price actually achieved.
+  formula: sum of net price ÷ sum of list price on signed quotes
+  grain: product / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: deals
+  depends_on: [field.net_price_usd, rule.current_quote]
+- id: metric.won_vs_lost_discount_gap
+  name: Won vs lost discount gap
+  description: Whether deeper discounts actually help win deals.
+  formula: average discount on won deals − average discount on lost deals
+  grain: segment / quarter
+  unit: pp
+  direction: target_band
+  owner_role: revops
+  topic: deals
+  depends_on: [metric.average_discount_pct, term.win_rate]
+- id: metric.discount_approval_rate
+  name: Discount approval escalation rate
+  description: How often deals exceed rep discount authority.
+  formula: current quotes requiring manager-level or higher approval ÷ current quotes
+  grain: team / quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.discount_approval_matrix]
+- id: metric.approval_cycle_time
+  name: Approval cycle time
+  description: Speed of the deal approval process.
+  formula: median hours from approval submission to final approval
+  grain: approval tier / month
+  unit: hours
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.discount_approval_matrix, rule.deal_desk_sla]
+- id: metric.deal_desk_sla_attainment
+  name: Deal Desk SLA attainment
+  description: Responsiveness of Deal Desk against its service levels.
+  formula: requests answered within SLA ÷ requests received
+  grain: month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.deal_desk_sla]
+- id: metric.quarter_end_discount_uplift
+  name: Quarter-end discount uplift
+  description: Extra discounting used to close deals at quarter end.
+  formula: average discount on deals closed in the last 2 weeks − average discount on deals closed earlier in the
+    quarter
+  grain: quarter
+  unit: pp
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: deals
+  depends_on: [metric.average_discount_pct, rule.quarter_end_approval_escalation]
+- id: metric.floor_breach_count
+  name: Price floor breaches
+  description: Exceptions to the price floor policy.
+  formula: count of signed quotes with any line below floor price
+  grain: quarter
+  unit: quotes
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: deals
+  depends_on: [rule.price_floor]
+- id: metric.quotes_awaiting_signature
+  name: Quotes awaiting signature
+  description: Deals waiting on customer signature, a near-term bookings indicator.
+  formula: count of current quotes in Sent status that are not expired
+  grain: team / day
+  unit: quotes
+  direction: target_band
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.current_quote, process.quote_lifecycle]
+- id: metric.signed_quote_net_total
+  name: Signed quote net value
+  description: Total value of signed quotes in the period.
+  formula: sum of net price over committed term on the latest accepted quote version per deal
+  grain: team / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: deals
+  depends_on: [rule.signed_quote_net_value]
+- id: metric.quote_acceptance_rate
+  name: Quote acceptance rate
+  description: Share of quoted deals that sign.
+  formula: deals whose current quote reached Accepted ÷ deals with at least one quote Sent
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [process.quote_lifecycle, rule.current_quote]
+- id: metric.quote_expiry_rate
+  name: Quote expiry rate
+  description: How often quotes lapse without decision.
+  formula: quotes that reached Expired ÷ quotes sent
+  grain: team / quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.quote_expiry]
+- id: metric.quote_versions_per_deal
+  name: Quote versions per won deal
+  description: Negotiation intensity; many versions indicate long back-and-forth.
+  formula: count of quote versions ÷ Closed Won deals with quotes
+  grain: segment / quarter
+  unit: versions
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [field.quote_version]
+- id: metric.quote_turnaround_time
+  name: Quote turnaround time
+  description: How quickly sales can respond with pricing.
+  formula: median hours from quote request to quote sent
+  grain: team / month
+  unit: hours
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [process.quote_lifecycle]
+- id: metric.signature_cycle_time
+  name: Signature cycle time
+  description: Time customers take to sign once terms are final.
+  formula: median days from final quote Sent to fully executed
+  grain: segment / quarter
+  unit: days
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.booking_date_countersignature]
+- id: metric.legal_cycle_time
+  name: Legal review cycle time
+  description: Time contracts spend in legal negotiation.
+  formula: median days from first redline received to legal approval
+  grain: segment / quarter
+  unit: days
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.non_standard_terms_legal_review]
+- id: metric.non_standard_terms_rate
+  name: Non-standard terms rate
+  description: Frequency of contract deviations that add risk and cost.
+  formula: signed deals with any non-standard legal or payment term ÷ signed deals
+  grain: segment / quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.non_standard_terms_legal_review, rule.payment_terms_standard]
+- id: metric.average_payment_terms_days
+  name: Average payment terms
+  description: Cash collection timing implied by sold terms.
+  formula: ARR-weighted average of payment terms in days on signed deals
+  grain: segment / quarter
+  unit: days
+  direction: lower_is_better
+  owner_role: finance_analyst
+  topic: deals
+  depends_on: [rule.payment_terms_standard]
+- id: metric.annual_upfront_billing_share
+  name: Annual upfront billing share
+  description: How much new business follows the standard cash-favourable billing.
+  formula: ARR signed with annual-in-advance billing ÷ total ARR signed
+  grain: company / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: deals
+  depends_on: [rule.payment_terms_standard]
+- id: metric.multi_year_uplift_avg
+  name: Average multi-year uplift
+  description: Price escalation secured in multi-year deals.
+  formula: average contracted annual price uplift on multi-year deals
+  grain: quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.multi_year_price_protection]
+- id: metric.products_per_deal
+  name: Products per deal
+  description: Breadth of solutions sold per transaction.
+  formula: count of distinct products on current quotes of Closed Won deals ÷ Closed Won deals
+  grain: segment / quarter
+  unit: products
+  direction: higher_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.current_quote]
+- id: metric.product_attach_rate
+  name: Product attach rate
+  description: Cross-sell success for a specific add-on.
+  formula: Closed Won deals including the add-on product ÷ Closed Won deals including the core product
+  grain: product / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: deals
+  depends_on: [rule.current_quote]
+- id: metric.average_seat_price
+  name: Average price per seat
+  description: Unit price achieved for seat-based products.
+  formula: sum of annual net price on seat-based lines ÷ seats sold
+  grain: product / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: finance_analyst
+  topic: deals
+  depends_on: [field.net_price_usd]
+- id: metric.duplicate_deal_rate
+  name: Duplicate deal rate
+  description: Data entry discipline and integration quality.
+  formula: deals merged or closed as duplicates ÷ deals created
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.duplicate_opportunity_detection, rule.distinct_deals]
+- id: metric.amount_unit_anomaly_rate
+  name: Amount unit anomaly rate
+  description: How often amounts appear to be entered in thousands.
+  formula: deals flagged by the thousands-entry check ÷ deals with amounts
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.amount_in_thousands_detection, rule.units_policy]
+- id: metric.required_field_completeness
+  name: Required field completeness
+  description: Overall completeness of CRM opportunity data.
+  formula: open deals with all stage-required fields populated ÷ open deals
+  grain: team / week
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.amount_required_from_evaluation, rule.close_date_required]
+- id: metric.contact_role_coverage
+  name: Contact role coverage
+  description: Compliance with buyer documentation for attribution and renewals.
+  formula: Closed Won deals with an Economic Buyer or Signatory contact role ÷ Closed Won deals
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.economic_buyer_contact_role]
+- id: metric.multiple_primary_quote_count
+  name: Deals with multiple primary quotes
+  description: Integrity violations that create conflicting deal amounts.
+  formula: count of opportunities with more than one primary quote
+  grain: day
+  unit: deals
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.one_primary_quote]
+- id: metric.amount_quote_mismatch_rate
+  name: Amount to quote mismatch rate
+  description: Drift between pipeline amounts and priced quotes.
+  formula: deals whose amount differs from primary quote annual recurring net price by more than 1% ÷ deals with
+    a primary quote
+  grain: week
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.primary_quote_drives_amount]
+- id: metric.partner_deal_share
+  name: Partner-transacted deal share
+  description: Reliance on indirect routes to market.
+  formula: Closed Won amount via reseller or marketplace ÷ total Closed Won amount
+  grain: quarter
+  unit: '%'
+  direction: target_band
+  owner_role: sales_leader
+  topic: deals
+  depends_on: [rule.reseller_deal_amount, rule.marketplace_deal_amount]
+- id: metric.deals_per_account
+  name: Deals per customer account
+  description: How frequently customers buy again.
+  formula: Closed Won deals ÷ distinct accounts with a Closed Won deal
+  grain: segment / year
+  unit: deals
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: deals
+  depends_on: [rule.account_hierarchy_rollup]
+- id: metric.deal_desk_structured_share
+  name: Deal Desk structured share
+  description: Compliance with early structuring of complex deals.
+  formula: deals above the structuring threshold reviewed by Deal Desk before first quote ÷ deals above the threshold
+  grain: quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.deal_desk_structuring_threshold]
+- id: metric.order_form_rework_rate
+  name: Order form rework rate
+  description: Quality of paperwork submitted by reps.
+  formula: Closed Won requests rejected by Deal Desk for paperwork errors ÷ Closed Won requests
+  grain: quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.closed_won_set_by_deal_desk]
+- id: metric.time_to_first_quote
+  name: Time to first quote
+  description: How early pricing enters the conversation.
+  formula: median days from opportunity created date to first quote Sent
+  grain: segment / quarter
+  unit: days
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [process.quote_lifecycle]
+- id: metric.inactive_owner_deal_count
+  name: Deals owned by inactive users
+  description: Orphaned pipeline that nobody is working.
+  formula: count of open deals whose owner is deactivated
+  grain: day
+  unit: deals
+  direction: lower_is_better
+  owner_role: revops
+  topic: deals
+  depends_on: [rule.inactive_owner_reassignment]
+- id: metric.mql_count
+  name: MQLs
+  description: Volume of qualified demand handed to Sales.
+  formula: count of leads or contacts first reaching MQL status in the period, excluding test and bot records
+  grain: channel / month
+  unit: leads
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.mql_definition, rule.test_lead_exclusion]
+- id: metric.mql_to_sal_rate
+  name: MQL to SAL rate
+  description: Quality of MQLs as judged by the sales team.
+  formula: MQLs accepted by Sales ÷ MQLs reviewed
+  grain: channel / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.mql_definition, rule.sal_definition]
+- id: metric.sal_to_sql_rate
+  name: SAL to SQL rate
+  description: Share of accepted leads that qualify for a discovery meeting.
+  formula: SALs that became SQLs ÷ SALs
+  grain: channel / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.sal_definition, rule.sql_definition]
+- id: metric.sql_to_opportunity_rate
+  name: SQL to opportunity rate
+  description: Share of qualified leads whose meeting turned into a deal.
+  formula: SQLs that converted to an opportunity ÷ SQLs
+  grain: channel / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.sql_definition, rule.opportunity_creation_criteria]
+- id: metric.mql_to_opportunity_rate
+  name: MQL to opportunity rate
+  description: End-to-end conversion of qualified leads into pipeline.
+  formula: MQLs with an opportunity created on their account within 90 days ÷ MQLs
+  grain: channel / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.lead_to_opportunity_window]
+- id: metric.marketing_sourced_pipeline
+  name: Marketing-sourced pipeline
+  description: Pipeline created by marketing programs.
+  formula: sum of amount of opportunities created in the period that meet the marketing-sourced definition
+  grain: channel / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.marketing_sourced_definition, rule.attribution_on_created_pipeline]
+- id: metric.marketing_sourced_pipeline_share
+  name: Marketing-sourced pipeline share
+  description: Progress against the sourced pipeline target.
+  formula: marketing-sourced qualified pipeline ÷ total new-business qualified pipeline created
+  grain: quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [metric.marketing_sourced_pipeline, rule.sourced_pipeline_target]
+- id: metric.marketing_influenced_pipeline
+  name: Marketing-influenced pipeline
+  description: Pipeline that marketing touched, whoever sourced it.
+  formula: sum of amount of opportunities meeting the marketing-influenced definition
+  grain: quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.marketing_influenced_definition]
+- id: metric.marketing_sourced_bookings
+  name: Marketing-sourced bookings
+  description: Revenue outcome of marketing-sourced pipeline.
+  formula: ARR bookings on Closed Won deals that were marketing-sourced
+  grain: quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [metric.bookings, rule.marketing_sourced_definition]
+- id: metric.sdr_sourced_pipeline
+  name: SDR-sourced pipeline
+  description: Pipeline generated by outbound prospecting.
+  formula: sum of amount of opportunities created that meet the SDR-sourced definition
+  grain: team / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: marketing
+  depends_on: [rule.sdr_sourced_definition]
+- id: metric.partner_sourced_pipeline
+  name: Partner-sourced pipeline
+  description: Pipeline originated by the partner channel.
+  formula: sum of amount of opportunities created that meet the partner-sourced definition
+  grain: partner / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: marketing
+  depends_on: [rule.partner_sourced_definition]
+- id: metric.unattributed_deal_rate
+  name: Unattributed deal rate
+  description: Gaps in source capture; should stay under 5%.
+  formula: deals created with blank or Unknown lead source ÷ deals created
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.unattributed_rate_threshold, rule.null_source, field.lead_source]
+- id: metric.first_touch_pipeline_by_channel
+  name: First-touch pipeline by channel
+  description: Which channels create initial demand.
+  formula: sum of pipeline credited to each channel under the first-touch model
+  grain: channel / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.first_touch_model, rule.utm_channel_mapping]
+- id: metric.w_shaped_pipeline_by_channel
+  name: Multi-touch pipeline by channel
+  description: Channel contribution across the whole journey to opportunity creation.
+  formula: sum of W-shaped attribution credit × opportunity amount for each channel
+  grain: channel / quarter
+  unit: USD
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.position_based_model, rule.utm_channel_mapping]
+- id: metric.cost_per_lead
+  name: Cost per lead
+  description: Efficiency of generating raw leads.
+  formula: program spend ÷ new leads created
+  grain: channel / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.test_lead_exclusion]
+- id: metric.cost_per_mql
+  name: Cost per MQL
+  description: Cost to generate a sales-ready lead.
+  formula: program spend ÷ MQLs
+  grain: channel / month
+  unit: USD
+  direction: lower_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [metric.mql_count]
+- id: metric.cost_per_opportunity
+  name: Cost per opportunity
+  description: Cost to create one sourced deal.
+  formula: program spend ÷ marketing-sourced opportunities created
+  grain: channel / quarter
+  unit: USD
+  direction: lower_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [metric.marketing_sourced_pipeline]
+- id: metric.pipeline_to_spend_ratio
+  name: Pipeline to spend ratio
+  description: Pipeline generated per marketing dollar; a leading ROI indicator.
+  formula: marketing-sourced pipeline ÷ program spend
+  grain: channel / quarter
+  unit: x
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [metric.marketing_sourced_pipeline]
+- id: metric.campaign_roi
+  name: Campaign ROI
+  description: Return on a specific campaign after it matures.
+  formula: (attributed bookings × gross margin % − campaign cost) ÷ campaign cost
+  grain: campaign
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [metric.marketing_sourced_bookings, rule.attribution_model_labelled]
+- id: metric.marketing_cac_share
+  name: Marketing share of CAC
+  description: Balance of acquisition spend between marketing and sales.
+  formula: marketing expense allocated to new business ÷ total new-business sales and marketing expense
+  grain: quarter
+  unit: '%'
+  direction: target_band
+  owner_role: finance_analyst
+  topic: marketing
+  depends_on: [rule.marketing_cost_allocation, metric.customer_acquisition_cost]
+- id: metric.speed_to_lead
+  name: Speed to lead
+  description: Responsiveness to inbound demand.
+  formula: median minutes from inbound MQL creation to first sales touch during business hours
+  grain: channel / week
+  unit: minutes
+  direction: lower_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.mql_follow_up_sla]
+- id: metric.lead_sla_compliance
+  name: Lead SLA compliance
+  description: Adherence to agreed follow-up times.
+  formula: MQLs contacted within SLA ÷ MQLs routed
+  grain: team / week
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.mql_follow_up_sla]
+- id: metric.mql_rejection_rate
+  name: MQL rejection rate
+  description: Mismatch between marketing qualification and sales expectations.
+  formula: MQLs rejected by Sales ÷ MQLs reviewed
+  grain: channel / month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.sal_definition]
+- id: metric.lead_recycle_rate
+  name: Lead recycle rate
+  description: Share of leads returned to nurture without progressing.
+  formula: MQLs recycled to nurture ÷ MQLs worked
+  grain: month
+  unit: '%'
+  direction: target_band
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.lead_recycle_rule]
+- id: metric.recycled_lead_reconversion
+  name: Recycled lead re-conversion
+  description: Effectiveness of nurture programs.
+  formula: recycled leads that reached MQL again within 180 days ÷ leads recycled
+  grain: quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.lead_recycle_rule]
+- id: metric.website_conversion_rate
+  name: Website visitor conversion
+  description: How well the website turns traffic into leads.
+  formula: form submissions ÷ unique website visitors
+  grain: page / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.utm_parameter_convention]
+- id: metric.demo_request_volume
+  name: Demo requests
+  description: High-intent inbound demand.
+  formula: count of demo or pricing request form submissions, excluding test and bot records
+  grain: week
+  unit: requests
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.test_lead_exclusion]
+- id: metric.meeting_show_rate
+  name: Meeting show rate
+  description: Share of booked meetings that actually happen.
+  formula: first meetings held ÷ first meetings booked
+  grain: SDR / month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: marketing
+  depends_on: [rule.opportunity_creation_criteria]
+- id: metric.sdr_meetings_held
+  name: SDR meetings held
+  description: Primary output measure of an SDR.
+  formula: count of first meetings held that were booked by the SDR
+  grain: SDR / month
+  unit: meetings
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: marketing
+  depends_on: [rule.opportunity_creation_criteria]
+- id: metric.opportunities_per_sdr
+  name: Opportunities per SDR
+  description: SDR contribution to pipeline creation.
+  formula: opportunities accepted by AEs from the SDR's meetings
+  grain: SDR / month
+  unit: deals
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: marketing
+  depends_on: [rule.sdr_sourced_definition]
+- id: metric.event_sourced_pipeline
+  name: Event-sourced pipeline
+  description: Pipeline generated by a specific event.
+  formula: sum of amount of opportunities whose sourcing touch was the event
+  grain: event
+  unit: USD
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.event_lead_upload_sla, rule.marketing_sourced_definition]
+- id: metric.touches_per_opportunity
+  name: Marketing touches per opportunity
+  description: Engagement depth before and during a deal.
+  formula: count of qualifying campaign responses from buying-group contacts ÷ opportunities
+  grain: segment / quarter
+  unit: touches
+  direction: target_band
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.contact_role_attribution_scope, rule.campaign_member_status]
+- id: metric.target_account_engagement
+  name: Target account engagement rate
+  description: Reach of account-based programs into the target list.
+  formula: ABM target accounts with qualifying engagement in the quarter ÷ ABM target accounts
+  grain: quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.abm_target_list_refresh]
+- id: metric.target_account_pipeline_penetration
+  name: Target account pipeline penetration
+  description: How much of the target list has active pipeline.
+  formula: ABM target accounts with an open or newly created opportunity ÷ ABM target accounts
+  grain: quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: marketing
+  depends_on: [rule.abm_target_list_refresh]
+- id: metric.contactable_database_rate
+  name: Contactable database rate
+  description: Share of the database marketing can legally reach.
+  formula: contacts with valid email and marketing consent ÷ total contacts
+  grain: month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.gdpr_lawful_basis, rule.casl_express_consent]
+- id: metric.unsubscribe_rate
+  name: Email unsubscribe rate
+  description: Audience fatigue and relevance signal.
+  formula: unsubscribes ÷ emails delivered
+  grain: campaign
+  unit: '%'
+  direction: lower_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.can_spam_unsubscribe]
+- id: metric.duplicate_lead_rate
+  name: Duplicate lead rate
+  description: Quality of lead capture and integrations.
+  formula: leads merged as duplicates ÷ leads created
+  grain: month
+  unit: '%'
+  direction: lower_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.duplicate_lead_merge]
+- id: metric.mql_aging
+  name: MQL aging
+  description: Backlog of untouched qualified leads.
+  formula: median days that open MQLs have been waiting without acceptance or rejection
+  grain: team / week
+  unit: days
+  direction: lower_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.mql_follow_up_sla]
+- id: metric.self_reported_vs_system_match
+  name: Self-reported attribution match rate
+  description: How much tracked attribution agrees with what buyers say.
+  formula: deals whose self-reported channel equals the system first-touch channel ÷ deals with both values
+  grain: quarter
+  unit: '%'
+  direction: target_band
+  owner_role: marketing
+  topic: marketing
+  depends_on: [rule.self_reported_attribution, rule.first_touch_model]
+- id: metric.marketing_sourced_win_rate
+  name: Marketing-sourced win rate
+  description: Quality of marketing-sourced pipeline compared with other sources.
+  formula: marketing-sourced deals won ÷ marketing-sourced deals closed
+  grain: quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: marketing
+  depends_on: [term.win_rate, rule.marketing_sourced_definition]
+- id: metric.win_rate_by_count_closed
+  name: Win rate (closed deals, by count)
+  description: Share of decided deals that were won, the usual headline win rate.
+  formula: Closed Won deals ÷ (Closed Won + Closed Lost deals) closed in the period
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [term.win_rate, rule.win_rate_denominator_stated, rule.win_rate_period_by_close_date]
+- id: metric.win_rate_by_amount
+  name: Win rate by amount
+  description: Share of decided dollars won; lower than count win rate when large deals are lost more often.
+  formula: won amount ÷ (won amount + lost amount) for deals closed in the period
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.win_rate_by_amount_definition, rule.lost_amount_retained]
+- id: metric.qualified_win_rate
+  name: Qualified win rate
+  description: Closing effectiveness on genuinely qualified deals.
+  formula: deals won ÷ deals closed after reaching Evaluation
+  grain: team / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.qualified_win_rate_rule]
+- id: metric.cohort_win_rate
+  name: Cohort win rate
+  description: Ultimate conversion of deals created in a period.
+  formula: deals won from a creation cohort ÷ deals created in the cohort, once 90% have closed
+  grain: creation quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.win_rate_cohort_view]
+- id: metric.new_logo_win_rate
+  name: New logo win rate
+  description: Competitiveness in winning new customers.
+  formula: New Business deals won ÷ New Business deals closed
+  grain: segment / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [term.win_rate, rule.new_logo_definition]
+- id: metric.expansion_win_rate
+  name: Expansion win rate
+  description: Conversion of upsell and cross-sell opportunities.
+  formula: Expansion deals won ÷ Expansion deals closed
+  grain: segment / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.expansion_win_rate_separate]
+- id: metric.competitive_win_rate
+  name: Competitive win rate
+  description: Win rate where a competitor was actively involved.
+  formula: won deals with a competitor recorded ÷ closed deals with a competitor recorded
+  grain: quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.competitor_required_when_lost_to_competitor]
+- id: metric.head_to_head_win_rate
+  name: Head-to-head win rate
+  description: Strength against a specific named competitor.
+  formula: deals won against the competitor ÷ closed deals where the competitor was engaged
+  grain: competitor / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.head_to_head_definition]
+- id: metric.no_decision_rate
+  name: No-decision rate
+  description: Share of deals where the buyer did nothing; often the largest loss category.
+  formula: deals lost to No decision ÷ deals closed
+  grain: segment / quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.no_decision_classification]
+- id: metric.loss_to_competitor_rate
+  name: Loss-to-competitor rate
+  description: Share of closed deals lost to competition.
+  formula: deals lost to a competitor ÷ deals closed
+  grain: quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.competitor_required_when_lost_to_competitor]
+- id: metric.price_loss_share
+  name: Price loss share
+  description: How often pricing is cited as the reason for losing.
+  formula: deals lost with reason Price ÷ deals lost
+  grain: quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.closed_lost_reason_required, rule.price_loss_requires_discount_history]
+- id: metric.product_gap_loss_share
+  name: Product gap loss share
+  description: How often missing capabilities cost deals; feeds the roadmap.
+  formula: deals lost with reason Product gap ÷ deals lost
+  grain: quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.closed_lost_reason_required]
+- id: metric.disqualification_rate
+  name: Disqualification rate
+  description: How often opportunities turn out not to fit.
+  formula: deals closed with reason Disqualified ÷ deals closed
+  grain: quarter
+  unit: '%'
+  direction: target_band
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.disqualified_reason_usage]
+- id: metric.discovery_to_evaluation_rate
+  name: Discovery to Evaluation conversion
+  description: Qualification yield of early-stage deals.
+  formula: deals that entered Evaluation ÷ deals that entered Discovery, by first entry, for deals whose Discovery
+    outcome is known
+  grain: segment / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.stage_conversion_first_entry, rule.evaluation_entry_criteria]
+- id: metric.evaluation_to_proposal_rate
+  name: Evaluation to Proposal conversion
+  description: Share of evaluations that reach a priced proposal.
+  formula: deals that entered Proposal ÷ deals that entered Evaluation, by first entry
+  grain: segment / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.stage_conversion_first_entry, rule.proposal_requires_sent_quote]
+- id: metric.proposal_to_negotiation_rate
+  name: Proposal to Negotiation conversion
+  description: Share of proposals that lead to vendor selection.
+  formula: deals that entered Negotiation ÷ deals that entered Proposal, by first entry
+  grain: segment / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.stage_conversion_first_entry, rule.negotiation_entry_criteria]
+- id: metric.negotiation_to_won_rate
+  name: Negotiation to Closed Won conversion
+  description: Closing rate once terms are being negotiated.
+  formula: deals Closed Won ÷ deals that entered Negotiation and have closed
+  grain: segment / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.stage_conversion_first_entry]
+- id: metric.proposal_to_won_rate
+  name: Proposal to win rate
+  description: Conversion of priced deals, used to sanity-check stage probabilities.
+  formula: deals Closed Won ÷ closed deals that reached Proposal
+  grain: segment / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.stage_conversion_first_entry, rule.stage_probability_mapping]
+- id: metric.lead_to_won_rate
+  name: Lead to won conversion
+  description: Full-funnel yield from qualified lead to customer.
+  formula: MQLs whose account had a Closed Won deal within 12 months ÷ MQLs in the cohort
+  grain: channel / cohort
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: win_rate
+  depends_on: [rule.funnel_stage_definitions]
+- id: metric.median_sales_cycle_won
+  name: Median sales cycle (won)
+  description: Typical time to win a deal.
+  formula: median days from created date to close date for Closed Won New Business and Expansion deals
+  grain: segment / quarter
+  unit: days
+  direction: lower_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [term.sales_cycle, rule.sales_cycle_won_only, rule.sales_cycle_calendar_days]
+- id: metric.average_sales_cycle_won
+  name: Average sales cycle (won)
+  description: Mean time to win, shown alongside the median to reveal skew.
+  formula: mean days from created date to close date for Closed Won New Business and Expansion deals
+  grain: segment / quarter
+  unit: days
+  direction: lower_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [term.sales_cycle, rule.sales_cycle_won_only]
+- id: metric.sales_cycle_lost
+  name: Sales cycle (lost)
+  description: How long losing deals consume selling time before ending.
+  formula: median days from created date to close date for Closed Lost deals
+  grain: segment / quarter
+  unit: days
+  direction: lower_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [term.sales_cycle]
+- id: metric.first_meeting_to_close_days
+  name: First meeting to close
+  description: Cycle time from first real buyer engagement, independent of record creation timing.
+  formula: median days from first held meeting date to close date for won deals
+  grain: segment / quarter
+  unit: days
+  direction: lower_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.first_meeting_date_capture]
+- id: metric.stage_velocity_proposal
+  name: Days in Proposal (won)
+  description: Time from pricing to selection on successful deals.
+  formula: median days in Proposal for deals that were eventually won
+  grain: segment / quarter
+  unit: days
+  direction: lower_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.stage_history_source_of_truth]
+- id: metric.win_rate_by_source
+  name: Win rate by source
+  description: Which origins produce the most winnable pipeline.
+  formula: deals won ÷ deals closed, grouped by lead source
+  grain: source / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: marketing
+  topic: win_rate
+  depends_on: [term.win_rate, field.lead_source]
+- id: metric.win_rate_by_segment
+  name: Win rate by segment
+  description: Competitiveness by customer size band.
+  formula: deals won ÷ deals closed, grouped by segment frozen at creation
+  grain: segment / quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [term.win_rate, rule.segment_frozen_at_creation]
+- id: metric.partner_involved_win_rate
+  name: Partner-involved win rate
+  description: Effect of partner participation on win rates.
+  formula: partner-involved deals won ÷ partner-involved deals closed
+  grain: quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.partner_involved_flag]
+- id: metric.rep_win_rate_spread
+  name: Rep win rate spread
+  description: Consistency of closing performance across the team.
+  formula: 75th percentile rep win rate − 25th percentile rep win rate, among reps with at least 20 closed deals
+  grain: team / year
+  unit: pp
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.win_rate_minimum_sample]
+- id: metric.deal_reopen_rate
+  name: Deal reopen rate
+  description: How often losses are reversed, a sign of premature closing.
+  formula: Closed Lost deals reopened within 30 days ÷ deals Closed Lost
+  grain: quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.reopened_lost_deal]
+- id: metric.closed_lost_amount
+  name: Closed Lost amount
+  description: Value of pipeline lost.
+  formula: sum of final amount on deals Closed Lost in the period
+  grain: team / quarter
+  unit: USD
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.lost_amount_retained]
+- id: metric.loss_reason_completeness
+  name: Loss reason completeness
+  description: Quality of the data behind win-loss analysis.
+  formula: Closed Lost deals with a valid loss reason and explanation ÷ Closed Lost deals
+  grain: month
+  unit: '%'
+  direction: higher_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.closed_lost_reason_required]
+- id: metric.win_loss_interview_coverage
+  name: Win-loss interview coverage
+  description: Compliance with the buyer feedback program.
+  formula: eligible closed deals with a completed win-loss interview ÷ eligible closed deals
+  grain: quarter
+  unit: '%'
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.win_loss_interview_threshold]
+- id: metric.same_day_closed_share
+  name: Same-day closed share
+  description: Volume of administrative deals that can distort win rate.
+  formula: deals created and closed on the same day ÷ deals closed
+  grain: quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.same_day_create_close_flag]
+- id: metric.sales_velocity_per_rep
+  name: Sales velocity per rep
+  description: Rep-level expected bookings throughput.
+  formula: (rep's qualified open deals × rep average deal size × rep win rate) ÷ rep median sales cycle
+  grain: rep / quarter
+  unit: USD/day
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [metric.pipeline_velocity]
+- id: metric.win_rate_trend_change
+  name: Win rate change QoQ
+  description: Direction of competitiveness over time.
+  formula: win rate this quarter − win rate last quarter, same denominator definition
+  grain: team / quarter
+  unit: pp
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [metric.win_rate_by_count_closed]
+- id: metric.churn_by_reason_share
+  name: Churn reason mix
+  description: Main drivers of lost customers.
+  formula: churned ARR with a given churn reason ÷ total churned ARR
+  grain: reason / quarter
+  unit: '%'
+  direction: target_band
+  owner_role: finance_analyst
+  topic: win_rate
+  depends_on: [rule.churn_reason_required, metric.churned_arr]
+- id: metric.loss_amount_to_competitor
+  name: Lost amount to competitor
+  description: Dollar impact of a specific competitor.
+  formula: sum of final amount on deals lost to the competitor
+  grain: competitor / quarter
+  unit: USD
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.competitor_master_list, rule.lost_amount_retained]
+- id: metric.regression_rate
+  name: Stage regression rate
+  description: How often deals move backward, an indicator of over-optimistic staging.
+  formula: deals with at least one backward stage move ÷ deals that advanced past Discovery
+  grain: quarter
+  unit: '%'
+  direction: lower_is_better
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.backward_stage_move_logged]
+- id: metric.stage_skip_rate
+  name: Stage skip rate
+  description: How often the documented sales process is bypassed.
+  formula: deals that skipped one or more stages ÷ deals that advanced
+  grain: quarter
+  unit: '%'
+  direction: target_band
+  owner_role: revops
+  topic: win_rate
+  depends_on: [rule.skipped_stage_exit_criteria]
+- id: metric.time_to_disqualify
+  name: Time to disqualify
+  description: How quickly reps release poor-fit deals.
+  formula: median days from created date to close for deals closed as Disqualified
+  grain: quarter
+  unit: days
+  direction: lower_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.disqualified_reason_usage]
+- id: metric.won_deal_count
+  name: Deals won
+  description: Number of wins, the numerator of win rate.
+  formula: count of distinct deals moved to Closed Won in the period, excluding test and duplicate deals
+  grain: team / quarter
+  unit: deals
+  direction: higher_is_better
+  owner_role: sales_leader
+  topic: win_rate
+  depends_on: [rule.distinct_deals, rule.test_deal_exclusion, rule.duplicates_excluded_from_win_rate]

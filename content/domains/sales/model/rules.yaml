@@ -1,0 +1,1747 @@
+# Industry library: rules for B2B sales. Extends model.yaml; domain knowledge only.
+- id: rule.discovery_entry_criteria
+  name: Discovery entry criteria
+  subtype: business_rule
+  statement: A deal may be created in Discovery only after a first meeting with a named buyer has been held and
+    a business problem is recorded; booked-but-not-held meetings stay as leads or contacts.
+  rationale: Keeps unqualified meetings out of pipeline so coverage and conversion are not inflated by deals that
+    never started.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.stage, process.deal_stages]
+- id: rule.evaluation_entry_criteria
+  name: Evaluation entry criteria
+  subtype: business_rule
+  statement: A deal moves to Evaluation only when the economic buyer is identified, decision criteria are documented
+    and a mutual evaluation plan or demo has been agreed.
+  rationale: Evaluation is the first stage counted as qualified pipeline, so it needs evidence that a real buying
+    process exists.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.stage, process.deal_stages]
+- id: rule.proposal_requires_sent_quote
+  name: Proposal requires a sent quote
+  subtype: business_rule
+  statement: A deal can enter Proposal only when at least one CPQ quote linked to it is in Sent status; the stage
+    change is blocked by validation otherwise.
+  rationale: Ties the stage to an observable artifact rather than rep opinion, which makes stage conversion comparable
+    across teams.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.stage, entity.quote, process.quote_lifecycle]
+- id: rule.negotiation_entry_criteria
+  name: Negotiation entry criteria
+  subtype: business_rule
+  statement: A deal enters Negotiation when the customer has verbally selected the vendor and commercial or legal
+    terms (order form, MSA redlines) are being exchanged.
+  rationale: Separates deals that are still competing from deals that are only working through paper process.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.stage, process.deal_stages]
+- id: rule.stage_probability_mapping
+  name: Stage to probability mapping
+  subtype: mapping
+  statement: Default probabilities by stage are Discovery 10%, Evaluation 25%, Proposal 50%, Negotiation 75%, Closed
+    Won 100% and Closed Lost 0%; reps cannot edit probability directly.
+  rationale: A fixed mapping makes weighted pipeline reproducible and prevents individual optimism from leaking
+    into the forecast.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.stage, process.deal_stages]
+- id: rule.skipped_stage_exit_criteria
+  name: Skipped stages need exit criteria
+  subtype: data_quality
+  statement: A deal may jump more than one stage forward, but the exit-criteria fields of every skipped stage must
+    be populated at the time of the change.
+  rationale: Fast-moving deals are legitimate, but missing qualification data breaks stage conversion analysis.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.stage, process.deal_stages]
+- id: rule.backward_stage_move_logged
+  name: Backward stage moves are logged
+  subtype: data_quality
+  statement: Any move to an earlier open stage must carry a regression reason and is written to stage history; it
+    is never edited in place.
+  rationale: Regressions are a leading indicator of deal risk and must be visible in conversion reporting.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.stage, process.deal_stages]
+- id: rule.past_close_date_open_deal
+  name: Open deals cannot have a past close date
+  subtype: data_quality
+  statement: An open deal whose close_date is earlier than today is invalid; the owner must update it before the
+    weekly pipeline review, and the deal is flagged until fixed.
+  rationale: Past-dated open deals distort in-quarter forecasts and coverage ratios.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.close_date, field.stage]
+- id: rule.close_date_push_limit
+  name: Repeated pushes flag slipping deals
+  subtype: business_rule
+  statement: A deal whose close date has been pushed three or more times, or more than 90 days past its original
+    close date, is flagged as slipping and cannot be placed in Commit without manager approval.
+  rationale: Repeatedly pushed deals close at a fraction of the rate of other late-stage deals.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [field.close_date]
+- id: rule.push_reason_required
+  name: Push reason required when leaving the quarter
+  subtype: data_quality
+  statement: When a close date moves out of its current fiscal quarter, a push reason from the controlled picklist
+    (customer timing, budget, legal, competition, champion change, other) is mandatory.
+  rationale: Push reasons make slippage analysable instead of anecdotal.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.close_date]
+- id: rule.forecast_category_values
+  name: Forecast category values
+  subtype: mapping
+  statement: 'Every open deal carries exactly one forecast category: Pipeline, Best Case, Commit or Omitted; Closed
+    is set automatically for Closed Won deals.'
+  rationale: A single category per deal is what makes the roll-up of the forecast additive and auditable.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [field.stage]
+- id: rule.commit_criteria
+  name: Commit criteria
+  subtype: business_rule
+  statement: A deal may be in Commit only if it is in Negotiation, closes in the current fiscal quarter, has a confirmed
+    economic buyer and a known signature process, and the rep would stake their credibility on it.
+  rationale: Commit is the number leadership gives to the board; it must contain only deals expected to close at
+    90% or better.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [field.stage, field.close_date]
+- id: rule.best_case_criteria
+  name: Best Case criteria
+  subtype: business_rule
+  statement: Best Case holds deals in Proposal or Negotiation closing this quarter that could close with upside
+    effort but have one or more unresolved risks; they are not counted in the Commit call.
+  rationale: Separates upside from the committed number so leaders can see the realistic range.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [field.stage, field.close_date]
+- id: rule.omitted_category_rule
+  name: Omitted forecast category
+  subtype: business_rule
+  statement: Deals closing outside the current quarter, deals flagged stale and deals pending disqualification are
+    set to Omitted and excluded from the forecast roll-up.
+  rationale: Prevents out-of-period and dead deals from padding the forecast.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [field.close_date, rule.stale_pipeline]
+- {id: rule.forecast_submission_cadence, name: Weekly forecast submission, subtype: policy, statement: 'Reps submit
+    their forecast call by Monday 12:00 local time, first-line managers by Tuesday 12:00 and regional leaders by
+    Wednesday 12:00; late calls carry forward the previous week''s number.', rationale: A fixed cadence creates
+    comparable weekly snapshots for forecast accuracy measurement., topic: pipeline, owner_role: sales_leader}
+- {id: rule.forecast_snapshot_immutable, name: Forecast snapshots are immutable, subtype: data_quality, statement: 'The
+    weekly pipeline and forecast snapshot is taken at 00:00 UTC each Monday and is never edited afterwards; corrections
+    are made in the next snapshot.', rationale: Historical accuracy and pipeline-change reporting are only meaningful
+    against frozen snapshots., topic: pipeline, owner_role: revops}
+- {id: rule.forecast_rollup_hierarchy, name: Forecast roll-up is a judgment call per level, subtype: convention,
+  statement: 'Each level of the hierarchy (rep, manager, regional VP, CRO) submits its own call; a level''s call
+    is not required to equal the sum of the calls beneath it.', rationale: Managers add judgment on top of rep calls;
+    storing each level separately exposes where bias enters., topic: pipeline, owner_role: sales_leader}
+- {id: rule.manager_override_recorded, name: Manager overrides are recorded separately, subtype: exception, statement: 'A
+    manager may change the forecast category of a rep''s deal for their own roll-up, but the rep''s category is
+    preserved and the override is stored as a separate field with a reason.', rationale: Keeps rep accountability
+    intact while letting managers apply judgment., topic: pipeline, owner_role: sales_leader}
+- id: rule.pipeline_coverage_target
+  name: Pipeline coverage target
+  subtype: policy
+  statement: At the start of each fiscal quarter, open pipeline closing in the quarter should be at least 3.0x the
+    remaining new-business quota and 2.0x the remaining expansion quota.
+  rationale: Historical close rates on starting pipeline of roughly 30% imply about 3x coverage is needed to hit
+    plan.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [metric.quota_attainment, rule.stale_pipeline]
+- id: rule.coverage_uses_remaining_quota
+  name: Coverage uses remaining quota
+  subtype: convention
+  statement: Pipeline coverage is open pipeline closing in the period divided by quota minus bookings already closed
+    in the period, not by the full period quota.
+  rationale: Using full quota understates coverage needs late in the quarter and overstates them early on.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [metric.quota_attainment, metric.bookings]
+- id: rule.open_pipeline_stage_set
+  name: Stages counted as open pipeline
+  subtype: mapping
+  statement: Open pipeline includes deals in Discovery, Evaluation, Proposal and Negotiation; Closed Won and Closed
+    Lost are never pipeline, and stale deals are removed per the open pipeline rule.
+  rationale: A single stage set prevents teams from reporting different pipeline totals for the same date.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.stage, rule.stale_pipeline]
+- id: rule.qualified_pipeline_definition
+  name: Qualified pipeline excludes Discovery
+  subtype: convention
+  statement: Qualified pipeline is open pipeline in Evaluation or later; coverage targets are calculated on qualified
+    pipeline unless a report states otherwise.
+  rationale: Discovery deals convert at a low and volatile rate and inflate coverage when included.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [field.stage]
+- id: rule.stale_deal_auto_close
+  name: Stale deals auto-close at 180 days
+  subtype: policy
+  statement: An open deal with no stage change and no logged activity for 180 days is moved to Closed Lost with
+    reason "No decision - stale" by the weekly hygiene job, after a 7-day warning to the owner.
+  rationale: Long-dead deals otherwise sit in pipeline indefinitely and depress conversion metrics when finally
+    closed.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [rule.stale_pipeline, field.stage]
+- id: rule.stage_age_alert
+  name: Stage aging alert
+  subtype: business_rule
+  statement: A deal whose time in its current stage exceeds twice the trailing four-quarter median for its segment
+    and stage is flagged for the next deal review.
+  rationale: Aged deals are the most common source of forecast misses.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [field.stage, field.segment]
+- id: rule.next_step_required
+  name: Next step and date required
+  subtype: data_quality
+  statement: Every open deal in Evaluation or later must have a next step description and a next step date no more
+    than 14 days in the future.
+  rationale: Deals with no scheduled next action are the earliest sign of stalling.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.stage]
+- id: rule.amount_required_from_evaluation
+  name: Amount required from Evaluation
+  subtype: data_quality
+  statement: Deals in Evaluation or later must have a non-zero amount in whole dollars; zero or blank amounts block
+    the stage change.
+  rationale: Zero-amount deals inflate deal counts while contributing nothing to coverage, skewing averages.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.deal_amount_usd, field.stage]
+- id: rule.close_date_required
+  name: Close date required on all deals
+  subtype: data_quality
+  statement: Every deal must have a close_date from creation; for open deals it is the expected signature date,
+    for closed deals it is the actual close date.
+  rationale: Close date drives fiscal period assignment for pipeline, bookings and cycle time.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.close_date]
+- id: rule.slipped_deal_definition
+  name: Slipped deal definition
+  subtype: convention
+  statement: A deal has slipped when its close date, as captured in the start-of-quarter snapshot, was inside the
+    quarter and it ends the quarter still open with a close date in a later quarter.
+  rationale: A precise definition lets slippage be compared across quarters and teams.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [field.close_date]
+- id: rule.starting_pipeline_snapshot
+  name: Starting pipeline snapshot
+  subtype: convention
+  statement: Starting pipeline for a fiscal quarter is measured from the snapshot taken at 00:00 UTC on the first
+    day of that quarter.
+  rationale: All conversion-of-starting-pipeline metrics need one agreed reference point.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [rule.fiscal_calendar]
+- id: rule.pipeline_amount_first_year_arr
+  name: Pipeline amount is first-year ARR
+  subtype: convention
+  statement: The amount on an open subscription deal is the annualised recurring value of the first contract year;
+    multi-year totals (TCV) and one-time services are held in separate fields.
+  rationale: Keeps pipeline comparable with ARR bookings and quota, which are both annual measures.
+  topic: pipeline
+  owner_role: finance_analyst
+  applies_to: [field.deal_amount_usd, field.services_usd]
+- {id: rule.renewal_pipeline_separate, name: Renewals are a separate pipeline, subtype: convention, statement: Renewal
+    opportunities are tracked as their own opportunity type and are excluded from new-business pipeline and coverage
+    figures., rationale: Renewals have very different conversion rates and would mask a new-business pipeline shortfall.,
+  topic: pipeline, owner_role: sales_leader}
+- id: rule.late_stage_definition
+  name: Late-stage pipeline definition
+  subtype: convention
+  statement: Late-stage pipeline means open deals in Proposal or Negotiation; early-stage means Discovery or Evaluation.
+  rationale: Common vocabulary for pipeline mix and risk discussions.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [field.stage]
+- id: rule.deal_review_threshold
+  name: Deal review threshold
+  subtype: policy
+  statement: Every open deal with a first-year amount of USD 100,000 or more in the current or next quarter is reviewed
+    with the first-line manager at least every two weeks.
+  rationale: Large deals carry a disproportionate share of forecast risk.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [field.deal_amount_usd]
+- id: rule.pipeline_generation_target
+  name: Pipeline generation target
+  subtype: policy
+  statement: Each team must create new qualified pipeline equal to at least 3x next quarter's new-business quota
+    during the current quarter.
+  rationale: Most deals close one to two quarters after creation, so next quarter's coverage is built now.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [metric.quota_attainment]
+- id: rule.opportunity_creation_criteria
+  name: Opportunity creation from SDR meetings
+  subtype: business_rule
+  statement: An SDR-set meeting becomes an opportunity only after the AE has held the meeting and accepted it; no-shows
+    and rejected meetings do not create opportunities.
+  rationale: Prevents pipeline inflation from meetings that never happened.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [entity.deal]
+- id: rule.forecast_accuracy_tolerance
+  name: Forecast accuracy tolerance
+  subtype: policy
+  statement: The week-3 Commit call for a quarter is expected to be within plus or minus 10% of actual bookings;
+    teams outside the band for two consecutive quarters review their commit criteria.
+  rationale: Gives forecast accuracy a concrete standard rather than a vague aspiration.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [metric.bookings]
+- id: rule.territory_assignment
+  name: Territory assignment rules
+  subtype: policy
+  statement: Accounts are assigned to territories by segment and headquarters country, with named enterprise accounts
+    listed explicitly; reassignments take effect only at the start of a fiscal quarter.
+  rationale: Stable territories avoid mid-quarter disputes over who owns pipeline and credit.
+  topic: pipeline
+  owner_role: sales_leader
+  applies_to: [entity.account, field.segment]
+- id: rule.single_account_owner
+  name: One owner per account
+  subtype: business_rule
+  statement: Each account has exactly one account owner who must be an active user; opportunities default to the
+    account owner unless an approved exception applies.
+  rationale: Clear ownership prevents duplicate pursuit and double-counted pipeline.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [entity.account, entity.rep]
+- id: rule.inactive_owner_reassignment
+  name: Inactive owner reassignment
+  subtype: data_quality
+  statement: Accounts and open deals owned by deactivated users must be reassigned within 5 business days of the
+    termination date.
+  rationale: Orphaned pipeline is neither worked nor forecast.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [entity.rep, entity.deal]
+- id: rule.weekly_pipeline_scrub
+  name: Weekly pipeline scrub
+  subtype: policy
+  statement: RevOps publishes a weekly exception list (past close dates, missing amounts, missing next steps, stale
+    deals) and owners must clear it before the Monday forecast call.
+  rationale: A regular hygiene loop keeps the forecast built on clean data.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [rule.stale_pipeline]
+- id: rule.quarter_scope_of_close_date
+  name: Close date determines forecast period
+  subtype: convention
+  statement: A deal's forecast period is the fiscal quarter containing its close_date, assigned using the company
+    fiscal calendar, not the calendar quarter.
+  rationale: Avoids mismatches between pipeline, forecast and bookings periods.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.close_date, rule.fiscal_calendar]
+- id: rule.weighted_pipeline_convention
+  name: Weighted pipeline uses stage probability
+  subtype: convention
+  statement: Weighted pipeline multiplies each open deal's amount by its stage default probability; rep-entered
+    probabilities are not used.
+  rationale: Prevents optimism bias and makes the weighted figure reproducible.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.deal_amount_usd, field.stage]
+- id: rule.pushed_into_quarter_flag
+  name: Pulled-in deals are flagged
+  subtype: data_quality
+  statement: When a close date moves from a later quarter into the current quarter after week 4, the deal is flagged
+    as pulled in and reviewed for discounting or term concessions.
+  rationale: Late pull-ins are often bought with discounts and can hide an underlying shortfall.
+  topic: pipeline
+  owner_role: revops
+  applies_to: [field.close_date]
+- id: rule.booking_date_countersignature
+  name: Booking date is full execution
+  subtype: business_rule
+  statement: A deal is booked on the date the order form is fully executed (last countersignature), not on the invoice
+    date, payment date or provisioning date.
+  rationale: A single, evidenced event fixes the period a booking belongs to and avoids quarter-end disputes.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings, field.close_date]
+- id: rule.booking_requires_executed_order_form
+  name: Booking requires an executed order form
+  subtype: business_rule
+  statement: Closed Won requires an executed order form or signed contract attached to the opportunity; verbal commitments,
+    POs without an order form and unsigned quotes do not count.
+  rationale: Bookings are reported externally and must be supported by enforceable documents.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings, entity.quote]
+- id: rule.closed_won_set_by_deal_desk
+  name: Only Deal Desk sets Closed Won
+  subtype: policy
+  statement: Reps request Closed Won; Deal Desk validates the signed paperwork against the primary quote and sets
+    the stage within 2 business days.
+  rationale: Separating request from approval is a basic control over booked revenue.
+  topic: bookings
+  owner_role: revops
+  applies_to: [field.stage, rule.current_quote]
+- id: rule.backdating_prohibited
+  name: No backdating of bookings
+  subtype: policy
+  statement: A booking cannot be dated earlier than the actual execution timestamp; documents signed after the quarter
+    cutoff belong to the next quarter regardless of when they were negotiated.
+  rationale: Backdating misstates period results and is a common audit finding.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings, field.close_date]
+- id: rule.quarter_end_cutoff
+  name: Quarter-end signature cutoff
+  subtype: policy
+  statement: Order forms must be fully executed by 23:59 headquarters local time on the last day of the fiscal quarter
+    to count in that quarter.
+  rationale: One unambiguous cutoff across time zones avoids arguments over late-night signatures.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [rule.fiscal_calendar, field.close_date]
+- id: rule.arr_definition
+  name: ARR definition
+  subtype: convention
+  statement: ARR is the annualised value of contracted recurring subscription fees in force; it excludes one-time
+    services, implementation fees, hardware and uncommitted usage.
+  rationale: ARR is the core SaaS scale measure and must not mix recurring and non-recurring revenue.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings, field.services_usd]
+- id: rule.services_excluded_from_arr
+  name: Services are excluded from ARR
+  subtype: business_rule
+  statement: Professional services, training and implementation fees are held in services_usd and never added to
+    ARR or ARR bookings, even when bundled on the same order form.
+  rationale: Services are non-recurring and do not renew.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [field.services_usd, metric.bookings]
+- id: rule.committed_usage_only
+  name: Only committed usage counts as ARR
+  subtype: business_rule
+  statement: For usage-based contracts only the contractually committed minimum annual spend counts as ARR; overage
+    above the commitment is reported as usage revenue, not ARR bookings.
+  rationale: Uncommitted usage can disappear without a contract change, so it is not recurring by contract.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- id: rule.acv_definition
+  name: ACV definition
+  subtype: convention
+  statement: ACV is total subscription contract value divided by contract term in years; free months and ramps are
+    therefore averaged into ACV.
+  rationale: Normalises multi-year and ramped deals to an annual figure for comparison.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [field.deal_amount_usd]
+- id: rule.tcv_definition
+  name: TCV definition
+  subtype: convention
+  statement: TCV is the total value of a contract over its full committed term, including all subscription years
+    and one-time services, excluding taxes.
+  rationale: TCV shows total contracted commitment and backs RPO reporting.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [field.deal_amount_usd, field.services_usd]
+- id: rule.ramped_deal_arr
+  name: Ramped deal ARR
+  subtype: business_rule
+  statement: For contracts with scheduled price or quantity step-ups, year-one ARR is booked at signature and each
+    contracted step-up is recorded as committed expansion ARR in the period it takes effect.
+  rationale: Booking the final ramped ARR at signature would overstate ARR that is not yet in force.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- id: rule.termination_for_convenience
+  name: Termination-for-convenience terms
+  subtype: exception
+  statement: If a contract allows the customer to terminate for convenience, only the fees for the non-cancellable
+    portion of the term count toward TCV, and Finance reviews whether ARR may be booked at all.
+  rationale: Cancellable commitments are not firm bookings.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- id: rule.free_period_treatment
+  name: Free months reduce ACV
+  subtype: business_rule
+  statement: Free or discounted introductory months are not ARR; ARR starts at the first fully paid month and ACV
+    reflects the total paid value over the term.
+  rationale: Prevents booking ARR for periods the customer is not paying for.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- id: rule.new_logo_definition
+  name: New logo definition
+  subtype: convention
+  statement: A new logo booking is the first subscription contract with an ultimate parent account that has had
+    no active subscription in the previous 12 months.
+  rationale: Determines what counts as new-customer acquisition for comp and investor metrics.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [entity.account, metric.bookings]
+- id: rule.expansion_definition
+  name: Expansion booking definition
+  subtype: convention
+  statement: Expansion ARR is the net increase in ARR from an existing active customer through upsell, cross-sell,
+    additional seats or price uplift.
+  rationale: Separates growth from existing customers from new-customer acquisition for NRR.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- id: rule.reactivation_within_twelve_months
+  name: Reactivation within 12 months
+  subtype: exception
+  statement: A customer that returns within 12 months of churning is booked as reactivation (reported with expansion),
+    not as a new logo; after 12 months it is a new logo.
+  rationale: Stops churn-and-return cycles being rewarded as new acquisition.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [entity.account, rule.new_logo_definition]
+- id: rule.flat_renewal_not_new_arr
+  name: Flat renewals add no new ARR
+  subtype: business_rule
+  statement: Renewing an existing subscription at the same ARR generates zero net new ARR; only the uplift above
+    the expiring ARR is booked as expansion.
+  rationale: Counting renewed ARR again would double count it.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- id: rule.downsell_netting
+  name: Contraction nets against expansion
+  subtype: convention
+  statement: Contraction ARR (lower seats or price at renewal or mid-term) is recorded as a negative booking and
+    netted in net new ARR; it is never dropped from reporting.
+  rationale: Net new ARR must reflect losses as well as gains.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- {id: rule.churn_recognition_date, name: Churn date is contract end, subtype: business_rule, statement: 'Churned
+    ARR is recognised on the subscription end date, not on the date notice of non-renewal is received.', rationale: ARR
+    remains contracted and in force until the term ends., topic: bookings, owner_role: finance_analyst}
+- id: rule.early_renewal_incremental
+  name: Early renewals book incremental ARR only
+  subtype: business_rule
+  statement: When a contract is renewed or extended before its end date, only ARR above the existing ARR is booked;
+    the renewed base is not rebooked.
+  rationale: Prevents early renewals from being counted as new bookings.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- id: rule.co_term_add_on
+  name: Co-termed add-ons
+  subtype: convention
+  statement: Mid-term add-ons are co-termed to the existing contract end date; ARR is booked at the full annualised
+    price while the invoice and TCV reflect the prorated amount.
+  rationale: ARR stays an annual run-rate measure while billing follows the actual period.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- id: rule.cancel_and_replace
+  name: Cancel-and-replace contracts
+  subtype: business_rule
+  statement: When an existing contract is cancelled and replaced by a new one, only the net ARR difference between
+    the new and cancelled contracts is booked.
+  rationale: Re-papering a customer is not new business.
+  topic: bookings
+  owner_role: revops
+  applies_to: [metric.bookings]
+- id: rule.plan_rate_currency_conversion
+  name: Plan-rate currency conversion
+  subtype: convention
+  statement: Non-USD bookings are converted at the fiscal-year plan rate for quota and comp, and at the month-end
+    spot rate for financial reporting; reports state which rate they use.
+  rationale: Plan rates shield reps from currency swings; finance must reflect actual economics.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [field.deal_amount_usd]
+- id: rule.period_lock
+  name: Bookings period lock
+  subtype: policy
+  statement: Bookings for a fiscal month are locked on the fifth business day of the following month; later corrections
+    are posted as adjustments in the current open period.
+  rationale: Closed periods must not change after results are reported.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [rule.fiscal_calendar]
+- id: rule.monthly_bookings_reconciliation
+  name: Monthly CRM-to-billing reconciliation
+  subtype: data_quality
+  statement: Closed Won ARR in the CRM is reconciled to the billing system's new subscription records each month;
+    differences above USD 5,000 per deal or 1% in total are investigated before close.
+  rationale: Catches deals booked in CRM that were never provisioned or invoiced, and vice versa.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- id: rule.asc606_contract_criteria
+  name: ASC 606 contract criteria
+  subtype: regulatory
+  statement: 'A contract is booked only if it meets ASC 606 / IFRS 15 step 1: approved by both parties, rights and
+    payment terms identifiable, commercial substance, and collection probable.'
+  rationale: Bookings must be consistent with the contracts that revenue recognition will rely on.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- id: rule.bookings_not_revenue
+  name: Bookings are not revenue
+  subtype: convention
+  statement: Bookings measure contracts signed in a period; revenue is recognised ratably over the service period
+    under ASC 606, so the two are never presented as interchangeable.
+  rationale: Mixing them misleads boards and investors about financial performance.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- id: rule.side_letter_prohibition
+  name: No side letters
+  subtype: policy
+  statement: All commercial terms must be in the executed order form or MSA; side letters, emails or verbal promises
+    that change price, term or cancellation rights are prohibited.
+  rationale: Undisclosed terms can invalidate revenue recognition and bookings.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [entity.quote]
+- id: rule.booking_evidence_retention
+  name: Booking evidence retention
+  subtype: regulatory
+  statement: Executed order forms, approval records and quote versions supporting each booking are retained for
+    at least 7 years.
+  rationale: Supports financial audits and SOX controls over revenue.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [entity.quote]
+- id: rule.fiscal_year_label
+  name: Fiscal year naming
+  subtype: convention
+  statement: A fiscal year is named for the calendar year in which it ends; fiscal quarters are labelled FYyyyy-Qn
+    using the company fiscal calendar.
+  rationale: Prevents off-by-one-year errors when fiscal and calendar years differ.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [rule.fiscal_calendar]
+- id: rule.finance_vs_comp_bookings_labels
+  name: Label which bookings definition is used
+  subtype: mapping
+  statement: Any report showing bookings must state whether it uses the Finance definition or the Sales comp definition,
+    and both figures reconcile through services_usd and comp-only adjustments.
+  rationale: The two definitions legitimately differ, and unlabeled figures cause conflicting numbers in the same
+    meeting.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings, field.services_usd]
+- id: rule.quota_split_credit
+  name: Split credit sums to 100%
+  subtype: business_rule
+  statement: When a deal is split between quota-carrying reps, the split percentages must total exactly 100% and
+    are set before Closed Won.
+  rationale: Ensures team bookings equal company bookings and avoids double credit.
+  topic: bookings
+  owner_role: sales_leader
+  applies_to: [entity.rep, metric.bookings]
+- id: rule.overlay_credit
+  name: Overlay credit is shadow credit
+  subtype: business_rule
+  statement: Overlay specialists receive 100% shadow credit on deals they support; overlay credit is excluded from
+    team and company bookings totals.
+  rationale: Overlays are paid to assist, but their credit must not inflate bookings.
+  topic: bookings
+  owner_role: sales_leader
+  applies_to: [metric.bookings, entity.rep]
+- id: rule.new_hire_quota_ramp
+  name: New-hire quota ramp
+  subtype: policy
+  statement: New account executives carry 0% of full quota in month 1, 25% in months 2-3, 50% in months 4-5, 75%
+    in month 6 and 100% from month 7.
+  rationale: Reflects realistic ramp time so attainment and capacity plans are fair.
+  topic: bookings
+  owner_role: sales_leader
+  applies_to: [field.annual_quota_usd, metric.quota_attainment]
+- id: rule.quota_proration_mid_period
+  name: Quota proration for partial periods
+  subtype: business_rule
+  statement: Reps who start, change role or transfer mid-quarter have quota prorated by the number of calendar days
+    in seat during the quarter.
+  rationale: Attainment must compare bookings against the quota for the time actually worked.
+  topic: bookings
+  owner_role: sales_leader
+  applies_to: [field.annual_quota_usd]
+- id: rule.quarterly_quota_phasing
+  name: Quarterly quota phasing
+  subtype: convention
+  statement: Annual quota is phased across fiscal quarters as 20%, 25%, 25% and 30% unless the quota plan specifies
+    otherwise.
+  rationale: Reflects seasonality so quarterly attainment is meaningful.
+  topic: bookings
+  owner_role: sales_leader
+  applies_to: [field.annual_quota_usd]
+- id: rule.leave_of_absence_relief
+  name: Leave of absence quota relief
+  subtype: exception
+  statement: Approved leaves longer than 10 business days reduce quota pro rata for the days of leave; deals closing
+    during the leave are still credited to the rep.
+  rationale: Protects reps on leave from unfair attainment shortfalls.
+  topic: bookings
+  owner_role: sales_leader
+  applies_to: [field.annual_quota_usd]
+- id: rule.territory_change_quota
+  name: Territory change quota adjustment
+  subtype: business_rule
+  statement: When accounts move between reps, the receiving rep's quota is adjusted by the moved accounts' planned
+    contribution, effective the start of the next fiscal quarter.
+  rationale: Keeps quota aligned with the opportunity actually available.
+  topic: bookings
+  owner_role: sales_leader
+  applies_to: [field.annual_quota_usd, rule.territory_assignment]
+- id: rule.commission_clawback
+  name: Commission clawback
+  subtype: policy
+  statement: Commission paid on a booking is clawed back if the customer does not pay the first invoice within 120
+    days or the contract is cancelled within the first 6 months.
+  rationale: Aligns rep pay with collectable revenue.
+  topic: bookings
+  owner_role: sales_leader
+  applies_to: [metric.bookings]
+- id: rule.commission_payment_timing
+  name: Commission payment timing
+  subtype: policy
+  statement: Commissions are paid in the payroll following the month in which the booking is approved by Deal Desk,
+    subject to period lock.
+  rationale: Predictable payout timing linked to validated bookings.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [rule.period_lock]
+- id: rule.accelerators_above_quota
+  name: Accelerators above quota
+  subtype: policy
+  statement: Bookings above 100% of annual quota earn commission at 1.5x the base rate, and above 150% at 2x; accelerators
+    are calculated on cumulative annual attainment.
+  rationale: Rewards overperformance and retains top reps.
+  topic: bookings
+  owner_role: sales_leader
+  applies_to: [metric.quota_attainment]
+- id: rule.windfall_review
+  name: Windfall deal review
+  subtype: exception
+  statement: A single deal worth more than 100% of the rep's annual quota triggers a windfall review by the comp
+    committee, which may cap commission on the portion above that threshold.
+  rationale: Protects against paying for deals driven by circumstances outside the rep's control.
+  topic: bookings
+  owner_role: sales_leader
+  applies_to: [metric.quota_attainment, field.annual_quota_usd]
+- id: rule.multi_year_comp_credit
+  name: Multi-year deals credit first-year ARR
+  subtype: business_rule
+  statement: Quota credit on multi-year deals is first-year ARR; prepaid multi-year contracts earn an additional
+    10% of the prepaid out-year value as bonus, not quota credit.
+  rationale: Keeps quota tied to ARR while still rewarding cash-favourable terms.
+  topic: bookings
+  owner_role: sales_leader
+  applies_to: [metric.bookings]
+- id: rule.comp_plan_acknowledgement
+  name: Comp plan acknowledgement
+  subtype: policy
+  statement: Every quota-carrying employee must sign their compensation plan within 30 days of plan issue; commissions
+    are held until it is signed.
+  rationale: Signed plans are the legal basis for payment and clawback.
+  topic: bookings
+  owner_role: sales_leader
+  applies_to: [entity.rep]
+- {id: rule.crediting_dispute_window, name: Crediting dispute window, subtype: policy, statement: 'Disputes over
+    deal credit must be raised within 60 days of the booking approval; after that, crediting is final.', rationale: Gives
+    finality to comp and bookings reporting., topic: bookings, owner_role: revops}
+- id: rule.contractual_uplift_treatment
+  name: Contractual price uplift
+  subtype: business_rule
+  statement: Automatic contractual price uplifts (for example CPI-linked increases at renewal) are recorded as expansion
+    ARR but are not quota-creditable unless the rep negotiated an uplift above the contract default.
+  rationale: Uplifts grow ARR without new selling effort.
+  topic: bookings
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- {id: rule.spiff_approval, name: SPIFF approval, subtype: policy, statement: 'Short-term incentives (SPIFFs) require
+    written approval from Sales Ops and Finance before announcement, with defined eligibility, period and payout
+    cap.', rationale: Uncontrolled SPIFFs distort behaviour and create unbudgeted cost., topic: bookings, owner_role: sales_leader}
+- id: rule.discount_approval_matrix
+  name: Discount approval matrix
+  subtype: policy
+  statement: 'Discounts off list are approved by level: up to 10% the rep, over 10% to 20% the first-line manager,
+    over 20% to 30% the regional VP, over 30% to 40% the CRO with Finance, and over 40% the deal review committee
+    including the CFO.'
+  rationale: Concentrates scrutiny where margin risk is highest while keeping small deals fast.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.quote, field.net_price_usd]
+- id: rule.discount_measured_against_list
+  name: Discount measured against list price
+  subtype: convention
+  statement: Discount percentage is (list price minus net price) divided by list price, using the price book in
+    force on the quote creation date.
+  rationale: Consistent denominators make discounts comparable across products and quarters.
+  topic: deals
+  owner_role: revops
+  applies_to: [field.net_price_usd, entity.quote]
+- id: rule.effective_discount_includes_concessions
+  name: Effective discount includes concessions
+  subtype: convention
+  statement: Free months, free seats, bundled services at no charge and extended payment terms are converted to
+    dollar value and included in effective discount for approval routing.
+  rationale: Non-cash concessions are often used to bypass the discount matrix.
+  topic: deals
+  owner_role: revops
+  applies_to: [field.net_price_usd]
+- id: rule.no_discount_stacking
+  name: No stacking of promotions
+  subtype: policy
+  statement: Promotional discounts cannot be combined with volume or negotiated discounts unless the promotion explicitly
+    allows stacking; the combined discount still routes through the approval matrix.
+  rationale: Stacked discounts erode price below approved floors.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.quote]
+- id: rule.price_floor
+  name: Price floor
+  subtype: policy
+  statement: No product may be quoted below the floor price defined in the current price book; floor breaches require
+    CFO approval and cannot be self-approved in CPQ.
+  rationale: Protects unit economics and avoids precedents in future renewals.
+  topic: deals
+  owner_role: revops
+  applies_to: [field.net_price_usd]
+- id: rule.quote_approval_before_send
+  name: Approval before sending
+  subtype: business_rule
+  statement: A quote that requires approval is locked in CPQ and cannot be generated as a customer-facing document
+    until all approvals are complete.
+  rationale: Prevents customers from receiving terms the company has not agreed to.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.quote, process.quote_lifecycle]
+- id: rule.one_primary_quote
+  name: One primary quote per deal
+  subtype: data_quality
+  statement: Each opportunity has at most one primary quote at any time, and only the primary quote syncs its lines
+    and amount to the opportunity.
+  rationale: Multiple primary quotes create conflicting deal amounts.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.quote, rule.current_quote]
+- id: rule.primary_quote_drives_amount
+  name: Primary quote drives deal amount
+  subtype: business_rule
+  statement: Once a primary quote exists, the opportunity amount equals the primary quote's annualised recurring
+    net price and cannot be edited manually.
+  rationale: Keeps pipeline amounts aligned with what was actually priced.
+  topic: deals
+  owner_role: revops
+  applies_to: [field.deal_amount_usd, field.net_price_usd]
+- id: rule.quote_expiry
+  name: Quote expiry
+  subtype: policy
+  statement: Quotes expire 30 days after they are sent or at the end of the fiscal quarter, whichever comes first;
+    expired quotes must be re-issued as a new version.
+  rationale: Prevents customers from holding the company to stale pricing and creates quarter-end urgency.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.quote, process.quote_lifecycle]
+- id: rule.edit_after_send_new_version
+  name: Edits after sending create a new version
+  subtype: business_rule
+  statement: Any change to a quote after it has been sent creates a new quote version; sent and accepted versions
+    are read-only.
+  rationale: Preserves an audit trail of what the customer was shown.
+  topic: deals
+  owner_role: revops
+  applies_to: [field.quote_version, entity.quote]
+- id: rule.accepted_quote_immutable
+  name: Accepted quotes are immutable
+  subtype: data_quality
+  statement: An accepted or signed quote version cannot be edited, deleted or have its lines re-priced; corrections
+    require an amendment quote.
+  rationale: The signed document is the booking evidence.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.quote, field.quote_version]
+- id: rule.esignature_standard
+  name: E-signature standard
+  subtype: policy
+  statement: Order forms are executed through the approved e-signature tool; wet-ink or customer-paper signatures
+    require Deal Desk to attach the fully executed PDF before Closed Won.
+  rationale: Ensures signature evidence is complete and timestamped.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.quote]
+- id: rule.payment_terms_standard
+  name: Standard payment terms
+  subtype: policy
+  statement: Standard terms are annual billing in advance with payment net 30; monthly or quarterly billing, or
+    terms longer than net 45, require Finance approval.
+  rationale: Payment terms affect cash flow and collection risk.
+  topic: deals
+  owner_role: finance_analyst
+  applies_to: [entity.quote]
+- id: rule.non_standard_terms_legal_review
+  name: Non-standard legal terms
+  subtype: policy
+  statement: Changes to liability caps, indemnities, most-favoured-nation pricing, termination rights or data-processing
+    terms require Legal review before the quote is sent.
+  rationale: Contract risk must be assessed before it is offered.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.quote]
+- id: rule.multi_year_price_protection
+  name: Multi-year price protection
+  subtype: policy
+  statement: Price locks may not exceed 3 years, and multi-year deals with a price lock must include an annual uplift
+    of at least 3% unless the CRO approves otherwise.
+  rationale: Uncapped price locks create long-term margin erosion.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.quote]
+- {id: rule.renewal_uplift_cap, name: Renewal uplift cap, subtype: policy, statement: Standard contracts allow a
+    renewal price increase of up to 7%; increases above the contractual cap require customer agreement and Deal
+    Desk review., rationale: Balances revenue growth with renewal risk., topic: deals, owner_role: revops}
+- id: rule.quote_currency_matches_account
+  name: Quote currency matches billing currency
+  subtype: data_quality
+  statement: A quote's currency must match the billing currency of the account; currency must be an ISO 4217 code
+    from the approved list.
+  rationale: Mismatched currency causes invoicing errors and wrong conversions.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.quote, entity.account]
+- id: rule.taxes_excluded_from_amounts
+  name: Taxes excluded from amounts
+  subtype: convention
+  statement: Deal amounts, quote net prices and bookings are always stated exclusive of sales tax, VAT and GST.
+  rationale: Taxes are pass-through and vary by jurisdiction.
+  topic: deals
+  owner_role: finance_analyst
+  applies_to: [field.deal_amount_usd, field.net_price_usd]
+- id: rule.retired_sku_block
+  name: Retired products cannot be quoted
+  subtype: data_quality
+  statement: Products marked inactive in the price book cannot be added to new quotes; existing customers on retired
+    SKUs are renewed through the approved migration SKU.
+  rationale: Avoids selling products that can no longer be provisioned or supported.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.quote]
+- id: rule.msa_required_enterprise
+  name: MSA required for Enterprise
+  subtype: policy
+  statement: Enterprise segment deals require an executed MSA or the company's standard online terms to be referenced
+    before the order form can be signed.
+  rationale: Large customers need negotiated master terms to manage risk consistently.
+  topic: deals
+  owner_role: revops
+  applies_to: [field.segment]
+- {id: rule.deal_desk_sla, name: Deal Desk response time, subtype: policy, statement: 'Deal Desk responds to approval
+    and structuring requests within 1 business day, reduced to 4 business hours in the last two weeks of a fiscal
+    quarter.', rationale: Slow approvals are a common cause of slipped deals., topic: deals, owner_role: revops}
+- id: rule.quarter_end_approval_escalation
+  name: Quarter-end approval escalation
+  subtype: exception
+  statement: In the final 5 business days of a fiscal quarter, any discount above 20% requires CRO approval regardless
+    of the normal matrix.
+  rationale: Limits pull-forward discounting at quarter end.
+  topic: deals
+  owner_role: sales_leader
+  applies_to: [rule.discount_approval_matrix]
+- id: rule.opportunity_type_values
+  name: Opportunity type values
+  subtype: mapping
+  statement: Opportunity type is one of New Business, Expansion, Renewal or Services Only; type is set at creation
+    and only RevOps can change it.
+  rationale: Type drives bookings classification, coverage and comp.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.deal]
+- id: rule.opportunity_naming
+  name: Opportunity naming convention
+  subtype: convention
+  statement: Opportunities are named "Account - Type - Primary product - FYyyyy-Qn", for example "Northwind - Expansion
+    - Analytics - FY2025-Q3".
+  rationale: Readable names make reports and duplicate detection reliable.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.deal]
+- id: rule.duplicate_opportunity_detection
+  name: Duplicate opportunity detection
+  subtype: data_quality
+  statement: Two open opportunities on the same account with the same type and primary product created within 30
+    days of each other are treated as probable duplicates and merged by RevOps.
+  rationale: Duplicates double count pipeline and deal counts.
+  topic: deals
+  owner_role: revops
+  applies_to: [rule.distinct_deals, entity.deal]
+- id: rule.amount_in_thousands_detection
+  name: Amount entered in thousands check
+  subtype: data_quality
+  statement: Amounts below USD 1,000 on Mid-market or Enterprise deals, or amounts exactly 1,000 times the primary
+    quote value, are flagged as probable unit errors and corrected to whole dollars.
+  rationale: Some users type amounts in thousands, which understates pipeline by a factor of 1,000.
+  topic: deals
+  owner_role: revops
+  applies_to: [rule.units_policy, field.deal_amount_usd, field.segment]
+- id: rule.segment_employee_bands
+  name: Segment employee bands
+  subtype: mapping
+  statement: Segment is SMB for fewer than 200 employees, Mid-market for 200 to 1,999 and Enterprise for 2,000 or
+    more, based on the ultimate parent's employee count.
+  rationale: A single segmentation basis lets win rate, cycle and deal size be compared by segment.
+  topic: deals
+  owner_role: revops
+  applies_to: [field.segment, entity.account]
+- id: rule.segment_frozen_at_creation
+  name: Segment frozen at deal creation
+  subtype: convention
+  statement: A deal's segment is copied from the account at creation and does not change if the account is later
+    re-segmented.
+  rationale: Prevents historical reports from shifting when account data is updated.
+  topic: deals
+  owner_role: revops
+  applies_to: [field.segment]
+- id: rule.account_hierarchy_rollup
+  name: Ultimate parent roll-up
+  subtype: convention
+  statement: Subsidiaries are linked to an ultimate parent account; new logo status, segment and named-account ownership
+    are evaluated at the ultimate parent level.
+  rationale: Avoids counting a new subsidiary of an existing customer as a new logo.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.account]
+- id: rule.economic_buyer_contact_role
+  name: Economic buyer contact role required
+  subtype: data_quality
+  statement: A deal cannot be set to Closed Won without at least one contact role, one of which must be marked Economic
+    Buyer or Signatory.
+  rationale: Contact roles are needed for attribution, renewals and win-loss analysis.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.deal]
+- id: rule.reseller_deal_amount
+  name: Reseller deals at sell-in price
+  subtype: business_rule
+  statement: Deals transacted through a reseller are booked at the net price the reseller pays the company, not
+    the end-customer price.
+  rationale: The company only contracts for and collects the reseller price.
+  topic: deals
+  owner_role: finance_analyst
+  applies_to: [field.net_price_usd, metric.bookings]
+- id: rule.marketplace_deal_amount
+  name: Cloud marketplace deals
+  subtype: business_rule
+  statement: Deals transacted through a cloud marketplace are booked at the gross contract value the customer commits
+    to; marketplace listing fees are recorded as cost of sales, not deducted from ARR.
+  rationale: The customer contract is with the company at the gross price.
+  topic: deals
+  owner_role: finance_analyst
+  applies_to: [metric.bookings]
+- id: rule.partner_deal_registration
+  name: Partner deal registration
+  subtype: policy
+  statement: A partner-registered opportunity is protected for 90 days from approval; other partners cannot register
+    the same account and product during that period.
+  rationale: Protects partner investment and avoids channel conflict.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.account]
+- id: rule.free_trial_not_opportunity
+  name: Free trials are not opportunities
+  subtype: convention
+  statement: Product trials and proofs of concept are tracked on the related opportunity or as trial records; a
+    trial alone never creates an opportunity.
+  rationale: Trials without a buying process would inflate deal counts.
+  topic: deals
+  owner_role: revops
+  applies_to: [entity.deal]
+- id: rule.services_only_deals
+  name: Services-only deals
+  subtype: convention
+  statement: Services-only opportunities carry their value in services_usd with zero recurring amount and are excluded
+    from ARR pipeline and new logo counts.
+  rationale: Keeps ARR measures free of non-recurring work.
+  topic: deals
+  owner_role: finance_analyst
+  applies_to: [field.services_usd, field.deal_amount_usd]
+- id: rule.po_not_condition
+  name: Purchase order not a booking condition
+  subtype: exception
+  statement: If a customer requires a purchase order, the deal can be booked on the executed order form provided
+    the form states that the PO is not a condition of the agreement; otherwise booking waits for the PO.
+  rationale: Prevents bookings that depend on a document the customer has not issued.
+  topic: deals
+  owner_role: finance_analyst
+  applies_to: [rule.booking_requires_executed_order_form]
+- {id: rule.auto_renewal_clause, name: Auto-renewal clause standard, subtype: convention, statement: Standard order
+    forms renew automatically for successive 12-month terms unless either party gives 60 days' written notice.,
+  rationale: Predictable renewals reduce churn from administrative lapse., topic: deals, owner_role: revops}
+- id: rule.quote_line_required_fields
+  name: Quote line required fields
+  subtype: data_quality
+  statement: Every quote line must have product, quantity, term in months, list price and net price; zero-price
+    lines must carry a reason code.
+  rationale: Incomplete lines break discount and ARR calculations.
+  topic: deals
+  owner_role: revops
+  applies_to: [field.net_price_usd, entity.quote]
+- id: rule.amount_currency_iso
+  name: Amounts carry an ISO currency
+  subtype: data_quality
+  statement: Every monetary field on a deal or quote is stored with an ISO 4217 currency code and a USD-converted
+    value.
+  rationale: Currency must be explicit to aggregate across regions.
+  topic: deals
+  owner_role: revops
+  applies_to: [field.deal_amount_usd, field.net_price_usd]
+- {id: rule.legal_redline_tracking, name: Redline versions tracked, subtype: policy, statement: Contract redlines
+    are stored on the opportunity with version numbers; the final executed version must match the last approved
+    redline., rationale: Ensures signed terms are the terms Legal approved., topic: deals, owner_role: revops}
+- id: rule.deal_desk_structuring_threshold
+  name: Deal Desk structuring threshold
+  subtype: policy
+  statement: Deals with first-year ARR above USD 250,000, terms over 36 months, ramps or non-standard billing must
+    be structured with Deal Desk before the first quote is sent.
+  rationale: Complex deals benefit from early commercial review.
+  topic: deals
+  owner_role: revops
+  applies_to: [field.deal_amount_usd]
+- id: rule.signed_quote_net_value
+  name: Signed quote net value
+  subtype: convention
+  statement: The net value of a signed quote is the sum of its line net prices for the full committed term, excluding
+    taxes, using only the latest accepted version.
+  rationale: Gives a single figure for signed-quote reporting consistent with the current quote rule.
+  topic: deals
+  owner_role: finance_analyst
+  applies_to: [field.net_price_usd, rule.current_quote]
+- id: rule.lead_source_picklist
+  name: Controlled lead source values
+  subtype: data_quality
+  statement: lead_source must be one of the controlled values (Inbound Web, Paid Search, Paid Social, Event, Webinar,
+    Content Syndication, Partner, SDR Outbound, AE Self-Sourced, Customer Referral, Unknown); free text is rejected.
+  rationale: Uncontrolled values fragment attribution reporting.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- id: rule.lead_source_immutable
+  name: Original source is immutable
+  subtype: data_quality
+  statement: Original lead source is stamped when the lead or contact is first created and copied to the opportunity
+    at creation; it is never overwritten by later touches.
+  rationale: First-touch reporting depends on preserving the original source.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- id: rule.opportunity_source_set_at_creation
+  name: Opportunity source set at creation
+  subtype: convention
+  statement: An opportunity's lead_source is taken from the primary contact's original source at the moment the
+    opportunity is created; edits afterwards require Marketing Ops approval.
+  rationale: Prevents source being changed to claim credit after a deal progresses.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source, entity.deal]
+- id: rule.marketing_sourced_definition
+  name: Marketing-sourced definition
+  subtype: convention
+  statement: A deal is marketing-sourced when its first qualifying touch was a marketing program response (form
+    fill, event, webinar, paid media) within 90 days before opportunity creation.
+  rationale: Clear sourcing rules prevent double claims between Marketing, SDRs and AEs.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- id: rule.marketing_influenced_definition
+  name: Marketing-influenced definition
+  subtype: convention
+  statement: A deal is marketing-influenced when any contact with a contact role on it responded to a marketing
+    program between 90 days before creation and the close date.
+  rationale: Influence measures marketing's contribution to deals it did not source.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- id: rule.sdr_sourced_definition
+  name: SDR-sourced definition
+  subtype: convention
+  statement: A deal is SDR-sourced when an SDR booked the first meeting through outbound prospecting with no marketing
+    response from the account in the prior 90 days.
+  rationale: Distinguishes outbound pipeline from inbound demand.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- id: rule.partner_sourced_definition
+  name: Partner-sourced definition
+  subtype: convention
+  statement: A deal is partner-sourced when it originates from an approved partner deal registration or partner
+    referral before any internal team engaged the account.
+  rationale: Partner programs need their own sourced pipeline measure.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source, rule.partner_deal_registration]
+- id: rule.self_sourced_definition
+  name: AE self-sourced definition
+  subtype: convention
+  statement: A deal is AE self-sourced when the account executive created it from their own prospecting or an existing
+    relationship with no marketing, SDR or partner origin.
+  rationale: Completes the sourcing taxonomy so every deal has one owner of creation.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- id: rule.attribution_lookback_window
+  name: Attribution lookback window
+  subtype: convention
+  statement: Touches count toward attribution only if they occurred within 90 days before opportunity creation or
+    during the opportunity's open life.
+  rationale: Old touches have little causal link to a new buying cycle.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- id: rule.first_touch_model
+  name: First-touch attribution model
+  subtype: convention
+  statement: Under first-touch attribution, 100% of a deal's pipeline credit goes to the first program touch in
+    the lookback window.
+  rationale: Simple, stable view of what creates demand.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- id: rule.last_touch_model
+  name: Last-touch attribution model
+  subtype: convention
+  statement: Under last-touch attribution, 100% of credit goes to the last program touch before opportunity creation.
+  rationale: Shows what converts interest into a sales conversation.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- id: rule.position_based_model
+  name: Position-based attribution weights
+  subtype: mapping
+  statement: The W-shaped model assigns 30% credit to the first touch, 30% to the lead-creation touch, 30% to the
+    opportunity-creation touch and splits the remaining 10% evenly among other touches.
+  rationale: Balances demand creation and conversion in a multi-touch view.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- {id: rule.attribution_model_labelled, name: Attribution reports name the model, subtype: policy, statement: 'Every
+    attribution report must state the model (first-touch, last-touch, W-shaped or linear) and lookback window used.',
+  rationale: Different models produce materially different channel totals., topic: marketing, owner_role: marketing}
+- id: rule.attribution_on_created_pipeline
+  name: Attribution measured on created pipeline
+  subtype: convention
+  statement: Sourced pipeline is credited when the opportunity is created and keeps that credit regardless of whether
+    the deal is later won or lost.
+  rationale: Pipeline creation is the outcome marketing controls most directly.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- id: rule.unattributed_rate_threshold
+  name: Unattributed deal threshold
+  subtype: data_quality
+  statement: The share of deals created in a month with a blank or Unknown source must stay below 5%; above that,
+    Marketing Ops investigates form, integration and routing gaps.
+  rationale: High unattributed rates make channel ROI unreliable.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [rule.null_source, field.lead_source]
+- id: rule.self_reported_attribution
+  name: Self-reported attribution stored separately
+  subtype: convention
+  statement: Answers to "How did you hear about us?" are stored in a separate self-reported field and never overwrite
+    system-captured source.
+  rationale: Self-reported data is useful context but biased toward memorable channels.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- id: rule.attribution_freeze_after_close
+  name: Attribution freezes after quarter close
+  subtype: policy
+  statement: Source and campaign attribution for opportunities created in a fiscal quarter are frozen 10 business
+    days after quarter end.
+  rationale: Keeps reported sourced pipeline stable for board and budget reviews.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [rule.fiscal_calendar]
+- {id: rule.mql_definition, name: MQL definition, subtype: convention, statement: 'A lead becomes a Marketing Qualified
+    Lead when its combined fit and behaviour score reaches 65, or when it submits a demo or pricing request regardless
+    of score.', rationale: A shared threshold defines when Marketing hands a lead to Sales., topic: marketing, owner_role: marketing}
+- {id: rule.sal_definition, name: SAL definition, subtype: convention, statement: A Sales Accepted Lead is an MQL
+    that an SDR or AE has reviewed and accepted for follow-up within the SLA; rejected MQLs carry a rejection reason.,
+  rationale: Measures handoff quality between Marketing and Sales., topic: marketing, owner_role: marketing}
+- {id: rule.sql_definition, name: SQL definition, subtype: convention, statement: 'A Sales Qualified Lead is a lead
+    with confirmed need, authority or access to authority, and timeline, for which a discovery meeting is booked.',
+  rationale: Marks the point at which pipeline creation becomes likely., topic: marketing, owner_role: marketing}
+- {id: rule.mql_follow_up_sla, name: MQL follow-up SLA, subtype: policy, statement: Demo and pricing requests must
+    be contacted within 15 minutes during business hours; other MQLs within 1 business day., rationale: Response
+    time is strongly correlated with conversion of inbound leads., topic: marketing, owner_role: marketing}
+- {id: rule.lead_recycle_rule, name: Lead recycling, subtype: business_rule, statement: 'An MQL with no meaningful
+    response after 8 touches over 30 days, or rejected as not now, is recycled to nurture and its behaviour score
+    reset.', rationale: Keeps SDR queues focused and returns leads to marketing programs., topic: marketing, owner_role: marketing}
+- id: rule.lead_to_account_matching
+  name: Lead-to-account matching
+  subtype: data_quality
+  statement: New leads are matched to existing accounts by email domain and normalised company name; matched leads
+    route to the account owner rather than the round-robin queue.
+  rationale: Prevents existing customers and active prospects from being worked as new leads.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [entity.account]
+- id: rule.lead_routing_round_robin
+  name: Round-robin inbound routing
+  subtype: business_rule
+  statement: Unmatched inbound MQLs are routed by segment and region to SDRs in round-robin order, skipping SDRs
+    who are out of office.
+  rationale: Distributes inbound demand fairly and avoids lead decay.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.segment]
+- id: rule.duplicate_lead_merge
+  name: Duplicate lead and contact merge
+  subtype: data_quality
+  statement: Leads or contacts sharing the same email address are merged nightly, keeping the oldest record's original
+    source and creation date.
+  rationale: Duplicates double count MQLs and corrupt first-touch source.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- {id: rule.utm_parameter_convention, name: UTM parameter convention, subtype: convention, statement: 'All paid
+    and owned links carry utm_source, utm_medium and utm_campaign in lowercase with hyphens; utm_medium uses the
+    approved list (cpc, paid-social, email, display, referral, organic-social, partner).', rationale: Consistent
+    UTMs are required to map web sessions to channels., topic: marketing, owner_role: marketing}
+- id: rule.utm_channel_mapping
+  name: UTM to channel mapping
+  subtype: mapping
+  statement: utm_medium maps to channel as cpc to Paid Search, paid-social to Paid Social, display to Display, email
+    to Email, partner to Partner, organic-social to Organic Social, and missing UTMs with a search-engine referrer
+    to Organic Search.
+  rationale: Translates raw tracking data into the channels used in budgets.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [field.lead_source]
+- {id: rule.campaign_naming_convention, name: Campaign naming convention, subtype: convention, statement: 'Campaigns
+    are named FYyyyy-Qn_Channel_Region_Name, for example FY2025-Q2_Webinar_EMEA_Data-Governance.', rationale: 'Makes
+    campaigns sortable and reportable by period, channel and region.', topic: marketing, owner_role: marketing}
+- {id: rule.campaign_member_status, name: Campaign member status values, subtype: mapping, statement: 'Campaign
+    member statuses are Sent, Registered, Attended, No Show, Responded and Engaged; only Responded, Attended and
+    Engaged count as touches for attribution.', rationale: Prevents mere sends or registrations from earning attribution
+    credit., topic: marketing, owner_role: marketing}
+- {id: rule.event_lead_upload_sla, name: Event lead upload, subtype: policy, statement: Leads captured at events
+    are uploaded and attached to the event campaign within 2 business days of the event end., rationale: Delayed
+    uploads lose follow-up momentum and misdate attribution., topic: marketing, owner_role: marketing}
+- {id: rule.gdpr_lawful_basis, name: GDPR lawful basis for marketing, subtype: regulatory, statement: 'Contacts
+    in the EU and UK may receive marketing email only with recorded consent or a documented legitimate-interest
+    assessment, and the consent source and timestamp are stored on the record.', rationale: 'Required by the GDPR,
+    UK GDPR and the ePrivacy rules.', topic: marketing, owner_role: marketing}
+- {id: rule.can_spam_unsubscribe, name: CAN-SPAM unsubscribe handling, subtype: regulatory, statement: 'Every commercial
+    email includes a working unsubscribe link and physical postal address, and opt-out requests are honoured within
+    10 business days.', rationale: Required by the US CAN-SPAM Act., topic: marketing, owner_role: marketing}
+- {id: rule.casl_express_consent, name: CASL consent for Canada, subtype: regulatory, statement: Commercial electronic
+    messages to Canadian recipients require express or valid implied consent; implied consent from an inquiry expires
+    after 6 months., rationale: Required by Canada's Anti-Spam Legislation., topic: marketing, owner_role: marketing}
+- {id: rule.ccpa_data_requests, name: CCPA consumer requests, subtype: regulatory, statement: Requests from California
+    residents to know or delete personal data are acknowledged within 10 business days and fulfilled within 45 days
+    across marketing systems and the CRM., rationale: Required by the CCPA as amended by the CPRA., topic: marketing,
+  owner_role: marketing}
+- {id: rule.test_lead_exclusion, name: Test and bot leads excluded, subtype: data_quality, statement: 'Leads from
+    internal domains, known test addresses, and form submissions flagged by bot detection are excluded from MQL
+    and attribution reporting.', rationale: Junk records inflate funnel volumes and depress conversion rates., topic: marketing,
+  owner_role: marketing}
+- {id: rule.personal_email_mql_rule, name: Personal email domains, subtype: business_rule, statement: Leads using
+    free personal email domains do not receive fit score for company attributes and cannot become MQL unless they
+    request a demo., rationale: B2B fit cannot be established without a company identity., topic: marketing, owner_role: marketing}
+- {id: rule.lead_score_decay, name: Behaviour score decay, subtype: business_rule, statement: The behavioural component
+    of the lead score decays by 25% after every 30 days without engagement., rationale: Old engagement should not
+    keep a lead qualified., topic: marketing, owner_role: marketing}
+- id: rule.abm_target_list_refresh
+  name: ABM target account list refresh
+  subtype: policy
+  statement: The account-based marketing target list is refreshed at the start of each fiscal quarter with Sales
+    leadership sign-off; accounts are not added mid-quarter except by exception.
+  rationale: Stable target lists allow fair measurement of ABM programs.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [entity.account]
+- id: rule.contact_role_attribution_scope
+  name: Only buying-group contacts earn attribution
+  subtype: convention
+  statement: Multi-touch attribution counts touches only from contacts holding a contact role on the opportunity,
+    plus touches from the account in the 30 days before creation.
+  rationale: Prevents unrelated employees' activity from earning credit.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [rule.economic_buyer_contact_role]
+- id: rule.sourced_pipeline_target
+  name: Marketing-sourced pipeline target
+  subtype: policy
+  statement: Marketing's target is to source at least 40% of new-business qualified pipeline created each fiscal
+    quarter.
+  rationale: Sets a clear, measurable commitment for demand generation.
+  topic: marketing
+  owner_role: marketing
+  applies_to: [rule.marketing_sourced_definition]
+- {id: rule.marketing_cost_allocation, name: Marketing cost allocation for CAC, subtype: convention, statement: 'Program
+    spend, marketing headcount and marketing tools are included in CAC, allocated to new business and expansion
+    in proportion to the marketing-sourced pipeline each generated.', rationale: CAC must include fully loaded costs
+    to be meaningful., topic: marketing, owner_role: finance_analyst}
+- id: rule.closed_lost_reason_required
+  name: Closed Lost reason required
+  subtype: data_quality
+  statement: A deal cannot be set to Closed Lost without a primary loss reason from the picklist (Price, Product
+    gap, Lost to competitor, No decision, Timing, Budget, Champion left, Disqualified) and a free-text explanation
+    of at least 20 characters.
+  rationale: Loss reasons are the main input to win-loss analysis.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [field.stage]
+- id: rule.competitor_required_when_lost_to_competitor
+  name: Competitor required on competitive losses
+  subtype: data_quality
+  statement: When the loss reason is Lost to competitor, the winning competitor must be selected from the competitor
+    master list.
+  rationale: Competitive win rates require knowing who won.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [field.stage]
+- {id: rule.competitor_master_list, name: Competitor master list, subtype: mapping, statement: Competitor values
+    are normalised to a single master list maintained by product marketing; aliases and misspellings are mapped
+    to the canonical competitor name., rationale: Free-text competitor names fragment head-to-head analysis., topic: win_rate,
+  owner_role: revops}
+- id: rule.no_decision_classification
+  name: No decision classification
+  subtype: convention
+  statement: A deal closed because the buyer chose to do nothing, delayed indefinitely or went silent is classified
+    as No decision, not as lost to a competitor.
+  rationale: No-decision losses require a different remedy from competitive losses.
+  topic: win_rate
+  owner_role: sales_leader
+  applies_to: [field.stage]
+- id: rule.win_rate_period_by_close_date
+  name: Win rate period by close date
+  subtype: convention
+  statement: Unless labelled as a cohort view, win rate for a period uses deals whose close_date falls in that fiscal
+    period.
+  rationale: Without a stated period rule, the same quarter can show different win rates.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [term.win_rate, field.close_date]
+- id: rule.win_rate_cohort_view
+  name: Created-cohort win rate
+  subtype: convention
+  statement: A cohort win rate groups deals by the fiscal quarter they were created in and is only reported once
+    at least 90% of the cohort has closed.
+  rationale: Cohort views avoid mixing deals created under different conditions but need time to mature.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [term.win_rate]
+- id: rule.win_rate_denominator_stated
+  name: Win rate denominator must be stated
+  subtype: policy
+  statement: Every win rate figure must state whether its denominator is closed deals or all deals created, and
+    whether it is by count or by amount.
+  rationale: Different denominators produce very different rates for the same deals.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [term.win_rate]
+- id: rule.qualified_win_rate_rule
+  name: Qualified win rate excludes Discovery losses
+  subtype: convention
+  statement: Qualified win rate excludes deals that were lost while still in Discovery, treating them as disqualified
+    rather than as competitive losses.
+  rationale: Separates qualification effectiveness from closing effectiveness.
+  topic: win_rate
+  owner_role: sales_leader
+  applies_to: [term.win_rate, field.stage]
+- id: rule.renewals_excluded_from_win_rate
+  name: Renewals excluded from win rate
+  subtype: convention
+  statement: Win rate is reported for New Business and Expansion deals; renewal outcomes are measured by renewal
+    rate instead.
+  rationale: Renewal rates are much higher and would inflate win rate.
+  topic: win_rate
+  owner_role: sales_leader
+  applies_to: [term.win_rate]
+- id: rule.win_rate_minimum_sample
+  name: Minimum sample size for win rate
+  subtype: data_quality
+  statement: Win rates calculated on fewer than 20 closed deals are shown with a low-sample flag and are not used
+    for rep rankings.
+  rationale: Small samples produce volatile, misleading rates.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [term.win_rate]
+- id: rule.stage_history_source_of_truth
+  name: Stage history is the source of truth
+  subtype: convention
+  statement: Stage conversion and time-in-stage are calculated from stage history records, not from the current
+    stage on the opportunity.
+  rationale: Current stage loses information about stages passed through.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [field.stage, process.deal_stages]
+- id: rule.stage_history_immutable
+  name: Stage history is immutable
+  subtype: data_quality
+  statement: Stage history rows are written by the system on every stage change with a timestamp and user, and cannot
+    be edited or deleted by users.
+  rationale: Conversion analysis is only as reliable as the change log.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [process.deal_stages]
+- id: rule.backdated_stage_change_flag
+  name: Backdated stage changes flagged
+  subtype: data_quality
+  statement: A stage change whose effective date is entered as earlier than the time it was recorded is flagged
+    and excluded from cycle-time reporting until reviewed.
+  rationale: Backdating distorts cycle times and in-period counts.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [process.deal_stages, term.sales_cycle]
+- id: rule.reopened_lost_deal
+  name: Reopening lost deals
+  subtype: business_rule
+  statement: A Closed Lost deal may be reopened within 30 days of closing; after 30 days a new opportunity must
+    be created and linked to the original.
+  rationale: Prevents old losses from being converted into wins that distort cycle time and win rate.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [field.stage]
+- id: rule.closed_won_reopen_restricted
+  name: Closed Won reopen restricted
+  subtype: policy
+  statement: Only Deal Desk may reopen a Closed Won deal, and only to correct a booking error within the open accounting
+    period.
+  rationale: Closed Won drives bookings and comp, so changes must be controlled.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [field.stage, rule.period_lock]
+- id: rule.same_day_create_close_flag
+  name: Same-day created and closed deals
+  subtype: data_quality
+  statement: Deals created and closed on the same day are flagged as probable administrative records and reviewed
+    before inclusion in win rate and cycle time.
+  rationale: Admin-created deals for paperwork inflate win rates and shorten average cycles.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [term.win_rate, term.sales_cycle]
+- id: rule.closed_won_amount_positive
+  name: Closed Won requires a positive amount
+  subtype: data_quality
+  statement: A deal cannot be Closed Won with an amount of zero or less unless its type is Services Only with a
+    positive services value.
+  rationale: Zero-value wins inflate win counts and corrupt deal size averages.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [field.deal_amount_usd, field.services_usd]
+- id: rule.lost_amount_retained
+  name: Lost deals keep their final amount
+  subtype: convention
+  statement: The amount of a deal at the time it is closed lost is retained and not zeroed out.
+  rationale: Lost value is needed for amount-weighted win rate and loss analysis.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [field.deal_amount_usd]
+- id: rule.sales_cycle_won_only
+  name: Sales cycle measured on won deals
+  subtype: convention
+  statement: Standard sales cycle is days from opportunity created date to close date for Closed Won New Business
+    and Expansion deals; lost-deal cycle is reported separately.
+  rationale: Lost deals have very different durations and would blur the selling-time measure.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [term.sales_cycle, field.close_date]
+- id: rule.sales_cycle_calendar_days
+  name: Sales cycle in calendar days
+  subtype: convention
+  statement: Sales cycle is measured in calendar days, and the median is the headline figure, with the mean shown
+    alongside.
+  rationale: Cycle times are right-skewed, so the median is more representative.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [term.sales_cycle]
+- id: rule.win_loss_interview_threshold
+  name: Win-loss interview threshold
+  subtype: policy
+  statement: All closed deals above USD 100,000 first-year amount, and a random 10% sample of smaller competitive
+    deals, receive a win-loss interview within 30 days of closing.
+  rationale: Structured buyer feedback explains why deals are won or lost.
+  topic: win_rate
+  owner_role: sales_leader
+  applies_to: [field.deal_amount_usd]
+- id: rule.price_loss_requires_discount_history
+  name: Price losses need discount history
+  subtype: data_quality
+  statement: A deal lost for Price must have at least one quote with the discount offered recorded.
+  rationale: Validates that price was actually tested before it is blamed.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [entity.quote]
+- id: rule.lead_to_opportunity_window
+  name: Lead-to-opportunity conversion window
+  subtype: convention
+  statement: Lead-to-opportunity conversion counts an MQL as converted if an opportunity is created on its account
+    within 90 days of the MQL date.
+  rationale: Bounding the window makes conversion rates comparable across months.
+  topic: win_rate
+  owner_role: marketing
+  applies_to: [rule.mql_definition]
+- id: rule.funnel_stage_definitions
+  name: Funnel stage sequence
+  subtype: mapping
+  statement: The demand funnel stages are Inquiry, MQL, SAL, SQL, Opportunity (Discovery), Qualified Opportunity
+    (Evaluation) and Closed Won; each stage conversion is measured on records that reached the earlier stage.
+  rationale: A shared funnel definition lets marketing and sales conversion rates be chained.
+  topic: win_rate
+  owner_role: marketing
+  applies_to: [rule.mql_definition, rule.sal_definition, rule.sql_definition]
+- id: rule.test_deal_exclusion
+  name: Test and internal deals excluded
+  subtype: data_quality
+  statement: Opportunities on internal, demo or test accounts are flagged and excluded from all pipeline, win rate
+    and bookings reporting.
+  rationale: Test records distort every sales metric.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [entity.account]
+- id: rule.duplicates_excluded_from_win_rate
+  name: Duplicates excluded from conversion
+  subtype: data_quality
+  statement: Deals merged as duplicates are closed with reason Duplicate and excluded from win rate, cycle time
+    and deal counts.
+  rationale: Duplicates would otherwise be counted as losses.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [rule.distinct_deals, term.win_rate]
+- id: rule.disqualified_reason_usage
+  name: Disqualified loss reason
+  subtype: convention
+  statement: Disqualified is used only for deals found not to fit (no budget, wrong segment, no real project) before
+    Proposal; deals lost after Proposal must use a substantive loss reason.
+  rationale: Stops late-stage losses being hidden as disqualifications.
+  topic: win_rate
+  owner_role: sales_leader
+  applies_to: [field.stage]
+- id: rule.win_rate_by_amount_definition
+  name: Amount-weighted win rate
+  subtype: convention
+  statement: Amount-weighted win rate is won amount divided by won plus lost amount for the same period, using the
+    final amount on each deal.
+  rationale: Shows whether large deals are won as often as small ones.
+  topic: win_rate
+  owner_role: finance_analyst
+  applies_to: [term.win_rate, field.deal_amount_usd]
+- id: rule.head_to_head_definition
+  name: Head-to-head win rate
+  subtype: convention
+  statement: Head-to-head win rate against a competitor counts only closed deals where that competitor was recorded
+    as engaged before the deal closed.
+  rationale: Only deals where the competitor actually competed measure competitive strength.
+  topic: win_rate
+  owner_role: sales_leader
+  applies_to: [rule.competitor_master_list]
+- id: rule.stage_conversion_first_entry
+  name: Conversion counts first stage entry
+  subtype: convention
+  statement: Stage-to-stage conversion counts each deal once per stage, using its first entry into the stage, even
+    if it regresses and re-enters later.
+  rationale: Re-entries would otherwise double count stage volumes.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [process.deal_stages]
+- id: rule.partner_involved_flag
+  name: Partner-involved deals flagged
+  subtype: convention
+  statement: Deals with a partner contact role or registration are flagged partner-involved so win rates can be
+    compared with and without partner participation.
+  rationale: Partner influence on win rate is a key channel-program question.
+  topic: win_rate
+  owner_role: sales_leader
+  applies_to: [rule.partner_deal_registration]
+- id: rule.time_zone_convention
+  name: Timestamp and date conventions
+  subtype: convention
+  statement: System timestamps are stored in UTC; business dates such as close_date are stored as dates in headquarters
+    local time and are never shifted by viewer time zone.
+  rationale: Mixed time zones move deals between days and quarters.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [field.close_date]
+- id: rule.field_history_tracking
+  name: Key field history tracking
+  subtype: data_quality
+  statement: Changes to stage, amount, close date, owner, forecast category and lead source are tracked in field
+    history with old value, new value, user and timestamp.
+  rationale: Audit trails support forecast analysis and resolve disputes.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [field.stage, field.deal_amount_usd, field.close_date, field.lead_source]
+- id: rule.picklist_governance
+  name: Picklist governance
+  subtype: policy
+  statement: New or changed values on stage, loss reason, lead source, segment and opportunity type require RevOps
+    change approval and a mapping of historical values.
+  rationale: Uncontrolled picklist changes break trend reporting.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [field.stage, field.segment, field.lead_source]
+- {id: rule.reporting_as_of_date, name: Reports state an as-of date, subtype: policy, statement: 'Every pipeline,
+    bookings and win-rate report states its as-of timestamp and the snapshot or live source used.', rationale: Figures
+    change daily; without an as-of date they cannot be reconciled., topic: win_rate, owner_role: revops}
+- id: rule.loss_reason_review
+  name: Quarterly loss reason review
+  subtype: policy
+  statement: Sales leadership and product marketing review loss reason distribution and win-loss interview themes
+    every fiscal quarter and publish actions.
+  rationale: Converts loss data into product and sales process changes.
+  topic: win_rate
+  owner_role: sales_leader
+  applies_to: [rule.closed_lost_reason_required]
+- {id: rule.churn_reason_required, name: Churn reason required, subtype: data_quality, statement: 'Every churned
+    or contracted renewal must record a primary churn reason (Budget, Product fit, Competitor, Acquisition, Business
+    closed, Poor adoption, Price).', rationale: Churn reasons drive retention programs and product roadmap., topic: win_rate,
+  owner_role: revops}
+- id: rule.expansion_win_rate_separate
+  name: Expansion win rate reported separately
+  subtype: convention
+  statement: Win rate for Expansion deals is reported separately from New Business because existing customers convert
+    at a structurally higher rate.
+  rationale: Blending them hides changes in new-logo competitiveness.
+  topic: win_rate
+  owner_role: sales_leader
+  applies_to: [term.win_rate]
+- id: rule.cycle_includes_paused_time
+  name: Paused deals are not excluded from cycle
+  subtype: convention
+  statement: Sales cycle includes any period where the deal was paused or pushed; no clock-stop adjustments are
+    made.
+  rationale: Clock-stop rules are subjective and make cycle times incomparable.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [term.sales_cycle]
+- id: rule.first_meeting_date_capture
+  name: First meeting date captured
+  subtype: data_quality
+  statement: The date of the first held meeting with the buyer is captured on the opportunity at creation.
+  rationale: Needed to measure time from first meeting to close independently of when the record was created.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [term.sales_cycle]
+- id: rule.created_date_immutable
+  name: Created date is immutable
+  subtype: data_quality
+  statement: An opportunity's created date is set by the system and cannot be edited; migrated deals keep their
+    source-system created date in a separate field.
+  rationale: Cycle time and cohort analysis rely on a trustworthy start date.
+  topic: win_rate
+  owner_role: revops
+  applies_to: [term.sales_cycle, rule.distinct_deals]
