@@ -198,6 +198,18 @@ test("another industry runs on its own data: NorthStar Lending", async ({ page }
   await expect(page.getByText(/^Answer: /)).toBeVisible();
 });
 
+test("each discovery screen starts at the top with focus on its heading", async ({ page }) => {
+  await guest(page);
+  await page.getByRole("button", { name: /Energy & Operations/ }).click();
+  const areas = page.getByRole("heading", { name: "Which parts of the business do you work with?" });
+  await expect(areas).toBeFocused();
+  await page.getByRole("button", { name: /Drilling performance/ }).click();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.getByRole("button", { name: "Continue →" }).click();
+  await expect(page.getByRole("heading", { name: "What would you most like to know?" })).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test("something else: free text finds the closest world", async ({ page }) => {
   await guest(page);
   await page.getByRole("button", { name: /Something else/ }).click();

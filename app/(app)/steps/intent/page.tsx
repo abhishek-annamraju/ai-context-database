@@ -4,7 +4,7 @@
  *   world → areas → questions → meaning (only if relevant) → summary → next (hand-off to Step 2)
  */
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { IntentMap } from "@/components/IntentMap";
 import Image from "next/image";
@@ -28,7 +28,7 @@ function Backdrop({ domain }: { domain: string }) {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <Image src={imageOf(domain)} alt="" fill priority sizes="100vw" className="scale-110 object-cover opacity-70 blur-2xl" />
-      <div className="absolute inset-0 bg-gradient-to-b from-paper/60 via-paper/75 to-paper/90" />
+      <div className="absolute inset-0 bg-gradient-to-b from-paper/75 via-paper/80 to-paper/90" />
     </div>
   );
 }
@@ -61,27 +61,38 @@ export default function DiscoverPage() {
 }
 
 // ------------------------------------------------------------------ frame
+/** The screen last shown: moving to a new one scrolls to the top and moves focus to its heading. */
+let shownStage: I.Stage | null = null;
+
 function Frame({ stage, title, intro, children, back, primary }: { stage: I.Stage; title: string; intro?: ReactNode; children: ReactNode; back?: () => void; primary?: ReactNode }) {
   const idx = STAGES.indexOf(stage);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (shownStage && shownStage !== stage) {
+      window.scrollTo({ top: 0 });
+      heading.current?.focus({ preventScroll: true });
+    }
+    shownStage = stage;
+  }, [stage]);
   return (
-    <section key={stage} className="animate-stage-in rounded-3xl border border-paper-line bg-paper-card/95 p-5 shadow-card sm:p-8 lg:p-10" aria-labelledby="discover-title">
+    <section key={stage} className="animate-stage-in py-2 sm:py-4" aria-labelledby="discover-title">
       <div className="flex items-center gap-3">
-        <span className="text-xs font-semibold uppercase tracking-widest text-brand">{idx >= 0 ? `Discover · ${idx + 1} of ${STAGES.length}` : "Next"}</span>
+        <span className="text-xs font-semibold uppercase tracking-widest text-brand-deep">{idx >= 0 ? `Discover · ${idx + 1} of ${STAGES.length}` : "Next"}</span>
         <ol className="flex items-center" aria-hidden>
           {STAGES.map((s, i) => (
             <li key={s} className="flex items-center">
-              {i > 0 && <span className={cx("h-0.5 w-5 sm:w-8", i <= idx || idx < 0 ? "bg-brand" : "bg-paper-line")} />}
-              <span className={cx("h-2.5 w-2.5 rounded-full", i === idx ? "bg-brand ring-4 ring-brand/15" : i < idx || idx < 0 ? "bg-brand" : "bg-paper-line")} />
+              {i > 0 && <span className={cx("h-0.5 w-5 sm:w-8", i <= idx || idx < 0 ? "bg-brand" : "bg-ink/20")} />}
+              <span className={cx("h-2.5 w-2.5 rounded-full", i === idx ? "bg-brand ring-4 ring-brand/15" : i < idx || idx < 0 ? "bg-brand" : "bg-ink/20")} />
             </li>
           ))}
         </ol>
       </div>
-      <h1 id="discover-title" className="mt-4 font-serif text-3xl font-semibold leading-tight text-ink sm:text-4xl lg:text-5xl">{title}</h1>
-      {intro && <p className="mt-2 max-w-2xl text-ink-soft sm:text-lg">{intro}</p>}
+      <h1 id="discover-title" ref={heading} tabIndex={-1} className="mt-4 outline-none font-serif text-3xl font-semibold leading-tight text-ink sm:text-4xl lg:text-5xl">{title}</h1>
+      {intro && <p className="mt-2 max-w-2xl text-ink sm:text-lg">{intro}</p>}
       <div className="mt-6">{children}</div>
       {(back || primary) && (
         <div className="mt-8 flex items-center justify-between gap-3">
-          {back ? <button onClick={back} className="min-h-[44px] text-sm text-ink-soft hover:text-ink">← Back</button> : <span />}
+          {back ? <button onClick={back} className="min-h-[44px] rounded-xl px-2 text-sm font-medium text-ink hover:bg-paper-card/70">← Back</button> : <span />}
           {primary}
         </div>
       )}
@@ -152,7 +163,7 @@ function World() {
             <button key={domain} onClick={() => choose(domain)} disabled={busy} aria-pressed={on}
               className={cx("group relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-2xl border text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lift disabled:opacity-60 sm:min-h-[300px]", on ? "border-brand ring-2 ring-brand/40" : "border-paper-line")}>
               <Image src={image} alt="" fill sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
-              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/30 to-transparent" />
+              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/55 via-45% to-transparent" />
               {on && <span className="absolute right-3 top-3"><Check on /></span>}
               <span className="relative p-4 sm:p-5">
                 <span className="block font-serif text-xl font-semibold text-white">{title}</span>
@@ -166,7 +177,7 @@ function World() {
             <button onClick={() => setOther(true)} className="flex w-full flex-col items-center justify-center gap-3 text-center">
               <span className="grid h-16 w-16 place-items-center rounded-2xl bg-paper-card text-brand shadow-card"><Icon name="compass" className="h-9 w-9" /></span>
               <span className="font-serif text-xl font-semibold">Something else</span>
-              <span className="text-sm text-ink-soft">Tell us about your business</span>
+              <span className="text-sm text-ink">Tell us about your business</span>
             </button>
           ) : (
             <form className="flex w-full flex-col gap-2" onSubmit={(e) => (e.preventDefault(), text.trim() && guess())}>
@@ -285,7 +296,7 @@ function Questions({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: 
           const shown = open[sec.id] ? sec.qs : sec.qs.slice(0, PER_SECTION);
           const count = sec.qs.filter((q) => I.isSelected(st, q.id)).length;
           return (
-            <section key={sec.id} aria-labelledby={`sec-${sec.id}`} className="flex flex-col rounded-2xl border border-paper-line bg-paper-blue/40 p-4">
+            <section key={sec.id} aria-labelledby={`sec-${sec.id}`} className="flex flex-col rounded-2xl border border-paper-line bg-paper-card p-4 shadow-card">
               <header className="mb-3 flex items-center gap-3">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-paper-card text-brand shadow-card"><Icon name={sec.icon} className="h-6 w-6" /></span>
                 <h2 id={`sec-${sec.id}`} className="flex-1 font-semibold leading-snug">{sec.label}</h2>
@@ -333,12 +344,12 @@ function Questions({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: 
         </section>
       </div>
       {rest.length > 0 && (
-        <button onClick={() => setOpen((o) => ({ ...o, more: !o.more }))} aria-expanded={showRest} className="mt-4 text-sm font-medium text-brand hover:underline">
+        <button onClick={() => setOpen((o) => ({ ...o, more: !o.more }))} aria-expanded={showRest} className="mt-4 text-sm font-semibold text-brand-deep hover:underline">
           {showRest ? "Hide questions from other areas" : `See ${rest.length} questions from other areas`}
         </button>
       )}
       {terms.length > 0 && (
-        <p className="mt-4 text-sm text-ink-soft" role="status">
+        <p className="mt-4 text-sm text-ink" role="status">
           These hinge on what your team means by <strong className="text-ink">{terms.join(", ")}</strong>.
         </p>
       )}
@@ -387,7 +398,7 @@ function Meaning({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
       <div className="grid gap-4 sm:grid-cols-[1fr_1.1fr]">
         <div className="relative min-h-[220px] overflow-hidden rounded-2xl sm:min-h-[300px]">
           <Image src={imageOf(pack.domain)} alt="" fill sizes="(min-width: 640px) 45vw, 100vw" className="object-cover" />
-          <p className="absolute inset-x-0 top-0 bg-gradient-to-b from-ink/75 to-transparent p-5 font-serif text-xl leading-snug text-white">
+          <p className="absolute inset-x-0 top-0 bg-ink/85 p-5 font-serif text-xl leading-snug text-white">
             {worded ?? `When your team says ${amb.term}, which do you mean?`}
           </p>
         </div>
@@ -401,7 +412,7 @@ function Meaning({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
               </label>
             ))}
           </div>
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-faint"><Icon name="info" className="h-3.5 w-3.5" /> You can change this later.</p>
+          <p className="mt-3 flex items-center gap-1.5 text-sm text-ink"><Icon name="info" className="h-4 w-4" /> You can change this later.</p>
         </fieldset>
       </div>
     </Frame>
@@ -473,7 +484,7 @@ function Summary({ pack, st, go }: { pack: DomainPack; st: I.IntentState; go: (s
           <div className="text-xs font-semibold uppercase tracking-widest text-brand">In one line</div>
           <p className="mt-2 font-serif text-xl leading-snug">{I.closingLine(pack, st)}</p>
         </div>
-        <button onClick={() => setMap((m) => !m)} aria-expanded={map} className="self-start text-sm font-medium text-brand hover:underline">{map ? "Hide the map" : "See it as a map"}</button>
+        <button onClick={() => setMap((m) => !m)} aria-expanded={map} className="self-start text-sm font-semibold text-brand-deep hover:underline">{map ? "Hide the map" : "See it as a map"}</button>
         {map && <div className="rounded-2xl border border-paper-line bg-white p-2"><IntentMap {...I.intentMap(pack, st)} /></div>}
       </div>
       </div>
@@ -504,7 +515,7 @@ function Next({ pack, go }: { pack: DomainPack; go: (s: I.Stage) => void }) {
     <Frame stage="next" title="Now let's explore your data" intro="We've learned what you're asking. Next: what your tables, documents and other sources can actually tell us, and what's missing."
       back={() => go("summary")}
       primary={<Link href="/steps/sources" className="inline-flex min-h-[44px] items-center rounded-xl bg-brand px-5 text-sm font-medium text-white shadow-sm hover:bg-brand-deep">Continue to data sources →</Link>}>
-      <p className="mb-4 text-sm text-ink-soft" role="status">
+      <p className="mb-4 text-ink" role="status">
         The next steps run on <strong className="text-ink">{pack.app_name}</strong>&apos;s synthetic data: {pack.summary}. All names and numbers are invented.
       </p>
       <div className="relative mx-auto h-56 max-w-xl" aria-hidden>
