@@ -17,4 +17,4 @@ export async function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/((?!api|_next|favicon.ico|images|.*\\.(?:png|svg|jpg|webp|ico)).*)"] };
+export const config = { matcher: ["/((?!api|setup|_next|favicon.ico|images|.*\\.(?:png|svg|jpg|webp|ico)).*)"] };

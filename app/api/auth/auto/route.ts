@@ -8,6 +8,12 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const raw = url.searchParams.get("next") || "/";
   const next = raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/api/") ? raw : "/";
-  if (!(await currentUser())) await startSession(await createGuest());
+  try {
+    if (!(await currentUser())) await startSession(await createGuest());
+  } catch (e) {
+    // Usually configuration (database or SESSION_SECRET): show what's missing instead of a bare 500.
+    console.error("auto sign-in failed:", e);
+    return NextResponse.redirect(new URL("/setup", url));
+  }
   return NextResponse.redirect(new URL(next, url));
 }

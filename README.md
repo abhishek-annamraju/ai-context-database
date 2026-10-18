@@ -105,6 +105,8 @@ exactly on the questions that need a document.
 
 Long routes (`/api/ladder`, `/api/context`) declare `maxDuration`; the ladder is precomputed and only recomputed on demand.
 
+If the app shows an error or lands on **/setup**, that page lists what is missing (database URL, `SESSION_SECRET`, tables, seed data) and how to fix each.
+
 ## Repo layout
 
 ```
