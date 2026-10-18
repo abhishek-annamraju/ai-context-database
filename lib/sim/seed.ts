@@ -39,3 +39,26 @@ export async function allSourceDataPresent(): Promise<boolean> {
   for (const m of Object.values(DOMAINS)) if (!(await tablePresent(m.schema, m.presentTable))) return false;
   return true;
 }
+
+/**
+ * Load a domain's demo data if its schema is missing (a fresh database that never ran
+ * `npm run db:seed`). One loader at a time across instances, via an advisory lock.
+ */
+export async function ensureDomainData(domain: string): Promise<boolean> {
+  const { mod } = await import("../domains");
+  const { pool } = await import("../db");
+  const m = mod(domain);
+  if (await tablePresent(m.schema, m.presentTable)) return false;
+  const c = await pool().connect();
+  try {
+    await c.query("SELECT pg_advisory_lock(hashtext($1))", [`seed:${m.schema}`]);
+    if (await tablePresent(m.schema, m.presentTable)) return false;
+    if (m.domain === "lending") await (await import("../domains/lending/generator")).seedLending();
+    else if (m.domain === "sales") await (await import("../domains/sales/generator")).seedSales();
+    else await seedSourceData();
+    return true;
+  } finally {
+    await c.query("SELECT pg_advisory_unlock(hashtext($1))", [`seed:${m.schema}`]).catch(() => {});
+    c.release();
+  }
+}

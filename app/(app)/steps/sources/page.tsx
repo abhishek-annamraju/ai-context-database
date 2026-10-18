@@ -8,6 +8,7 @@ import type { ConnectorType, SystemKind } from "@/lib/content";
 import type { SystemEntry, SystemView } from "@/lib/engine/systems";
 import { tintAt } from "@/lib/tints";
 import { Icon } from "@/components/Icon";
+import { Markdown } from "@/components/Markdown";
 
 interface Preview {
   source: { uri: string; name: string; kind: string };
@@ -159,13 +160,14 @@ const SystemPanel = forwardRef<HTMLElement, { system: SystemView; onChanged: () 
       <div className="grid gap-0 lg:grid-cols-[minmax(260px,340px)_1fr]">
         <div className="border-b border-paper-line p-3 lg:border-b-0 lg:border-r">
           {system.kind === "upload" && <Uploader onUploaded={onChanged} />}
+          <p className="mb-2 px-1 text-xs font-medium text-ink-soft">{filter ? `${shown.length} of ${system.entries.length}` : system.entries.length} items</p>
           {system.entries.length > 6 && (
             <input aria-label={`Filter ${system.name}`} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter…" className="mb-2 min-h-[40px] w-full rounded-lg border border-paper-edge px-3 text-sm" />
           )}
           {system.entries.length === 0 ? (
             <p className="p-3 text-sm text-ink-soft">{system.kind === "upload" ? "Nothing uploaded yet. Add a CSV, a spreadsheet export or a document." : "This system is empty."}</p>
           ) : (
-            <ul aria-label={`Contents of ${system.name}`} className="space-y-1">
+            <ul aria-label={`Contents of ${system.name}`} className="max-h-[600px] space-y-1 overflow-y-auto pr-1">
               {shown.map((e) => (
                 <li key={e.uri}>
                   <button onClick={() => setSel(e)} aria-current={sel?.uri === e.uri ? "true" : undefined}
@@ -231,6 +233,8 @@ function EntryPreview({ entry, canDelete, onDeleted }: { entry: SystemEntry; can
             )}
             <DataTable columns={p.columns ?? []} rows={p.rows} max={25} />
           </>
+        ) : p.text !== undefined && /\.(md|markdown)$/i.test(entry.uri) ? (
+          <div className="max-h-[600px] overflow-auto rounded-lg border border-paper-line p-4"><Markdown text={p.text} /></div>
         ) : p.text !== undefined ? (
           <pre className="max-h-[520px] overflow-auto whitespace-pre-wrap rounded-lg bg-paper p-4 text-sm leading-relaxed text-ink">{p.text}</pre>
         ) : (

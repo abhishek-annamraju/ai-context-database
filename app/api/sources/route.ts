@@ -3,6 +3,8 @@ import { HttpError, requireUser } from "@/lib/auth/session";
 import { deleteUpload, sourcePreview, sourcesView, uploadFile } from "@/lib/services";
 
 export const dynamic = "force-dynamic";
+// The first visit on a fresh database loads the demo data.
+export const maxDuration = 300;
 
 export const GET = handle(async (req: Request) => {
   const u = await requireUser();

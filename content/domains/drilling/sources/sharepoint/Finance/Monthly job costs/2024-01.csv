@@ -1,0 +1,9 @@
+job_id,wellbore_id,contractor,job_type,start_date,end_date,cost_usd,mobilisation_usd
+JB000005,W-001-MB,Apex Drilling,Drilling Contract,2024-01-24,2024-02-19,854500,150600
+JB000035,W-007-MB,Apex Drilling,Drilling Contract,2024-01-18,2024-02-21,910300,93600
+JB000060,W-012-MB,Borealis Drilling,Drilling Contract,2024-01-21,2024-03-03,12777100,81700
+JB000090,W-016-MB,Titan Rigs,Drilling Contract,2024-01-16,2024-02-24,1327000,135500
+JB000120,W-021-MB,Titan Rigs,Drilling Contract,2024-01-27,2024-03-12,830500,46000
+JB000150,W-026-MB,Meridian Drilling,Drilling Contract,2024-01-19,2024-02-24,969500,73800
+JB000175,W-031-MB,Meridian Drilling,Drilling Contract,2024-01-18,2024-02-26,784300,46000
+JB000230,W-040-MB,Titan Rigs,Drilling Contract,2024-01-18,2024-02-23,1348300,86700

@@ -1,0 +1,5 @@
+segment,won,lost,win_rate
+Enterprise,29,193,0.131
+Mid-Market,58,49,0.542
+SMB,114,99,0.535
+SMB Velocity,40,72,0.357

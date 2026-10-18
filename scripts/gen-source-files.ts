@@ -6,6 +6,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { build as buildDrilling } from "../lib/sim/generator";
+import { build as buildLending } from "../lib/domains/lending/generator";
+import { build as buildSales } from "../lib/domains/sales/generator";
 
 let seed = 20240930;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296), seed / 4294967296);
@@ -178,6 +181,179 @@ const sales: Files = {
   "files/Forecast call notes.csv": csv(["rep", "commit_usd", "best_case_usd", "biggest_deal", "risk"], REPS.map((r) => [r, int(50, 400) * 1000, int(100, 700) * 1000, pick(ACCOUNTS), pick(["Legal redlines", "Budget freeze", "No exec sponsor", "None"])])),
   "files/Questions from the board deck.txt": `1. Why do Finance bookings and Sales comp bookings differ for Q3?\n2. What is win rate by segment, with SMB Velocity separate?\n3. Which reps are above 100% of quota after ramp?\n`,
 };
+
+// ------------------------------------------------------------------ bulk files, from the same seeded data as the database
+// Generated rows are loosely typed: every frame is a different table.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type R = Record<string, any>;
+const by = (xs: R[], k: string) => xs.reduce<Record<string, R[]>>((m, x) => ((m[String(x[k])] ??= []).push(x), m), {});
+const tableCsv = (xs: R[]) => (xs.length ? csv(Object.keys(xs[0]), xs.map((x) => Object.values(x).map((v) => (v === null || v === undefined ? "" : String(v))))) : "");
+const months = ["2024-01", "2024-02", "2024-03", "2024-04", "2024-05", "2024-06", "2024-07", "2024-08", "2024-09"];
+const money = (n: unknown) => `$${Math.round(Number(n)).toLocaleString("en-US")}`;
+const safe = (s: string) => s.replace(/[\\/:*?"<>|]/g, "-");
+
+{
+  const f = buildDrilling().frames as unknown as Record<string, R[]>;
+  const rigName = Object.fromEntries(f.rigs.map((r) => [r.rig_id, r.rig_name]));
+  const wellOf = Object.fromEntries(f.wellbores.map((w) => [w.wellbore_id, w.well_id]));
+  const wellName = Object.fromEntries(f.wells.map((w) => [w.well_id, `${w.well_name} (${w.field})`]));
+  const evByRigDay = by(f.events.map((e) => ({ ...e, day: String(e.start_ts).slice(0, 10) })), "rig_id");
+  // Daily drilling reports: the last 7 report days of every rig.
+  for (const [rig, reps] of Object.entries(by(f.daily_reports, "rig_id"))) {
+    for (const r of [...reps].sort((a, b) => String(b.report_date).localeCompare(String(a.report_date))).slice(0, 7)) {
+      const evs = (evByRigDay[rig] ?? []).filter((e) => e.day === r.report_date);
+      drilling[`wellview/Daily drilling reports/${rig} ${rigName[rig]}/${r.report_date} ${r.wellbore_id} DDR.md`] =
+        `# Daily drilling report ${r.report_id}\n\n| | |\n|---|---|\n| Rig | ${rig} ${rigName[rig]} |\n| Wellbore | ${r.wellbore_id} · ${wellName[wellOf[String(r.wellbore_id)]] ?? ""} |\n| Report day | ${r.report_date} 06:00 → next day 06:00 |\n| Depth | ${Number(r.md_start).toLocaleString("en-US")} → ${Number(r.md_end).toLocaleString("en-US")} ft MD (${(Number(r.md_end) - Number(r.md_start)).toLocaleString("en-US")} ft) |\n| Drilling hours | ${r.drilling_hours} |\n| NPT hours | ${r.npt_hours} |\n| Status | ${r.status_note} |\n\n## Events\n${evs.length ? evs.map((e) => `- ${String(e.start_ts).slice(11, 16)}–${String(e.end_ts).slice(11, 16)} **${e.event_type}${e.npt_category ? ` · ${e.npt_category}` : ""}** (${e.duration_hr} h, ${e.responsible_party ?? "n/a"}): ${e.description}`).join("\n") : "- No events logged."}\n\nSigned: night and day toolpushers, ${rigName[rig]}.\n`;
+    }
+  }
+  // Data dictionary for every warehouse table.
+  for (const [t, rowsOf] of Object.entries(f)) {
+    const cols = Object.keys(rowsOf[0] ?? {});
+    drilling[`warehouse/Data dictionary/${t}.md`] = `# ${t}\n\n${rowsOf.length.toLocaleString("en-US")} rows. Owner: Data Platform. Loaded nightly from ${t === "sensor_readings" ? "the PI historian" : ["daily_reports", "events", "bit_runs"].includes(t) ? "WellView" : t === "maintenance" ? "SAP PM" : "the warehouse sources"}.\n\n| Column | Example |\n|---|---|\n${cols.map((c) => `| ${c} | ${String(rowsOf[0][c] ?? "")} |`).join("\n")}\n`;
+  }
+  Object.assign(drilling, {
+    "warehouse/Views/v_active_wells.sql": "create view v_active_wells as\nselect w.*, r.rig_name from ridgeline.wells w\nleft join ridgeline.rigs r on r.rig_id = w.current_rig_id\nwhere w.status = 'Drilling';\n",
+    "warehouse/Views/v_daily_reports_dedup.sql": "-- R-07 March reports were loaded twice; keep one per (rig, report day)\ncreate view v_daily_reports_dedup as\nselect distinct on (rig_id, report_date) * from ridgeline.daily_reports\norder by rig_id, report_date, report_id;\n",
+    "warehouse/Views/v_npt_unplanned.sql": "create view v_npt_unplanned as\nselect * from ridgeline.events\nwhere event_type = 'NPT' and npt_category in ('Equipment Failure', 'Stuck Pipe', 'Well Control');\n",
+    "warehouse/README.md": "# Ridgeline data warehouse\n\nRead-only role `ctx_reader`. Schemas: `ridgeline` (operations). Refresh: nightly 03:00 after the WellView and SAP loads; sensor snapshots every 15 minutes.\n",
+  });
+  // Per-rig alarm journals and maintenance work orders; per-wellbore sensor trends.
+  const maintByRig = by(f.maintenance, "rig_id");
+  for (const rig of Object.keys(rigName)) {
+    drilling[`dcs/Alarm journals/${rig} ${rigName[rig]}.csv`] = csv(["time", "tag", "priority", "message", "acknowledged_by"], rows(int(15, 40), (i) => {
+      const [sn] = pick(SENSORS);
+      return [time(Math.floor(i / 8), 23 - (i % 8) * 3, 59 - i), `${rig}.${sn.toUpperCase()}`, pick(["High", "Medium", "Low"]), pick([`${sn.replace("_", " ")} above high limit`, `${sn.replace("_", " ")} rate of change`, "Sensor flatline > 120 s", `${sn.replace("_", " ")} below low limit`]), pick(["driller", "RTOC", "toolpusher", ""])];
+    }));
+    drilling[`sap/Work orders/${rig} ${rigName[rig]}.csv`] = csv(["work_order", "equipment", "type", "start", "end", "cost_usd", "status"], (maintByRig[rig] ?? []).map((m, i) => [`WO-${rig.slice(2)}${pad(i + 1, 4)}`, String(m.equipment), String(m.maint_type), String(m.start_ts), String(m.end_ts), String(m.cost_usd), "TECO"]));
+  }
+  const trend = by(f.sensor_readings, "wellbore_id");
+  for (const [wb, rs] of Object.entries(trend).slice(0, 16)) {
+    const last = [...rs].sort((a, b) => String(b.snap_ts).localeCompare(String(a.snap_ts))).slice(0, 96);
+    drilling[`dcs/Trends/${wb} last snapshots.csv`] = tableCsv(last.map(({ wellbore_id, ...x }) => x));
+  }
+  // Bucket: monthly exports and one LAS log per main bore.
+  const drByMonth = by(f.daily_reports.map((r) => ({ ...r, m: String(r.report_date).slice(0, 7) })), "m");
+  const evByMonth = by(f.events.map((r) => ({ ...r, m: String(r.start_ts).slice(0, 7) })), "m");
+  for (const m of months) {
+    drilling[`s3/exports/daily_reports/${m}.csv`] = tableCsv((drByMonth[m] ?? []).map(({ m: _, ...x }) => x));
+    drilling[`s3/exports/events/${m}.csv`] = tableCsv((evByMonth[m] ?? []).map(({ m: _, day: __, ...x }) => x));
+  }
+  for (const w of f.wellbores.filter((x) => x.wellbore_type === "Main").slice(0, 40)) {
+    const top = Math.max(0, Number(w.target_depth) - 500);
+    drilling[`s3/las/${w.wellbore_id}.las`] = `~VERSION INFORMATION\n VERS. 2.0 : CWLS LOG ASCII STANDARD\n~WELL INFORMATION\n STRT.FT ${top.toFixed(1)} : START DEPTH\n STOP.FT ${(top + 475).toFixed(1)} : STOP DEPTH\n STEP.FT 25.0 : STEP\n NULL. -999.25 : NULL VALUE\n WELL. ${w.wellbore_id} : WELL\n FLD . ${wellName[String(w.well_id)] ?? ""} : FIELD\n~CURVE INFORMATION\n DEPT.FT : Measured depth\n GR  .API : Gamma ray\n RES .OHMM : Deep resistivity\n~A  DEPT      GR       RES\n${rows(20, (i) => ` ${(top + i * 25).toFixed(1).padStart(8)} ${num(35, 140).toFixed(2).padStart(8)} ${num(2, 60).toFixed(2).padStart(8)}`).join("\n")}\n`;
+  }
+  // Drive: a program for every well being drilled, weekly HSE reports.
+  for (const w of f.wells.filter((x) => x.status === "Drilling" || x.status === "Planned")) {
+    const wbs = f.wellbores.filter((b) => b.well_id === w.well_id);
+    drilling[`gdrive/Engineering/Programs/${w.well_id} ${w.well_name} drilling program.md`] = `# Drilling program — ${w.well_name} (${w.field}, ${w.country})\n\n**Status:** ${w.status} · **Rig:** ${w.current_rig_id} ${rigName[String(w.current_rig_id)] ?? ""} · **Spud:** ${w.spud_date}\n\n| Wellbore | Type | Kick-off (ft MD) | Target depth (ft MD) | AFE days |\n|---|---|---|---|---|\n${wbs.map((b) => `| ${b.wellbore_id} | ${b.wellbore_type} | ${b.kickoff_md} | ${b.target_depth} | ${b.afe_days} |`).join("\n")}\n\nRisks: ${pick(["lost circulation", "shallow gas", "wellbore instability", "high torque in the lateral"])}; ${pick(["H2S contingency", "kick tolerance below 50 bbl", "tight hole at the build section"])}.\n`;
+  }
+  for (let wk = 26; wk <= 39; wk++) drilling[`gdrive/HSE/Weekly HSE report - week ${wk}.md`] = `# HSE weekly report — week ${wk}\n\n| Rig | Man-hours | Incidents | Near misses | Stop-work calls |\n|---|---|---|---|---|\n${Object.keys(rigName).map((r) => `| ${r} ${rigName[r]} | ${int(2400, 4200).toLocaleString("en-US")} | ${pick([0, 0, 0, 1])} | ${int(0, 4)} | ${int(0, 6)} |`).join("\n")}\n`;
+  // Slack: one channel per rig, built from its NPT events.
+  for (const [rig, evs] of Object.entries(by(f.events.filter((e) => e.event_type === "NPT"), "rig_id"))) {
+    drilling[`slack/Rig channels/#rig-${String(rigName[rig]).toLowerCase().replace(/\s+/g, "-")}.md`] = `# #rig-${String(rigName[rig]).toLowerCase().replace(/\s+/g, "-")} — export\n\n` + evs.slice(-14).map((e) => `**${pick(["Toolpusher", "Company man", "Driller", "RTOC"])}** · ${String(e.start_ts).replace("T", " ").slice(0, 16)}\n${e.description}. ${e.duration_hr} h, coded ${e.npt_category} (${e.responsible_party}).\n`).join("\n");
+  }
+  // SharePoint: monthly job cost reports.
+  const jobsByMonth = by(f.jobs.map((j) => ({ ...j, m: String(j.start_date).slice(0, 7) })), "m");
+  for (const m of months) drilling[`sharepoint/Finance/Monthly job costs/${m}.csv`] = tableCsv((jobsByMonth[m] ?? []).map(({ m: _, ...x }) => x));
+}
+
+{
+  const f = buildLending().frames as unknown as Record<string, R[]>;
+  const officer = Object.fromEntries(f.loan_officers.map((o) => [o.officer_id, o]));
+  const branch = Object.fromEntries(f.branches.map((b) => [b.branch_id, b]));
+  const locks = by(f.rate_locks, "app_id"), miles = by(f.milestones, "app_id"), funds = Object.fromEntries(f.fundings.map((x) => [x.app_id, x]));
+  for (const a of [...f.applications].sort((x, y) => String(y.app_date).localeCompare(String(x.app_date))).slice(0, 70)) {
+    const fu = funds[String(a.app_id)];
+    lending[`los/Loan files/${a.app_id} ${a.product}.md`] = `# Loan file ${a.app_id}\n\n| | |\n|---|---|\n| Borrower | ${a.borrower_ref} |\n| Officer | ${a.officer_id} ${officer[String(a.officer_id)]?.officer_name ?? ""} |\n| Branch | ${a.branch_id} ${branch[String(a.branch_id)]?.branch_name ?? ""} |\n| Channel / product | ${a.channel} · ${a.product} |\n| Amount | ${money(a.loan_amount)} · FICO ${a.fico} · LTV ${a.ltv}% |\n| Applied | ${a.app_date} |\n| Status | ${a.status}${a.withdraw_reason ? ` (${a.withdraw_reason})` : ""} |\n\n## Milestones\n${(miles[String(a.app_id)] ?? []).map((m) => `- ${String(m.entered_ts).replace("T", " ")} · ${m.milestone}`).join("\n") || "- none"}\n\n## Rate locks\n${(locks[String(a.app_id)] ?? []).map((l) => `- #${l.lock_seq} ${l.lock_date}: ${l.rate}% for ${l.lock_days} days, ${l.lock_status}`).join("\n") || "- not locked"}\n\n## Funding\n${fu ? `Funded ${fu.funded_date} for ${money(fu.funded_amount)}, sold to ${fu.investor}.` : "Not funded."}\n`;
+  }
+  const appByMonth = by(f.applications.map((a) => ({ ...a, m: String(a.app_date).slice(0, 7) })), "m");
+  const fundByMonth = by(f.fundings.map((a) => ({ ...a, m: String(a.funded_date).slice(0, 7) })), "m");
+  const lockByMonth = by(f.rate_locks.map((a) => ({ ...a, m: String(a.lock_date).slice(0, 7) })), "m");
+  for (const m of months) {
+    lending[`los/Pipeline snapshots/${m}.csv`] = tableCsv((appByMonth[m] ?? []).map(({ m: _, ...x }) => x));
+    lending[`ledger/Funding reports/${m}.csv`] = tableCsv((fundByMonth[m] ?? []).map(({ m: _, ...x }) => x));
+    lending[`s3/encompass/applications/${m}.csv`] = tableCsv((appByMonth[m] ?? []).map(({ m: _, borrower_ref, ...x }) => x));
+    lending[`lockdesk/Lock activity/${m}.csv`] = tableCsv((lockByMonth[m] ?? []).map(({ m: _, ...x }) => x));
+  }
+  for (let i = 0; i < 22; i++) {
+    const d = day(i);
+    if ([0, 6].includes(new Date(d).getUTCDay())) continue;
+    lending[`lockdesk/Rate sheets/${d} AM.csv`] = csv(["product", "lock_days", "rate", "price"], PRODUCTS.flatMap((p) => [15, 30, 45, 60].map((ld) => [p, ld, num(5.75, 7.25, 3), num(98.5, 101.25, 3)])));
+  }
+  for (const o of f.loan_officers) {
+    const apps = f.applications.filter((a) => a.officer_id === o.officer_id);
+    const funded = apps.filter((a) => funds[String(a.app_id)]);
+    lending[`crm/Loan officers/${o.officer_id} ${o.officer_name}.md`] = `# ${o.officer_name} (${o.officer_id})\n\nBranch ${o.branch_id} ${branch[String(o.branch_id)]?.branch_name ?? ""} · hired ${o.hire_date} · ${o.status}\n\n- Applications: ${apps.length}\n- Funded: ${funded.length} (${money(funded.reduce((s2, a) => s2 + Number(a.loan_amount), 0))})\n- Top product: ${Object.entries(by(apps, "product")).sort((a, b) => b[1].length - a[1].length)[0]?.[0] ?? "n/a"}\n- Realtor partners: ${int(2, 14)}\n`;
+  }
+  for (const b of f.branches) {
+    lending[`crm/Branches/${b.branch_id} ${b.branch_name}.md`] = `# ${b.branch_name} (${b.branch_id})\n\nRegion ${b.region} · opened ${b.opened_date} · target ${b.target_units} units/month\n\nOfficers: ${f.loan_officers.filter((o) => o.branch_id === b.branch_id).map((o) => `${o.officer_name} (${o.status})`).join(", ")}\n`;
+    lending[`slack/Branch channels/#branch-${String(b.branch_name).toLowerCase().replace(/\s+/g, "-")}.md`] = slack(`#branch-${String(b.branch_name).toLowerCase().replace(/\s+/g, "-")}`, f.loan_officers.filter((o) => o.branch_id === b.branch_id).map((o) => String(o.officer_name)).concat("Branch manager"), rows(8, () => pick(["Two files cleared to close today 🎉", "Appraisal came in low on the Jumbo, re-pricing.", "Who has capacity for a VA refi?", "Lock expiring Friday, need conditions back.", "Realtor event Thursday, bring rate sheets.", "UW asked for two more bank statements.", "Broker file withdrawn: borrower went with a credit union.", "Pull-through meeting moved to 3pm."])));
+  }
+}
+
+{
+  const f = buildSales().frames as unknown as Record<string, R[]>;
+  const rep = Object.fromEntries(f.reps.map((r) => [r.rep_id, r]));
+  const dealsByAcct = by(f.deals, "account_id");
+  const quotesByDeal = by(f.quotes, "deal_id");
+  for (const a of [...f.accounts].sort((x, y) => (dealsByAcct[String(y.account_id)]?.length ?? 0) - (dealsByAcct[String(x.account_id)]?.length ?? 0)).slice(0, 60)) {
+    const ds = dealsByAcct[String(a.account_id)] ?? [];
+    sales[`crm/Account plans/${a.account_id} ${safe(String(a.account_name))}.md`] = `# Account plan — ${a.account_name}\n\n${a.industry} · ${a.region} · customer since ${a.created_date}\n\n| Deal | Type | Stage | Amount | Owner | Close |\n|---|---|---|---|---|---|\n${ds.map((d) => `| ${d.deal_id} | ${d.deal_type} | ${d.stage} | ${money(d.amount_usd)} | ${rep[String(d.rep_id)]?.rep_name ?? d.rep_id} | ${d.close_date} |`).join("\n")}\n\nNext steps: ${pick(["exec sponsor intro", "security review", "renewal pricing", "expansion to subsidiaries"])}.\n`;
+  }
+  const dealsByMonth = by(f.deals.map((d) => ({ ...d, m: String(d.created_date).slice(0, 7) })), "m");
+  const quotesByMonth = by(f.quotes.map((d) => ({ ...d, m: String(d.issued_date).slice(0, 7) })), "m");
+  for (const m of months) {
+    sales[`crm/Pipeline snapshots/${m}.csv`] = tableCsv((dealsByMonth[m] ?? []).map(({ m: _, ...x }) => x));
+    sales[`s3/salesforce/deals/${m}.csv`] = tableCsv((dealsByMonth[m] ?? []).map(({ m: _, ...x }) => x));
+    sales[`cpq/Quote register/${m}.csv`] = tableCsv((quotesByMonth[m] ?? []).map(({ m: _, ...x }) => x));
+    const won = (dealsByMonth[m] ?? []).filter((d) => d.stage === "Closed Won");
+    sales[`sharepoint/Finance/Bookings/${m}.csv`] = csv(["deal_id", "account_id", "rep_id", "deal_type", "arr_usd", "services_usd"], won.map((d) => [String(d.deal_id), String(d.account_id), String(d.rep_id), String(d.deal_type), Number(d.amount_usd) - Number(d.services_usd ?? 0), Number(d.services_usd ?? 0)]));
+  }
+  const shByDay = by(f.stage_history.map((h) => ({ ...h, d: String(h.entered_ts).slice(0, 10) })), "d");
+  for (const d of Object.keys(shByDay).sort().slice(-20)) sales[`cdc/Change logs/${d}.json`] = JSON.stringify(shByDay[d].map((h) => ({ entity: "Opportunity", record_id: h.deal_id, StageName: h.stage, commit_timestamp: h.entered_ts, step: h.step })), null, 2);
+  for (const q of [...f.quotes].sort((a, b) => String(b.issued_date).localeCompare(String(a.issued_date))).slice(0, 40)) {
+    const d = f.deals.find((x) => x.deal_id === q.deal_id);
+    sales[`cpq/Quotes/${q.quote_id} v${q.quote_version}.md`] = `# Quote ${q.quote_id} (version ${q.quote_version})\n\nDeal ${q.deal_id} · ${d?.account_id ?? ""} · issued ${q.issued_date} · **${q.status}**\n\n| Line | Amount |\n|---|---|\n| Subscription (net) | ${money(q.net_price_usd)} |\n| Discount | ${q.discount_pct}% |\n| Services | ${money(d?.services_usd ?? 0)} |\n\nOther versions: ${(quotesByDeal[String(q.deal_id)] ?? []).map((x) => `v${x.quote_version} ${x.status}`).join(", ")}\n`;
+  }
+  for (const r of f.reps) {
+    const ds = f.deals.filter((d) => d.rep_id === r.rep_id);
+    const won = ds.filter((d) => d.stage === "Closed Won");
+    sales[`hris/Reps/${r.rep_id} ${r.rep_name}.md`] = `# ${r.rep_name} (${r.rep_id})\n\n${r.team} · ${r.region} · hired ${r.hire_date} · quota ${money(r.annual_quota_usd)}\n\n- Deals: ${ds.length} · won ${won.length}\n- Won ARR: ${money(won.reduce((s2, d) => s2 + Number(d.amount_usd), 0))}\n`;
+  }
+  for (const team of ["Strategic", "Enterprise", "Mid-Market", "SMB"]) sales[`slack/Team channels/#team-${team.toLowerCase()}.md`] = slack(`#team-${team.toLowerCase()}`, f.reps.filter((r) => r.team === team).map((r) => String(r.rep_name)), rows(10, () => pick(["Closed Granite renewal 🎉", "Need a pricing exception, 30% on a 3-year deal.", "Security questionnaire due Friday.", "Forecast call moved to Tuesday.", "Champion left the account, re-mapping.", "POC kicked off with 40 users.", "Legal redlines back, two open points.", "Pipeline review: 3 deals slipping to next quarter."])));
+}
+
+// ------------------------------------------------------------------ thinner places: team files, wikis, repos, drives
+const weekly = (files: Files, folder: string, title: string, people: string[], topics: string[], actions: string[]) => {
+  for (let w = 0; w < 14; w++) {
+    const d = day(w * 7 + 1);
+    files[`${folder}/${d} ${title}.md`] = `# ${title} — ${d}\n\nAttendees: ${people.join(", ")}\n\n## Discussed\n${rows(3, () => `- ${pick(topics)}`).join("\n")}\n\n## Actions\n${rows(3, () => `- [ ] ${pick(actions)} (${pick(people)})`).join("\n")}\n`;
+  }
+};
+const models = (files: Files, schema: string, list: [string, string][]) => { for (const [n, sql] of list) files[`github/models/${n}.sql`] = `-- ${n.replace(/_/g, " ")}\n${sql.replace(/SRC/g, `{{ source('${schema}', `).replace(/END/g, " ) }}")}\n`; };
+
+weekly(drilling, "files/Meeting notes", "Ops review", ["Marta (Ops)", "Priya (Drilling Eng.)", "Kim (Finance)", "Sven (RTOC)"],
+  ["R-07 stuck pipe and the March duplicate reports", "Downtime definition for the board deck", "Cost per foot with and without mobilisation", "Wells running longer than AFE days", "Sensor quality on R-07 torque", "Metric rigs R-11 and R-03 reporting in metres"],
+  ["Dedupe R-07 March reports", "Label Finance vs Ops cost per foot", "Send AFE overrun commentary", "Fix R-07 torque sensor", "Convert metric depths before comparing"]);
+for (let i = 1; i <= 6; i++) drilling[`files/Analyses/NPT by contractor - pass ${i}.csv`] = csv(["contractor", "npt_hours", "events", "share_pct"], CONTRACTORS.slice(0, 5).map((c) => [c, num(20, 400), int(4, 60), num(5, 40)]));
+models(drilling, "ridgeline", [["bit_performance", "select wellbore_id, bit_type, sum(md_out_ft - md_in_ft) / nullif(sum(drilling_hours), 0) as rop\nfrom SRC'bit_runs'END group by 1, 2"], ["days_vs_afe", "select b.wellbore_id, count(distinct r.report_date) as days, b.afe_days\nfrom SRC'wellbores'END b join SRC'daily_reports'END r using (wellbore_id) group by 1, 3"], ["maintenance_cost_by_rig", "select rig_id, sum(cost_usd) as cost_usd from SRC'maintenance'END group by 1"]]);
+
+weekly(lending, "files/Meeting notes", "Pipeline huddle", ["Nora (Capital Markets)", "Paul (Ops)", "Elena Patel (LO-105)", "Dana (Data Platform)"],
+  ["Pull-through counting only the latest lock", "Wholesale renamed to Broker in April", "Phoenix underwriting backlog", "Margin: gain on sale vs all-in", "Branch B-07 and B-08 loan amounts in thousands", "Officers below the monthly minimum"],
+  ["Report expired vs relocked separately", "Map Wholesale to Broker in the dashboard", "Hire a contract underwriter", "Agree on one margin definition", "Fix the B-07/B-08 unit issue"]);
+for (let i = 1; i <= 6; i++) lending[`files/Analyses/Pull-through by channel v${i}.csv`] = csv(["channel", "locks", "funded", "pull_through"], ["Retail", "Broker", "Consumer Direct"].map((c) => { const l = int(200, 900), fu = int(Math.floor(l * 0.55), Math.floor(l * 0.85)); return [c, l, fu, (fu / l).toFixed(3)]; }));
+for (const m of months) lending[`gdrive/Retail/Branch reviews/${m} branch review.md`] = `# Branch review — ${m}\n\n| Branch | Apps | Funded | Pull-through | Notes |\n|---|---|---|---|---|\n${BRANCHES.map((b) => `| ${b} | ${int(20, 90)} | ${int(10, 60)} | ${num(0.55, 0.85, 2)} | ${pick(["on plan", "UW backlog", "new LO ramping", "strong realtor month", "lock expirations"])} |`).join("\n")}\n`;
+for (const q of ["Q1", "Q2", "Q3"]) lending[`sharepoint/Finance/Branch P&L/${q} 2024.csv`] = csv(["branch", "units_funded", "revenue_usd", "expenses_usd"], BRANCHES.map((b) => [b, int(40, 220), int(600, 2400) * 1000, int(400, 1800) * 1000]));
+for (const [t, body] of [["Pricing exceptions", "Exceptions above 25 bps need the Capital Markets lead. Log every exception with the loan number."], ["Relock policy", "A relock after expiry takes the worse of the original and current price. Relocks get a new sequence number."], ["Investor delivery", "Fannie and Freddie deliveries settle on the 12th and 18th. Private investors (Atlas, Pinecrest) report all-in pricing."], ["Pipeline hedge report", "Run daily at 15:00 MT. Uses the latest lock per loan and channel pull-through factors."], ["Lock desk hours", "08:00 to 17:00 MT. Locks requested after 16:30 price the next morning."]] as const) lending[`confluence/CAPMKT - ${t}.md`] = `# ${t}\n\n${body}\n`;
+models(lending, "northstar", [["turn_times", "select app_id, min(entered_ts) filter (where milestone = 'Application') as applied,\n  min(entered_ts) filter (where milestone = 'Funded') as funded\nfrom SRC'milestones'END group by 1"], ["margin_all_in", "select app_id, gain_on_sale_usd + fee_income_usd - orig_cost_usd as margin\nfrom SRC'fundings'END"], ["officer_production", "select officer_id, count(*) as apps from SRC'applications'END group by 1"]]);
+
+weekly(sales, "files/Meeting notes", "Forecast call", ["Lena (RevOps)", "Morgan Hale (RVP)", "Owen (Finance)", "Rita (Deal Desk)"],
+  ["Finance vs comp bookings for Q3", "SMB Velocity as its own segment", "Deals stuck in Negotiation > 90 days", "Win rate excluding Discovery losses", "Fiscal year starting in February", "Reps SR-129..132 entering amounts in thousands"],
+  ["Publish both bookings numbers side by side", "Split SMB Velocity in the dashboard", "Clean up stale deals", "Restate win rate", "Fix amount units for four reps"]);
+for (let i = 1; i <= 6; i++) sales[`files/Analyses/Win rate by segment v${i}.csv`] = csv(["segment", "won", "lost", "win_rate"], ["Enterprise", "Mid-Market", "SMB", "SMB Velocity"].map((sg) => { const w = int(20, 120), l = int(30, 200); return [sg, w, l, (w / (w + l)).toFixed(3)]; }));
+for (const q of ["Q1", "Q2", "Q3"]) for (const team of ["Strategic", "Enterprise", "Mid-Market", "SMB"]) sales[`gdrive/RevOps/QBRs/${q} ${team} QBR.md`] = `# ${q} QBR — ${team}\n\n- Bookings: ${money(int(400, 3000) * 1000)} (${num(70, 130)}% of plan)\n- Win rate: ${num(18, 42)}%\n- Biggest win: ${pick(ACCOUNTS)}\n- Risks: ${pick(["two renewals at risk", "pipeline coverage below 3x", "long security reviews", "pricing pressure"])}\n`;
+for (const [t, body] of [["Multi-year deals", "Book first-year ARR only. Prepay discounts need Finance."], ["Partner-sourced deals", "Tag LeadSource = Partner. Partner deals pay 10% referral, not counted in rep bookings until signed."], ["Renewals", "Renewals are booked at the uplifted ARR; flat renewals still count as bookings for Finance, not for comp."], ["Quote versions", "Only the latest accepted version counts. Supersede older versions before sending a new one."]] as const) sales[`notion/Deal Desk - ${t}.md`] = `# ${t}\n\n${body}\n`;
+models(sales, "keyline", [["win_rate", "select segment, count(*) filter (where stage = 'Closed Won')::float / nullif(count(*) filter (where stage in ('Closed Won', 'Closed Lost')), 0) as win_rate\nfrom SRC'deals'END group by 1"], ["cycle_time", "select deal_id, max(entered_ts) - min(entered_ts) as cycle from SRC'stage_history'END group by 1"], ["quota_attainment", "select rep_id, annual_quota_usd from SRC'reps'END"]]);
 
 out("drilling", drilling);
 out("lending", lending);

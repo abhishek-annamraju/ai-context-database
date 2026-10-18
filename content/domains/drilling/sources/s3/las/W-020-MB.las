@@ -1,0 +1,34 @@
+~VERSION INFORMATION
+ VERS. 2.0 : CWLS LOG ASCII STANDARD
+~WELL INFORMATION
+ STRT.FT 8590.0 : START DEPTH
+ STOP.FT 9065.0 : STOP DEPTH
+ STEP.FT 25.0 : STEP
+ NULL. -999.25 : NULL VALUE
+ WELL. W-020-MB : WELL
+ FLD . Montney 020 (Montney South) : FIELD
+~CURVE INFORMATION
+ DEPT.FT : Measured depth
+ GR  .API : Gamma ray
+ RES .OHMM : Deep resistivity
+~A  DEPT      GR       RES
+   8590.0    46.40    41.40
+   8615.0    90.20    53.30
+   8640.0    74.80    30.90
+   8665.0   121.80    48.60
+   8690.0    74.00    56.10
+   8715.0    57.60    43.40
+   8740.0    44.50    38.70
+   8765.0   116.40    28.00
+   8790.0   106.00    25.70
+   8815.0   112.20    27.50
+   8840.0   135.20    51.60
+   8865.0   100.90    57.90
+   8890.0    87.70     9.50
+   8915.0    44.40    18.50
+   8940.0   118.60    26.50
+   8965.0    36.20    49.50
+   8990.0    65.70    52.50
+   9015.0   139.40    44.80
+   9040.0    86.40    55.80
+   9065.0    66.40    37.90

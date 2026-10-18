@@ -1,0 +1,34 @@
+~VERSION INFORMATION
+ VERS. 2.0 : CWLS LOG ASCII STANDARD
+~WELL INFORMATION
+ STRT.FT 12870.0 : START DEPTH
+ STOP.FT 13345.0 : STOP DEPTH
+ STEP.FT 25.0 : STEP
+ NULL. -999.25 : NULL VALUE
+ WELL. W-012-MB : WELL
+ FLD . Haltenbanken 012 (Haltenbanken) : FIELD
+~CURVE INFORMATION
+ DEPT.FT : Measured depth
+ GR  .API : Gamma ray
+ RES .OHMM : Deep resistivity
+~A  DEPT      GR       RES
+  12870.0    39.50    27.20
+  12895.0   126.30    35.50
+  12920.0    48.20    21.80
+  12945.0    51.80    38.00
+  12970.0    93.50    42.10
+  12995.0    52.20    59.20
+  13020.0    93.30    35.40
+  13045.0    60.50     3.60
+  13070.0   124.20    37.60
+  13095.0    47.00    56.00
+  13120.0    70.50    58.90
+  13145.0    86.60    16.70
+  13170.0    36.10    24.40
+  13195.0    48.10     8.40
+  13220.0   109.80    27.50
+  13245.0   132.50    10.20
+  13270.0    95.50    16.60
+  13295.0    53.30    40.10
+  13320.0    56.00    14.80
+  13345.0   132.50    36.10

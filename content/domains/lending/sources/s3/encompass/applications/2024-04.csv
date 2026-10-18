@@ -1,0 +1,257 @@
+app_id,officer_id,branch_id,channel,product,loan_amount,fico,ltv,app_date,status,withdraw_reason
+A-000693,LO-103,B-01,Retail,FHA,366000,747,75.1,2024-04-01,In Process,
+A-000694,LO-114,B-04,Retail,FHA,492000,636,89.6,2024-04-01,Funded,
+A-000695,LO-104,B-01,Consumer Direct,Jumbo,990500,724,80.7,2024-04-01,Funded,
+A-000696,LO-107,B-02,Retail,Conventional 30,312500,709,72,2024-04-01,In Process,
+A-000697,LO-125,B-07,Retail,Conventional 30,440.5,727,74.9,2024-04-01,In Process,
+A-000698,LO-107,B-02,Retail,Jumbo,1045000,830,86.4,2024-04-01,Withdrawn,Property issue
+A-000699,LO-116,B-04,Consumer Direct,Conventional 15,338000,784,79.9,2024-04-01,Funded,
+A-000700,LO-103,B-01,Consumer Direct,FHA,309000,749,89.2,2024-04-01,Funded,
+A-000701,LO-129,B-08,Retail,Conventional 15,312.5,731,66.4,2024-04-01,Funded,
+A-000702,LO-130,B-08,Retail,VA,431.5,692,86.4,2024-04-01,Funded,
+A-000703,LO-110,B-03,Retail,VA,497000,804,74.8,2024-04-01,Withdrawn,Rate shopping
+A-000704,LO-111,B-03,Retail,FHA,369000,771,83.5,2024-04-01,Denied,
+A-000705,LO-131,B-08,Broker,Conventional 30,512,751,65.6,2024-04-02,Funded,
+A-000706,LO-107,B-02,Broker,Conventional 30,139000,757,84.8,2024-04-02,Funded,
+A-000707,LO-120,B-05,Retail,Conventional 30,259000,697,75.3,2024-04-02,In Process,
+A-000708,LO-130,B-08,Retail,Conventional 30,491,722,73.6,2024-04-02,Funded,
+A-000709,LO-112,B-03,Retail,Jumbo,1298500,675,90.6,2024-04-02,Funded,
+A-000710,LO-121,B-06,Broker,FHA,346000,719,61.4,2024-04-02,Funded,
+A-000711,LO-122,B-06,Retail,Conventional 30,385500,739,73.1,2024-04-02,Withdrawn,Rate shopping
+A-000712,LO-122,B-06,Retail,Conventional 15,303000,761,65.2,2024-04-02,Funded,
+A-000713,LO-128,B-07,Broker,FHA,90,778,71.9,2024-04-02,Funded,
+A-000714,LO-129,B-08,Retail,Jumbo,885.5,712,88,2024-04-02,Withdrawn,No response
+A-000715,LO-120,B-05,Retail,Conventional 30,412500,738,84.7,2024-04-03,Funded,
+A-000716,LO-112,B-03,Retail,FHA,466500,741,84,2024-04-03,Denied,
+A-000717,LO-102,B-01,Broker,FHA,374500,710,64,2024-04-03,Funded,
+A-000718,LO-109,B-03,Retail,Conventional 30,293000,742,58.1,2024-04-03,Funded,
+A-000719,LO-121,B-06,Retail,VA,282500,676,83.4,2024-04-03,Funded,
+A-000720,LO-107,B-02,Broker,Conventional 15,369000,693,69,2024-04-03,In Process,
+A-000721,LO-114,B-04,Retail,Jumbo,1541000,781,96.6,2024-04-03,Funded,
+A-000722,LO-122,B-06,Broker,Conventional 30,301500,753,79.5,2024-04-03,In Process,
+A-000723,LO-105,B-02,Retail,FHA,336500,800,72.8,2024-04-03,Withdrawn,Borrower cancelled
+A-000724,LO-114,B-04,Consumer Direct,Conventional 30,298500,750,86.3,2024-04-03,In Process,
+A-000725,LO-105,B-02,Consumer Direct,Conventional 30,458500,759,85.2,2024-04-03,Funded,
+A-000726,LO-111,B-03,Broker,Conventional 30,281000,787,77.7,2024-04-03,Funded,
+A-000727,LO-126,B-07,Broker,Conventional 15,318,771,71.5,2024-04-04,In Process,
+A-000728,LO-130,B-08,Retail,Conventional 30,452.5,742,70.5,2024-04-04,Funded,
+A-000729,LO-126,B-07,Retail,Conventional 30,289,710,69.1,2024-04-04,Funded,
+A-000730,LO-111,B-03,Retail,Conventional 30,389000,714,74.8,2024-04-04,Funded,
+A-000731,LO-131,B-08,Retail,FHA,236,682,77,2024-04-04,Funded,
+A-000732,LO-118,B-05,Retail,Conventional 30,191500,696,73.4,2024-04-04,Denied,
+A-000733,LO-106,B-02,Retail,VA,395500,731,83.3,2024-04-04,Withdrawn,No response
+A-000734,LO-105,B-02,Retail,Conventional 30,433500,763,80.9,2024-04-04,Funded,
+A-000735,LO-124,B-06,Retail,FHA,438000,701,59.7,2024-04-04,Funded,
+A-000736,LO-117,B-05,Retail,Conventional 30,438000,661,87.2,2024-04-04,Funded,
+A-000737,LO-104,B-01,Retail,Conventional 30,392000,666,76.9,2024-04-04,Funded,
+A-000738,LO-119,B-05,Retail,Conventional 30,325000,705,87.2,2024-04-04,Withdrawn,No response
+A-000739,LO-103,B-01,Consumer Direct,Conventional 30,284000,706,84,2024-04-04,Denied,
+A-000740,LO-112,B-03,Broker,Conventional 30,90000,739,82.7,2024-04-04,Denied,
+A-000741,LO-110,B-03,Broker,Conventional 15,259000,744,72.2,2024-04-05,Funded,
+A-000742,LO-117,B-05,Consumer Direct,Conventional 30,208000,717,79.9,2024-04-05,Funded,
+A-000743,LO-126,B-07,Consumer Direct,Conventional 15,369,725,97,2024-04-05,Funded,
+A-000744,LO-116,B-04,Consumer Direct,Conventional 30,349000,751,74.1,2024-04-05,Funded,
+A-000745,LO-110,B-03,Broker,Conventional 30,444500,619,83.9,2024-04-05,In Process,
+A-000746,LO-124,B-06,Retail,Jumbo,1089000,732,84.8,2024-04-05,Funded,
+A-000747,LO-106,B-02,Retail,Jumbo,1173000,756,94.1,2024-04-05,In Process,
+A-000748,LO-110,B-03,Consumer Direct,Conventional 15,296000,804,79.4,2024-04-05,Funded,
+A-000749,LO-125,B-07,Retail,Conventional 30,297,780,75.6,2024-04-05,Funded,
+A-000750,LO-108,B-02,Broker,Conventional 30,116500,830,68.9,2024-04-05,Withdrawn,Rate shopping
+A-000751,LO-114,B-04,Retail,Conventional 30,408500,727,70.3,2024-04-05,Withdrawn,Property issue
+A-000752,LO-104,B-01,Broker,Jumbo,899500,729,81.9,2024-04-06,Funded,
+A-000753,LO-118,B-05,Retail,FHA,396000,769,82,2024-04-06,Withdrawn,Borrower cancelled
+A-000754,LO-130,B-08,Retail,Conventional 30,493.5,795,82.9,2024-04-06,Withdrawn,Borrower cancelled
+A-000755,LO-104,B-01,Broker,Conventional 30,360000,744,81.3,2024-04-06,Withdrawn,No response
+A-000756,LO-122,B-06,Retail,Jumbo,963000,660,72.1,2024-04-07,Funded,
+A-000757,LO-128,B-07,Broker,Conventional 30,293,809,55.1,2024-04-07,Denied,
+A-000758,LO-130,B-08,Retail,Jumbo,1458.5,717,71.3,2024-04-07,Funded,
+A-000759,LO-118,B-05,Broker,Conventional 30,502500,734,80.1,2024-04-07,Funded,
+A-000760,LO-108,B-02,Consumer Direct,Conventional 30,547500,768,79.2,2024-04-08,Funded,
+A-000761,LO-107,B-02,Consumer Direct,Conventional 30,458500,720,88.9,2024-04-08,Funded,
+A-000762,LO-109,B-03,Retail,Conventional 30,389500,718,76.4,2024-04-08,Withdrawn,No response
+A-000763,LO-110,B-03,Retail,Conventional 30,491000,771,75,2024-04-08,Funded,
+A-000764,LO-104,B-01,Retail,Jumbo,941500,714,93.5,2024-04-08,Funded,
+A-000765,LO-131,B-08,Retail,FHA,436,703,72.4,2024-04-08,In Process,
+A-000766,LO-125,B-07,Consumer Direct,Conventional 30,407.5,715,67.9,2024-04-08,Funded,
+A-000767,LO-123,B-06,Broker,Conventional 15,249500,760,80.3,2024-04-08,Funded,
+A-000768,LO-126,B-07,Broker,Conventional 30,429.5,659,78.1,2024-04-08,Funded,
+A-000769,LO-120,B-05,Retail,Conventional 30,198000,737,70.2,2024-04-08,In Process,
+A-000770,LO-132,B-08,Retail,Conventional 30,279.5,796,82.7,2024-04-08,Funded,
+A-000771,LO-108,B-02,Retail,VA,309500,775,70.1,2024-04-08,In Process,
+A-000772,LO-116,B-04,Retail,VA,194000,732,83,2024-04-09,Withdrawn,Rate shopping
+A-000773,LO-126,B-07,Broker,Conventional 30,464.5,765,85.7,2024-04-09,Funded,
+A-000774,LO-109,B-03,Retail,Conventional 30,323500,770,92.7,2024-04-09,Funded,
+A-000775,LO-116,B-04,Retail,Jumbo,1449000,759,63.8,2024-04-09,Withdrawn,Borrower cancelled
+A-000776,LO-109,B-03,Retail,FHA,232500,662,56.9,2024-04-09,Withdrawn,Rate shopping
+A-000777,LO-109,B-03,Retail,Jumbo,1298500,731,85.3,2024-04-09,Funded,
+A-000778,LO-118,B-05,Broker,VA,249000,697,85.6,2024-04-09,Funded,
+A-000779,LO-121,B-06,Retail,Conventional 30,281000,748,69,2024-04-09,Funded,
+A-000780,LO-104,B-01,Broker,VA,549000,747,89.6,2024-04-09,Funded,
+A-000781,LO-130,B-08,Broker,Jumbo,1050.5,700,81.2,2024-04-10,Funded,
+A-000782,LO-130,B-08,Consumer Direct,Conventional 30,458.5,713,65.6,2024-04-10,Denied,
+A-000783,LO-111,B-03,Consumer Direct,VA,328000,806,73.4,2024-04-10,Withdrawn,Property issue
+A-000784,LO-111,B-03,Retail,Conventional 30,449000,785,84.6,2024-04-10,Funded,
+A-000785,LO-106,B-02,Retail,Conventional 15,258000,767,87,2024-04-10,Funded,
+A-000786,LO-113,B-04,Retail,FHA,412000,743,58.4,2024-04-10,Funded,
+A-000787,LO-109,B-03,Retail,FHA,395000,703,80.6,2024-04-11,Funded,
+A-000788,LO-122,B-06,Broker,Conventional 30,259500,692,87.7,2024-04-11,Funded,
+A-000789,LO-116,B-04,Retail,Conventional 30,334500,752,86.1,2024-04-11,Denied,
+A-000790,LO-114,B-04,Retail,Conventional 30,103500,735,90.2,2024-04-11,Funded,
+A-000791,LO-118,B-05,Broker,Jumbo,902000,775,90.7,2024-04-11,Funded,
+A-000792,LO-122,B-06,Retail,Conventional 30,333000,776,68.9,2024-04-11,In Process,
+A-000793,LO-112,B-03,Broker,VA,405500,729,68.6,2024-04-11,Funded,
+A-000794,LO-132,B-08,Retail,Conventional 30,374.5,704,80.8,2024-04-11,Funded,
+A-000795,LO-118,B-05,Broker,Conventional 30,367500,794,97,2024-04-11,Funded,
+A-000796,LO-102,B-01,Retail,Conventional 30,471000,750,63.2,2024-04-11,Withdrawn,Borrower cancelled
+A-000797,LO-132,B-08,Retail,Jumbo,1518,767,67.9,2024-04-12,Denied,
+A-000798,LO-132,B-08,Broker,FHA,477.5,756,76.3,2024-04-12,Funded,
+A-000799,LO-110,B-03,Retail,Conventional 15,417000,768,72.1,2024-04-12,Funded,
+A-000800,LO-125,B-07,Broker,Conventional 15,443.5,684,74.8,2024-04-12,Withdrawn,Property issue
+A-000801,LO-116,B-04,Consumer Direct,Conventional 15,339500,810,65.2,2024-04-12,Funded,
+A-000802,LO-118,B-05,Broker,Conventional 30,327000,788,97,2024-04-12,Funded,
+A-000803,LO-109,B-03,Consumer Direct,Conventional 30,488000,744,64.6,2024-04-12,Denied,
+A-000804,LO-121,B-06,Retail,Conventional 30,252500,714,85.7,2024-04-12,Denied,
+A-000805,LO-131,B-08,Retail,Conventional 30,426,762,76,2024-04-12,Funded,
+A-000806,LO-126,B-07,Retail,Conventional 15,379,701,71.4,2024-04-12,Withdrawn,Rate shopping
+A-000807,LO-129,B-08,Retail,VA,340,627,85.6,2024-04-13,Withdrawn,Rate shopping
+A-000808,LO-112,B-03,Retail,Conventional 30,446500,732,70.7,2024-04-13,Funded,
+A-000809,LO-129,B-08,Consumer Direct,Conventional 15,414.5,757,67.6,2024-04-14,Funded,
+A-000810,LO-124,B-06,Retail,VA,395000,742,87.1,2024-04-14,Withdrawn,Borrower cancelled
+A-000811,LO-126,B-07,Broker,Conventional 30,344,798,72.7,2024-04-14,In Process,
+A-000812,LO-127,B-07,Retail,Jumbo,1083,806,75.3,2024-04-15,Withdrawn,Rate shopping
+A-000813,LO-111,B-03,Broker,Conventional 15,449000,742,87.9,2024-04-15,Withdrawn,Borrower cancelled
+A-000814,LO-120,B-05,Retail,Conventional 15,159000,779,85.1,2024-04-15,Withdrawn,Borrower cancelled
+A-000815,LO-121,B-06,Retail,Conventional 15,222000,736,88.2,2024-04-15,Funded,
+A-000816,LO-108,B-02,Consumer Direct,VA,230000,714,78.3,2024-04-15,Withdrawn,Rate shopping
+A-000817,LO-119,B-05,Retail,Conventional 30,482500,776,86.9,2024-04-15,Funded,
+A-000818,LO-103,B-01,Broker,Conventional 30,390500,806,90.5,2024-04-15,Funded,
+A-000819,LO-103,B-01,Retail,Conventional 30,431000,671,82.3,2024-04-15,Funded,
+A-000820,LO-112,B-03,Retail,Conventional 30,304500,830,81.5,2024-04-15,Funded,
+A-000821,LO-102,B-01,Broker,FHA,388500,786,74.7,2024-04-15,Funded,
+A-000822,LO-112,B-03,Broker,Conventional 15,521000,752,88.6,2024-04-15,Withdrawn,Rate shopping
+A-000823,LO-113,B-04,Retail,Conventional 30,295500,787,73.4,2024-04-15,Funded,
+A-000824,LO-131,B-08,Broker,Conventional 30,370.5,705,70.6,2024-04-16,Funded,
+A-000825,LO-131,B-08,Retail,Conventional 30,151.5,753,81.6,2024-04-16,In Process,
+A-000826,LO-109,B-03,Retail,Conventional 30,326500,695,64.7,2024-04-16,Funded,
+A-000827,LO-112,B-03,Retail,VA,338500,743,74.6,2024-04-16,In Process,
+A-000828,LO-126,B-07,Broker,Conventional 30,265.5,720,76.2,2024-04-16,Denied,
+A-000829,LO-113,B-04,Retail,Conventional 30,399000,757,80.4,2024-04-16,Funded,
+A-000830,LO-123,B-06,Retail,FHA,325000,830,80.1,2024-04-16,Withdrawn,No response
+A-000831,LO-109,B-03,Retail,Conventional 15,467000,635,97,2024-04-16,Withdrawn,No response
+A-000832,LO-108,B-02,Retail,Conventional 30,285000,822,82.5,2024-04-17,Funded,
+A-000833,LO-128,B-07,Retail,Jumbo,1231,818,80.8,2024-04-17,Funded,
+A-000834,LO-119,B-05,Retail,Conventional 30,364500,754,83.7,2024-04-17,Withdrawn,Borrower cancelled
+A-000835,LO-110,B-03,Retail,FHA,217000,754,83.9,2024-04-17,Withdrawn,Borrower cancelled
+A-000836,LO-113,B-04,Retail,FHA,342000,792,91.2,2024-04-17,Funded,
+A-000837,LO-132,B-08,Broker,Conventional 30,286.5,632,69.3,2024-04-17,Funded,
+A-000838,LO-107,B-02,Retail,Jumbo,1169000,716,80.4,2024-04-17,Funded,
+A-000839,LO-127,B-07,Broker,Jumbo,1324,719,87.5,2024-04-17,Funded,
+A-000840,LO-109,B-03,Broker,FHA,237000,743,67.2,2024-04-17,Funded,
+A-000841,LO-118,B-05,Broker,FHA,261000,720,70.7,2024-04-17,In Process,
+A-000842,LO-103,B-01,Broker,FHA,227500,711,75.6,2024-04-17,Funded,
+A-000843,LO-105,B-02,Consumer Direct,Conventional 30,477000,779,76.3,2024-04-17,Withdrawn,Rate shopping
+A-000844,LO-131,B-08,Retail,Conventional 30,330.5,716,67.9,2024-04-17,Withdrawn,Borrower cancelled
+A-000845,LO-122,B-06,Consumer Direct,Conventional 30,579000,748,69.9,2024-04-18,Funded,
+A-000846,LO-131,B-08,Broker,Jumbo,1464,773,70.7,2024-04-18,Denied,
+A-000847,LO-123,B-06,Retail,Conventional 30,354500,780,62.4,2024-04-18,Withdrawn,Rate shopping
+A-000848,LO-104,B-01,Retail,Jumbo,1166000,803,79.5,2024-04-18,Withdrawn,Borrower cancelled
+A-000849,LO-103,B-01,Broker,FHA,493500,830,82.1,2024-04-18,Withdrawn,Rate shopping
+A-000850,LO-116,B-04,Retail,Conventional 30,345500,751,77.8,2024-04-18,Funded,
+A-000851,LO-110,B-03,Retail,Conventional 30,444000,699,77.3,2024-04-18,Funded,
+A-000852,LO-120,B-05,Retail,Jumbo,1475000,641,62.1,2024-04-18,Denied,
+A-000853,LO-104,B-01,Retail,Conventional 15,361000,753,66.2,2024-04-18,Funded,
+A-000854,LO-125,B-07,Broker,Conventional 30,416,762,73.2,2024-04-18,In Process,
+A-000855,LO-113,B-04,Broker,Conventional 30,448000,729,97,2024-04-18,Funded,
+A-000856,LO-112,B-03,Consumer Direct,Jumbo,1238000,707,92.2,2024-04-18,Funded,
+A-000857,LO-118,B-05,Retail,Jumbo,986000,775,86.7,2024-04-19,Denied,
+A-000858,LO-118,B-05,Retail,Conventional 30,326500,774,71.3,2024-04-19,Funded,
+A-000859,LO-123,B-06,Broker,FHA,174000,719,81.9,2024-04-19,Denied,
+A-000860,LO-122,B-06,Broker,Conventional 15,190500,756,89.5,2024-04-19,Withdrawn,Property issue
+A-000861,LO-102,B-01,Retail,FHA,197500,778,97,2024-04-19,Funded,
+A-000862,LO-132,B-08,Retail,Conventional 30,257.5,733,84.2,2024-04-19,Funded,
+A-000863,LO-106,B-02,Retail,FHA,278500,762,66.5,2024-04-19,Funded,
+A-000864,LO-103,B-01,Retail,Conventional 15,322000,700,92.4,2024-04-19,In Process,
+A-000865,LO-128,B-07,Consumer Direct,Conventional 15,341,772,78.1,2024-04-19,Funded,
+A-000866,LO-121,B-06,Consumer Direct,VA,124000,791,71.9,2024-04-20,Withdrawn,Property issue
+A-000867,LO-118,B-05,Retail,Conventional 30,344500,647,78.4,2024-04-20,Denied,
+A-000868,LO-103,B-01,Retail,Conventional 30,292500,710,72.8,2024-04-20,Funded,
+A-000869,LO-104,B-01,Retail,Conventional 30,333000,703,73.5,2024-04-20,Funded,
+A-000870,LO-108,B-02,Retail,Conventional 30,436500,706,66.8,2024-04-20,Funded,
+A-000871,LO-111,B-03,Retail,Conventional 30,275500,686,69.3,2024-04-20,Funded,
+A-000872,LO-102,B-01,Broker,Conventional 30,199000,736,56,2024-04-21,Funded,
+A-000873,LO-103,B-01,Broker,Conventional 30,294000,732,97,2024-04-21,Funded,
+A-000874,LO-102,B-01,Retail,Conventional 15,401500,758,82.2,2024-04-22,Withdrawn,Rate shopping
+A-000875,LO-123,B-06,Retail,Jumbo,1206500,773,84.2,2024-04-22,Withdrawn,Property issue
+A-000876,LO-113,B-04,Broker,Conventional 30,307500,764,74.8,2024-04-22,Funded,
+A-000877,LO-120,B-05,Broker,FHA,259000,698,86.5,2024-04-22,Withdrawn,Borrower cancelled
+A-000878,LO-104,B-01,Consumer Direct,Conventional 15,432500,637,83.6,2024-04-22,Funded,
+A-000879,LO-105,B-02,Retail,Conventional 30,518500,710,85.5,2024-04-22,Funded,
+A-000880,LO-106,B-02,Retail,VA,428000,735,52.5,2024-04-22,Funded,
+A-000881,LO-103,B-01,Retail,Conventional 30,431000,712,77.5,2024-04-22,Funded,
+A-000882,LO-120,B-05,Retail,Jumbo,1237500,700,78.2,2024-04-22,Withdrawn,Rate shopping
+A-000883,LO-102,B-01,Retail,Conventional 30,416000,741,81.6,2024-04-22,Funded,
+A-000884,LO-128,B-07,Consumer Direct,FHA,419.5,715,95.6,2024-04-23,Withdrawn,Borrower cancelled
+A-000885,LO-103,B-01,Broker,Conventional 15,419000,733,86.9,2024-04-23,Funded,
+A-000886,LO-114,B-04,Retail,Conventional 30,470500,798,73.3,2024-04-23,Funded,
+A-000887,LO-109,B-03,Retail,Conventional 30,369000,794,73.5,2024-04-23,Withdrawn,Rate shopping
+A-000888,LO-111,B-03,Retail,Conventional 15,392000,708,84.9,2024-04-23,Denied,
+A-000889,LO-102,B-01,Retail,FHA,258000,830,70.7,2024-04-23,Funded,
+A-000890,LO-102,B-01,Retail,Conventional 30,542000,703,66.5,2024-04-23,Funded,
+A-000891,LO-121,B-06,Broker,Conventional 30,243000,707,72.1,2024-04-23,Withdrawn,Property issue
+A-000892,LO-112,B-03,Broker,Conventional 30,318500,639,89.8,2024-04-23,Funded,
+A-000893,LO-113,B-04,Broker,Conventional 30,307500,692,61.1,2024-04-23,Funded,
+A-000894,LO-129,B-08,Consumer Direct,Conventional 30,455,760,84.1,2024-04-23,Withdrawn,Borrower cancelled
+A-000895,LO-103,B-01,Retail,Jumbo,1520500,782,65.7,2024-04-23,Withdrawn,Rate shopping
+A-000896,LO-119,B-05,Retail,Conventional 30,223000,633,68.2,2024-04-23,Withdrawn,Borrower cancelled
+A-000897,LO-132,B-08,Consumer Direct,Conventional 30,268.5,670,78.5,2024-04-24,Funded,
+A-000898,LO-113,B-04,Retail,Jumbo,1523500,809,77.9,2024-04-25,Withdrawn,Rate shopping
+A-000899,LO-123,B-06,Retail,FHA,430500,654,94.1,2024-04-25,Funded,
+A-000900,LO-107,B-02,Consumer Direct,Jumbo,840000,788,83,2024-04-25,Funded,
+A-000901,LO-123,B-06,Broker,FHA,398500,760,81.6,2024-04-25,Funded,
+A-000902,LO-104,B-01,Retail,Jumbo,1257000,760,84.5,2024-04-25,In Process,
+A-000903,LO-112,B-03,Retail,FHA,332000,810,81.3,2024-04-25,Funded,
+A-000904,LO-127,B-07,Consumer Direct,Jumbo,1060,752,78.4,2024-04-25,Funded,
+A-000905,LO-110,B-03,Broker,FHA,198500,744,75.1,2024-04-25,Funded,
+A-000906,LO-131,B-08,Broker,Jumbo,1311,738,73.6,2024-04-25,Funded,
+A-000907,LO-111,B-03,Retail,FHA,320000,717,76.4,2024-04-25,Funded,
+A-000908,LO-114,B-04,Retail,Conventional 15,200500,705,72.7,2024-04-25,Funded,
+A-000909,LO-119,B-05,Retail,VA,292000,746,68.5,2024-04-25,Funded,
+A-000910,LO-102,B-01,Broker,Conventional 30,441000,763,76.3,2024-04-26,Funded,
+A-000911,LO-108,B-02,Retail,Jumbo,1407500,764,74.9,2024-04-26,Funded,
+A-000912,LO-124,B-06,Consumer Direct,Conventional 30,311500,744,76.9,2024-04-26,In Process,
+A-000913,LO-123,B-06,Consumer Direct,Conventional 30,208500,776,83.3,2024-04-26,Funded,
+A-000914,LO-106,B-02,Retail,FHA,322000,716,69.7,2024-04-26,Withdrawn,Property issue
+A-000915,LO-119,B-05,Consumer Direct,FHA,265500,706,66.6,2024-04-26,Funded,
+A-000916,LO-123,B-06,Broker,Conventional 30,410500,776,60.2,2024-04-26,Withdrawn,Borrower cancelled
+A-000917,LO-106,B-02,Broker,Conventional 30,163000,767,65.6,2024-04-26,Funded,
+A-000918,LO-124,B-06,Retail,Conventional 30,404500,713,93.3,2024-04-26,Funded,
+A-000919,LO-104,B-01,Retail,Conventional 30,355500,728,71.9,2024-04-26,In Process,
+A-000920,LO-104,B-01,Broker,Jumbo,1105500,707,73.8,2024-04-27,Withdrawn,Property issue
+A-000921,LO-102,B-01,Retail,Conventional 30,411000,665,80.7,2024-04-27,Withdrawn,Borrower cancelled
+A-000922,LO-123,B-06,Broker,Conventional 15,297500,708,77.9,2024-04-28,Funded,
+A-000923,LO-119,B-05,Retail,VA,366000,768,65.8,2024-04-28,Funded,
+A-000924,LO-113,B-04,Broker,FHA,455000,710,60.8,2024-04-28,Withdrawn,Property issue
+A-000925,LO-130,B-08,Retail,FHA,351.5,708,69.9,2024-04-29,Withdrawn,Rate shopping
+A-000926,LO-116,B-04,Broker,FHA,174500,700,80.5,2024-04-29,Funded,
+A-000927,LO-132,B-08,Retail,Conventional 15,210,680,74.6,2024-04-29,Withdrawn,Rate shopping
+A-000928,LO-111,B-03,Retail,Conventional 30,256000,715,72,2024-04-29,Funded,
+A-000929,LO-132,B-08,Retail,Conventional 30,273,684,70.1,2024-04-29,Denied,
+A-000930,LO-102,B-01,Consumer Direct,Conventional 30,288500,698,78.2,2024-04-29,Funded,
+A-000931,LO-120,B-05,Consumer Direct,Conventional 30,371500,738,47.1,2024-04-29,Funded,
+A-000932,LO-118,B-05,Retail,Jumbo,959000,673,97,2024-04-29,Funded,
+A-000933,LO-116,B-04,Broker,Conventional 15,273000,766,67.7,2024-04-29,In Process,
+A-000934,LO-111,B-03,Retail,Conventional 30,291500,684,74.1,2024-04-29,Withdrawn,No response
+A-000935,LO-105,B-02,Broker,Conventional 30,361000,774,84.5,2024-04-30,Funded,
+A-000936,LO-120,B-05,Retail,FHA,326000,702,70.5,2024-04-30,Denied,
+A-000937,LO-108,B-02,Consumer Direct,Conventional 30,213500,706,73,2024-04-30,Funded,
+A-000938,LO-111,B-03,Retail,Conventional 30,362500,812,79.4,2024-04-30,Funded,
+A-000939,LO-125,B-07,Broker,Jumbo,999.5,792,70,2024-04-30,Withdrawn,Property issue
+A-000940,LO-106,B-02,Retail,FHA,403500,793,93.9,2024-04-30,Funded,
+A-000941,LO-123,B-06,Retail,Conventional 30,273500,741,90,2024-04-30,Funded,
+A-000942,LO-127,B-07,Broker,Conventional 30,307.5,790,75.6,2024-04-30,Funded,
+A-000943,LO-118,B-05,Retail,Jumbo,859500,730,87.6,2024-04-30,Withdrawn,Rate shopping
+A-000944,LO-117,B-05,Broker,FHA,308000,707,65.8,2024-04-30,Funded,
+A-000945,LO-120,B-05,Retail,Conventional 30,178500,807,92.7,2024-04-30,Withdrawn,Property issue
+A-000946,LO-122,B-06,Retail,Jumbo,1039500,721,82.3,2024-04-30,Funded,
+A-000947,LO-113,B-04,Retail,Conventional 30,243500,707,67.3,2024-04-30,Withdrawn,Borrower cancelled
+A-000948,LO-103,B-01,Retail,Jumbo,1346000,763,78.9,2024-04-30,Withdrawn,No response

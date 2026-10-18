@@ -1,0 +1,32 @@
+time,tag,priority,message,acknowledged_by
+2024-09-30 23:59,R-05.FLOW_IN,High,flow in below low limit,
+2024-09-30 20:58,R-05.ROP,Medium,rop above high limit,toolpusher
+2024-09-30 17:57,R-05.HOOKLOAD,Medium,Sensor flatline > 120 s,RTOC
+2024-09-30 14:56,R-05.TORQUE,Low,torque below low limit,
+2024-09-30 11:55,R-05.FLOW_IN,Low,flow in above high limit,RTOC
+2024-09-30 08:54,R-05.STANDPIPE_PRESSURE,Medium,standpipe pressure rate of change,driller
+2024-09-30 05:53,R-05.ROP,Medium,rop above high limit,toolpusher
+2024-09-30 02:52,R-05.TORQUE,Low,torque rate of change,
+2024-09-29 23:51,R-05.PIT_VOLUME,Low,pit volume below low limit,RTOC
+2024-09-29 20:50,R-05.HOOKLOAD,High,hookload rate of change,driller
+2024-09-29 17:49,R-05.STANDPIPE_PRESSURE,High,standpipe pressure above high limit,driller
+2024-09-29 14:48,R-05.PIT_VOLUME,High,pit volume above high limit,
+2024-09-29 11:47,R-05.HOOKLOAD,Low,hookload above high limit,
+2024-09-29 08:46,R-05.FLOW_IN,Low,flow in rate of change,toolpusher
+2024-09-29 05:45,R-05.FLOW_IN,Medium,Sensor flatline > 120 s,RTOC
+2024-09-29 02:44,R-05.TORQUE,Medium,torque above high limit,
+2024-09-28 23:43,R-05.FLOW_IN,Medium,Sensor flatline > 120 s,RTOC
+2024-09-28 20:42,R-05.STANDPIPE_PRESSURE,Low,standpipe pressure above high limit,RTOC
+2024-09-28 17:41,R-05.GAS,Medium,Sensor flatline > 120 s,RTOC
+2024-09-28 14:40,R-05.GAS,High,gas below low limit,driller
+2024-09-28 11:39,R-05.TORQUE,Low,torque above high limit,RTOC
+2024-09-28 08:38,R-05.STANDPIPE_PRESSURE,Medium,standpipe pressure rate of change,toolpusher
+2024-09-28 05:37,R-05.ROP,High,Sensor flatline > 120 s,
+2024-09-28 02:36,R-05.GAS,Medium,gas below low limit,
+2024-09-27 23:35,R-05.FLOW_IN,Medium,flow in below low limit,driller
+2024-09-27 20:34,R-05.TORQUE,Medium,torque rate of change,driller
+2024-09-27 17:33,R-05.HOOKLOAD,Low,hookload above high limit,RTOC
+2024-09-27 14:32,R-05.TORQUE,Medium,Sensor flatline > 120 s,RTOC
+2024-09-27 11:31,R-05.PIT_VOLUME,Medium,pit volume rate of change,RTOC
+2024-09-27 08:30,R-05.HOOKLOAD,High,hookload below low limit,RTOC
+2024-09-27 05:29,R-05.TORQUE,Low,torque above high limit,driller

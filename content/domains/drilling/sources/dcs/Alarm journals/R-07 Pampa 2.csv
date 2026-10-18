@@ -1,0 +1,41 @@
+time,tag,priority,message,acknowledged_by
+2024-09-30 23:59,R-07.HOOKLOAD,Medium,Sensor flatline > 120 s,RTOC
+2024-09-30 20:58,R-07.TORQUE,High,torque above high limit,driller
+2024-09-30 17:57,R-07.HOOKLOAD,Medium,Sensor flatline > 120 s,
+2024-09-30 14:56,R-07.FLOW_IN,Low,flow in rate of change,driller
+2024-09-30 11:55,R-07.PIT_VOLUME,Medium,pit volume above high limit,toolpusher
+2024-09-30 08:54,R-07.PIT_VOLUME,Medium,pit volume above high limit,
+2024-09-30 05:53,R-07.GAS,High,gas below low limit,RTOC
+2024-09-30 02:52,R-07.HOOKLOAD,Medium,hookload below low limit,toolpusher
+2024-09-29 23:51,R-07.HOOKLOAD,Medium,hookload below low limit,driller
+2024-09-29 20:50,R-07.FLOW_IN,High,flow in below low limit,toolpusher
+2024-09-29 17:49,R-07.HOOKLOAD,Low,hookload above high limit,
+2024-09-29 14:48,R-07.TORQUE,Medium,torque below low limit,RTOC
+2024-09-29 11:47,R-07.STANDPIPE_PRESSURE,High,standpipe pressure rate of change,RTOC
+2024-09-29 08:46,R-07.GAS,High,Sensor flatline > 120 s,RTOC
+2024-09-29 05:45,R-07.ROP,Low,rop above high limit,
+2024-09-29 02:44,R-07.STANDPIPE_PRESSURE,High,standpipe pressure below low limit,
+2024-09-28 23:43,R-07.FLOW_IN,High,flow in below low limit,
+2024-09-28 20:42,R-07.FLOW_IN,Medium,flow in rate of change,toolpusher
+2024-09-28 17:41,R-07.GAS,Medium,gas rate of change,driller
+2024-09-28 14:40,R-07.ROP,High,rop below low limit,toolpusher
+2024-09-28 11:39,R-07.ROP,Medium,rop above high limit,RTOC
+2024-09-28 08:38,R-07.GAS,Low,gas rate of change,driller
+2024-09-28 05:37,R-07.FLOW_IN,Low,flow in above high limit,
+2024-09-28 02:36,R-07.PIT_VOLUME,Low,pit volume below low limit,driller
+2024-09-27 23:35,R-07.STANDPIPE_PRESSURE,High,Sensor flatline > 120 s,toolpusher
+2024-09-27 20:34,R-07.HOOKLOAD,Medium,hookload above high limit,
+2024-09-27 17:33,R-07.FLOW_IN,High,flow in below low limit,
+2024-09-27 14:32,R-07.GAS,Medium,gas below low limit,toolpusher
+2024-09-27 11:31,R-07.FLOW_IN,High,flow in rate of change,driller
+2024-09-27 08:30,R-07.FLOW_IN,Low,Sensor flatline > 120 s,toolpusher
+2024-09-27 05:29,R-07.STANDPIPE_PRESSURE,Low,standpipe pressure above high limit,RTOC
+2024-09-27 02:28,R-07.STANDPIPE_PRESSURE,Medium,standpipe pressure rate of change,driller
+2024-09-26 23:27,R-07.GAS,Low,gas rate of change,
+2024-09-26 20:26,R-07.PIT_VOLUME,Low,pit volume above high limit,toolpusher
+2024-09-26 17:25,R-07.PIT_VOLUME,High,pit volume rate of change,toolpusher
+2024-09-26 14:24,R-07.ROP,High,rop above high limit,toolpusher
+2024-09-26 11:23,R-07.PIT_VOLUME,Low,pit volume below low limit,RTOC
+2024-09-26 08:22,R-07.ROP,High,Sensor flatline > 120 s,toolpusher
+2024-09-26 05:21,R-07.STANDPIPE_PRESSURE,Medium,standpipe pressure below low limit,toolpusher
+2024-09-26 02:20,R-07.STANDPIPE_PRESSURE,Medium,standpipe pressure rate of change,driller

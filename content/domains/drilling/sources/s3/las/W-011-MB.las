@@ -1,0 +1,34 @@
+~VERSION INFORMATION
+ VERS. 2.0 : CWLS LOG ASCII STANDARD
+~WELL INFORMATION
+ STRT.FT 9830.0 : START DEPTH
+ STOP.FT 10305.0 : STOP DEPTH
+ STEP.FT 25.0 : STEP
+ NULL. -999.25 : NULL VALUE
+ WELL. W-011-MB : WELL
+ FLD . Permian 011 (Permian West) : FIELD
+~CURVE INFORMATION
+ DEPT.FT : Measured depth
+ GR  .API : Gamma ray
+ RES .OHMM : Deep resistivity
+~A  DEPT      GR       RES
+   9830.0   100.70     5.50
+   9855.0    80.00    41.50
+   9880.0    41.10    20.10
+   9905.0    43.30    47.30
+   9930.0    67.90    50.90
+   9955.0   136.40    49.30
+   9980.0   123.70    42.00
+  10005.0    69.10    43.10
+  10030.0    38.20    38.30
+  10055.0    51.90    52.40
+  10080.0    35.60    26.50
+  10105.0    98.40     4.70
+  10130.0   110.60    37.00
+  10155.0    74.90    13.20
+  10180.0    67.70    44.40
+  10205.0    98.30    55.40
+  10230.0    46.90    29.80
+  10255.0    69.50    31.30
+  10280.0   127.20     2.60
+  10305.0    97.20    32.70

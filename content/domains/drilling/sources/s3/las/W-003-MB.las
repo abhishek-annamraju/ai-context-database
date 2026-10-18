@@ -1,0 +1,34 @@
+~VERSION INFORMATION
+ VERS. 2.0 : CWLS LOG ASCII STANDARD
+~WELL INFORMATION
+ STRT.FT 8510.0 : START DEPTH
+ STOP.FT 8985.0 : STOP DEPTH
+ STEP.FT 25.0 : STEP
+ NULL. -999.25 : NULL VALUE
+ WELL. W-003-MB : WELL
+ FLD . Eagle 003 (Eagle North) : FIELD
+~CURVE INFORMATION
+ DEPT.FT : Measured depth
+ GR  .API : Gamma ray
+ RES .OHMM : Deep resistivity
+~A  DEPT      GR       RES
+   8510.0    84.60    45.80
+   8535.0    96.80     5.90
+   8560.0    88.30    22.90
+   8585.0   103.30     8.50
+   8610.0    63.20     8.50
+   8635.0   114.50    45.60
+   8660.0   103.50    28.60
+   8685.0    39.70    30.10
+   8710.0    62.30    15.30
+   8735.0    64.30     4.90
+   8760.0   123.00    49.50
+   8785.0    56.60     7.30
+   8810.0   108.50    37.30
+   8835.0   113.80    34.10
+   8860.0    56.40    41.40
+   8885.0    65.80    28.00
+   8910.0   100.10     5.10
+   8935.0    83.70    53.80
+   8960.0   136.40    59.80
+   8985.0    51.60    34.50

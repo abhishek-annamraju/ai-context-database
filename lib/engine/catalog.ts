@@ -11,7 +11,17 @@ export const schemaOf = (domain: string) => SCHEMAS[domain] ?? "ridgeline";
 const catalogCache = new Map<string, Promise<Catalog>>();
 
 export function loadCatalog(domain = "drilling"): Promise<Catalog> {
-  if (!catalogCache.has(domain)) catalogCache.set(domain, build(domain).catch((e) => (catalogCache.delete(domain), Promise.reject(e))));
+  if (!catalogCache.has(domain)) {
+    const p = build(domain).then(async (cat) => {
+      if (cat.tables.length) return cat;
+      // No data yet (a fresh database): load the demo data once, then read the schema again.
+      const { ensureDomainData } = await import("../sim/seed");
+      await ensureDomainData(domain);
+      return build(domain);
+    });
+    // Never keep a failure or an empty schema: the next call tries again.
+    catalogCache.set(domain, p.then((cat) => (cat.tables.length || catalogCache.delete(domain), cat), (e) => (catalogCache.delete(domain), Promise.reject(e))));
+  }
   return catalogCache.get(domain)!;
 }
 

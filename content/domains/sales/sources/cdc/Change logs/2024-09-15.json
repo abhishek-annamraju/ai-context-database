@@ -1,0 +1,128 @@
+[
+  {
+    "entity": "Opportunity",
+    "record_id": "D-00917",
+    "StageName": "Closed Won",
+    "commit_timestamp": "2024-09-15T12:45:47",
+    "step": 5
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01114",
+    "StageName": "Negotiation",
+    "commit_timestamp": "2024-09-15T15:34:51",
+    "step": 4
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01183",
+    "StageName": "Closed Won",
+    "commit_timestamp": "2024-09-15T13:58:54",
+    "step": 5
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01198",
+    "StageName": "Negotiation",
+    "commit_timestamp": "2024-09-15T11:27:10",
+    "step": 4
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01246",
+    "StageName": "Proposal",
+    "commit_timestamp": "2024-09-15T17:34:09",
+    "step": 3
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01265",
+    "StageName": "Closed Lost",
+    "commit_timestamp": "2024-09-15T08:41:19",
+    "step": 4
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01373",
+    "StageName": "Closed Lost",
+    "commit_timestamp": "2024-09-15T14:26:26",
+    "step": 4
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01403",
+    "StageName": "Closed Won",
+    "commit_timestamp": "2024-09-15T16:33:16",
+    "step": 5
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01416",
+    "StageName": "Closed Won",
+    "commit_timestamp": "2024-09-15T10:10:13",
+    "step": 5
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01455",
+    "StageName": "Negotiation",
+    "commit_timestamp": "2024-09-15T16:02:33",
+    "step": 4
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01490",
+    "StageName": "Evaluation",
+    "commit_timestamp": "2024-09-15T10:09:38",
+    "step": 2
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01507",
+    "StageName": "Evaluation",
+    "commit_timestamp": "2024-09-15T15:34:00",
+    "step": 2
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01511",
+    "StageName": "Closed Lost",
+    "commit_timestamp": "2024-09-15T08:06:05",
+    "step": 3
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01517",
+    "StageName": "Evaluation",
+    "commit_timestamp": "2024-09-15T13:45:25",
+    "step": 2
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01537",
+    "StageName": "Proposal",
+    "commit_timestamp": "2024-09-15T09:07:16",
+    "step": 3
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01557",
+    "StageName": "Evaluation",
+    "commit_timestamp": "2024-09-15T10:54:23",
+    "step": 2
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01573",
+    "StageName": "Evaluation",
+    "commit_timestamp": "2024-09-15T08:18:02",
+    "step": 2
+  },
+  {
+    "entity": "Opportunity",
+    "record_id": "D-01590",
+    "StageName": "Discovery",
+    "commit_timestamp": "2024-09-15T13:47:29",
+    "step": 1
+  }
+]

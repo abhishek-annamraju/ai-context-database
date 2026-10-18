@@ -1,0 +1,25 @@
+product,lock_days,rate,price
+Conventional 30,15,7.142,100.374
+Conventional 30,30,6.964,99.537
+Conventional 30,45,6.954,100.458
+Conventional 30,60,6.434,100.143
+Conventional 15,15,5.983,99.849
+Conventional 15,30,6.356,99.625
+Conventional 15,45,7.198,99.248
+Conventional 15,60,7.088,101.248
+Conventional 30 Fixed,15,6.709,100.21
+Conventional 30 Fixed,30,6.243,99.794
+Conventional 30 Fixed,45,6.667,101.156
+Conventional 30 Fixed,60,6.918,100.218
+FHA,15,6.659,99.143
+FHA,30,6.02,100.572
+FHA,45,6.527,101.221
+FHA,60,6.305,99.746
+VA,15,5.908,100.385
+VA,30,6.126,100.511
+VA,45,7.185,101.073
+VA,60,6.753,101.022
+Jumbo,15,6.395,101.097
+Jumbo,30,7.007,98.897
+Jumbo,45,6.525,99.828
+Jumbo,60,6.334,99.656

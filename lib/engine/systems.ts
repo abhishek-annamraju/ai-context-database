@@ -62,7 +62,9 @@ export function systemsFor(pack: DomainPack, cat: Catalog, counts: Record<string
       return [];
     });
     entries.push(...extraFiles(pack, s.id, items, status === "streaming"));
-    return { ...s, status: status ?? "connected", entries, summary: summarise(entries) };
+    // Tables the system should have but the database doesn't (yet): say so rather than "empty".
+    const missing = items.filter((it) => it.table && !it.path && !cat.tables.includes(it.table)).length;
+    return { ...s, status: status ?? "connected", entries, summary: missing ? `${missing} ${missing === 1 ? "table" : "tables"} still loading · ${summarise(entries)}` : summarise(entries) };
   });
   const files: SystemEntry[] = [
     ...uploads.map((u): SystemEntry => ({ uri: `upload://${u.id}`, name: u.name, kind: "file", size: fmtSize(u.size), modified: String(u.created_at).slice(0, 10) })),
@@ -85,6 +87,11 @@ function extraFiles(pack: DomainPack, system: string, items: SourceSystem["items
 /** A stable "last modified" within the month before the data's as-of date. */
 function modifiedOf(pack: DomainPack, f: SourceFile): string {
   const asOf = Date.parse(pack.messiness?.as_of ?? "2024-09-30");
+  // A file named for a day or a month was last written then (a month's export: its last day).
+  const dated = f.rel.match(/(\d{4}-\d{2}-\d{2})/)?.[1];
+  if (dated) return new Date(Math.min(asOf, Date.parse(dated))).toISOString().slice(0, 10);
+  const month = f.rel.match(/(\d{4})-(\d{2})(?!-\d)/);
+  if (month) return new Date(Math.min(asOf, Date.UTC(+month[1], +month[2], 0))).toISOString().slice(0, 10);
   const h = [...`${f.system}/${f.rel}`].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7);
   return new Date(asOf - (h % 30) * 864e5).toISOString().slice(0, 10);
 }

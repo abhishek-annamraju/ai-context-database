@@ -1,0 +1,165 @@
+deal_id,account_id,rep_id,deal_type,segment,source,stage,amount_usd,services_usd,created_date,close_date
+D-00940,ACC-0522,SR-130,New Logo,Mid-Market,Sales,Closed Lost,68.3,1000,2024-06-03,2024-07-01
+D-00941,ACC-0569,SR-115,Expansion,Mid-Market,Marketing,Closed Won,13500,500,2024-06-03,2024-08-23
+D-00942,ACC-0208,SR-103,Renewal,Enterprise,Marketing,Closed Won,349600,0,2024-06-03,2024-09-16
+D-00943,ACC-0521,SR-130,Renewal,Mid-Market,,Closed Won,98.8,0,2024-06-03,2024-07-19
+D-00944,ACC-0230,SR-127,Renewal,SMB Velocity,Sales,Closed Lost,10500,0,2024-06-03,2024-06-16
+D-00945,ACC-0194,SR-118,New Logo,Mid-Market,Partner,Closed Lost,37200,2700,2024-06-03,2024-06-27
+D-00946,ACC-0481,SR-125,Expansion,SMB Velocity,Marketing,Closed Won,5100,100,2024-06-03,2024-06-26
+D-00947,ACC-0490,SR-126,New Logo,SMB Velocity,Marketing,Closed Lost,20800,1200,2024-06-03,2024-06-19
+D-00948,ACC-0156,SR-117,Expansion,Mid-Market,Marketing,Closed Won,66500,600,2024-06-03,2024-08-04
+D-00949,ACC-0252,SR-104,Expansion,Enterprise,Marketing,Negotiation,142900,10000,2024-06-03,
+D-00950,ACC-0038,SR-127,New Logo,SMB Velocity,,Closed Won,16500,1100,2024-06-03,2024-07-13
+D-00951,ACC-0232,SR-110,Expansion,Enterprise,Marketing,Closed Lost,121000,1500,2024-06-04,2024-09-01
+D-00952,ACC-0461,SR-127,New Logo,SMB Velocity,Sales,Closed Lost,31100,1500,2024-06-04,2024-06-23
+D-00953,ACC-0297,SR-115,Renewal,Mid-Market,Partner,Closed Lost,29000,0,2024-06-04,2024-07-27
+D-00954,ACC-0133,SR-105,Expansion,Enterprise,,Negotiation,62100,1300,2024-06-04,
+D-00955,ACC-0145,SR-114,Renewal,Mid-Market,Sales,Closed Won,43300,0,2024-06-04,2024-07-21
+D-00956,ACC-0424,SR-130,Expansion,Mid-Market,Marketing,Closed Lost,23.8,1300,2024-06-04,2024-07-13
+D-00957,ACC-0226,SR-114,Renewal,Mid-Market,Sales,Closed Lost,35300,0,2024-06-05,2024-06-30
+D-00958,ACC-0527,SR-116,Expansion,Mid-Market,Sales,Closed Won,21100,700,2024-06-05,2024-07-16
+D-00959,ACC-0380,SR-130,Renewal,Mid-Market,Marketing,Closed Lost,48,0,2024-06-05,2024-07-13
+D-00960,ACC-0064,SR-122,New Logo,SMB Velocity,Sales,Closed Lost,7900,200,2024-06-05,2024-06-28
+D-00961,ACC-0239,SR-104,Expansion,Enterprise,Marketing,Discovery,199700,5900,2024-06-05,
+D-00962,ACC-0549,SR-111,Expansion,Enterprise,Partner,Closed Lost,115600,3400,2024-06-05,2024-07-08
+D-00963,ACC-0566,SR-125,New Logo,SMB Velocity,Marketing,Closed Lost,29900,1100,2024-06-05,2024-07-08
+D-00964,ACC-0383,SR-132,New Logo,SMB Velocity,Marketing,Proposal,11.9,0,2024-06-05,
+D-00965,ACC-0245,SR-106,New Logo,Enterprise,Sales,Closed Lost,27500,6700,2024-06-05,2024-07-30
+D-00966,ACC-0583,SR-112,Renewal,Mid-Market,Sales,Closed Won,21600,0,2024-06-06,2024-08-04
+D-00967,ACC-0529,SR-125,Expansion,SMB Velocity,Marketing,Closed Lost,8200,0,2024-06-06,2024-06-18
+D-00968,ACC-0579,SR-123,New Logo,SMB Velocity,Marketing,Closed Lost,16900,1200,2024-06-06,2024-06-22
+D-00969,ACC-0479,SR-107,New Logo,Enterprise,Sales,Closed Lost,62600,8100,2024-06-06,2024-08-14
+D-00970,ACC-0211,SR-132,New Logo,SMB Velocity,Sales,Closed Lost,11.7,600,2024-06-06,2024-07-09
+D-00971,ACC-0346,SR-115,New Logo,Mid-Market,Marketing,Closed Won,31100,1100,2024-06-06,2024-08-06
+D-00972,ACC-0159,SR-110,Renewal,Enterprise,Marketing,Closed Lost,151400,0,2024-06-06,2024-07-20
+D-00973,ACC-0230,SR-127,Renewal,SMB Velocity,Partner,Closed Won,10700,0,2024-06-06,2024-07-17
+D-00974,ACC-0446,SR-102,New Logo,Enterprise,Partner,Closed Won,197500,39400,2024-06-06,2024-09-24
+D-00975,ACC-0493,SR-116,New Logo,Mid-Market,Partner,Closed Won,25300,1900,2024-06-06,2024-08-04
+D-00976,ACC-0517,SR-129,Expansion,Enterprise,,Closed Lost,118.9,6700,2024-06-06,2024-08-28
+D-00977,ACC-0565,SR-113,Expansion,Mid-Market,Marketing,Closed Won,36200,1200,2024-06-06,2024-08-10
+D-00978,ACC-0517,SR-132,New Logo,SMB Velocity,Sales,Closed Won,13.9,200,2024-06-06,2024-06-30
+D-00979,ACC-0035,SR-109,Expansion,Enterprise,Sales,Closed Won,191400,15000,2024-06-06,2024-09-17
+D-00980,ACC-0275,SR-119,Expansion,Mid-Market,,Closed Lost,55500,1200,2024-06-07,2024-07-16
+D-00981,ACC-0266,SR-127,New Logo,SMB Velocity,Marketing,Closed Lost,4200,300,2024-06-07,2024-06-19
+D-00982,ACC-0564,SR-117,Renewal,Mid-Market,Marketing,Closed Won,25800,0,2024-06-07,2024-08-04
+D-00983,ACC-0126,SR-109,Renewal,Enterprise,Marketing,Closed Lost,135100,0,2024-06-07,2024-08-02
+D-00984,ACC-0518,SR-132,Renewal,SMB Velocity,Marketing,Closed Won,14.3,0,2024-06-07,2024-06-28
+D-00985,ACC-0036,SR-115,Renewal,Mid-Market,Sales,Closed Won,13300,0,2024-06-07,2024-08-17
+D-00986,ACC-0069,SR-127,Renewal,SMB Velocity,Sales,Closed Won,5500,0,2024-06-07,2024-07-26
+D-00987,ACC-0058,SR-103,New Logo,Enterprise,,Closed Won,97200,15900,2024-06-07,2024-08-23
+D-00988,ACC-0012,SR-117,Renewal,Mid-Market,Sales,Evaluation,50600,0,2024-06-07,
+D-00989,ACC-0394,SR-119,New Logo,Mid-Market,Sales,Closed Lost,42600,3300,2024-06-07,2024-08-05
+D-00990,ACC-0395,SR-108,New Logo,Enterprise,Partner,Negotiation,149400,22400,2024-06-08,
+D-00991,ACC-0455,SR-111,New Logo,Enterprise,,Closed Lost,66000,10100,2024-06-10,2024-08-06
+D-00992,ACC-0487,SR-107,Expansion,Enterprise,Sales,Closed Won,34800,700,2024-06-10,2024-09-07
+D-00993,ACC-0320,SR-122,Expansion,SMB Velocity,,Closed Lost,20400,1300,2024-06-10,2024-07-17
+D-00994,ACC-0390,SR-131,New Logo,Mid-Market,Sales,Closed Lost,44.1,1700,2024-06-10,2024-08-20
+D-00995,ACC-0310,SR-112,New Logo,Mid-Market,Sales,Closed Lost,101600,4100,2024-06-10,2024-07-09
+D-00996,ACC-0435,SR-120,Expansion,SMB Velocity,,Closed Lost,22800,1100,2024-06-10,2024-07-03
+D-00997,ACC-0149,SR-113,Expansion,Mid-Market,,Closed Won,11600,600,2024-06-10,2024-07-19
+D-00998,ACC-0415,SR-119,Expansion,Mid-Market,Marketing,Closed Lost,20800,1300,2024-06-10,2024-07-22
+D-00999,ACC-0195,SR-124,Expansion,SMB Velocity,Marketing,Closed Lost,10000,200,2024-06-10,2024-06-22
+D-01000,ACC-0440,SR-125,New Logo,SMB Velocity,Sales,Proposal,13500,200,2024-06-11,
+D-01001,ACC-0270,SR-128,Renewal,SMB Velocity,Marketing,Evaluation,17200,0,2024-06-11,
+D-01002,ACC-0083,SR-127,Expansion,SMB Velocity,Marketing,Closed Lost,18400,1100,2024-06-11,2024-07-29
+D-01003,ACC-0128,SR-111,New Logo,Enterprise,Marketing,Closed Lost,216200,33600,2024-06-11,2024-06-23
+D-01004,ACC-0423,SR-124,Renewal,SMB Velocity,Marketing,Closed Won,9800,0,2024-06-11,2024-07-26
+D-01005,ACC-0539,SR-126,Expansion,SMB Velocity,Partner,Closed Won,14300,600,2024-06-11,2024-07-13
+D-01006,ACC-0365,SR-129,New Logo,Enterprise,,Proposal,120.9,25900,2024-06-11,
+D-01007,ACC-0013,SR-111,New Logo,Enterprise,Marketing,Closed Won,70000,11300,2024-06-11,2024-08-29
+D-01008,ACC-0266,SR-127,New Logo,SMB Velocity,Marketing,Closed Lost,12000,600,2024-06-11,2024-07-14
+D-01009,ACC-0433,SR-107,Expansion,Enterprise,Sales,Closed Won,188300,5500,2024-06-12,2024-09-02
+D-01010,ACC-0090,SR-116,Renewal,Mid-Market,Marketing,Closed Lost,23400,0,2024-06-12,2024-09-04
+D-01011,ACC-0045,SR-103,Expansion,Enterprise,Sales,Closed Lost,367100,17000,2024-06-12,2024-07-12
+D-01012,ACC-0477,SR-125,New Logo,SMB Velocity,Partner,Closed Lost,9000,600,2024-06-12,2024-06-27
+D-01013,ACC-0061,SR-111,Renewal,Enterprise,Sales,Closed Won,66700,0,2024-06-12,2024-09-01
+D-01014,ACC-0322,SR-131,New Logo,Mid-Market,Sales,Proposal,48.7,3100,2024-06-12,
+D-01015,ACC-0251,SR-119,Expansion,Mid-Market,Marketing,Discovery,28700,500,2024-06-12,
+D-01016,ACC-0324,SR-130,Expansion,Mid-Market,,Discovery,61.9,2700,2024-06-12,
+D-01017,ACC-0521,SR-130,New Logo,Mid-Market,Marketing,Closed Won,44.2,3400,2024-06-12,2024-09-27
+D-01018,ACC-0578,SR-115,New Logo,Mid-Market,Marketing,Proposal,47200,2200,2024-06-12,
+D-01019,ACC-0276,SR-117,Renewal,Mid-Market,Sales,Closed Won,61400,0,2024-06-12,2024-08-09
+D-01020,ACC-0580,SR-116,Expansion,Mid-Market,Marketing,Closed Lost,86500,3300,2024-06-13,2024-07-05
+D-01021,ACC-0102,SR-126,New Logo,SMB Velocity,Marketing,Closed Lost,18600,0,2024-06-13,2024-07-11
+D-01022,ACC-0032,SR-101,Renewal,Enterprise,Partner,Negotiation,377200,0,2024-06-13,
+D-01023,ACC-0563,SR-106,Renewal,Enterprise,Marketing,Closed Won,118700,0,2024-06-13,2024-08-18
+D-01024,ACC-0455,SR-110,Expansion,Enterprise,Partner,Negotiation,93900,5800,2024-06-13,
+D-01025,ACC-0066,SR-125,New Logo,SMB Velocity,Partner,Closed Won,12700,700,2024-06-14,2024-07-27
+D-01026,ACC-0028,SR-122,Renewal,SMB Velocity,,Closed Won,23600,0,2024-06-14,2024-08-12
+D-01027,ACC-0344,SR-128,Renewal,SMB Velocity,Marketing,Closed Won,9100,0,2024-06-14,2024-07-21
+D-01028,ACC-0499,SR-108,Expansion,Enterprise,Partner,Closed Lost,111600,7800,2024-06-14,2024-09-19
+D-01029,ACC-0581,SR-119,New Logo,Mid-Market,,Closed Won,39300,1600,2024-06-14,2024-08-05
+D-01030,ACC-0461,SR-103,Renewal,Enterprise,,Closed Lost,187700,0,2024-06-14,2024-07-25
+D-01031,ACC-0170,SR-112,Expansion,Mid-Market,Marketing,Closed Won,51300,3800,2024-06-14,2024-08-16
+D-01032,ACC-0251,SR-126,Renewal,SMB Velocity,Sales,Closed Won,23500,0,2024-06-14,2024-07-24
+D-01033,ACC-0120,SR-103,New Logo,Enterprise,Marketing,Closed Won,345500,57000,2024-06-14,2024-09-05
+D-01034,ACC-0147,SR-129,Renewal,Enterprise,,Evaluation,64.2,0,2024-06-14,
+D-01035,ACC-0358,SR-116,Expansion,Mid-Market,Sales,Closed Lost,47600,2900,2024-06-15,2024-07-06
+D-01036,ACC-0530,SR-116,Renewal,Mid-Market,Sales,Evaluation,62600,0,2024-06-17,
+D-01037,ACC-0405,SR-114,Expansion,Mid-Market,Partner,Closed Lost,48600,1400,2024-06-17,2024-07-27
+D-01038,ACC-0525,SR-109,Renewal,Enterprise,Sales,Closed Lost,182900,0,2024-06-17,2024-09-06
+D-01039,ACC-0335,SR-130,New Logo,Mid-Market,,Closed Lost,38.3,2300,2024-06-17,2024-07-07
+D-01040,ACC-0377,SR-119,New Logo,Mid-Market,Sales,Evaluation,25400,1800,2024-06-17,
+D-01041,ACC-0149,SR-102,New Logo,Enterprise,Marketing,Closed Lost,246200,27800,2024-06-17,2024-08-09
+D-01042,ACC-0238,SR-121,New Logo,SMB Velocity,Marketing,Closed Lost,21300,800,2024-06-17,2024-06-28
+D-01043,ACC-0230,SR-111,Expansion,Enterprise,Marketing,Closed Lost,161700,6100,2024-06-17,2024-09-30
+D-01044,ACC-0560,SR-115,Expansion,Mid-Market,Marketing,Closed Won,24300,1100,2024-06-18,2024-09-05
+D-01045,ACC-0062,SR-112,New Logo,Mid-Market,Marketing,Closed Won,10500,400,2024-06-18,2024-09-09
+D-01046,ACC-0027,SR-114,New Logo,Mid-Market,Sales,Closed Lost,57900,500,2024-06-18,2024-08-18
+D-01047,ACC-0460,SR-116,Renewal,Mid-Market,Marketing,Closed Lost,61000,0,2024-06-18,2024-07-12
+D-01048,ACC-0584,SR-123,Renewal,SMB Velocity,Marketing,Closed Lost,7200,0,2024-06-18,2024-07-04
+D-01049,ACC-0204,SR-124,Expansion,SMB Velocity,Marketing,Closed Lost,17000,800,2024-06-19,2024-08-04
+D-01050,ACC-0100,SR-126,New Logo,SMB Velocity,,Closed Won,23200,1800,2024-06-19,2024-07-20
+D-01051,ACC-0585,SR-131,New Logo,Mid-Market,Partner,Closed Won,33.3,1900,2024-06-19,2024-08-28
+D-01052,ACC-0101,SR-120,Renewal,SMB Velocity,Marketing,Closed Lost,7900,0,2024-06-19,2024-08-02
+D-01053,ACC-0331,SR-120,Renewal,SMB Velocity,Marketing,Closed Won,9100,0,2024-06-20,2024-07-16
+D-01054,ACC-0558,SR-130,Expansion,Mid-Market,Sales,Closed Lost,69.8,300,2024-06-20,2024-08-25
+D-01055,ACC-0277,SR-132,New Logo,SMB Velocity,Marketing,Closed Lost,12,200,2024-06-20,2024-07-10
+D-01056,ACC-0138,SR-101,Expansion,Enterprise,Partner,Closed Won,446000,19300,2024-06-20,2024-09-13
+D-01057,ACC-0276,SR-118,Expansion,Mid-Market,Sales,Evaluation,13300,100,2024-06-20,
+D-01058,ACC-0374,SR-105,Expansion,Enterprise,Sales,Closed Lost,61100,500,2024-06-20,2024-08-28
+D-01059,ACC-0367,SR-130,Renewal,Mid-Market,Marketing,Closed Won,36,0,2024-06-20,2024-08-30
+D-01060,ACC-0048,SR-128,New Logo,SMB Velocity,,Closed Lost,34200,1100,2024-06-21,2024-07-08
+D-01061,ACC-0026,SR-125,New Logo,SMB Velocity,Sales,Closed Won,7600,300,2024-06-21,2024-07-13
+D-01062,ACC-0297,SR-125,New Logo,SMB Velocity,Sales,Closed Lost,28000,1500,2024-06-21,2024-06-29
+D-01063,ACC-0012,SR-104,New Logo,Enterprise,Marketing,Negotiation,496700,54900,2024-06-21,
+D-01064,ACC-0560,SR-124,Expansion,SMB Velocity,Marketing,Closed Lost,26500,1000,2024-06-21,2024-07-08
+D-01065,ACC-0030,SR-132,Expansion,SMB Velocity,Marketing,Closed Lost,15.3,1100,2024-06-23,2024-08-06
+D-01066,ACC-0125,SR-125,New Logo,SMB Velocity,Sales,Closed Lost,14400,1100,2024-06-24,2024-07-25
+D-01067,ACC-0556,SR-102,New Logo,Enterprise,Sales,Closed Won,295300,58600,2024-06-24,2024-09-12
+D-01068,ACC-0054,SR-112,Renewal,Mid-Market,Marketing,Negotiation,33900,0,2024-06-24,
+D-01069,ACC-0042,SR-113,Expansion,Mid-Market,Marketing,Discovery,28700,400,2024-06-24,
+D-01070,ACC-0541,SR-127,Expansion,SMB Velocity,Marketing,Closed Lost,9200,200,2024-06-25,2024-07-17
+D-01071,ACC-0232,SR-110,Renewal,Enterprise,Marketing,Closed Lost,47800,0,2024-06-25,2024-08-10
+D-01072,ACC-0455,SR-126,Expansion,SMB Velocity,Sales,Closed Won,21000,400,2024-06-25,2024-07-27
+D-01073,ACC-0143,SR-105,New Logo,Enterprise,Partner,Proposal,77100,17400,2024-06-25,
+D-01074,ACC-0328,SR-109,New Logo,Enterprise,Sales,Negotiation,182600,23100,2024-06-25,
+D-01075,ACC-0155,SR-125,Renewal,SMB Velocity,,Closed Lost,20900,0,2024-06-25,2024-07-17
+D-01076,ACC-0269,SR-112,Renewal,Mid-Market,Marketing,Closed Lost,25600,0,2024-06-25,2024-09-14
+D-01077,ACC-0569,SR-115,New Logo,Mid-Market,Sales,Closed Lost,35200,2600,2024-06-25,2024-08-25
+D-01078,ACC-0037,SR-103,New Logo,Enterprise,,Negotiation,73200,13200,2024-06-25,
+D-01079,ACC-0551,SR-108,New Logo,Enterprise,Sales,Negotiation,169700,34300,2024-06-25,
+D-01080,ACC-0330,SR-108,Expansion,Enterprise,,Closed Lost,178400,14100,2024-06-26,2024-08-16
+D-01081,ACC-0305,SR-127,New Logo,SMB Velocity,Marketing,Closed Won,5000,300,2024-06-26,2024-07-29
+D-01082,ACC-0525,SR-126,New Logo,SMB Velocity,Marketing,Closed Lost,21400,0,2024-06-26,2024-07-23
+D-01083,ACC-0423,SR-120,New Logo,SMB Velocity,,Closed Lost,7700,0,2024-06-26,2024-08-02
+D-01084,ACC-0489,SR-103,Renewal,Enterprise,,Closed Lost,197200,0,2024-06-26,2024-09-21
+D-01085,ACC-0572,SR-114,Renewal,Mid-Market,Sales,Negotiation,60500,0,2024-06-26,
+D-01086,ACC-0508,SR-119,Expansion,Mid-Market,Partner,Closed Won,60800,3600,2024-06-26,2024-09-21
+D-01087,ACC-0420,SR-102,Renewal,Enterprise,Marketing,Closed Won,300500,0,2024-06-26,2024-09-30
+D-01088,ACC-0039,SR-121,New Logo,SMB Velocity,Sales,Closed Won,6100,300,2024-06-26,2024-07-22
+D-01089,ACC-0330,SR-115,New Logo,Mid-Market,,Closed Lost,37400,1600,2024-06-26,2024-09-14
+D-01090,ACC-0354,SR-108,New Logo,Enterprise,,Evaluation,46100,11000,2024-06-27,
+D-01091,ACC-0586,SR-107,Renewal,Enterprise,Sales,Negotiation,101300,0,2024-06-27,
+D-01092,ACC-0097,SR-111,Renewal,Enterprise,Partner,Closed Won,132800,0,2024-06-27,2024-09-26
+D-01093,ACC-0254,SR-125,New Logo,SMB Velocity,Sales,Closed Won,9000,700,2024-06-27,2024-07-24
+D-01094,ACC-0159,SR-118,Expansion,Mid-Market,Marketing,Closed Won,16800,400,2024-06-27,2024-08-22
+D-01095,ACC-0276,SR-127,New Logo,SMB Velocity,,Closed Won,8700,300,2024-06-28,2024-09-13
+D-01096,ACC-0505,SR-113,Expansion,Mid-Market,Sales,Closed Lost,64700,5000,2024-06-28,2024-07-06
+D-01097,ACC-0343,SR-111,New Logo,Enterprise,Partner,Closed Lost,112500,17500,2024-06-28,2024-08-07
+D-01098,ACC-0265,SR-104,Renewal,Enterprise,Sales,Evaluation,158200,0,2024-06-28,
+D-01099,ACC-0326,SR-129,Renewal,Enterprise,Marketing,Closed Won,160.6,0,2024-06-28,2024-08-29
+D-01100,ACC-0219,SR-109,New Logo,Enterprise,Marketing,Closed Won,27500,4100,2024-06-28,2024-08-19
+D-01101,ACC-0080,SR-108,Renewal,Enterprise,Marketing,Closed Lost,46800,0,2024-06-28,2024-08-20
+D-01102,ACC-0412,SR-110,New Logo,Enterprise,Marketing,Closed Lost,79000,18000,2024-06-28,2024-08-31
+D-01103,ACC-0512,SR-113,New Logo,Mid-Market,Marketing,Closed Won,29300,200,2024-06-30,2024-09-05

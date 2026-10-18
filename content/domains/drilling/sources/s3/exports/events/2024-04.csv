@@ -1,0 +1,197 @@
+event_id,rig_id,wellbore_id,start_ts,end_ts,duration_hr,event_type,npt_category,responsible_party,description
+EV000539,R-11,W-049-ST1,2024-04-01T07:15:00,2024-04-01T09:45:00,2.5,NPT,Waiting on Materials,,Waiting on cement unit
+EV000540,R-08,W-036-MB,2024-04-01T11:00:00,2024-04-01T12:30:00,1.5,NPT,Waiting on Materials,Operator,Waiting on cement unit
+EV000541,R-10,W-045-ST1,2024-04-01T14:30:00,2024-04-01T17:30:00,3,NPT,Equipment Failure,Contractor,Top drive fault
+EV000542,R-02,W-008-MB,2024-04-01T16:30:00,2024-04-01T20:30:00,4,NPT,Planned Maintenance,Contractor,Scheduled top drive service
+EV000543,R-06,W-027-MB,2024-04-01T17:45:00,2024-04-01T22:30:00,4.75,NPT,Waiting on Materials,Contractor,Waiting on mud chemicals
+EV000544,R-12,W-053-MB,2024-04-01T19:30:00,2024-04-01T20:45:00,1.25,NPT,Equipment Failure,Contractor,Mud pump #2 failure
+EV000545,R-08,W-036-MB,2024-04-01T20:45:00,2024-04-01T21:15:00,0.5,NPT,Planned Maintenance,Contractor,Scheduled top drive service
+EV000546,R-10,W-045-ST1,2024-04-02T06:30:00,2024-04-02T07:15:00,0.75,NPT,Planned Maintenance,Contractor,Scheduled top drive service
+EV000547,R-06,W-027-MB,2024-04-02T10:15:00,2024-04-02T15:00:00,4.75,NPT,Stuck Pipe,,Key-seat in build section
+EV000548,R-06,W-027-MB,2024-04-03T07:45:00,2024-04-03T17:45:00,10,NPT,Waiting on Materials,,Waiting on cement unit
+EV000549,R-04,W-017-MB,2024-04-03T08:30:00,2024-04-03T10:45:00,2.25,NPT,Planned Maintenance,Contractor,Scheduled top drive service
+EV000550,R-10,W-045-ST1,2024-04-03T11:45:00,2024-04-03T20:45:00,9,NPT,Waiting on Weather,Operator,Lightning in area
+EV000551,R-08,W-036-MB,2024-04-03T13:15:00,2024-04-03T13:45:00,0.5,NPT,Waiting on Materials,,Waiting on mud chemicals
+EV000552,R-12,W-053-MB,2024-04-03T13:45:00,2024-04-03T22:15:00,8.5,NPT,Planned Maintenance,Contractor,Scheduled slip-and-cut
+EV000553,R-10,W-045-ST1,2024-04-03T15:15:00,2024-04-03T18:30:00,3.25,NPT,Equipment Failure,Contractor,Drawworks brake issue
+EV000554,R-06,W-027-MB,2024-04-03T16:45:00,2024-04-03T18:30:00,1.75,NPT,Equipment Failure,Contractor,Drawworks brake issue
+EV000555,R-12,W-053-MB,2024-04-03T19:00:00,2024-04-03T23:00:00,4,Operation,,Operator,Casing run
+EV000556,R-12,W-053-MB,2024-04-03T20:30:00,2024-04-03T23:30:00,3,NPT,Planned Maintenance,Contractor,Scheduled slip-and-cut
+EV000557,R-04,W-017-MB,2024-04-04T00:00:00,2024-04-04T04:00:00,4,Operation,,Operator,BOP pressure test
+EV000558,R-12,W-053-MB,2024-04-04T09:30:00,2024-04-04T23:30:00,14,NPT,Well Control,,"Flow check positive, weighted up mud"
+EV000559,R-06,W-027-MB,2024-04-04T15:00:00,2024-04-04T19:00:00,4,Operation,,Operator,Casing run
+EV000560,R-04,W-017-MB,2024-04-04T19:30:00,2024-04-04T23:00:00,3.5,NPT,Well Control,,"Kick taken, shut in and circulated out"
+EV000561,R-07,W-032-MB,2024-04-05T08:00:00,2024-04-05T12:00:00,4,Operation,,Operator,Wireline logging run
+EV000562,R-06,W-027-MB,2024-04-05T11:30:00,2024-04-05T12:00:00,0.5,NPT,Waiting on Materials,Contractor,Waiting on mud chemicals
+EV000563,R-05,W-022-MB,2024-04-05T12:15:00,2024-04-05T16:00:00,3.75,NPT,Waiting on Weather,Operator,"High winds, crane ops suspended"
+EV000564,R-09,W-041-MB,2024-04-05T13:45:00,2024-04-05T20:00:00,6.25,NPT,Equipment Failure,Contractor,Iron roughneck hydraulic leak
+EV000565,R-10,W-045-ST1,2024-04-06T01:45:00,2024-04-06T02:15:00,0.5,NPT,Waiting on Materials,,Waiting on cement unit
+EV000566,R-12,W-053-MB,2024-04-06T07:00:00,2024-04-06T21:00:00,14,NPT,Stuck Pipe,Contractor,Differential sticking at casing shoe
+EV000567,R-10,W-045-ST1,2024-04-06T11:45:00,2024-04-06T15:15:00,3.5,NPT,Equipment Failure,Contractor,Iron roughneck hydraulic leak
+EV000568,R-12,W-053-MB,2024-04-06T13:00:00,2024-04-06T16:00:00,3,NPT,Equipment Failure,Contractor,Iron roughneck hydraulic leak
+EV000569,R-11,W-049-ST1,2024-04-06T13:30:00,2024-04-06T20:00:00,6.5,NPT,Planned Maintenance,Contractor,Planned BOP maintenance
+EV000570,R-08,W-036-MB,2024-04-06T14:00:00,2024-04-07T00:00:00,10,NPT,Stuck Pipe,,Key-seat in build section
+EV000571,R-09,W-041-MB,2024-04-06T23:15:00,2024-04-07T02:30:00,3.25,NPT,Waiting on Materials,Contractor,Waiting on mud chemicals
+EV000572,R-05,W-022-MB,2024-04-07T00:15:00,2024-04-07T03:45:00,3.5,NPT,Well Control,Operator,"Flow check positive, weighted up mud"
+EV000573,R-08,W-036-MB,2024-04-07T00:30:00,2024-04-07T03:15:00,2.75,NPT,Waiting on Weather,Operator,Lightning in area
+EV000574,R-09,W-041-MB,2024-04-07T04:30:00,2024-04-07T05:30:00,1,NPT,Waiting on Materials,,Waiting on mud chemicals
+EV000575,R-11,W-049-ST1,2024-04-07T06:45:00,2024-04-07T10:45:00,4,NPT,Equipment Failure,Contractor,Iron roughneck hydraulic leak
+EV000576,R-06,W-027-MB,2024-04-07T07:00:00,2024-04-07T11:00:00,4,Operation,,Operator,Wireline logging run
+EV000577,R-12,W-053-MB,2024-04-07T12:00:00,2024-04-07T15:15:00,3.25,NPT,Stuck Pipe,Contractor,Differential sticking at casing shoe
+EV000578,R-03,W-013-MB,2024-04-07T19:45:00,2024-04-07T21:45:00,2,NPT,Equipment Failure,Service Company,Mud pump #2 failure
+EV000579,R-03,W-013-MB,2024-04-08T01:45:00,2024-04-08T04:15:00,2.5,NPT,Planned Maintenance,Contractor,Scheduled top drive service
+EV000580,R-09,W-041-MB,2024-04-08T08:45:00,2024-04-08T11:45:00,3,NPT,Equipment Failure,Operator,Top drive fault
+EV000581,R-07,W-032-MB,2024-04-08T09:30:00,2024-04-08T16:15:00,6.75,NPT,Waiting on Materials,Contractor,Waiting on mud chemicals
+EV000582,R-08,W-036-MB,2024-04-08T14:45:00,2024-04-08T19:30:00,4.75,NPT,Equipment Failure,Service Company,Mud pump #2 failure
+EV000583,R-12,W-053-MB,2024-04-08T16:00:00,2024-04-08T20:00:00,4,Operation,,Operator,Cement job
+EV000584,R-05,W-022-MB,2024-04-08T17:30:00,2024-04-09T02:15:00,8.75,NPT,Equipment Failure,Operator,Drawworks brake issue
+EV000585,R-06,W-027-MB,2024-04-08T20:00:00,2024-04-09T00:00:00,4,Operation,,Operator,Wireline logging run
+EV000586,R-11,W-049-ST1,2024-04-09T07:30:00,2024-04-09T21:30:00,14,NPT,Stuck Pipe,Contractor,Pack-off while tripping
+EV000587,R-09,W-041-MB,2024-04-09T13:15:00,2024-04-09T15:30:00,2.25,NPT,Equipment Failure,Contractor,Drawworks brake issue
+EV000588,R-08,W-036-MB,2024-04-10T02:15:00,2024-04-10T04:15:00,2,NPT,Planned Maintenance,Contractor,Planned BOP maintenance
+EV000589,R-12,W-053-MB,2024-04-10T02:15:00,2024-04-10T05:30:00,3.25,NPT,Planned Maintenance,Contractor,Planned BOP maintenance
+EV000590,R-09,W-041-MB,2024-04-10T07:00:00,2024-04-10T10:30:00,3.5,NPT,Well Control,Service Company,"Kick taken, shut in and circulated out"
+EV000591,R-06,W-027-MB,2024-04-10T07:30:00,2024-04-10T10:15:00,2.75,NPT,Equipment Failure,Contractor,Iron roughneck hydraulic leak
+EV000592,R-11,W-049-ST1,2024-04-10T08:45:00,2024-04-10T22:45:00,14,NPT,Stuck Pipe,Contractor,Differential sticking at casing shoe
+EV000593,R-04,W-017-MB,2024-04-10T10:00:00,2024-04-10T12:00:00,2,NPT,Waiting on Materials,Contractor,Waiting on casing delivery
+EV000594,R-04,W-017-MB,2024-04-10T11:00:00,2024-04-10T15:00:00,4,Operation,,Operator,Wireline logging run
+EV000595,R-08,W-036-MB,2024-04-10T12:00:00,2024-04-10T16:00:00,4,Operation,,Operator,Wireline logging run
+EV000596,R-01,W-003-MB,2024-04-10T13:00:00,2024-04-10T18:15:00,5.25,NPT,Equipment Failure,Contractor,Mud pump #2 failure
+EV000597,R-07,W-032-MB,2024-04-10T16:15:00,2024-04-10T21:15:00,5,NPT,Waiting on Materials,,Waiting on mud chemicals
+EV000598,R-04,W-017-MB,2024-04-10T17:15:00,2024-04-10T18:45:00,1.5,NPT,Planned Maintenance,Contractor,Scheduled top drive service
+EV000599,R-04,W-017-MB,2024-04-10T17:45:00,2024-04-10T21:30:00,3.75,NPT,Well Control,Service Company,"Flow check positive, weighted up mud"
+EV000600,R-06,W-027-MB,2024-04-10T20:45:00,2024-04-11T04:30:00,7.75,NPT,Waiting on Weather,Operator,Lightning in area
+EV000601,R-07,W-032-MB,2024-04-10T21:45:00,2024-04-11T02:30:00,4.75,NPT,Planned Maintenance,Contractor,Scheduled top drive service
+EV000602,R-03,W-013-MB,2024-04-10T22:30:00,2024-04-10T23:45:00,1.25,NPT,Well Control,Contractor,"Kick taken, shut in and circulated out"
+EV000603,R-07,W-032-MB,2024-04-10T23:00:00,2024-04-11T05:30:00,6.5,NPT,Waiting on Materials,Contractor,Waiting on mud chemicals
+EV000604,R-09,W-041-MB,2024-04-11T03:00:00,2024-04-11T03:30:00,0.5,NPT,Waiting on Weather,Operator,Lightning in area
+EV000605,R-06,W-027-MB,2024-04-11T07:00:00,2024-04-11T11:00:00,4,Operation,,Operator,Cement job
+EV000606,R-12,W-053-MB,2024-04-11T07:15:00,2024-04-11T20:00:00,12.75,NPT,Stuck Pipe,Contractor,Differential sticking at casing shoe
+EV000607,R-08,W-036-MB,2024-04-11T11:00:00,2024-04-11T15:00:00,4,NPT,Equipment Failure,Service Company,Iron roughneck hydraulic leak
+EV000608,R-06,W-027-MB,2024-04-11T11:30:00,2024-04-11T17:30:00,6,NPT,Equipment Failure,,Drawworks brake issue
+EV000609,R-07,W-032-MB,2024-04-11T14:15:00,2024-04-11T21:15:00,7,NPT,Well Control,Operator,"Flow check positive, weighted up mud"
+EV000610,R-04,W-017-MB,2024-04-11T15:00:00,2024-04-11T20:45:00,5.75,NPT,Planned Maintenance,Contractor,Planned BOP maintenance
+EV000611,R-01,W-003-MB,2024-04-11T19:45:00,2024-04-12T01:45:00,6,NPT,Planned Maintenance,Contractor,Scheduled slip-and-cut
+EV000612,R-04,W-017-MB,2024-04-12T06:00:00,2024-04-12T10:00:00,4,Operation,,Operator,BOP pressure test
+EV000613,R-06,W-027-MB,2024-04-12T06:00:00,2024-04-12T14:30:00,8.5,NPT,Waiting on Materials,Service Company,Waiting on mud chemicals
+EV000614,R-06,W-027-MB,2024-04-12T07:45:00,2024-04-12T14:45:00,7,NPT,Equipment Failure,Contractor,Mud pump #2 failure
+EV000615,R-11,W-049-ST1,2024-04-12T07:45:00,2024-04-12T09:15:00,1.5,NPT,Equipment Failure,,Iron roughneck hydraulic leak
+EV000616,R-12,W-053-MB,2024-04-12T07:45:00,2024-04-12T10:00:00,2.25,NPT,Stuck Pipe,Contractor,Pack-off while tripping
+EV000617,R-03,W-013-MB,2024-04-12T11:30:00,2024-04-13T00:00:00,12.5,NPT,Equipment Failure,Operator,Drawworks brake issue
+EV000618,R-11,W-049-ST1,2024-04-12T12:45:00,2024-04-12T18:00:00,5.25,NPT,Waiting on Weather,Operator,"Heavy snow, road closed"
+EV000619,R-12,W-053-MB,2024-04-12T14:45:00,2024-04-12T22:15:00,7.5,NPT,Planned Maintenance,Contractor,Scheduled slip-and-cut
+EV000620,R-01,W-003-MB,2024-04-12T15:15:00,2024-04-12T17:15:00,2,NPT,Equipment Failure,Service Company,Top drive fault
+EV000621,R-08,W-036-MB,2024-04-12T19:15:00,2024-04-13T02:30:00,7.25,NPT,Waiting on Materials,Operator,Waiting on mud chemicals
+EV000622,R-09,W-041-MB,2024-04-12T19:45:00,2024-04-12T22:30:00,2.75,NPT,Planned Maintenance,Contractor,Scheduled slip-and-cut
+EV000623,R-06,W-027-MB,2024-04-12T20:00:00,2024-04-12T23:15:00,3.25,NPT,Equipment Failure,Contractor,Drawworks brake issue
+EV000624,R-05,W-022-MB,2024-04-12T20:15:00,2024-04-13T03:15:00,7,NPT,Equipment Failure,Contractor,Drawworks brake issue
+EV000625,R-11,W-049-ST1,2024-04-12T23:45:00,2024-04-13T01:45:00,2,NPT,Equipment Failure,Service Company,Mud pump #2 failure
+EV000626,R-03,W-013-MB,2024-04-13T01:00:00,2024-04-13T05:00:00,4,Operation,,Operator,Wireline logging run
+EV000627,R-05,W-022-MB,2024-04-13T08:00:00,2024-04-13T12:00:00,4,Operation,,Operator,Wireline logging run
+EV000628,R-04,W-017-MB,2024-04-13T09:30:00,2024-04-13T11:45:00,2.25,NPT,Planned Maintenance,Contractor,Planned BOP maintenance
+EV000629,R-11,W-049-ST1,2024-04-13T15:30:00,2024-04-13T22:30:00,7,NPT,Waiting on Weather,Operator,"Heavy snow, road closed"
+EV000630,R-05,W-022-MB,2024-04-13T16:30:00,2024-04-13T19:15:00,2.75,NPT,Planned Maintenance,Contractor,Planned BOP maintenance
+EV000631,R-12,W-053-MB,2024-04-13T19:00:00,2024-04-14T01:00:00,6,NPT,Waiting on Weather,Operator,Lightning in area
+EV000632,R-07,W-032-MB,2024-04-13T20:45:00,2024-04-14T01:30:00,4.75,NPT,Waiting on Materials,Operator,Waiting on casing delivery
+EV000633,R-01,W-003-MB,2024-04-13T21:30:00,2024-04-14T00:00:00,2.5,NPT,Equipment Failure,Contractor,Drawworks brake issue
+EV000634,R-10,W-045-ST1,2024-04-13T22:00:00,2024-04-13T23:15:00,1.25,NPT,Equipment Failure,Operator,Mud pump #2 failure
+EV000635,R-08,W-036-MB,2024-04-14T09:45:00,2024-04-14T23:45:00,14,NPT,Waiting on Weather,Operator,Lightning in area
+EV000636,R-04,W-017-MB,2024-04-14T13:30:00,2024-04-14T17:00:00,3.5,NPT,Equipment Failure,,Drawworks brake issue
+EV000637,R-12,W-053-MB,2024-04-15T01:00:00,2024-04-15T05:00:00,4,Operation,,Operator,Cement job
+EV000638,R-01,W-003-MB,2024-04-15T03:30:00,2024-04-15T05:30:00,2,NPT,Well Control,,"Kick taken, shut in and circulated out"
+EV000639,R-08,W-036-MB,2024-04-15T08:45:00,2024-04-15T12:45:00,4,NPT,Stuck Pipe,Contractor,Key-seat in build section
+EV000640,R-11,W-049-ST1,2024-04-15T10:00:00,2024-04-15T12:15:00,2.25,NPT,Waiting on Weather,Operator,"Heavy snow, road closed"
+EV000641,R-11,W-049-ST1,2024-04-15T11:30:00,2024-04-15T12:30:00,1,NPT,Waiting on Materials,Contractor,Waiting on cement unit
+EV000642,R-08,W-036-MB,2024-04-15T12:30:00,2024-04-15T16:00:00,3.5,NPT,Waiting on Weather,Operator,"Heavy snow, road closed"
+EV000643,R-04,W-017-MB,2024-04-15T15:00:00,2024-04-15T19:00:00,4,Operation,,Operator,BOP pressure test
+EV000644,R-10,W-045-ST1,2024-04-15T18:00:00,2024-04-15T23:30:00,5.5,NPT,Equipment Failure,Service Company,Iron roughneck hydraulic leak
+EV000645,R-06,W-027-MB,2024-04-15T21:45:00,2024-04-16T00:45:00,3,NPT,Equipment Failure,Contractor,Iron roughneck hydraulic leak
+EV000646,R-12,W-053-MB,2024-04-16T07:15:00,2024-04-16T13:30:00,6.25,NPT,Waiting on Weather,Operator,Lightning in area
+EV000647,R-08,W-036-MB,2024-04-16T11:00:00,2024-04-16T15:00:00,4,Operation,,Operator,BOP pressure test
+EV000648,R-06,W-027-MB,2024-04-16T11:45:00,2024-04-16T12:45:00,1,NPT,Planned Maintenance,Contractor,Scheduled top drive service
+EV000649,R-07,W-032-MB,2024-04-16T13:00:00,2024-04-16T15:00:00,2,NPT,Waiting on Materials,Contractor,Waiting on casing delivery
+EV000650,R-10,W-045-ST1,2024-04-16T16:45:00,2024-04-17T03:45:00,11,NPT,Waiting on Materials,Operator,Waiting on casing delivery
+EV000651,R-08,W-036-MB,2024-04-16T17:15:00,2024-04-16T19:15:00,2,NPT,Planned Maintenance,Contractor,Planned BOP maintenance
+EV000652,R-12,W-053-MB,2024-04-17T08:00:00,2024-04-17T09:15:00,1.25,NPT,Planned Maintenance,Contractor,Scheduled slip-and-cut
+EV000653,R-10,W-045-ST1,2024-04-17T10:30:00,2024-04-17T13:15:00,2.75,NPT,Waiting on Materials,Service Company,Waiting on cement unit
+EV000654,R-02,W-009-MB,2024-04-17T10:45:00,2024-04-17T12:15:00,1.5,NPT,Equipment Failure,Contractor,Mud pump #2 failure
+EV000655,R-02,W-009-MB,2024-04-17T18:00:00,2024-04-17T20:45:00,2.75,NPT,Equipment Failure,,Top drive fault
+EV000656,R-09,W-041-MB,2024-04-17T20:15:00,2024-04-18T04:30:00,8.25,NPT,Equipment Failure,Contractor,Mud pump #2 failure
+EV000657,R-02,W-009-MB,2024-04-18T11:00:00,2024-04-18T15:30:00,4.5,NPT,Equipment Failure,,Drawworks brake issue
+EV000658,R-12,W-053-MB,2024-04-18T12:00:00,2024-04-18T23:00:00,11,NPT,Equipment Failure,,Mud pump #2 failure
+EV000659,R-04,W-017-MB,2024-04-18T14:15:00,2024-04-19T00:30:00,10.25,NPT,Waiting on Materials,Service Company,Waiting on casing delivery
+EV000660,R-02,W-009-MB,2024-04-18T20:30:00,2024-04-18T23:15:00,2.75,NPT,Stuck Pipe,Operator,Pack-off while tripping
+EV000661,R-12,W-053-MB,2024-04-19T06:00:00,2024-04-19T08:30:00,2.5,NPT,Equipment Failure,Contractor,Drawworks brake issue
+EV000662,R-04,W-017-MB,2024-04-19T06:30:00,2024-04-19T12:45:00,6.25,NPT,Stuck Pipe,Service Company,Pack-off while tripping
+EV000663,R-02,W-009-MB,2024-04-19T08:00:00,2024-04-19T13:30:00,5.5,NPT,Waiting on Weather,Operator,Lightning in area
+EV000664,R-03,W-013-MB,2024-04-19T10:30:00,2024-04-20T00:30:00,14,NPT,Well Control,Operator,"Flow check positive, weighted up mud"
+EV000665,R-01,W-003-MB,2024-04-19T16:00:00,2024-04-19T19:00:00,3,NPT,Waiting on Materials,Contractor,Waiting on cement unit
+EV000666,R-06,W-027-MB,2024-04-19T19:00:00,2024-04-19T22:30:00,3.5,NPT,Equipment Failure,Service Company,Iron roughneck hydraulic leak
+EV000667,R-04,W-017-MB,2024-04-19T20:45:00,2024-04-19T23:00:00,2.25,NPT,Waiting on Materials,Service Company,Waiting on cement unit
+EV000668,R-12,W-053-MB,2024-04-19T23:00:00,2024-04-20T03:00:00,4,Operation,,Operator,Cement job
+EV000669,R-02,W-009-MB,2024-04-20T08:15:00,2024-04-20T19:30:00,11.25,NPT,Planned Maintenance,Contractor,Planned BOP maintenance
+EV000670,R-04,W-017-MB,2024-04-20T09:00:00,2024-04-20T10:30:00,1.5,NPT,Equipment Failure,,Drawworks brake issue
+EV000671,R-08,W-036-MB,2024-04-20T11:45:00,2024-04-20T21:30:00,9.75,NPT,Equipment Failure,Operator,Drawworks brake issue
+EV000672,R-04,W-017-MB,2024-04-20T12:15:00,2024-04-20T18:45:00,6.5,NPT,Stuck Pipe,Contractor,Pack-off while tripping
+EV000673,R-12,W-053-MB,2024-04-20T12:15:00,2024-04-21T00:45:00,12.5,NPT,Stuck Pipe,Contractor,Key-seat in build section
+EV000674,R-12,W-053-MB,2024-04-20T15:00:00,2024-04-20T20:30:00,5.5,NPT,Equipment Failure,Operator,Mud pump #2 failure
+EV000675,R-03,W-013-MB,2024-04-20T15:45:00,2024-04-20T17:00:00,1.25,NPT,Waiting on Materials,Contractor,Waiting on cement unit
+EV000676,R-09,W-041-MB,2024-04-20T17:45:00,2024-04-21T00:30:00,6.75,NPT,Waiting on Weather,Operator,"Heavy snow, road closed"
+EV000677,R-09,W-041-MB,2024-04-20T22:30:00,2024-04-21T02:00:00,3.5,NPT,Planned Maintenance,Contractor,Planned BOP maintenance
+EV000678,R-01,W-003-MB,2024-04-21T00:15:00,2024-04-21T05:45:00,5.5,NPT,Equipment Failure,,Iron roughneck hydraulic leak
+EV000679,R-11,W-049-ST1,2024-04-21T07:15:00,2024-04-21T11:30:00,4.25,NPT,Waiting on Materials,Service Company,Waiting on cement unit
+EV000680,R-02,W-009-MB,2024-04-21T07:45:00,2024-04-21T11:15:00,3.5,NPT,Well Control,Contractor,"Kick taken, shut in and circulated out"
+EV000681,R-06,W-027-MB,2024-04-21T10:45:00,2024-04-21T13:00:00,2.25,NPT,Equipment Failure,Contractor,Drawworks brake issue
+EV000682,R-03,W-013-MB,2024-04-21T12:15:00,2024-04-21T22:15:00,10,NPT,Stuck Pipe,Contractor,Differential sticking at casing shoe
+EV000683,R-08,W-036-MB,2024-04-21T13:00:00,2024-04-21T21:30:00,8.5,NPT,Equipment Failure,Contractor,Iron roughneck hydraulic leak
+EV000684,R-09,W-041-MB,2024-04-21T14:15:00,2024-04-21T18:30:00,4.25,NPT,Waiting on Weather,Operator,"High winds, crane ops suspended"
+EV000685,R-04,W-017-MB,2024-04-21T16:30:00,2024-04-21T18:30:00,2,NPT,Equipment Failure,Operator,Iron roughneck hydraulic leak
+EV000686,R-07,W-032-MB,2024-04-21T19:00:00,2024-04-21T21:15:00,2.25,NPT,Waiting on Materials,Contractor,Waiting on cement unit
+EV000687,R-07,W-032-MB,2024-04-21T21:00:00,2024-04-22T01:00:00,4,Operation,,Operator,BOP pressure test
+EV000688,R-04,W-017-MB,2024-04-21T22:30:00,2024-04-22T05:00:00,6.5,NPT,Equipment Failure,Operator,Mud pump #2 failure
+EV000689,R-12,W-053-MB,2024-04-22T08:00:00,2024-04-22T13:15:00,5.25,NPT,Well Control,Contractor,"Flow check positive, weighted up mud"
+EV000690,R-02,W-009-MB,2024-04-22T09:45:00,2024-04-22T20:30:00,10.75,NPT,Stuck Pipe,Operator,Pack-off while tripping
+EV000691,R-08,W-036-MB,2024-04-22T14:45:00,2024-04-22T21:45:00,7,NPT,Planned Maintenance,Contractor,Planned BOP maintenance
+EV000692,R-03,W-013-MB,2024-04-22T16:00:00,2024-04-22T20:00:00,4,Operation,,Operator,Wireline logging run
+EV000693,R-03,W-013-MB,2024-04-23T03:45:00,2024-04-23T05:30:00,1.75,NPT,Stuck Pipe,Contractor,Key-seat in build section
+EV000694,R-02,W-009-MB,2024-04-23T11:00:00,2024-04-23T17:30:00,6.5,NPT,Stuck Pipe,Contractor,Differential sticking at casing shoe
+EV000695,R-12,W-053-MB,2024-04-23T16:00:00,2024-04-23T20:00:00,4,Operation,,Operator,Cement job
+EV000696,R-04,W-017-MB,2024-04-23T16:15:00,2024-04-23T23:00:00,6.75,NPT,Waiting on Materials,Contractor,Waiting on mud chemicals
+EV000697,R-01,W-003-MB,2024-04-23T19:15:00,2024-04-23T22:30:00,3.25,NPT,Planned Maintenance,Contractor,Scheduled slip-and-cut
+EV000698,R-09,W-041-MB,2024-04-23T19:30:00,2024-04-24T02:15:00,6.75,NPT,Planned Maintenance,Contractor,Scheduled slip-and-cut
+EV000699,R-01,W-003-MB,2024-04-23T21:00:00,2024-04-24T00:15:00,3.25,NPT,Planned Maintenance,Contractor,Scheduled top drive service
+EV000700,R-02,W-009-MB,2024-04-23T21:45:00,2024-04-24T05:30:00,7.75,NPT,Equipment Failure,Contractor,Mud pump #2 failure
+EV000701,R-11,W-049-ST1,2024-04-24T12:15:00,2024-04-24T20:00:00,7.75,NPT,Waiting on Weather,Operator,Lightning in area
+EV000702,R-08,W-036-MB,2024-04-24T13:15:00,2024-04-24T16:00:00,2.75,NPT,Equipment Failure,Contractor,Drawworks brake issue
+EV000703,R-08,W-036-MB,2024-04-24T14:00:00,2024-04-24T20:15:00,6.25,NPT,Equipment Failure,Contractor,Mud pump #2 failure
+EV000704,R-01,W-003-MB,2024-04-24T16:30:00,2024-04-25T01:45:00,9.25,NPT,Planned Maintenance,Contractor,Scheduled top drive service
+EV000705,R-07,W-032-MB,2024-04-24T19:30:00,2024-04-24T20:45:00,1.25,NPT,Waiting on Materials,,Waiting on mud chemicals
+EV000706,R-04,W-017-MB,2024-04-24T23:15:00,2024-04-25T01:45:00,2.5,NPT,Waiting on Materials,Operator,Waiting on casing delivery
+EV000707,R-04,W-017-MB,2024-04-25T02:15:00,2024-04-25T04:45:00,2.5,NPT,Planned Maintenance,Contractor,Scheduled top drive service
+EV000708,R-11,W-049-ST1,2024-04-25T06:30:00,2024-04-25T13:30:00,7,NPT,Equipment Failure,,Iron roughneck hydraulic leak
+EV000709,R-07,W-032-MB,2024-04-25T09:30:00,2024-04-25T23:30:00,14,NPT,Equipment Failure,Contractor,Mud pump #2 failure
+EV000710,R-09,W-041-MB,2024-04-25T13:00:00,2024-04-25T20:30:00,7.5,NPT,Well Control,,"Flow check positive, weighted up mud"
+EV000711,R-02,W-009-MB,2024-04-25T16:00:00,2024-04-25T22:30:00,6.5,NPT,Equipment Failure,,Mud pump #2 failure
+EV000712,R-04,W-017-MB,2024-04-25T16:00:00,2024-04-26T06:00:00,14,NPT,Stuck Pipe,Operator,Pack-off while tripping
+EV000713,R-09,W-041-MB,2024-04-25T19:30:00,2024-04-25T21:00:00,1.5,NPT,Equipment Failure,Operator,Iron roughneck hydraulic leak
+EV000714,R-07,W-032-MB,2024-04-25T22:00:00,2024-04-26T02:00:00,4,NPT,Well Control,Service Company,"Kick taken, shut in and circulated out"
+EV000715,R-09,W-041-MB,2024-04-26T14:00:00,2024-04-26T16:15:00,2.25,NPT,Waiting on Materials,Service Company,Waiting on mud chemicals
+EV000716,R-02,W-009-MB,2024-04-26T16:45:00,2024-04-26T19:15:00,2.5,NPT,Planned Maintenance,Contractor,Planned BOP maintenance
+EV000717,R-07,W-032-MB,2024-04-27T07:30:00,2024-04-27T16:00:00,8.5,NPT,Waiting on Weather,Operator,"High winds, crane ops suspended"
+EV000718,R-10,W-046-MB,2024-04-27T08:30:00,2024-04-27T22:30:00,14,NPT,Stuck Pipe,Service Company,Differential sticking at casing shoe
+EV000719,R-05,W-023-MB,2024-04-27T10:45:00,2024-04-27T15:45:00,5,NPT,Planned Maintenance,Contractor,Planned BOP maintenance
+EV000720,R-11,W-049-ST1,2024-04-27T16:30:00,2024-04-27T21:45:00,5.25,NPT,Equipment Failure,Service Company,Mud pump #2 failure
+EV000721,R-01,W-003-MB,2024-04-27T21:30:00,2024-04-28T05:45:00,8.25,NPT,Stuck Pipe,Operator,Pack-off while tripping
+EV000722,R-05,W-023-MB,2024-04-27T22:45:00,2024-04-28T04:15:00,5.5,NPT,Equipment Failure,Operator,Drawworks brake issue
+EV000723,R-10,W-046-MB,2024-04-27T23:30:00,2024-04-28T00:30:00,1,NPT,Planned Maintenance,Contractor,Scheduled slip-and-cut
+EV000724,R-09,W-041-MB,2024-04-28T11:45:00,2024-04-28T17:00:00,5.25,NPT,Waiting on Materials,Contractor,Waiting on cement unit
+EV000725,R-07,W-032-MB,2024-04-28T15:15:00,2024-04-28T17:45:00,2.5,NPT,Planned Maintenance,Contractor,Scheduled slip-and-cut
+EV000726,R-01,W-003-MB,2024-04-29T07:45:00,2024-04-29T13:30:00,5.75,NPT,Equipment Failure,Operator,Iron roughneck hydraulic leak
+EV000727,R-07,W-032-MB,2024-04-29T07:45:00,2024-04-29T12:15:00,4.5,NPT,Equipment Failure,Contractor,Top drive fault
+EV000728,R-02,W-009-MB,2024-04-29T10:30:00,2024-04-29T13:45:00,3.25,NPT,Equipment Failure,Contractor,Drawworks brake issue
+EV000729,R-02,W-009-MB,2024-04-29T11:15:00,2024-04-29T22:15:00,11,NPT,Equipment Failure,Contractor,Mud pump #2 failure
+EV000730,R-07,W-032-MB,2024-04-29T19:00:00,2024-04-29T20:45:00,1.75,NPT,Planned Maintenance,Contractor,Scheduled slip-and-cut
+EV000731,R-11,W-049-ST1,2024-04-30T04:30:00,2024-04-30T05:15:00,0.75,NPT,Equipment Failure,Service Company,Drawworks brake issue
+EV000732,R-09,W-041-MB,2024-04-30T08:45:00,2024-04-30T13:00:00,4.25,NPT,Equipment Failure,Contractor,Mud pump #2 failure
+EV000733,R-07,W-032-MB,2024-04-30T14:00:00,2024-04-30T15:30:00,1.5,NPT,Planned Maintenance,Contractor,Scheduled top drive service
+EV000734,R-11,W-049-ST1,2024-04-30T20:00:00,2024-04-30T22:45:00,2.75,NPT,Waiting on Materials,Contractor,Waiting on cement unit

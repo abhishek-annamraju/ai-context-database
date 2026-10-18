@@ -91,3 +91,18 @@ describe("Files: local uploads", () => {
     expect(parseDelimited("a\tb\n1\t2")).toEqual([["a", "b"], ["1", "2"]]);
   });
 });
+
+describe("a fresh database", () => {
+  it("loads a domain's demo data on first use instead of showing empty systems", async () => {
+    const { q } = await import("@/lib/db");
+    const { resetCatalog } = await import("@/lib/engine/catalog");
+    await q("DROP SCHEMA IF EXISTS keyline CASCADE");
+    resetCatalog();
+    const cat = await loadCatalog("sales");
+    expect(cat.tables.sort()).toEqual(["accounts", "deals", "quotes", "reps", "stage_history"]);
+    const systems = systemsFor(loadPack("sales"), cat, await tableCounts(cat), []);
+    expect(systems.find((s) => s.id === "crm")!.summary).toMatch(/^2 tables · [\d,]+ rows/);
+    const files = systems.reduce((n, s) => n + s.entries.filter((e) => e.sample).length, 0);
+    expect(files).toBeGreaterThan(100);
+  }, 120_000);
+});
