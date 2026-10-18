@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { IntentMap } from "@/components/IntentMap";
+import { PageActions } from "@/components/PageActions";
 import Image from "next/image";
 import { VoiceButton } from "@/components/VoiceButton";
 import { Button, cx, ErrorNote, Spinner } from "@/components/ui";
@@ -97,10 +98,10 @@ function Frame({ stage, title, intro, children, back, primary }: { stage: I.Stag
       {intro && <p className={cx("mt-2 max-w-2xl sm:text-lg", onPhoto ? "text-white" : "text-ink")}>{intro}</p>}
       <div className="mt-6">{children}</div>
       {(back || primary) && (
-        <div className="mt-8 flex items-center justify-between gap-3">
-          {back ? <button onClick={back} className={cx("min-h-[44px] rounded-xl px-3 text-sm font-medium", onPhoto ? "text-white hover:bg-white/15" : "text-ink hover:bg-paper-card/70")}>← Back</button> : <span />}
+        <PageActions>
+          {back ? <Button variant="secondary" onClick={back} className="min-h-[44px]">← Back</Button> : <span />}
           {primary}
-        </div>
+        </PageActions>
       )}
     </section>
   );

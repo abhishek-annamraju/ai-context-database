@@ -254,3 +254,37 @@ test.describe("reduced motion", () => {
     expect(name).toBe("none");
   });
 });
+
+test("Continue and Feedback sit in the sticky top bar, in view without scrolling", async ({ page }) => {
+  await guest(page);
+  await page.getByRole("button", { name: /Energy & Operations/ }).click();
+  await page.getByRole("button", { name: /Drilling performance/ }).click();
+  const cont = page.getByRole("button", { name: "Continue →" });
+  await page.mouse.wheel(0, 3000);
+  await expect(cont).toBeInViewport();
+  expect((await cont.boundingBox())!.y).toBeLessThan(120);
+  await expect(page.getByRole("button", { name: "Feedback" })).toBeInViewport();
+  await page.goto("/steps/sources");
+  const next = page.getByRole("link", { name: /Next: Step 3/ });
+  await page.mouse.wheel(0, 5000);
+  await expect(next).toBeInViewport();
+});
+
+test("Wis chats with a face that follows the conversation", async ({ page }) => {
+  await guest(page);
+  await page.getByRole("button", { name: "Ask Wis" }).click();
+  const chat = page.getByRole("dialog", { name: "Chat with Wis" });
+  await expect(chat).toBeVisible();
+  await expect(page.getByLabel("Message Wis")).toBeFocused();
+  const log = chat.getByRole("log");
+  await page.getByLabel("Message Wis").fill("tell me a joke");
+  await page.keyboard.press("Enter");
+  await expect(log.getByText("Wis, laughing:")).toBeAttached();
+  await page.getByLabel("Message Wis").fill("How many hours of downtime did the fleet have in total?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(log.getByText("Wis, investigating:")).toBeAttached();
+  await expect(log.getByText(/Wis, (found something|uncertain|concerned|skeptical):/)).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(chat).toBeHidden();
+  await expect(page.getByRole("button", { name: "Ask Wis" })).toBeFocused();
+});

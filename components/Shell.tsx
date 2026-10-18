@@ -7,6 +7,8 @@ import { api } from "@/lib/client/api";
 import { useApp, type Me } from "@/lib/client/store";
 import { cx, Progress } from "./ui";
 import { FeedbackWidget } from "./FeedbackWidget";
+import { PAGE_ACTIONS_ID } from "./PageActions";
+import { Wis } from "./Wis";
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -94,17 +96,24 @@ export function Shell({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </aside>
-      <div className="sticky top-0 z-20 border-b border-paper-line bg-paper-card/90 px-4 py-3 backdrop-blur lg:hidden">
-        <div className="flex items-center justify-between gap-3">
-          <Link href="/" className="font-serif font-semibold">Context Database</Link>
-          <button aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((o) => !o)} className="min-h-[40px] rounded-lg border border-paper-line bg-white px-3 py-1.5 text-sm">
-            {open ? "Close" : `Journey · ${j.done} done`}
-          </button>
-        </div>
-        {open && <div id="mobile-nav" className="mt-3">{nav}<FeedbackWidget inline /></div>}
+      <div className="min-w-0">
+        {/* One sticky bar for every width: the phone menu, then this page's Back / Continue and Feedback, always in reach. */}
+        <header className="sticky top-0 z-20 border-b border-paper-line bg-paper-card/90 backdrop-blur">
+          <div className="flex items-center justify-between gap-3 px-4 pt-3 lg:hidden">
+            <Link href="/" className="font-serif font-semibold">Context Database</Link>
+            <button aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((o) => !o)} className="min-h-[40px] rounded-lg border border-paper-line bg-white px-3 py-1.5 text-sm">
+              {open ? "Close" : `Journey · ${j.done} done`}
+            </button>
+          </div>
+          {open && <div id="mobile-nav" className="max-h-[70vh] overflow-y-auto px-4 pt-3 lg:hidden">{nav}<FeedbackWidget inline /></div>}
+          <div className="mx-auto flex min-h-[60px] w-full max-w-[1600px] items-center gap-3 px-4 py-2 sm:px-6 lg:px-8 2xl:px-12">
+            <div id={PAGE_ACTIONS_ID} className="flex min-w-0 flex-1 items-center justify-between gap-3" />
+            <div className="hidden lg:block"><FeedbackWidget /></div>
+          </div>
+        </header>
+        <main className="mx-auto w-full min-w-0 max-w-[1600px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pt-8 2xl:px-12">{children}</main>
       </div>
-      <main className="mx-auto w-full min-w-0 max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-8 2xl:px-12">{children}</main>
-      <FeedbackWidget />
+      <Wis />
     </div>
   );
 }
