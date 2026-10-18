@@ -28,6 +28,17 @@ export const nameOf = (v: ModelView, id: string) => itemById(v, id)?.name ?? id;
 /** Findings that need attention (not info) for an item. */
 export const attentionFor = (v: ModelView, id: string) => v.readiness.findings.filter((f) => f.itemId === id && f.severity !== "info");
 
+/** Family colours for SVG (same order as lib/tints TINTS: indigo, cyan, violet, teal, amber, rose). */
+const HEX = [
+  { solid: "#4F46E5", soft: "#E4E6FF", ink: "#3730A3" }, { solid: "#0E9ACB", soft: "#DDF4FC", ink: "#0B5F7C" }, { solid: "#7C4DFF", soft: "#EEE6FF", ink: "#5B21B6" },
+  { solid: "#0F9B78", soft: "#DAF5EC", ink: "#0B6450" }, { solid: "#D97F00", soft: "#FFEFD3", ink: "#7A4300" }, { solid: "#E0457A", soft: "#FFE4EC", ink: "#951A45" },
+];
+export const FAMILY_HEX = (family: string) => HEX[familyOf(family).tint % HEX.length];
+/** The one text that says what an item is. */
+export const primaryText = (it: ContextItem) => it.meaning?.definition ?? it.description ?? (it.spec?.statement as string | undefined) ?? (it.spec?.formula as string | undefined) ?? "";
+/** Confirmed = a person kept it (the review deck or "Mark verified"); otherwise it's still the industry default. */
+export const isConfirmed = (it: ContextItem) => !!it.evidence?.verified;
+
 export const STATUS_TONE: Record<string, string> = {
   draft: "bg-tint-amber-soft text-tint-amber-ink",
   active: "bg-ok-soft text-tint-teal-ink",
@@ -102,8 +113,9 @@ export function ItemRow({ it, onOpen, extra }: { it: ContextItem; onOpen: () => 
           <Pill className={STATUS_TONE[it.status]}>{it.status}</Pill>
           {it.ambiguity && it.ambiguity.resolution === "open" && <Pill className="bg-warn-soft text-ink">open meaning</Pill>}
           {att.length > 0 && <Pill className="bg-bad-soft text-bad">{att.length} to fix</Pill>}
+          {isConfirmed(it) && <Pill className="bg-ok-soft text-tint-teal-ink">✓ confirmed</Pill>}
         </span>
-        <span className="mt-0.5 block truncate text-sm text-ink-soft">{it.meaning?.definition ?? it.description ?? (it.spec?.statement as string | undefined) ?? (it.spec?.formula as string | undefined) ?? familyOf(it.family).singular}</span>
+        <span className="mt-0.5 block truncate text-sm text-ink-soft">{primaryText(it) || familyOf(it.family).singular}</span>
         <span className="mt-0.5 block font-mono text-[11px] text-ink-faint">{it.id}{it.owner ? ` · owner ${it.owner}` : ""}</span>
       </span>
       {extra}

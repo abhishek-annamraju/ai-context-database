@@ -46,8 +46,7 @@ test("guest walks through all nine steps", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Here's your context model." })).toBeVisible();
   await page.getByRole("button", { name: /Concepts & terminology/ }).click();
   await page.getByRole("button", { name: /^Downtime/ }).first().click();
-  await expect(page.getByRole("dialog", { name: "Downtime" })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Downtime", level: 2 })).toBeVisible();
 
   // Step 3
   await page.goto("/steps/sources");
@@ -353,33 +352,60 @@ test("Step 2 browses systems by connector: tables with rows and columns, live fe
   await expect(page.getByText(/R-07 is back on bottom/)).toBeVisible();
 });
 
-test("Step 2: six cards open their collections and the drawer shows every dimension", async ({ page }) => {
+test("Step 2: six cards, profiles shaped by family, editing in place, the review deck and the model map", async ({ page }) => {
   await guest(page);
   await discover(page);
   await page.goto("/steps/model");
   await expect(page.getByRole("heading", { name: "Here's your context model." })).toBeVisible();
   await expect(page.getByText(/of 2 key questions covered/)).toBeVisible();
   for (const card of ["Concepts & terminology", "Documents & information", "Entities & identity", "Data & fields", "Rules & policies", "Metrics & calculations"]) {
-    await page.getByRole("button", { name: new RegExp(card.replace("&", "&")) }).first().click();
+    await page.getByRole("button", { name: new RegExp(`^${card}`) }).first().click();
     await expect(page.getByRole("heading", { name: card, level: 2 })).toBeVisible();
     await expect(page.getByText(/^\d+ items?$/)).toBeVisible();
     await page.getByRole("button", { name: /Model overview/ }).click();
   }
-  await page.getByRole("button", { name: /Concepts & terminology/ }).click();
+
+  // A concept reads like a glossary entry; meanings, usage, trust and history are one click away.
+  await page.getByRole("button", { name: /^Concepts & terminology/ }).click();
   await page.getByRole("button", { name: /^Downtime/ }).first().click();
-  const drawer = page.getByRole("dialog", { name: "Downtime" });
-  for (const [tab, text] of [["Overview", "Why this is in the model"], ["Meanings", "Only unplanned breakdowns"], ["Scope & importance", "Where it applies"], ["Evidence", "Only evidence that exists is shown"], ["Time", "Valid from"], ["Relationships", "Add a relationship"], ["Usage", "Questions that need it"], ["History", "Change history"]] as const) {
-    await drawer.getByRole("tab", { name: tab }).click();
-    await expect(drawer.getByText(text).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Downtime", level: 2 })).toBeVisible();
+  for (const text of ["Also called", "This, not that", "Meanings in play", "Only unplanned breakdowns", "Connections"]) await expect(page.getByText(text).first()).toBeVisible();
+  for (const [more, text] of [["How the AI uses it", "Questions that need it"], ["Trust & freshness", "Only evidence that exists is shown"], ["Activity & origin", "Change history"]] as const) {
+    await page.getByText(more, { exact: true }).click();
+    await expect(page.getByText(text).first()).toBeVisible();
   }
-  await drawer.getByRole("tab", { name: "Overview" }).click();
-  await drawer.getByLabel("Owner").fill("Drilling Engineer");
-  await drawer.getByRole("button", { name: "Save changes" }).click();
-  await expect(drawer.getByText(/✓ Updated "Downtime"/)).toBeVisible();
-  await drawer.getByRole("tab", { name: "History" }).click();
-  await expect(drawer.getByText("Edited overview")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(drawer).toBeHidden();
+  await page.getByRole("button", { name: /Edit$/ }).click();
+  await page.getByLabel("Owner").fill("Drilling Engineer");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText(/✓ Updated "Downtime"/)).toBeVisible();
+  await expect(page.getByText("Edited the profile").first()).toBeVisible();
+
+  // Each family has its own shape.
+  for (const [id, text] of [["doc.request_for_quotation", "Anatomy"], ["entity.wellbore", "Try an ID"], ["field.measured_depth_ft", "Column names it goes by"], ["rule.report_day", "The rule"], ["metric.cost_per_foot", "Built from"]] as const) {
+    await page.goto(`/steps/model?item=${id}`);
+    await expect(page.getByText(text).first()).toBeVisible();
+  }
+  await page.goto("/steps/model?item=doc.request_for_quotation");
+  await page.getByRole("button", { name: /Commercial terms/ }).click();
+  await expect(page.getByText(/day rates by operating mode/)).toBeVisible();
+
+  // Review deck: keep a default, the confirmed count goes up, undo takes it back.
+  await page.goto("/steps/model?view=deck&family=metric");
+  await expect(page.getByText(/^0$/).first()).toBeVisible();
+  await page.getByRole("button", { name: /Keep/ }).click();
+  await expect(page.getByText(/1 reviewed this session/)).toBeVisible();
+  await page.keyboard.press("k");
+  await expect(page.getByText(/2 reviewed this session/)).toBeVisible();
+  await page.getByRole("button", { name: /Undo last/ }).click();
+  await expect(page.getByText(/1 reviewed this session/)).toBeVisible();
+
+  // Model map: clusters, then a family, then an item's profile.
+  await page.goto("/steps/model?view=relationships");
+  await expect(page.getByRole("heading", { name: "Model map" })).toBeVisible();
+  await page.getByRole("link", { name: /^Metrics & calculations, Metric/ }).click();
+  await expect(page.getByRole("heading", { name: /Metrics & calculations: the most connected/ })).toBeVisible();
+  await page.getByRole("button", { name: "List" }).click();
+  await expect(page.getByRole("list", { name: /Graph of Metrics/ })).toBeVisible();
 });
 
 test("Step 2: Wis proposes, review blocks then approves, versions, import preview, soft gate and launch", async ({ page }) => {
@@ -403,11 +429,11 @@ test("Step 2: Wis proposes, review blocks then approves, versions, import previe
   await expect(page.getByRole("heading", { name: /Blocking \(1\)/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve model" })).toBeDisabled();
   await page.getByRole("region", { name: /Blocking/ }).getByRole("button", { name: "Open" }).first().click();
-  const drawer = page.getByRole("dialog", { name: "Currently drilling" });
-  await drawer.getByRole("tab", { name: "Meanings" }).click();
-  await drawer.getByRole("button", { name: "Use this meaning" }).first().click();
-  await expect(drawer.getByText(/now means/)).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Currently drilling", level: 2 })).toBeVisible();
+  await page.getByRole("button", { name: "Use this meaning" }).first().click();
+  await expect(page.getByText(/now means/)).toBeVisible();
+  await page.goto("/steps/model?view=review");
+  await expect(page.getByRole("heading", { name: /Warnings \(\d+\)/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Blocking/ })).toHaveCount(0);
   for (const box of await page.getByRole("checkbox", { name: /^Acknowledge:/ }).all()) await box.check();
   await page.getByLabel("Note for the record (optional)").fill("First approval");

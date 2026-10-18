@@ -1682,3 +1682,34 @@
   criticality: medium
   areas: [deals, bookings, pipeline]
   freshness_days: 180
+
+# Procurement documents on the customer's side, with full section anatomies.
+- id: doc.customer_rfq
+  name: Customer request for quotation (RFQ)
+  description: A buyer's request to price a defined set of products and services; the starting point for a quote and often a competitive deal.
+  owner_role: sales_leader
+  criticality: high
+  areas: [deals, win_rate]
+  freshness_days: 30
+  synonyms: [RFQ, request for quote, pricing request]
+  sections:
+    - {name: Introduction, purpose: "Who the buyer is, the RFQ reference and the business need behind it.", contains: [buyer, RFQ number, need]}
+    - {name: Scope of work (SOW), purpose: "What the buyer wants priced: products, quantities, users, term length and services.", contains: [line items, quantities, term], required: true}
+    - {name: Requirements, purpose: "Must-have and nice-to-have capabilities, security and integration requirements.", contains: [requirements, security questionnaire]}
+    - {name: Commercial terms, purpose: "How to price: currency, billing frequency, discount expectations, price validity and payment terms.", contains: [currency, billing terms, validity], required: true}
+    - {name: Terms and conditions (T&Cs), purpose: "The buyer's standard terms: liability, data protection, SLAs, renewal and termination.", contains: [clauses, DPA, SLAs], required: true}
+    - {name: Submission instructions, purpose: "Deadline, format and the buyer contact for questions.", contains: [deadline, format, contacts], required: true}
+    - {name: Evaluation criteria, purpose: "How quotes are compared: price, fit, references and risk.", contains: [criteria, weights]}
+- id: doc.change_order
+  name: Change order
+  description: "Amends a signed order form or SOW: added seats, products or services, or changed dates, with the bookings impact."
+  owner_role: revops
+  criticality: high
+  areas: [bookings, deals]
+  freshness_days: 30
+  synonyms: [amendment, add-on order, contract amendment]
+  sections:
+    - {name: Reference, purpose: "The original order form or SOW, the account and the opportunity.", contains: [identifiers], required: true}
+    - {name: Changes, purpose: "Products, quantities and dates that change.", contains: [line items, quantities, dates], required: true}
+    - {name: Pricing impact, purpose: "Change in contract value, ARR and billing; drives the expansion or contraction booking.", contains: [amounts, ARR delta], required: true}
+    - {name: Signatures, purpose: "Customer and company signatures; the change books on the countersignature date.", contains: [names, signatures, dates], required: true}

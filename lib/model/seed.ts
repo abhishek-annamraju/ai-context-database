@@ -6,6 +6,7 @@
 import type { DomainPack, ModelTemplate } from "../content";
 import type { IntentProfile } from "../engine/intent";
 import { withDefaults } from "./defaults";
+import { expandSections } from "./sections";
 import type { Alternative, ContextItem, ContextModel, Criticality, ModelLink, ModelLinkKind, Origin } from "./types";
 
 type Row = Record<string, unknown>;
@@ -54,7 +55,7 @@ export function draftModel({ pack, template, profile, scopePersona = {}, now = n
     return {
       owner: owner(r),
       classification: { domain: pack.domain, category, topic: topicOf(r) },
-      meaning: { synonyms: list(r.synonyms), abbreviations: list(r.abbreviations), examples: list(r.example ? [r.example] : []), misunderstandings: list(r.misunderstanding ? [r.misunderstanding] : []) },
+      meaning: { synonyms: list(r.synonyms), abbreviations: list(r.abbreviations), ...(category === "term" ? { examples: list(r.example ? [r.example] : []), misunderstandings: list(r.misunderstanding ? [r.misunderstanding] : []) } : {}) },
       usage: { searchTerms: list(r.synonyms) },
     };
   };
@@ -62,7 +63,7 @@ export function draftModel({ pack, template, profile, scopePersona = {}, now = n
     add({
       ...base(d, "document"), id: String(d.id), family: "document_class", name: String(d.name), description: str(d.description),
       criticality: (str(d.criticality) as Criticality) ?? "medium", importance: { areas: list(d.areas) },
-      spec: { sections: list(d.sections), freshness_days: d.freshness_days },
+      spec: { sections: Array.isArray(d.sections) ? d.sections : [], freshness_days: d.freshness_days },
       time: { recordedAt: now, reviewEveryDays: d.freshness_days ? Number(d.freshness_days) : undefined },
     });
   }
@@ -73,7 +74,7 @@ export function draftModel({ pack, template, profile, scopePersona = {}, now = n
   for (const f of (template?.fields ?? []) as Row[]) {
     const alts = ((f.alternatives ?? []) as Row[]).map((a) => [a.name, a.unit && `(${a.unit}`, a.conversion && `${a.conversion}`, a.unit && ")"].filter(Boolean).join(" ").replace("( ", "(").replace(" )", ")"));
     const b = base(f, "field");
-    add({ ...b, id: String(f.id), family: "field", name: String(f.name), description: str(f.description), meaning: { ...b.meaning, examples: f.example !== undefined ? [`${f.name} = ${f.example}${f.unit ? ` ${f.unit}` : ""}`] : [] }, spec: { type: str(f.type), unit: str(f.unit), alternatives: alts, columns: ((f.alternatives ?? []) as Row[]).map((a) => String(a.name)), entity: str(f.entity), ...(f.allowed_values ? { allowed_values: list(f.allowed_values) } : {}) } });
+    add({ ...b, id: String(f.id), family: "field", name: String(f.name), description: str(f.description), spec: { ...(f.example !== undefined ? { example: str(f.example) } : {}), type: str(f.type), unit: str(f.unit), alternatives: alts, columns: ((f.alternatives ?? []) as Row[]).map((a) => String(a.name)), entity: str(f.entity), ...(f.allowed_values ? { allowed_values: list(f.allowed_values) } : {}) } });
     if (f.entity) link(String(f.id), String(f.entity), "applies_to");
   }
   for (const r of (template?.rules ?? []) as Row[]) {
@@ -197,6 +198,15 @@ export function draftModel({ pack, template, profile, scopePersona = {}, now = n
   // A template relationship to something that isn't in this model is dropped, not left dangling.
   const kept = links.filter((l) => items.has(l.src) && items.has(l.dst));
   for (const it of items.values()) if (Array.isArray(it.spec?.depends_on)) it.spec!.depends_on = (it.spec!.depends_on as string[]).filter((d) => items.has(d));
+  // Document classes are made of sections (subclasses), each stating some items.
+  const pool = [...items.values()];
+  for (const it of pool) {
+    if (it.family !== "document_class") continue;
+    const secs = expandSections(it, it.spec?.sections, pool);
+    it.spec = { ...it.spec, sections: secs };
+    for (const id of [...new Set(secs.flatMap((x) => x.states))].slice(0, 12)) addLink(kept, it.id, id, "states", secs.find((x) => x.states.includes(id))?.name);
+  }
+  deriveLinks(pool, kept);
   // Every item starts complete: whatever the template and Step 1 left blank gets the industry default.
   const model = { domain: pack.domain, items: [...items.values()].sort(byFamilyThenName), links: kept };
   for (const it of model.items) withDefaults(it, model, { pack, now, personaName });
@@ -215,4 +225,38 @@ function mentions(text: string, it: ContextItem): boolean {
   if (it.family === "role" || it.family === "document_class") return false;
   const t = ` ${text.toLowerCase().replace(/[^a-z0-9 ]+/g, " ")} `;
   return [it.label, it.spec?.term, ...(it.meaning?.synonyms ?? []), it.family === "entity" ? it.name : undefined].some((x) => typeof x === "string" && (x.length > 3 || it.family === "entity") && t.includes(` ${x.toLowerCase()} `));
+}
+
+const LINKED = new WeakMap<ModelLink[], Set<string>>();
+function addLink(links: ModelLink[], src: string, dst: string, kind: ModelLinkKind, note?: string) {
+  let seen = LINKED.get(links);
+  if (!seen) LINKED.set(links, (seen = new Set(links.map((l) => `${l.src}|${l.dst}`))));
+  if (src === dst || seen.has(`${src}|${dst}`)) return;
+  seen.add(`${src}|${dst}`);
+  links.push({ src, dst, kind, status: "active", note });
+}
+
+/**
+ * Relationships the content implies: a concept defines the rules, metrics and fields whose
+ * text names it. Whole words only, and capped both ways so the graph shows structure, not noise.
+ */
+function deriveLinks(items: ContextItem[], links: ModelLink[]) {
+  const concepts = items.filter((i) => i.family === "concept" && i.name.length >= 4);
+  const targets = items.filter((i) => ["rule", "metric", "field", "entity"].includes(i.family));
+  const perTarget = new Map<string, number>();
+  for (const c of concepts) {
+    const names = [c.name, ...(c.meaning?.synonyms ?? [])].filter((n) => n.length >= 5).map((n) => n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!names.length) continue;
+    const re = new RegExp(`\\b(?:${names.join("|")})\\b`, "i");
+    let n = 0;
+    for (const t of targets) {
+      if (n >= 6) break;
+      if ((perTarget.get(t.id) ?? 0) >= 3) continue;
+      const text = `${t.name.replace(/_/g, " ")} ${t.spec?.term ?? ""} ${t.spec?.statement ?? ""} ${t.spec?.formula ?? ""}`;
+      if (!re.test(text)) continue;
+      addLink(links, c.id, t.id, "defines");
+      perTarget.set(t.id, (perTarget.get(t.id) ?? 0) + 1);
+      n++;
+    }
+  }
 }

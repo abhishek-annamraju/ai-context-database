@@ -21,6 +21,7 @@ const Body = z.discriminatedUnion("op", [
   z.object({ op: z.literal("import_apply"), text: z.string().max(25_000_000) }),
   z.object({ op: z.literal("template_updates"), create: z.boolean().default(false) }),
   z.object({ op: z.literal("launch") }),
+  z.object({ op: z.literal("review"), decisions: z.array(z.object({ id: z.string().max(200), choice: z.enum(["keep", "drop", "undo"]) })).min(1).max(200) }),
 ]);
 
 /** The model view; `?history=<item>` an item's audit trail; `?diff=a,b` compares versions ("current" allowed); `?export=yaml|json` downloads it. */
@@ -58,5 +59,6 @@ export const POST = handle(async (req: Request) => {
     case "import_apply": return M.applyImport(u.id, b.text, actor);
     case "template_updates": return M.templateUpdates(u.id, b.create);
     case "launch": return M.markLaunched(u.id, actor);
+    case "review": return M.reviewItems(u.id, b.decisions, actor);
   }
 });

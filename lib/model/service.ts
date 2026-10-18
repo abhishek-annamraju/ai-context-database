@@ -18,7 +18,7 @@ import { readiness, type Readiness } from "./readiness";
 import { byFamilyThenName, draftModel } from "./seed";
 import { CARDS, FAMILIES, familyOf, type ContextItem, type ContextModel, type ModelLink, type Origin } from "./types";
 
-type Source = "template" | "human" | "wis" | "import" | "restore" | "approval" | "extraction" | "feedback" | "profile";
+type Source = "template" | "human" | "wis" | "import" | "restore" | "approval" | "extraction" | "feedback" | "profile" | "review";
 export interface Proposal { id: number; source: string; title: string; rationale: string | null; actions: ModelAction[]; status: string; created_at: string; decided_by: string | null; preview: string[]; errors: string[] }
 export interface VersionRow { version: number; kind: "draft" | "approved"; label: string | null; actor: string | null; at: string; summary: Record<string, unknown> }
 
@@ -211,7 +211,7 @@ export async function editModel(uid: string, actions: ModelAction[], actor: stri
   const r = applyModelActions(cur, actions, origin);
   if (r.errors.length && !r.done.length) throw new HttpError(400, r.errors.join(" "));
   // An approved item that changes goes back to draft: the approved snapshot keeps the old one.
-  if (source !== "approval") for (const it of r.model.items) if (r.touched.includes(it.id) && it.status === "active" && actions.some((a) => a.type !== "set_status")) it.status = "draft";
+  if (source !== "approval" && source !== "review") for (const it of r.model.items) if (r.touched.includes(it.id) && it.status === "active" && actions.some((a) => a.type !== "set_status")) it.status = "draft";
   // New items start as complete as the template's: every dimension gets its default.
   const had = new Set(cur.items.map((i) => i.id));
   const pack = loadPack(cur.domain);
@@ -219,6 +219,26 @@ export async function editModel(uid: string, actions: ModelAction[], actor: stri
   for (const it of r.model.items) if (!had.has(it.id)) withDefaults(it, r.model, { pack, now: new Date().toISOString().slice(0, 10), personaName, industry: false });
   await commit(uid, cur, r.model, { source, actor, reason });
   return { done: r.done, errors: r.errors };
+}
+
+/**
+ * The review deck: a person keeps industry defaults (confirmed, active, verified by them),
+ * sets them aside (deprecated), or undoes either. Each choice is an audited edit.
+ */
+export async function reviewItems(uid: string, decisions: { id: string; choice: "keep" | "drop" | "undo" }[], actor: string) {
+  const cur = await ensureModel(uid);
+  const at = new Date().toISOString().slice(0, 10);
+  const actions: ModelAction[] = [];
+  for (const { id, choice } of decisions) {
+    const it = cur.items.find((i) => i.id === id);
+    if (!it) continue;
+    if (choice === "keep") actions.push({ type: "update_item", id, patch: { status: "active", evidence: { ...it.evidence, verified: { by: actor, at } }, time: { ...it.time, lastVerified: at } } });
+    else if (choice === "drop") actions.push({ type: "set_status", id, status: "deprecated", reason: "Not used here (review deck)" });
+    // Dimensions merge key by key, so an explicit undefined clears the confirmation.
+    else actions.push({ type: "update_item", id, patch: { status: "draft", evidence: { verified: undefined }, time: { lastVerified: undefined } } });
+  }
+  if (!actions.length) throw new HttpError(400, "Nothing to review.");
+  return editModel(uid, actions, actor, "Reviewed in the review deck", "review");
 }
 
 export async function propose(uid: string, source: string, title: string, rationale: string, actions: ModelAction[]) {

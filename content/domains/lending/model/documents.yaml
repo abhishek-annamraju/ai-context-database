@@ -232,3 +232,77 @@
 - {id: doc.clawback_notice, name: Commission Clawback Notice, description: "Notice to an LO that commission will be recovered because of an early payoff, EPD or investor premium recapture.", sections: [Loan, Trigger event, Amount recovered, Recovery schedule, Plan reference], owner_role: branch_manager, criticality: low, areas: [branches, profitability], freshness_days: 30, synonyms: [chargeback notice]}
 - {id: doc.plan_revision_memo, name: Production Plan Revision Memo, description: "Memo documenting mid-year changes to branch or LO targets because of market shifts, staffing or territory changes.", sections: [Original targets, Revised targets, Reason for change, Effective period, Approval], owner_role: branch_manager, criticality: low, areas: [branches], freshness_days: 90, synonyms: [plan reforecast]}
 - {id: doc.branch_audit_report, name: Branch Compliance Audit Report, description: "On-site or remote review of a branch's licensing, advertising, file handling, privacy and RESPA practices.", sections: [Scope, Licensing, Advertising, Document security, RESPA practices, Findings and responses], owner_role: branch_manager, criticality: medium, areas: [branches], freshness_days: 365, synonyms: [branch review]}
+
+# Vendor procurement and contracts, with full section anatomies (sections as subclasses).
+- id: doc.vendor_rfp
+  name: Vendor request for proposal (RFP)
+  description: Issued to vendors (loan origination system, appraisal management company, credit reporting, document vendors) to select a provider; scored on capability, compliance and price.
+  owner_role: ops_lead
+  criticality: medium
+  areas: [pipeline, profitability]
+  freshness_days: 365
+  synonyms: [RFP, vendor RFP, request for proposal]
+  sections:
+    - {name: Introduction, purpose: "Who the lender is, why it is selecting a vendor and the RFP timeline.", contains: [issuer, timeline]}
+    - {name: Scope of services, purpose: "The services required, volumes (applications and funded loans per month) and channels covered.", contains: [services, volumes, channels], required: true}
+    - {name: Functional and technical requirements, purpose: "Required capabilities and integrations (LOS, pricing engine, MISMO data exchange).", contains: [requirements, integrations]}
+    - {name: Compliance and security requirements, purpose: "Regulatory and security obligations: TRID, ECOA, GLBA privacy, SOC 2 reports, vendor management oversight.", contains: [regulations, certifications], required: true}
+    - {name: Pricing proposal, purpose: "Per-loan, per-user or subscription pricing, implementation fees and volume tiers.", contains: [fee schedule, tiers], required: true}
+    - {name: Contract terms, purpose: "Key terms the award will include: SLAs, data ownership, termination and audit rights.", contains: [clauses, SLAs], required: true}
+    - {name: Submission and evaluation, purpose: "Response deadline, format and the weighted scoring used to choose.", contains: [deadline, criteria, weights]}
+- id: doc.vendor_msa
+  name: Vendor master services agreement
+  description: The governing contract with a third-party vendor; individual services are ordered under it by statement of work.
+  owner_role: finance_analyst
+  criticality: high
+  areas: [profitability]
+  freshness_days: 365
+  synonyms: [MSA, master agreement]
+  sections:
+    - {name: Parties and definitions, purpose: "Who is contracting and the defined terms used throughout.", contains: [parties, definitions], required: true}
+    - {name: Services and statements of work, purpose: "How services are ordered and changed through SOWs and change orders.", contains: [process, references]}
+    - {name: Fees and payment, purpose: "Fee structure, invoicing frequency and payment terms (e.g. net 30).", contains: [fees, payment terms], required: true}
+    - {name: Service levels, purpose: "Turn-time and uptime commitments and the credits owed when they are missed.", contains: [SLAs, credits]}
+    - {name: Data protection and confidentiality, purpose: "Handling of borrower nonpublic personal information under GLBA, breach notice and data return.", contains: [obligations, notice periods], required: true}
+    - {name: Term and termination, purpose: "Initial term, renewal and termination rights.", contains: [dates, clauses], required: true}
+    - {name: Signatures, purpose: "Authorised signatories for both parties.", contains: [names, signatures, dates], required: true}
+- id: doc.vendor_sow
+  name: Vendor statement of work
+  description: A specific engagement under the vendor MSA, such as an LOS implementation or a pricing engine integration.
+  owner_role: ops_lead
+  criticality: medium
+  areas: [pipeline]
+  freshness_days: 180
+  synonyms: [SOW]
+  sections:
+    - {name: Objectives, purpose: "What the engagement must achieve and how success is measured.", contains: [objectives, KPIs]}
+    - {name: Scope and deliverables, purpose: "Tasks, deliverables and what is out of scope.", contains: [tasks, deliverables, exclusions], required: true}
+    - {name: Timeline, purpose: "Milestones through go-live.", contains: [milestones, dates]}
+    - {name: Fees, purpose: "Fixed or time-and-materials fees for this SOW.", contains: [amounts], required: true}
+    - {name: Acceptance, purpose: "How deliverables are accepted and signed off.", contains: [criteria, sign-off], required: true}
+- id: doc.vendor_purchase_order
+  name: Vendor purchase order
+  description: Commits spend against an approved vendor contract; required before invoices can be paid.
+  owner_role: finance_analyst
+  criticality: medium
+  areas: [profitability]
+  freshness_days: 30
+  synonyms: [PO]
+  sections:
+    - {name: Header, purpose: "PO number, vendor, cost centre (branch or department) and dates.", contains: [identifiers, dates], required: true}
+    - {name: Line items, purpose: "What is bought, quantity, unit price and extended amount.", contains: [items, amounts], required: true}
+    - {name: Terms, purpose: "Payment terms and the contract the PO falls under.", contains: [payment terms, references]}
+    - {name: Approval, purpose: "Approver per the spending authority matrix.", contains: [names, thresholds], required: true}
+- id: doc.vendor_change_order
+  name: Vendor change order
+  description: Changes the scope, price or timeline of a vendor SOW, with approvals.
+  owner_role: finance_analyst
+  criticality: low
+  areas: [profitability]
+  freshness_days: 30
+  synonyms: [change request, amendment]
+  sections:
+    - {name: Reference, purpose: "The SOW and PO being changed.", contains: [identifiers], required: true}
+    - {name: Change description, purpose: "What changes and why.", contains: [narrative], required: true}
+    - {name: Cost and schedule impact, purpose: "Fee and timeline changes against the original SOW.", contains: [amounts, dates], required: true}
+    - {name: Approvals, purpose: "Sign-off by both parties.", contains: [names, signatures], required: true}

@@ -1,15 +1,17 @@
 "use client";
 /**
  * Step 2: the context model. A calm overview (six families, readiness, origins) over the full
- * model: collections, an item drawer with every dimension, relationships, versions, governance,
+ * model: collections, item profiles shaped by family, a model map, a review deck, relationships, versions, governance,
  * provenance, taxonomy, import/export, and review & approval. Wis proposes, people decide.
  */
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
 import { Collection } from "@/components/model/Collection";
-import { Governance, ImportExport, Provenance, Relationships, Review, Taxonomy, Versions } from "@/components/model/Details";
-import { ItemDrawer } from "@/components/model/ItemDrawer";
+import { Governance, ImportExport, Provenance, Review, Taxonomy, Versions } from "@/components/model/Details";
+import { ItemProfile } from "@/components/model/ItemProfile";
+import { ModelMap } from "@/components/model/ModelMap";
+import { ReviewDeck } from "@/components/model/ReviewDeck";
 import { Overview, Proposals } from "@/components/model/Overview";
 import { Ctx, type ModelCtx } from "@/components/model/shared";
 import { PageActions } from "@/components/PageActions";
@@ -41,11 +43,11 @@ function ModelStep() {
       if (v === null || v === undefined) next.delete(k);
       else next.set(k, v);
     }
-    if (to.view && to.view !== "collection" && to.view !== "relationships") next.delete("family");
+    if (to.view && !["collection", "relationships", "deck"].includes(to.view) && !("family" in to)) next.delete("family");
     if (to.view && to.view !== "collection") next.delete("origin");
     if (to.view === "overview") next.delete("view");
     const q = next.toString();
-    router.push(q ? `${path}?${q}` : path, { scroll: !("item" in to) });
+    router.push(q ? `${path}?${q}` : path, { scroll: true });
   }, [sp, router, path]);
 
   const act = useCallback(async (actions: ModelAction[], reason: string) => {
@@ -76,7 +78,7 @@ function ModelStep() {
   return (
     <Ctx.Provider value={ctx}>
       <PageActions>
-        {view === "overview"
+        {view === "overview" && !item
           ? <Link href="/steps/intent" className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-brand/25 bg-white px-3.5 text-sm font-medium text-ink hover:bg-brand-soft">← Back</Link>
           : <button onClick={() => go({ view: "overview", item: null })} className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-brand/25 bg-white px-3.5 text-sm font-medium text-ink hover:bg-brand-soft">← <span className="hidden sm:inline">&nbsp;Model overview</span><span className="sm:hidden">&nbsp;Overview</span></button>}
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
@@ -90,8 +92,8 @@ function ModelStep() {
 
       <header className="mb-6">
         <div className="text-xs font-semibold uppercase tracking-widest text-glow">Context model · Step 2 of 9</div>
-        <h1 className="mt-1 font-serif text-3xl font-semibold text-ink sm:text-4xl">{view === "overview" ? "Here's your context model." : "Context model"}</h1>
-        {view === "overview" && <p className="mt-2 max-w-3xl text-ink-soft">Wis has organized the knowledge your AI needs to understand your business. Review, refine, and approve the model before continuing.</p>}
+        <h1 className="mt-1 font-serif text-3xl font-semibold text-ink sm:text-4xl">{view === "overview" && !item ? "Here's your context model." : "Context model"}</h1>
+        {view === "overview" && !item && <p className="mt-2 max-w-3xl text-ink-soft">Wis has organized the knowledge your AI needs to understand your business. Review, refine, and approve the model before continuing.</p>}
         <p className="mt-2 text-sm text-ink-soft" aria-live="polite">
           {data.company} · {data.approved ? `Approved version ${data.approved}${pending ? `, ${pending} unapproved ${pending === 1 ? "change" : "changes"}` : ""}` : "Draft, not approved yet"}
           {notice && <span className="ml-2 font-medium text-tint-teal-ink">✓ {notice}</span>}
@@ -99,20 +101,21 @@ function ModelStep() {
         <ErrorNote error={actionError} />
       </header>
 
-      {view === "overview" && <Overview />}
-      {view === "collection" && <Collection family={family} origin={origin} />}
-      {view === "processes" && <Collection family="process" origin={null} />}
-      {view === "relationships" && <Relationships focus={family} />}
-      {view === "governance" && <Governance />}
-      {view === "provenance" && <Provenance />}
-      {view === "versions" && <Versions />}
-      {view === "taxonomy" && <Taxonomy />}
-      {view === "io" && <ImportExport />}
-      {view === "readiness" && <Review approving={false} />}
-      {view === "review" && <>{data.proposals.length > 0 && <div className="mb-6"><Proposals /></div>}<Review approving /></>}
-      {approvedClean && view === "review" && <p className="mt-6"><Link href="/steps/sources" className="font-medium text-brand-deep hover:underline">Continue to Step 3: Sources →</Link></p>}
-
-      {item && <ItemDrawer key={item} id={item} onClose={() => go({ item: null })} />}
+      {item ? <ItemProfile key={item} id={item} /> : <>
+        {view === "overview" && <Overview />}
+        {view === "collection" && <Collection family={family} origin={origin} />}
+        {view === "processes" && <Collection family="process" origin={null} />}
+        {view === "relationships" && <ModelMap focus={family} />}
+        {view === "deck" && <ReviewDeck family={family} />}
+        {view === "governance" && <Governance />}
+        {view === "provenance" && <Provenance />}
+        {view === "versions" && <Versions />}
+        {view === "taxonomy" && <Taxonomy />}
+        {view === "io" && <ImportExport />}
+        {view === "readiness" && <Review approving={false} />}
+        {view === "review" && <>{data.proposals.length > 0 && <div className="mb-6"><Proposals /></div>}<Review approving /></>}
+        {approvedClean && view === "review" && <p className="mt-6"><Link href="/steps/sources" className="font-medium text-brand-deep hover:underline">Continue to Step 3: Sources →</Link></p>}
+      </>}
     </Ctx.Provider>
   );
 }

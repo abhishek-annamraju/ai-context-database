@@ -2,17 +2,20 @@
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Button, ErrorNote, cx } from "@/components/ui";
-import { familyOf } from "@/lib/model/types";
+import { CARDS, familyOf } from "@/lib/model/types";
+import { Ring } from "./ReviewDeck";
 import { tintAt } from "@/lib/tints";
-import { SEV_TONE, useModel } from "./shared";
+import { FAMILY_HEX, SEV_TONE, isConfirmed, useModel } from "./shared";
 
 /** The calm entry point: what the model holds, what needs attention, and where it came from. */
 export function Overview() {
   const { view, go } = useModel();
   const r = view.readiness;
   const top = r.findings.find((f) => f.severity !== "info");
+  const cardItems = view.model.items.filter((i) => i.status !== "superseded" && (CARDS as readonly string[]).includes(i.family));
+  const total = cardItems.length, confirmed = cardItems.filter(isConfirmed).length;
+  const conf = (f: string) => cardItems.filter((i) => i.family === f && isConfirmed(i)).length;
   const more: { view: string; label: string; detail: string; icon: string }[] = [
-    { view: "relationships", label: "Relationships & dependencies", detail: `${view.model.links.length} relationships`, icon: "compass" },
     { view: "processes", label: "Processes & lifecycles", detail: `${view.model.items.filter((i) => i.family === "process").length} processes`, icon: "target" },
     { view: "governance", label: "Governance & ownership", detail: `${view.model.items.filter((i) => !i.owner && (i.required || i.criticality === "critical")).length} need an owner`, icon: "shield" },
     { view: "provenance", label: "Sources & provenance", detail: `${Object.keys(view.evidence).length} items with evidence`, icon: "file" },
@@ -38,6 +41,25 @@ export function Overview() {
 
       {view.proposals.length > 0 && <Proposals />}
 
+      <section aria-label="Make it yours" className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
+        <button onClick={() => go({ view: "deck", family: null })} className="group flex items-center gap-4 rounded-3xl bg-gradient-to-br from-brand to-tint-violet-solid p-5 text-left text-white shadow-lift transition-transform motion-safe:duration-150 hover:-translate-y-0.5">
+          <span className="text-white"><Ring value={confirmed} total={total} size={72} label={`${confirmed} of ${total} confirmed`} /></span>
+          <span className="min-w-0">
+            <span className="block text-xs font-semibold uppercase tracking-widest text-white/85">Review deck</span>
+            <span className="mt-0.5 block font-serif text-xl font-semibold">{confirmed ? `${confirmed} of ${total} confirmed. Keep going` : "Make the industry defaults yours"}</span>
+            <span className="mt-1 block text-sm text-white/90">One card at a time: keep, tweak or set aside. <span className="font-semibold group-hover:underline">Start →</span></span>
+          </span>
+        </button>
+        <button onClick={() => go({ view: "relationships", family: null })} className="group flex items-center gap-4 rounded-3xl border-2 border-tint-cyan-line bg-tint-cyan-soft p-5 text-left shadow-card transition-transform motion-safe:duration-150 hover:-translate-y-0.5">
+          <MiniMap />
+          <span className="min-w-0">
+            <span className="block text-xs font-semibold uppercase tracking-widest text-tint-cyan-ink">Model map</span>
+            <span className="mt-0.5 block font-serif text-xl font-semibold text-ink">{view.model.links.length} relationships</span>
+            <span className="mt-1 block text-sm text-ink">See how terms, documents, data and rules connect. <span className="font-semibold text-tint-cyan-ink group-hover:underline">Explore →</span></span>
+          </span>
+        </button>
+      </section>
+
       <section aria-labelledby="cards-h">
         <h2 id="cards-h" className="sr-only">What the model holds</h2>
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -57,7 +79,10 @@ export function Overview() {
                     {c.examples.map((e) => <span key={e} className="rounded-full bg-white/80 px-2.5 py-1 text-xs font-medium text-ink">{e}</span>)}
                   </span>
                   <span className="mt-auto flex items-center justify-between gap-2 pt-4 text-sm">
-                    <span className={cx("font-semibold", t.ink)}>{c.count} {c.count === 1 ? familyOf(c.family).singular.toLowerCase() : "items"}{c.attention ? <span className="ml-2 font-medium text-bad">· {c.attention} need attention</span> : null}</span>
+                    <span className={cx("flex items-center gap-2 font-semibold", t.ink)}>
+                      <Ring value={conf(c.family)} total={c.count} size={28} label={`${conf(c.family)} of ${c.count} confirmed`} />
+                      <span>{c.count} {c.count === 1 ? familyOf(c.family).singular.toLowerCase() : "items"}<span className="block text-xs font-medium">{conf(c.family)} confirmed{c.attention ? <span className="text-bad"> · {c.attention} need attention</span> : null}</span></span>
+                    </span>
                     <span className={cx("font-medium group-hover:underline", t.ink)}>Open →</span>
                   </span>
                 </button>
@@ -145,5 +170,16 @@ export function Proposals() {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** A tiny static picture of the model: six family dots and the links between them. */
+function MiniMap() {
+  const pts = CARDS.map((f, i) => ({ f, x: 40 + 30 * Math.cos((i / CARDS.length) * Math.PI * 2), y: 40 + 30 * Math.sin((i / CARDS.length) * Math.PI * 2) }));
+  return (
+    <svg width="80" height="80" viewBox="0 0 80 80" aria-hidden className="shrink-0">
+      {pts.map((a, i) => pts.slice(i + 1).map((b) => <line key={`${a.f}${b.f}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#A9E3F5" strokeWidth={1.2} />))}
+      {pts.map((p) => <circle key={p.f} cx={p.x} cy={p.y} r={7} fill={FAMILY_HEX(p.f).solid} />)}
+    </svg>
   );
 }

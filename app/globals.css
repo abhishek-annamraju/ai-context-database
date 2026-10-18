@@ -42,8 +42,17 @@ body {
 }
 .animate-stage-in { animation: stage-in 220ms ease-out both; }
 
+/* Review deck: a kept card slides right, a set-aside card slides left (Level 2, 220ms). */
+@keyframes deck-keep { to { opacity: 0; transform: translateX(48px) rotate(3deg); } }
+@keyframes deck-drop { to { opacity: 0; transform: translateX(-48px) rotate(-3deg); } }
+.animate-deck-keep { animation: deck-keep 220ms ease-in both; }
+.animate-deck-drop { animation: deck-drop 220ms ease-in both; }
+/* A milestone (10 confirmed, a family done) pops once (Level 4, 420ms). */
+@keyframes milestone { 0% { opacity: 0; transform: scale(0.92); } 60% { opacity: 1; transform: scale(1.03); } 100% { transform: none; } }
+.animate-milestone { animation: milestone 420ms ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
   .glow-pulse { animation: none; }
-  .animate-stage-in { animation: none; }
+  .animate-stage-in, .animate-deck-keep, .animate-deck-drop, .animate-milestone { animation: none; }
   * { transition-duration: 0ms !important; }
 }

@@ -9,6 +9,7 @@ import { classifyDocument, itemEvidence } from "@/lib/model/evidence";
 import { diffModels, exportModel, parseImport } from "@/lib/model/io";
 import { readiness } from "@/lib/model/readiness";
 import { draftModel } from "@/lib/model/seed";
+import { sectionsOf } from "@/lib/model/sections";
 import * as M from "@/lib/model/service";
 import { CARDS, missingRequired, type ContextModel } from "@/lib/model/types";
 import * as S from "@/lib/services";
@@ -41,21 +42,38 @@ describe("seeding from the domain and Step 1 (not from documents)", () => {
     });
   }
   for (const domain of ["drilling", "lending", "sales"]) {
-    it(`${domain}: starts complete, with 200+ industry items per card and every dimension filled by default`, () => {
+    it(`${domain}: starts complete, with 200+ industry items per card, each family filled with its own defaults`, () => {
       const m = seed(domain);
       for (const f of CARDS) expect(m.items.filter((i) => i.family === f).length, f).toBeGreaterThanOrEqual(200);
       const ids = m.items.map((i) => i.id);
       expect(new Set(ids).size).toBe(ids.length);
       for (const it of m.items) {
         expect(missingRequired(it), it.id).toEqual([]);
-        expect(it.meaning?.definition && it.description && it.owner && it.label, it.id).toBeTruthy();
-        expect(it.meaning?.examples?.length && it.meaning?.synonyms?.length && it.meaning?.assumptions?.length, it.id).toBeTruthy();
-        expect(it.scope?.roles?.length && it.scope?.conditions?.length && it.scope?.defaultScope, it.id).toBeTruthy();
-        expect(it.importance?.risk && it.importance?.frequency && it.importance?.impact?.length, it.id).toBeTruthy();
-        expect(it.time?.validFrom && it.time?.reviewEveryDays && it.time?.changeFrequency, it.id).toBeTruthy();
-        expect(it.usage?.searchTerms?.length && it.usage?.applyWhen?.length && it.usage?.answerFormat, it.id).toBeTruthy();
-        expect(it.learning?.reviewTriggers?.length && it.evidence?.gaps?.length, it.id).toBeTruthy();
+        expect(it.owner && it.label && (it.family === "concept" ? it.meaning?.definition : it.description), it.id).toBeTruthy();
+        expect(it.importance?.risk && it.time?.reviewEveryDays && it.usage?.searchTerms?.length && it.usage?.answerFormat, it.id).toBeTruthy();
+        // Each family has its own shape: no shared filler.
+        expect(it.scope?.products ?? it.scope?.locations ?? it.evidence?.gaps, it.id).toBeUndefined();
+        if (it.family !== "concept" && !it.ambiguity) expect(it.meaning?.definition ?? it.meaning?.literal ?? it.meaning?.examples, it.id).toBeUndefined();
+        if (it.family === "concept") expect(it.meaning?.synonyms?.length && it.meaning?.examples?.length && it.meaning?.misunderstandings?.length, it.id).toBeTruthy();
+        if (it.family === "field" || it.family === "entity" || it.family === "document_class") expect(it.scope, it.id).toBeUndefined();
+        if (it.family === "document_class") {
+          const secs = sectionsOf(it);
+          expect(secs.length, it.id).toBeGreaterThanOrEqual(1);
+          expect(secs.every((x) => x.purpose && x.contains.length && x.id.startsWith(`${it.id}#`)), it.id).toBe(true);
+        }
       }
+      const rfq = (m.items.find((i) => i.family === "document_class" && /\bRFQ\b/.test(i.name)) ?? m.items.find((i) => i.family === "document_class" && /\bRFP\)/.test(i.name)))!;
+      expect(rfq, "an RFQ document class").toBeTruthy();
+      expect(sectionsOf(rfq).map((x) => x.name).join(" | ")).toMatch(/Scope .*(Commercial terms|Pricing).*(Terms and conditions|Contract terms)/);
+      expect(sectionsOf(rfq).filter((x) => x.required).length).toBeGreaterThanOrEqual(3);
+      // Relationships the content implies, valid and capped.
+      expect(m.links.every((l) => ids.includes(l.src) && ids.includes(l.dst))).toBe(true);
+      const defines = m.links.filter((l) => l.kind === "defines");
+      expect(defines.length).toBeGreaterThan(50);
+      const perTarget = new Map<string, number>();
+      for (const l of defines) perTarget.set(l.dst, (perTarget.get(l.dst) ?? 0) + 1);
+      expect(Math.max(...perTarget.values())).toBeLessThanOrEqual(3);
+      expect(m.links.some((l) => l.kind === "states")).toBe(true);
       // Defaults don't make readiness noisy: no missing definitions or owners anywhere.
       const r = readiness(m, { questions: [], evidence: {}, extracted: false, now: "2024-10-01" });
       expect(r.findings.filter((f) => f.kind === "missing_definition" || f.kind === "missing_owner" || f.kind === "undefined_dependency")).toEqual([]);
@@ -164,6 +182,25 @@ describe("readiness, evidence, diff and import", () => {
 });
 
 describe("the model in a workspace", () => {
+  it("the review deck keeps, sets aside and undoes industry defaults, each choice audited", async () => {
+    const uid = await newUser("member");
+    await S.saveProfile(uid, stepOne("drilling").st);
+    const m = await M.ensureModel(uid);
+    const [a, b] = m.items.filter((i) => i.family === "metric" && i.status === "draft").map((i) => i.id);
+    await M.reviewItems(uid, [{ id: a, choice: "keep" }, { id: b, choice: "drop" }], "Ana");
+    let cur = (await M.loadModel(uid))!;
+    const kept = cur.items.find((i) => i.id === a)!;
+    expect(kept.status).toBe("active");
+    expect(kept.evidence?.verified?.by).toBe("Ana");
+    expect(cur.items.find((i) => i.id === b)!.status).toBe("deprecated");
+    expect((await M.itemHistory(uid, a))[0].source).toBe("review");
+    await M.reviewItems(uid, [{ id: a, choice: "undo" }, { id: b, choice: "undo" }], "Ana");
+    cur = (await M.loadModel(uid))!;
+    expect(cur.items.find((i) => i.id === a)!.evidence?.verified).toBeUndefined();
+    expect(cur.items.find((i) => i.id === a)!.status).toBe("draft");
+    expect(cur.items.find((i) => i.id === b)!.status).toBe("draft");
+    await expect(M.reviewItems(uid, [{ id: "metric.nope", choice: "keep" }], "Ana")).rejects.toThrow(/Nothing to review/);
+  });
   it("seeds on first use, audits edits, proposals apply only when accepted, approval needs blockers fixed and warnings acknowledged", async () => {
     const uid = await newUser("member");
     const { st } = stepOne("drilling");

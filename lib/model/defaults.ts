@@ -26,6 +26,8 @@ const words = (s: string) => s.replace(/[_/&()-]+/g, " ").split(/\s+/).filter(Bo
 const MINOR = new Set(["of", "and", "the", "per", "to", "for", "in", "on", "by", "at", "vs", "a", "an", "or", "with"]);
 /** Initials of a multi-word name (Cost per foot -> CPF), when it has two to five significant words. */
 const acronym = (name: string) => {
+  const given = name.match(/\(([A-Z][A-Za-z&]{1,7})\)/);
+  if (given) return given[1];
   const w = words(name).filter((x) => !MINOR.has(x.toLowerCase()) && /^[a-z]/i.test(x));
   return w.length >= 2 && w.length <= 5 ? w.map((x) => x[0].toUpperCase()).join("") : undefined;
 };
@@ -37,6 +39,17 @@ const RISK: Record<Criticality, string> = {
   low: "Background context; errors have limited impact.",
 };
 
+const INDEX = new WeakMap<ContextModel, { byId: Map<string, ContextItem>; links: Map<string, ContextModel["links"]> }>();
+function indexOf(model: ContextModel) {
+  let ix = INDEX.get(model);
+  if (!ix) {
+    ix = { byId: new Map(model.items.map((i) => [i.id, i])), links: new Map() };
+    for (const l of model.links) for (const id of [l.src, l.dst]) (ix.links.get(id) ?? ix.links.set(id, []).get(id)!).push(l);
+    INDEX.set(model, ix);
+  }
+  return ix;
+}
+
 export function withDefaults(it: ContextItem, model: ContextModel, { pack, now, personaName, industry = true }: Ctx): ContextItem {
   const fam = familyOf(it.family);
   const name = it.name;
@@ -45,8 +58,9 @@ export function withDefaults(it: ContextItem, model: ContextModel, { pack, now, 
   const sd = (pack.subdomains ?? []).find((s) => s.id === it.classification?.topic || it.importance?.areas?.includes(s.id))
     ?? (pack.subdomains ?? []).find((s) => s.terms.some((t) => [name, it.label, ...(it.meaning?.synonyms ?? [])].some((x) => x && x.toLowerCase().includes(t.toLowerCase()))));
   const topicLabel = sd?.label ?? pack.name;
-  const byId = (id: string) => model.items.find((i) => i.id === id);
-  const linked = model.links.filter((l) => l.src === it.id || l.dst === it.id).map((l) => byId(l.src === it.id ? l.dst : l.src)).filter((x): x is ContextItem => !!x);
+  const ix = indexOf(model);
+  const byId = (id: string) => ix.byId.get(id);
+  const linked = (ix.links.get(it.id) ?? []).map((l) => byId(l.src === it.id ? l.dst : l.src)).filter((x): x is ContextItem => !!x);
   const linkedNames = uniq(linked.map((x) => x.name)).slice(0, 6);
   const entities = uniq([
     ...linked.filter((x) => x.family === "entity").map((x) => x.name),
@@ -76,10 +90,10 @@ export function withDefaults(it: ContextItem, model: ContextModel, { pack, now, 
     } as Record<string, string | undefined>)[it.family]
     ?? `${name}, as the term is used in ${lower(pack.name)}${sd ? ` (${lower(sd.label)})` : ""}.`;
   it.meaning ??= {};
-  if (industry || it.meaning.definition || it.description || it.family !== "concept") {
-    fill(it.meaning, "definition", definition);
-    fill(it, "description", definition);
-  }
+  // One primary text per family, not the same sentence in three places.
+  if (it.family === "concept") {
+    if (industry || it.meaning.definition || it.description) fill(it.meaning, "definition", definition);
+  } else fill(it, "description", definition);
   fill(it, "label", it.family === "field" ? name.replace(/_/g, " ") : name);
   const ownerRole = sd?.personas[0] ?? pack.personas[0]?.id;
   fill(it, "owner", it.family === "role" ? name : personaName(ownerRole));
@@ -158,39 +172,34 @@ export function withDefaults(it: ContextItem, model: ContextModel, { pack, now, 
     },
   };
   const ft = famText[it.family] ?? famText.concept;
+  // Each family gets the meaning facets that fit it; nothing generic is repeated everywhere.
   fill(m, "synonyms", ft.syn);
-  fill(m, "abbreviations", it.family === "field" ? undefined : uniq([acronym(name)]));
-  fill(m, "literal", ft.literal);
-  fill(m, "intended", m.definition);
-  fill(m, "examples", ft.examples);
-  fill(m, "counterexamples", ft.counter);
-  fill(m, "assumptions", ft.assume);
-  fill(m, "misunderstandings", ft.misread);
-  fill(m, "related", linkedNames);
+  if (it.family === "concept") {
+    fill(m, "abbreviations", uniq([acronym(name)]));
+    fill(m, "examples", ft.examples);
+    fill(m, "counterexamples", ft.counter);
+    fill(m, "misunderstandings", ft.misread);
+    fill(m, "related", linkedNames);
+  }
+  if (it.family === "metric" || it.family === "rule") {
+    fill(m, "assumptions", ft.assume);
+    fill(m, "misunderstandings", ft.misread);
+  }
+  if (it.family === "metric" || it.family === "document_class") fill(m, "abbreviations", uniq([acronym(name)]));
 
-  // D. scope
-  const roles = uniq([it.owner, ...(sd?.personas ?? []).map((p) => personaName(p))]);
-  it.scope ??= {};
-  const sc = it.scope;
-  fill(sc, "teams", uniq(roles.map((r) => r.replace(/ (Analyst|Manager|Lead|Engineer|Leader)$/, "")).map((r) => `${r} team`)));
-  fill(sc, "roles", roles);
-  fill(sc, "locations", ["All sites and regions"]);
-  fill(sc, "products", ["All"]);
-  fill(sc, "entities", entities);
-  fill(sc, "workflows", [topicLabel]);
-  fill(sc, "conditions", [({
-    concept: "Unless a team-specific meaning is recorded",
-    document_class: "The latest approved revision",
-    entity: "Active and historical records",
-    field: `Whenever ${name} is present in a source`,
-    rule: "Whenever the data it governs is used in an answer",
-    metric: grain ? `Calculated per ${grain}` : "Calculated for the period asked about",
-    process: "Every record of this kind",
-    role: "Within the role's authority",
-  } as Record<string, string>)[it.family] ?? "Always"]);
-  fill(sc, "exclusions", ["Test, training and sandbox records"]);
-  fill(sc, "effectiveFrom", now);
-  fill(sc, "defaultScope", "Company-wide");
+  // D. scope: only where it changes how the item is read (terms, rules, metrics).
+  if (["concept", "rule", "metric"].includes(it.family)) {
+    const roles = uniq([it.owner, ...(sd?.personas ?? []).map((p) => personaName(p))]);
+    it.scope ??= {};
+    fill(it.scope, "roles", roles);
+    fill(it.scope, "entities", entities);
+    fill(it.scope, "conditions", [({
+      concept: "Unless a team-specific meaning is recorded",
+      rule: "Whenever the data it governs is used in an answer",
+      metric: grain ? `Calculated per ${grain}` : "Calculated for the period asked about",
+    } as Record<string, string>)[it.family]]);
+    fill(it.scope, "defaultScope", "Company-wide");
+  }
 
   // E. importance
   it.importance ??= {};
@@ -201,10 +210,6 @@ export function withDefaults(it: ContextItem, model: ContextModel, { pack, now, 
   fill(imp, "frequency", it.family === "document_class" ? (fresh && fresh <= 1 ? "daily" : fresh && fresh <= 7 ? "weekly" : fresh && fresh <= 31 ? "monthly" : "rare") : ({ field: "daily", entity: "daily", metric: "weekly", concept: "weekly", rule: "monthly", process: "weekly", role: "monthly" } as const)[it.family as "field"] ?? "monthly");
   fill(imp, "impact", uniq([topicLabel, ({ concept: "How questions are interpreted", document_class: "Which source is the authority", entity: "Joins, counts and identity", field: "Data quality and units", rule: "Consistency and compliance", metric: "Reports and KPIs", process: "Status and workflow questions", role: "Ownership and approvals" } as Record<string, string>)[it.family]]));
   fill(imp, "areas", sd ? [sd.id] : undefined);
-
-  // F. evidence (only the gap: real evidence is joined in at read time)
-  it.evidence ??= {};
-  fill(it.evidence, "gaps", [industry ? "No company document states it yet: this is the industry default until your sources confirm or refine it." : "No source states it yet: add one, or mark it verified by a person."]);
 
   // G. time
   it.time ??= {};
@@ -228,28 +233,7 @@ export function withDefaults(it: ContextItem, model: ContextModel, { pack, now, 
   const u = it.usage;
   u.searchTerms = uniq([...(u.searchTerms ?? []), lname, ...(m.synonyms ?? []), ...(m.abbreviations ?? [])]);
   fill(u, "retrieveWith", [...linkedNames]);
-  fill(u, "applyWhen", [`The question mentions ${it.family === "field" ? name.replace(/_/g, " ") : lname} or one of its synonyms`, ...(it.family === "rule" ? ["The answer uses the data it governs"] : it.family === "metric" ? ["The question asks how much, how fast or how well"] : [])]);
-  fill(u, "ignoreWhen", [({
-    concept: "The word is used in its everyday sense, not as the business term",
-    document_class: "The question is about live data, not what a document says",
-    entity: "The question is about another kind of record with a similar name",
-    field: "The question is about another entity that has a similarly named field",
-    rule: "A documented exception for this team or case applies",
-    metric: "The question asks for the underlying records rather than the measure",
-    process: "The question is about a different workflow",
-    role: "The question doesn't depend on who is asking",
-  } as Record<string, string>)[it.family] ?? "It isn't relevant to the question"]);
-  fill(u, "clarifyWhen", [({
-    concept: "It isn't clear which team's meaning applies",
-    document_class: "More than one revision could apply",
-    entity: "Two records share the same display name",
-    field: "The unit isn't stated and alternatives exist",
-    rule: "It isn't clear whether an exception applies",
-    metric: "The period or grain isn't stated",
-    process: "It isn't clear which stage the question means",
-    role: "It isn't clear who is asking",
-  } as Record<string, string>)[it.family] ?? "The question is ambiguous"]);
-  fill(u, "abstainWhen", ["No source in this workspace states a value for it"]);
+  if (it.family === "concept" || it.family === "metric") fill(u, "clarifyWhen", [it.family === "concept" ? "It isn't clear which team's meaning applies" : "The period or grain isn't stated"]);
   fill(u, "answerFormat", ({
     concept: "Use the agreed meaning and say which one when more than one exists.",
     document_class: "Cite the document, section and revision date.",
@@ -264,7 +248,13 @@ export function withDefaults(it: ContextItem, model: ContextModel, { pack, now, 
 
   // J. learning
   it.learning ??= {};
-  fill(it.learning, "reviewTriggers", ["A new document defines or uses it differently", "A correction in Step 8 touches it", "The industry standard or a regulation changes"]);
   if (["concept", "rule", "metric"].includes(it.family)) fill(it.learning, "openQuestions", [`Does your company use the industry ${fam.singular.toLowerCase()} as it stands, or with its own qualifications?`]);
+  // Drop empty lists and empty dimensions, so a profile shows only what the item has.
+  for (const k of ["meaning", "scope", "importance", "evidence", "time", "usage", "learning", "classification"] as const) {
+    const o = it[k] as Record<string, unknown> | undefined;
+    if (!o) continue;
+    for (const [kk, v] of Object.entries(o)) if (v === undefined || (Array.isArray(v) && !v.length)) delete o[kk];
+    if (!Object.keys(o).length) delete it[k];
+  }
   return it;
 }

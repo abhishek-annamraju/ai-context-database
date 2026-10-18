@@ -123,7 +123,7 @@ export interface ContextItem {
 
 export const LINK_KINDS = [
   "defines", "qualifies", "overrides", "applies_to", "derives_from", "conflicts_with",
-  "supersedes", "related_to", "broader", "narrower", "part_of", "co_used",
+  "supersedes", "related_to", "broader", "narrower", "part_of", "co_used", "states",
 ] as const;
 export type ModelLinkKind = (typeof LINK_KINDS)[number];
 // H. relationships and dependencies

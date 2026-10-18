@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, ErrorNote, Spinner, cx } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import type { ModelDiff } from "@/lib/model/io";
 import { FAMILIES, LINK_KINDS, familyOf } from "@/lib/model/types";
 import { tintAt } from "@/lib/tints";
-import { Empty, Field, FamilyIcon, ItemRow, ORIGIN_LABEL, Pill, SEV_TONE, Select, itemById, nameOf, useModel } from "./shared";
+import { Empty, Field, FamilyIcon, ItemRow, ORIGIN_LABEL, Pill, SEV_TONE, Select, nameOf, useModel } from "./shared";
 
 function Head({ title, intro }: { title: string; intro: string }) {
   return (
@@ -115,62 +115,6 @@ export function Review({ approving }: { approving: boolean }) {
           )}
         </section>
       )}
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ relationships
-const KIND_COLOR: Record<string, string> = { derives_from: "#4F46E5", applies_to: "#0E9ACB", part_of: "#0F9B78", supersedes: "#64708B", narrower: "#7C4DFF", broader: "#7C4DFF", conflicts_with: "#E0457A", related_to: "#D97F00" };
-export function Relationships({ focus }: { focus: string | null }) {
-  const { view, go } = useModel();
-  const linked = useMemo(() => [...new Set(view.model.links.flatMap((l) => [l.src, l.dst]))], [view]);
-  const [center, setCenter] = useState(focus && itemById(view, focus) ? focus : linked[0] ?? "");
-  const [kind, setKind] = useState("all");
-  const ls = view.model.links.filter((l) => (l.src === center || l.dst === center) && (kind === "all" || l.kind === kind));
-  const nbrs = ls.map((l) => ({ id: l.src === center ? l.dst : l.src, l, out: l.src === center }));
-  const W = 640, H = 420, R = 160;
-  const chain = (id: string, depth = 0, seen = new Set<string>()): string[] => (depth > 4 || seen.has(id) ? [] : (seen.add(id), view.model.links.filter((l) => l.src === id && l.kind === "derives_from").flatMap((l) => [l.dst, ...chain(l.dst, depth + 1, seen)])));
-  const deps = center ? [...new Set(chain(center))] : [];
-  return (
-    <div>
-      <Head title="Relationships & dependencies" intro="Pick an item to see what it defines, depends on, applies to or replaces. Click a neighbour to move to it." />
-      <div className="mb-4 grid gap-3 sm:grid-cols-[2fr_1fr]">
-        <Select label="Item" value={center} onChange={setCenter} options={linked.map((id) => ({ value: id, label: `${nameOf(view, id)} (${familyOf(itemById(view, id)?.family ?? "").singular})` }))} />
-        <Select label="Relationship" value={kind} onChange={setKind} options={[{ value: "all", label: "All kinds" }, ...LINK_KINDS.map((k) => ({ value: k, label: k.replace(/_/g, " ") }))]} />
-      </div>
-      {center ? (
-        <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
-          <figure className="rounded-2xl border border-paper-line bg-white p-3 shadow-card">
-            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${nameOf(view, center)} and its ${nbrs.length} related items`} className="h-auto w-full">
-              {nbrs.map((n, i) => {
-                const a = (i / Math.max(1, nbrs.length)) * Math.PI * 2 - Math.PI / 2;
-                const x = W / 2 + R * Math.cos(a), y = H / 2 + R * 0.85 * Math.sin(a);
-                const c = KIND_COLOR[n.l.kind] ?? "#64708B";
-                return (
-                  <g key={`${n.id}${n.l.kind}`}>
-                    <line x1={W / 2} y1={H / 2} x2={x} y2={y} stroke={c} strokeWidth={2} strokeDasharray={n.out ? undefined : "5 4"} />
-                    <text x={(W / 2 + x) / 2} y={(H / 2 + y) / 2 - 4} textAnchor="middle" fontSize="11" fill={c}>{n.l.kind.replace(/_/g, " ")}</text>
-                    <g role="button" tabIndex={0} aria-label={`Go to ${nameOf(view, n.id)}`} onClick={() => setCenter(n.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setCenter(n.id)} className="cursor-pointer">
-                      <rect x={x - 70} y={y - 16} width={140} height={32} rx={10} fill="#fff" stroke={c} strokeWidth={1.5} />
-                      <text x={x} y={y + 4} textAnchor="middle" fontSize="12" fill="#171A35">{nameOf(view, n.id).slice(0, 20)}</text>
-                    </g>
-                  </g>
-                );
-              })}
-              <rect x={W / 2 - 85} y={H / 2 - 20} width={170} height={40} rx={12} fill="#4F46E5" />
-              <text x={W / 2} y={H / 2 + 5} textAnchor="middle" fontSize="13" fontWeight="600" fill="#fff">{nameOf(view, center).slice(0, 24)}</text>
-            </svg>
-            <figcaption className="mt-1 text-xs text-ink-soft">Solid lines go out from the centre item; dashed lines point into it.</figcaption>
-          </figure>
-          <div className="space-y-4">
-            <Button variant="secondary" onClick={() => go({ item: center })}>Open {nameOf(view, center)}</Button>
-            <ul className="space-y-1.5 text-sm">
-              {nbrs.map((n) => <li key={`${n.id}${n.l.kind}`} className="text-ink">{n.out ? <>→ <strong>{n.l.kind.replace(/_/g, " ")}</strong> {nameOf(view, n.id)}</> : <>{nameOf(view, n.id)} <strong>{n.l.kind.replace(/_/g, " ")}</strong> →</>}</li>)}
-            </ul>
-            {deps.length > 0 && <div><div className="text-sm font-semibold text-ink">Everything it&apos;s derived from</div><p className="text-sm text-ink">{deps.map((d) => nameOf(view, d)).join(" · ")}</p></div>}
-          </div>
-        </div>
-      ) : <Empty>No relationships yet.</Empty>}
     </div>
   );
 }

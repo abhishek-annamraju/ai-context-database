@@ -1,6 +1,6 @@
 // Usage: start the app on :3100 (scripts/serve.sh), then `node scripts/contrast-check.mjs`. Needs Playwright Chromium.
 // Measures every text element in Step 1 against the actual pixels behind it (text hidden), per industry and width.
-// `node scripts/contrast-check.mjs --model` checks Step 2 (overview, a collection, the item drawer, review) instead.
+// `node scripts/contrast-check.mjs --model` checks Step 2 (overview, a collection, review, item profiles, the deck and the map) instead.
 import { chromium } from "playwright";
 import sharp from "sharp";
 const b = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
@@ -57,11 +57,14 @@ if (process.argv.includes("--model")) {
       await p.goto(base + path); await p.waitForTimeout(1200);
       await check(p, `${w} ${label}`, scope);
     }
-    await p.goto(base + "/steps/model?item=term.downtime"); await p.waitForTimeout(1200);
-    for (const tab of ["Overview", "Meanings", "Evidence", "History"]) {
-      await p.getByRole("dialog").getByRole("tab", { name: tab }).click(); await p.waitForTimeout(400);
-      await check(p, `${w} drawer ${tab}`, "[role=dialog] *");
+    for (const [path, label] of [["/steps/model?view=deck&family=metric", "deck"], ["/steps/model?view=relationships", "map"], ["/steps/model?item=doc.request_for_quotation", "document profile"], ["/steps/model?item=entity.wellbore", "entity profile"], ["/steps/model?item=metric.cost_per_foot", "metric profile"], ["/steps/model?item=rule.report_day", "rule profile"], ["/steps/model?item=field.measured_depth_ft", "field profile"]]) {
+      await p.goto(base + path); await p.waitForTimeout(1200);
+      await check(p, `${w} ${label}`, "main *");
     }
+    await p.goto(base + "/steps/model?item=term.downtime"); await p.waitForTimeout(1200);
+    for (const more of ["How the AI uses it", "Trust & freshness", "Activity & origin"]) await p.getByText(more, { exact: true }).click();
+    await p.waitForTimeout(600);
+    await check(p, `${w} concept profile (all sections open)`, "main *");
   }
   console.log(`checked ${count} text elements; worst ratio vs requirement: ${worst.toFixed(2)}`);
   await b.close();

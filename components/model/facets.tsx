@@ -1,205 +1,22 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Button, ErrorNote, Spinner, Tabs, cx } from "@/components/ui";
+import { Button, Spinner, cx } from "@/components/ui";
 import { api } from "@/lib/client/api";
-import { LINK_KINDS, familyOf, missingRequired, type Alternative, type ContextItem, type ModelLinkKind } from "@/lib/model/types";
-import { Empty, Field, FamilyIcon, ListField, ORIGIN_LABEL, Pill, SEV_TONE, STATUS_TONE, Select, attentionFor, itemById, nameOf, useModel } from "./shared";
+import { LINK_KINDS, familyOf, type Alternative, type ContextItem, type ModelLinkKind } from "@/lib/model/types";
+import { Empty, Field, ListField, Pill, SEV_TONE, Select, nameOf, useModel } from "./shared";
 
-const TABS = [
-  { id: "overview", label: "Overview" }, { id: "alternatives", label: "Meanings" }, { id: "scope", label: "Scope & importance" }, { id: "evidence", label: "Evidence" },
-  { id: "time", label: "Time" }, { id: "relationships", label: "Relationships" }, { id: "usage", label: "Usage" }, { id: "history", label: "History" },
-];
-type Draft = ContextItem;
+/**
+ * Editors for the dimensions every item can carry (meanings, scope, evidence, time,
+ * relationships, usage, history). The item profile shows them as progressive sections.
+ */
+export type Draft = ContextItem;
 
-/** One item, every dimension: read it, edit it, see where it came from and what changed. */
-export function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
-  const { view, act } = useModel();
-  const item = itemById(view, id);
-  const [tab, setTab] = useState("overview");
-  const [d, setD] = useState<Draft | null>(item ? structuredClone(item) : null);
-  const [error, setError] = useState<unknown>(null);
-  const [saved, setSaved] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const panel = useRef<HTMLDivElement>(null);
-  const back = useRef<Element | null>(null);
+export type SetIn = <K extends keyof Draft>(k: K, patch: Partial<NonNullable<Draft[K]>>) => void;
+export type Run = (fn: () => Promise<string[]>) => Promise<void>;
 
-  useEffect(() => setD(item ? structuredClone(item) : null), [item]);
-  useEffect(() => {
-    back.current = document.activeElement;
-    panel.current?.focus();
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", esc);
-    return () => {
-      window.removeEventListener("keydown", esc);
-      (back.current as HTMLElement | null)?.focus?.();
-    };
-  }, [onClose]);
-
-  const dirty = useMemo(() => !!item && !!d && JSON.stringify(item) !== JSON.stringify(d), [item, d]);
-  if (!item || !d) return null;
-  const set = (patch: Partial<Draft>) => setD({ ...d, ...patch });
-  const setIn = <K extends keyof Draft>(k: K, patch: Partial<NonNullable<Draft[K]>>) => setD({ ...d, [k]: { ...((d[k] as object) ?? {}), ...patch } });
-  const run = async (fn: () => Promise<string[]>) => {
-    setBusy(true), setError(null), setSaved(null);
-    try {
-      const done = await fn();
-      setSaved(done.join(". ") || "Saved");
-    } catch (e) {
-      setError(e);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const save = () => run(() => {
-    const patch: Partial<ContextItem> = {};
-    for (const k of Object.keys(d) as (keyof ContextItem)[]) if (JSON.stringify(d[k]) !== JSON.stringify(item[k])) (patch as Record<string, unknown>)[k] = d[k];
-    return act([{ type: "update_item", id: item.id, patch }], `Edited ${TABS.find((t) => t.id === tab)?.label.toLowerCase()}`);
-  });
-  const fam = familyOf(item.family);
-  const att = attentionFor(view, item.id);
-
-  return (
-    <div className="fixed inset-0 z-40 flex justify-end" role="presentation">
-      <div className="absolute inset-0 bg-ink/40" onClick={onClose} aria-hidden />
-      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="item-title" className="relative flex h-full w-full max-w-[760px] flex-col bg-paper shadow-lift outline-none">
-        <header className="flex items-start gap-3 border-b border-paper-line bg-white px-5 py-4">
-          <FamilyIcon family={item.family} size="lg" />
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{fam.singular}{item.subtype ? ` · ${item.subtype}` : ""}</div>
-            <h2 id="item-title" className="font-serif text-2xl font-semibold leading-tight text-ink">{item.name}</h2>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              <code className="text-xs text-ink-soft">{item.id}</code>
-              <Pill className={STATUS_TONE[item.status]}>{item.status}</Pill>
-              <Pill className="bg-paper-peri text-ink">v{item.version}</Pill>
-              {item.required && <Pill className="bg-tint-indigo-soft text-tint-indigo-ink">needed by a question</Pill>}
-            </div>
-          </div>
-          <button onClick={onClose} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-xl text-ink hover:bg-paper"><Icon name="x" className="h-5 w-5" /></button>
-        </header>
-        <div className="flex-1 overflow-y-auto px-5 py-4">
-          {att.length > 0 && (
-            <ul className="mb-4 space-y-2" aria-label="Needs attention">
-              {att.map((f) => <li key={f.id} className={cx("rounded-xl border px-3 py-2 text-sm", SEV_TONE[f.severity])}><strong className="mr-1 uppercase">{f.severity}</strong>{f.title}. <span className="text-ink">{f.fix}</span></li>)}
-            </ul>
-          )}
-          <Tabs label="Item details" tabs={TABS} active={tab} onChange={setTab} />
-          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-4">
-            {tab === "overview" && <OverviewTab d={d} set={set} setIn={setIn} run={run} />}
-            {tab === "alternatives" && <AlternativesTab d={d} setIn={setIn} run={run} />}
-            {tab === "scope" && <ScopeTab d={d} setIn={setIn} />}
-            {tab === "evidence" && <EvidenceTab d={d} set={set} setIn={setIn} />}
-            {tab === "time" && <TimeTab d={d} setIn={setIn} />}
-            {tab === "relationships" && <RelationshipsTab d={d} run={run} />}
-            {tab === "usage" && <UsageTab d={d} setIn={setIn} />}
-            {tab === "history" && <HistoryTab d={d} setIn={setIn} />}
-          </div>
-        </div>
-        <footer className="flex flex-wrap items-center gap-3 border-t border-paper-line bg-white px-5 py-3">
-          <div className="min-w-0 flex-1 text-sm" aria-live="polite">
-            <ErrorNote error={error} />
-            {saved && !error && <span className="text-tint-teal-ink">✓ {saved}</span>}
-            {!saved && !error && dirty && <span className="text-ink-soft">Unsaved changes</span>}
-            {!dirty && !saved && !error && missingRequired(item).length > 0 && <span className="text-ink-soft">Still to fill: {missingRequired(item).map((p) => p.split(".").pop()).join(", ")}</span>}
-          </div>
-          <Button variant="ghost" disabled={!dirty || busy} onClick={() => setD(structuredClone(item))}>Discard</Button>
-          <Button variant="primary" disabled={!dirty || busy} onClick={save}>{busy ? "Saving…" : "Save changes"}</Button>
-        </footer>
-      </div>
-    </div>
-  );
-}
-
-type SetIn = <K extends keyof Draft>(k: K, patch: Partial<NonNullable<Draft[K]>>) => void;
-type Run = (fn: () => Promise<string[]>) => Promise<void>;
-
-function OverviewTab({ d, set, setIn, run }: { d: Draft; set: (p: Partial<Draft>) => void; setIn: SetIn; run: Run }) {
-  const { view, act, go } = useModel();
-  const fam = familyOf(d.family);
-  const [mergeInto, setMergeInto] = useState("");
-  const [split, setSplit] = useState(["", ""]);
-  const [test, setTest] = useState(String(d.spec?.example ?? ""));
-  const same = view.model.items.filter((i) => i.family === d.family && i.id !== d.id && i.status !== "superseded");
-  const pattern = typeof d.spec?.id_pattern === "string" ? d.spec.id_pattern : null;
-  let patternOk: boolean | null = null;
-  try {
-    patternOk = pattern && test ? new RegExp(`^(?:${pattern})$`).test(test) : null;
-  } catch {
-    patternOk = false;
-  }
-  return (
-    <>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Name" value={d.name} onChange={(v) => set({ name: v })} />
-        <Field label="Preferred label" value={d.label ?? ""} onChange={(v) => set({ label: v || undefined })} />
-        <Select label="Status" value={d.status} onChange={(v) => set({ status: v as Draft["status"] })} options={["draft", "active", "deprecated", "superseded"].map((s) => ({ value: s, label: s }))} />
-        <Field label="Owner" value={d.owner ?? ""} onChange={(v) => set({ owner: v || undefined })} placeholder="Who is accountable" />
-        <Select label="Business criticality" value={d.criticality} onChange={(v) => set({ criticality: v as Draft["criticality"] })} options={["critical", "high", "medium", "low"].map((s) => ({ value: s, label: s }))} />
-        <Field label="Topic" value={d.classification?.topic ?? ""} onChange={(v) => setIn("classification", { topic: v || undefined })} />
-      </div>
-      <Field label="Description" multiline value={d.description ?? ""} onChange={(v) => set({ description: v || undefined })} />
-      <Field label="Preferred definition" multiline value={d.meaning?.definition ?? ""} onChange={(v) => setIn("meaning", { definition: v || undefined })} />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <ListField label="Synonyms & aliases" value={d.meaning?.synonyms} onChange={(v) => setIn("meaning", { synonyms: v })} />
-        <ListField label="Abbreviations" value={d.meaning?.abbreviations} onChange={(v) => setIn("meaning", { abbreviations: v })} />
-        <Field label="Literal meaning" value={d.meaning?.literal ?? ""} onChange={(v) => setIn("meaning", { literal: v || undefined })} />
-        <Field label="Intended meaning" value={d.meaning?.intended ?? ""} onChange={(v) => setIn("meaning", { intended: v || undefined })} />
-        <ListField label="Examples" value={d.meaning?.examples} onChange={(v) => setIn("meaning", { examples: v })} />
-        <ListField label="Counterexamples" value={d.meaning?.counterexamples} onChange={(v) => setIn("meaning", { counterexamples: v })} />
-        <ListField label="Assumptions" value={d.meaning?.assumptions} onChange={(v) => setIn("meaning", { assumptions: v })} />
-        <ListField label="Known misunderstandings" value={d.meaning?.misunderstandings} onChange={(v) => setIn("meaning", { misunderstandings: v })} />
-        <ListField label="Tags" value={d.classification?.tags} onChange={(v) => setIn("classification", { tags: v })} />
-      </div>
-      {fam.specFields.length > 0 && (
-        <fieldset className="rounded-xl border border-paper-line bg-white p-4">
-          <legend className="px-1 text-sm font-semibold text-ink">{fam.singular} details</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {fam.specFields.map((sf) => sf.kind === "list"
-              ? <ListField key={sf.key} label={sf.label} value={(d.spec?.[sf.key] as string[] | undefined) ?? []} onChange={(v) => setIn("spec", { [sf.key]: v })} />
-              : <Field key={sf.key} label={sf.label} value={String(d.spec?.[sf.key] ?? "")} onChange={(v) => setIn("spec", { [sf.key]: v || undefined })} />)}
-          </div>
-          {pattern && (
-            <div className="mt-3 flex flex-wrap items-end gap-3">
-              <div className="w-48"><Field label="Test an ID" value={test} onChange={setTest} /></div>
-              <span className={cx("text-sm font-medium", patternOk ? "text-tint-teal-ink" : "text-bad")} aria-live="polite">{patternOk === null ? "" : patternOk ? "✓ matches the pattern" : "✗ doesn't match"}</span>
-            </div>
-          )}
-        </fieldset>
-      )}
-      <section aria-labelledby="origin-h">
-        <h3 id="origin-h" className="text-sm font-semibold text-ink">Why this is in the model</h3>
-        <ul className="mt-2 space-y-1.5">
-          {d.origins.map((o, i) => <li key={i} className="flex items-start gap-2 text-sm"><Pill className="bg-tint-violet-soft text-tint-violet-ink">{ORIGIN_LABEL[o.kind] ?? o.kind}</Pill><span className="text-ink">{o.note}</span></li>)}
-        </ul>
-      </section>
-      <section aria-labelledby="actions-h" className="rounded-xl border border-paper-line bg-white p-4">
-        <h3 id="actions-h" className="text-sm font-semibold text-ink">More actions</h3>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          <div className="flex items-end gap-2">
-            <div className="flex-1"><Select label="Merge this into" value={mergeInto} onChange={setMergeInto} options={[{ value: "", label: "Choose…" }, ...same.map((i) => ({ value: i.id, label: i.name }))]} /></div>
-            <Button variant="secondary" disabled={!mergeInto} onClick={() => run(async () => { const r = await act([{ type: "merge", keep: mergeInto, drop: d.id }], "Merged in Step 2"); go({ item: mergeInto }); return r; })}>Merge</Button>
-          </div>
-          <div className="flex items-end gap-2">
-            <div className="grid flex-1 grid-cols-2 gap-2">
-              <Field label="Split into" value={split[0]} onChange={(v) => setSplit([v, split[1]])} placeholder="First" />
-              <Field label="and" value={split[1]} onChange={(v) => setSplit([split[0], v])} placeholder="Second" />
-            </div>
-            <Button variant="secondary" disabled={!split[0].trim() || !split[1].trim()} onClick={() => run(() => act([{ type: "split", id: d.id, into: split.map((name) => ({ name: name.trim() })) }], "Split in Step 2"))}>Split</Button>
-          </div>
-          <div>
-            {d.status === "deprecated"
-              ? <Button variant="secondary" onClick={() => run(() => act([{ type: "set_status", id: d.id, status: "draft" }], "Restored in Step 2"))}>Restore</Button>
-              : <Button variant="danger" onClick={() => run(() => act([{ type: "set_status", id: d.id, status: "deprecated", reason: "Retired in Step 2" }], "Retired in Step 2"))}>Deprecate</Button>}
-            <p className="mt-1 text-xs text-ink-soft">Deprecated items stay in history and can be restored.</p>
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
-
-function AlternativesTab({ d, setIn, run }: { d: Draft; setIn: SetIn; run: Run }) {
+export function AlternativesTab({ d, setIn, run }: { d: Draft; setIn: SetIn; run: Run }) {
   const { act } = useModel();
   const [n, setN] = useState<{ label: string; definition: string; relation: Alternative["relation"]; scope: string }>({ label: "", definition: "", relation: "competing", scope: "" });
   const a = d.ambiguity;
@@ -247,7 +64,7 @@ function AlternativesTab({ d, setIn, run }: { d: Draft; setIn: SetIn; run: Run }
   );
 }
 
-function ScopeTab({ d, setIn }: { d: Draft; setIn: SetIn }) {
+export function ScopeTab({ d, setIn }: { d: Draft; setIn: SetIn }) {
   const s = d.scope ?? {};
   const imp = d.importance ?? {};
   return (
@@ -280,7 +97,7 @@ function ScopeTab({ d, setIn }: { d: Draft; setIn: SetIn }) {
   );
 }
 
-function EvidenceTab({ d, set, setIn }: { d: Draft; set: (p: Partial<Draft>) => void; setIn: SetIn }) {
+export function EvidenceTab({ d, set, setIn }: { d: Draft; set: (p: Partial<Draft>) => void; setIn: SetIn }) {
   const { view, me } = useModel();
   const ev = view.evidence[d.id] ?? [];
   const where = (k: string, ref: string) => (k === "fragment" ? `/steps/context?fragment=${encodeURIComponent(ref)}` : k === "document" || k === "schema" ? "/steps/sources" : null);
@@ -312,7 +129,7 @@ function EvidenceTab({ d, set, setIn }: { d: Draft; set: (p: Partial<Draft>) => 
   );
 }
 
-function TimeTab({ d, setIn }: { d: Draft; setIn: SetIn }) {
+export function TimeTab({ d, setIn }: { d: Draft; setIn: SetIn }) {
   const t = d.time ?? {};
   const today = new Date().toISOString().slice(0, 10);
   const overdue = t.lastVerified && t.reviewEveryDays ? Date.parse(today) - Date.parse(t.lastVerified) > t.reviewEveryDays * 864e5 : false;
@@ -337,7 +154,7 @@ function TimeTab({ d, setIn }: { d: Draft; setIn: SetIn }) {
   );
 }
 
-function RelationshipsTab({ d, run }: { d: Draft; run: Run }) {
+export function RelationshipsTab({ d, run }: { d: Draft; run: Run }) {
   const { view, act, go } = useModel();
   const [kind, setKind] = useState<ModelLinkKind>("related_to");
   const [to, setTo] = useState("");
@@ -380,7 +197,7 @@ function RelationshipsTab({ d, run }: { d: Draft; run: Run }) {
   );
 }
 
-function UsageTab({ d, setIn }: { d: Draft; setIn: SetIn }) {
+export function UsageTab({ d, setIn }: { d: Draft; setIn: SetIn }) {
   const u = d.usage ?? {};
   return (
     <>
@@ -402,7 +219,7 @@ function UsageTab({ d, setIn }: { d: Draft; setIn: SetIn }) {
   );
 }
 
-function HistoryTab({ d, setIn }: { d: Draft; setIn: SetIn }) {
+export function HistoryTab({ d, setIn }: { d: Draft; setIn: SetIn }) {
   const [rows, setRows] = useState<{ source: string; actor: string | null; reason: string | null; at: string; before: ContextItem | null; after: ContextItem | null }[] | null>(null);
   useEffect(() => {
     api<typeof rows>(`/api/model?history=${encodeURIComponent(d.id)}`).then(setRows, () => setRows([]));

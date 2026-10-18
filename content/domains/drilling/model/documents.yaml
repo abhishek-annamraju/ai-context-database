@@ -1783,3 +1783,66 @@
   criticality: medium
   areas: [safety_compliance, well_costs]
   freshness_days: 365
+
+# Procurement and contracts, with full section anatomies (sections as subclasses).
+- id: doc.request_for_quotation
+  name: Request for quotation (RFQ)
+  description: Issued by the operator's supply chain team to contractors to price a defined service or equipment package (e.g. a rig, directional drilling, cementing) for one or more wells.
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs, drilling_performance]
+  freshness_days: 90
+  synonyms: [RFQ, invitation to quote, ITQ]
+  sections:
+    - {name: Introduction, purpose: "Who is asking, for which wells or campaign, and the RFQ reference number every response must quote.", contains: [issuer, RFQ number, campaign, wells]}
+    - {name: Scope of work (SOW), purpose: "The services and equipment to be priced: well count, depths, hole sizes, durations, and what is explicitly excluded.", contains: [task list, well program, exclusions, acceptance criteria], required: true}
+    - {name: Technical specifications, purpose: "Minimum equipment ratings and standards (hook load, pressure rating, API/IADC standards) a bid must meet.", contains: [specifications, ratings, standards]}
+    - {name: HSE requirements, purpose: "Safety performance, certifications and HSE plan the contractor must hold; a failed HSE pre-qualification disqualifies the bid.", contains: [certifications, incident rates, plans], required: true}
+    - {name: Commercial terms, purpose: "How prices must be quoted: day rates by operating mode (operating, standby, repair, moving), lump sums, mobilisation and demobilisation fees, currency and validity.", contains: [rate tables, currency, mobilisation fees, price validity], required: true}
+    - {name: Terms and conditions (T&Cs), purpose: "The contract terms the award will be made under: liability (knock-for-knock), indemnities, insurance, payment terms, termination.", contains: [clauses, liability, insurance, payment terms], required: true}
+    - {name: Submission instructions, purpose: "Deadline, format (technical and commercial envelopes), clarification process and contacts.", contains: [deadline, format, contacts], required: true}
+    - {name: Evaluation criteria, purpose: "How bids are scored: technical compliance pass/fail, then commercial score on total estimated cost per well.", contains: [criteria, weights, scoring]}
+- id: doc.invitation_to_tender
+  name: Invitation to tender (ITT)
+  description: Formal tender package for a long-term drilling contract, issued to pre-qualified contractors; larger and more binding than an RFQ.
+  owner_role: ops_manager
+  criticality: high
+  areas: [well_costs, drilling_performance, safety_compliance]
+  freshness_days: 180
+  synonyms: [ITT, tender, RFP]
+  sections:
+    - {name: Instructions to tenderers, purpose: "The tender rules: timetable, clarifications, bid bond, confidentiality and the rules for late or non-compliant bids.", contains: [timetable, rules, contacts], required: true}
+    - {name: Scope of work, purpose: "The full work program, rig specification and performance expectations for the contract term.", contains: [work program, rig specification, KPIs], required: true}
+    - {name: Form of contract, purpose: "The draft contract the tenderer must accept or mark up; deviations are listed separately.", contains: [clauses, deviations], required: true}
+    - {name: Compensation schedule, purpose: "The rate structure to be filled in: operating, standby, repair, force majeure and moving rates, plus reimbursables.", contains: [rate tables, reimbursables], required: true}
+    - {name: HSE and quality requirements, purpose: "Safety case, quality management system and audit requirements.", contains: [requirements, certifications]}
+    - {name: Evaluation methodology, purpose: "Technical and commercial weightings and how the award decision is made.", contains: [criteria, weights]}
+- id: doc.statement_of_work
+  name: Statement of work (SOW)
+  description: "The agreed description of a service call-off under an MSA: what will be done, on which well, by when and at what rates."
+  owner_role: drilling_engineer
+  criticality: high
+  areas: [drilling_performance, well_costs]
+  freshness_days: 90
+  synonyms: [SOW, call-off order, work order]
+  sections:
+    - {name: Background, purpose: "The well, the objective and the MSA this SOW is called off under.", contains: [well, MSA reference]}
+    - {name: Scope and deliverables, purpose: "Tasks, deliverables and acceptance criteria for this job.", contains: [tasks, deliverables, acceptance criteria], required: true}
+    - {name: Schedule, purpose: "Planned start, duration and key milestones (spud, TD, rig release).", contains: [dates, milestones]}
+    - {name: Personnel and equipment, purpose: "Crew, equipment and third-party services the contractor provides.", contains: [crew list, equipment list]}
+    - {name: Rates and estimated cost, purpose: "Applicable rates from the MSA compensation schedule and the estimated job cost against the AFE.", contains: [rates, estimate, AFE number], required: true}
+    - {name: Approvals, purpose: "Operator and contractor sign-off; work must not start before both signatures.", contains: [names, signatures, dates], required: true}
+- id: doc.change_order
+  name: Change order / variation order
+  description: Formal change to an agreed SOW or contract scope, price or schedule, with the cost and time impact and approval.
+  owner_role: finance_analyst
+  criticality: high
+  areas: [well_costs]
+  freshness_days: 30
+  synonyms: [variation order, VO, contract amendment]
+  sections:
+    - {name: Reference, purpose: "The contract, SOW and AFE being changed, and the change order number.", contains: [identifiers], required: true}
+    - {name: Description of change, purpose: "What changes in scope and why (e.g. extra casing string, sidetrack, weather standby).", contains: [narrative, reason], required: true}
+    - {name: Cost impact, purpose: "Added or removed cost by line item and the new committed total against the AFE.", contains: [amounts, AFE variance], required: true}
+    - {name: Schedule impact, purpose: "Days added or removed and the revised milestones.", contains: [days, dates]}
+    - {name: Approvals, purpose: "Approvers per the authority matrix; supplements above the AFE threshold need partner approval.", contains: [names, signatures, thresholds], required: true}
