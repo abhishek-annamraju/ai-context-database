@@ -11,7 +11,7 @@ import { STEPS } from "@/lib/steps";
 
 interface Overview {
   profile: { readiness: number; personas: number; questions: number; pinned: number; closing: string } | null;
-  fragments: number; pending: number; frontOfMind: number; loadedDocs: number; resolved: number; corrections: number; consolidated: boolean;
+  fragments: number; pending: number; frontOfMind: number; loadedDocs: number; resolved: number; corrections: number; consolidated: boolean; modelApproved?: boolean; modelVersion?: number | null; launched?: boolean;
   queries: number; up: number; down: number;
   domain?: string; company?: string; hook?: string;
   ladder: { first: { accuracy: number }; last: { accuracy: number }; rungs: { name: string; accuracy: number; correct: number; total: number }[] } | null;
@@ -33,9 +33,10 @@ export default function OverviewPage() {
       case "intent": return data.profile ? [`${Math.round(data.profile.readiness * 100)}% ready`, "ok"] : ["Not started", "neutral"];
       case "context": return data.fragments ? [`${data.fragments} fragments`, "ok"] : ["Not extracted", "neutral"];
       case "health": return data.pending ? [`${data.pending} to review`, "warn"] : data.fragments ? ["Check", "neutral"] : ["—", "neutral"];
-      case "retrieval": case "answer": return data.queries ? [`${data.queries} questions`, "ok"] : ["Ask something", "neutral"];
-      case "learning": return data.corrections ? [`${data.corrections} corrections`, "ok"] : [`${data.up + data.down} ratings`, "neutral"];
-      case "memory": return data.frontOfMind ? [`${data.frontOfMind} front of mind`, "ok"] : ["Consolidate", "neutral"];
+      case "model": return data.modelApproved ? [`Approved v${data.modelVersion}`, "ok"] : data.profile ? ["Draft to review", "warn"] : ["After Step 1", "neutral"];
+      case "ask": return data.queries ? [`${data.queries} questions`, "ok"] : ["Ask something", "neutral"];
+      case "learn": return data.frontOfMind ? [`${data.frontOfMind} front of mind`, "ok"] : data.corrections ? [`${data.corrections} corrections`, "ok"] : [`${data.up + data.down} ratings`, "neutral"];
+      case "launch": return data.launched ? ["Ready to launch", "ok"] : ["Final check", "neutral"];
       default: return ["Ready", "neutral"];
     }
   };
@@ -93,10 +94,10 @@ export default function OverviewPage() {
           </ol>
           {data?.profile && <div className="mt-4"><Progress value={data.profile.readiness} label="Intent readiness" tone="glow" /><p className="mt-2 text-sm italic text-ink-soft">{data.profile.closing}</p></div>}
         </Card>
-        <Card title="The proof: accuracy as documents are added" action={<Link href="/steps/memory" className="text-sm text-brand hover:underline">Details →</Link>}>
-          {!data?.ladder ? <p className="text-sm text-ink-soft">No ladder run yet. Open Step 9 to compute it.</p>
+        <Card title="The proof: accuracy as documents are added" action={<Link href="/steps/learn?tab=memory" className="text-sm text-brand hover:underline">Details →</Link>}>
+          {!data?.ladder ? <p className="text-sm text-ink-soft">No ladder run yet. Open Step 8 to compute it.</p>
             : ladderPrediction ? <LadderChart rungs={data.ladder.rungs} />
-            : <p className="text-sm text-ink-soft">From {Math.round(data.ladder.first.accuracy * 100)}% with the schema alone to {Math.round(data.ladder.last.accuracy * 100)}% with full context, with one surprise on the way. <Link href="/steps/memory" className="font-medium text-brand underline">Predict it in Step 9</Link> before you see the chart.</p>}
+            : <p className="text-sm text-ink-soft">From {Math.round(data.ladder.first.accuracy * 100)}% with the schema alone to {Math.round(data.ladder.last.accuracy * 100)}% with full context, with one surprise on the way. <Link href="/steps/learn?tab=memory" className="font-medium text-brand underline">Predict it in Step 8</Link> before you see the chart.</p>}
         </Card>
       </div>
     </>

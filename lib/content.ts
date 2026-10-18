@@ -87,6 +87,23 @@ export function listDomains(): string[] {
   );
 }
 
+/** A domain's starting context model (content/domains/<domain>/model.yaml), or null. */
+export interface ModelTemplate {
+  documents?: Record<string, unknown>[];
+  entities?: Record<string, unknown>[];
+  fields?: Record<string, unknown>[];
+  rules?: Record<string, unknown>[];
+  metrics?: Record<string, unknown>[];
+  processes?: Record<string, unknown>[];
+  concepts?: Record<string, unknown>[];
+}
+export function loadModelTemplate(domain: string): ModelTemplate | null {
+  return cached(`model:${domain}`, () => {
+    const p = path.join(CONTENT, "domains", domain, "model.yaml");
+    return fs.existsSync(p) ? (YAML.parse(fs.readFileSync(p, "utf8"), { schema: "core" }) as ModelTemplate) : null;
+  });
+}
+
 export function loadPack(domain: string): DomainPack {
   return cached(`pack:${domain}`, () => {
     const raw = YAML.parse(fs.readFileSync(path.join(CONTENT, "domains", domain, "domain_pack.yaml"), "utf8"), { schema: "core" });

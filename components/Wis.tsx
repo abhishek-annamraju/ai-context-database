@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { api } from "@/lib/client/api";
 import type { DomainPack } from "@/lib/content";
 import type { IntentState } from "@/lib/engine/intent";
@@ -16,10 +17,20 @@ export interface WisRefine {
   /** Called with the profile after Wis's edits. */
   onChange: (st: IntentState) => void;
 }
+/** Wis on the Step 2 context model: changes come back as proposals to review. */
+export interface WisModel {
+  domain: string;
+  suggestions: string[];
+  /** Called when Wis has created a proposal. */
+  onProposals: () => void;
+}
 
 function Face({ emotion, size, className }: { emotion: Emotion; size: number; className?: string }) {
   return <img src={emotionImage(emotion)} alt="" width={size} height={size} className={cx("shrink-0 rounded-full bg-tint-violet-soft object-cover", className)} />;
 }
+
+/** The chat panel renders on <body>: inside the blurred top bar, "fixed" would be relative to the bar. */
+const portal = (node: ReactNode) => (typeof document === "undefined" ? null : createPortal(node, document.body));
 
 function load(key: string): { messages: WisMessage[]; suggestions: string[] } | null {
   try {
@@ -32,22 +43,25 @@ function load(key: string): { messages: WisMessage[]; suggestions: string[] } | 
 
 /**
  * Wis: the chat guide. Each reply brings its own face, so the mood follows the conversation.
- * For now Wis lives on the Step 1 summary, where it refines the profile with checked edits.
+ * Wis lives on the Step 1 summary (refining the profile with checked edits) and on the
+ * Step 2 context model (proposing changes for review).
  */
-export function Wis({ refine }: { refine: WisRefine }) {
+export function Wis({ refine, model }: { refine?: WisRefine; model?: WisModel }) {
   const page = usePathname();
-  const key = `wis-refine-${refine.pack.domain}`;
-  const hello: WisMessage = { role: "wis", emotion: "happy", text: "Hi, I'm Wis! Want to sharpen your profile? Tell me what to add, drop or change, like a question, a focus area or what a term means." };
+  const key = model ? `wis-model-${model.domain}` : `wis-refine-${refine!.pack.domain}`;
+  const hello: WisMessage = model
+    ? { role: "wis", emotion: "happy", text: "Hi, I'm Wis! I can explain any part of your context model, show what's missing, or suggest changes. Nothing changes until you accept it." }
+    : { role: "wis", emotion: "happy", text: "Hi, I'm Wis! Want to sharpen your profile? Tell me what to add, drop or change, like a question, a focus area or what a term means." };
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<WisMessage[]>([hello]);
-  const [suggestions, setSuggestions] = useState<string[]>(() => ["What's missing?", ...refineSuggestions(refine.pack, refine.st).slice(0, 2)]);
+  const [suggestions, setSuggestions] = useState<string[]>(() => (model ? ["What's missing?", ...model.suggestions].slice(0, 3) : ["What's missing?", ...refineSuggestions(refine!.pack, refine!.st).slice(0, 2)]));
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
-  const latest = useRef(refine);
-  latest.current = refine;
+  const latest = useRef({ refine, model });
+  latest.current = { refine, model };
 
   useEffect(() => {
     const s = load(key);
@@ -84,13 +98,16 @@ export function Wis({ refine }: { refine: WisRefine }) {
     setSuggestions([]);
     setBusy(true);
     try {
-      const r = await api<WisReply>("/api/wis", { method: "POST", json: { page, refine: latest.current.st, messages: history.slice(-20).map(({ role, text }) => ({ role, text })) } });
+      const msgs = history.slice(-20).map(({ role, text }) => ({ role, text }));
+      const cur = latest.current;
+      const r = await api<WisReply>("/api/wis", { method: "POST", json: cur.model ? { page, mode: "model", messages: msgs } : { page, refine: cur.refine!.st, messages: msgs } });
       // The same checked edits the server described, applied to the profile on screen.
-      if (r.actions?.length) {
-        const { pack, st, onChange } = latest.current;
+      if (r.actions?.length && cur.refine) {
+        const { pack, st, onChange } = cur.refine;
         const { state, done } = applyActions(pack, st, r.actions);
         if (done.length) onChange(state);
       }
+      if (r.proposals && cur.model) cur.model.onProposals();
       setMessages((m) => [...m, ...r.messages]);
       setSuggestions(r.suggestions);
     } catch (e) {
@@ -105,15 +122,23 @@ export function Wis({ refine }: { refine: WisRefine }) {
 
   return (
     <>
-      <button ref={launcher} onClick={() => setOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={open}
-        className="flex w-full items-center gap-4 rounded-2xl border-2 border-tint-violet-line bg-tint-violet-soft p-4 text-left shadow-lift transition-colors hover:border-tint-violet-solid">
-        <Face emotion={open ? mood : "happy"} size={72} className="ring-2 ring-white" />
-        <span className="min-w-0">
-          <span className="block font-serif text-lg font-semibold leading-tight text-ink">Ask Wis to refine it further</span>
-          <span className="mt-1 block text-sm text-tint-violet-ink">Add or drop questions and areas, or change what a term means, just by chatting.</span>
-        </span>
-      </button>
-      {open && (
+      {model ? (
+        <button ref={launcher} onClick={() => setOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={open}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tint-violet-line bg-white px-2.5 pr-3.5 text-sm font-medium text-tint-violet-ink shadow-sm hover:bg-tint-violet-soft">
+          <Face emotion={open ? mood : "happy"} size={28} />
+          Ask Wis
+        </button>
+      ) : (
+        <button ref={launcher} onClick={() => setOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={open}
+          className="flex w-full items-center gap-4 rounded-2xl border-2 border-tint-violet-line bg-tint-violet-soft p-4 text-left shadow-lift transition-colors hover:border-tint-violet-solid">
+          <Face emotion={open ? mood : "happy"} size={72} className="ring-2 ring-white" />
+          <span className="min-w-0">
+            <span className="block font-serif text-lg font-semibold leading-tight text-ink">Ask Wis to refine it further</span>
+            <span className="mt-1 block text-sm text-tint-violet-ink">Add or drop questions and areas, or change what a term means, just by chatting.</span>
+          </span>
+        </button>
+      )}
+      {open && portal(
         <section role="dialog" aria-label="Chat with Wis" className="fixed inset-x-2 bottom-2 top-2 z-40 flex flex-col overflow-hidden rounded-2xl border border-tint-violet-line bg-white shadow-lift sm:inset-x-auto sm:right-4 sm:top-auto sm:bottom-4 sm:h-[min(640px,calc(100vh-6rem))] sm:w-[400px]">
           <header className="flex items-center gap-3 bg-gradient-to-r from-tint-violet-soft to-tint-indigo-soft px-4 py-3">
             <Face key={mood} emotion={mood} size={56} className="ring-2 ring-white motion-safe:animate-stage-in" />
@@ -171,12 +196,12 @@ export function Wis({ refine }: { refine: WisRefine }) {
           )}
           <form onSubmit={(e) => (e.preventDefault(), send(text))} className="flex items-center gap-2 bg-white p-3">
             <label htmlFor="wis-input" className="sr-only">Message Wis</label>
-            <input ref={input} id="wis-input" value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. add a question about…" autoComplete="off" maxLength={2000} className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-paper-edge px-3 text-sm text-ink placeholder:text-ink-faint" />
+            <input ref={input} id="wis-input" value={text} onChange={(e) => setText(e.target.value)} placeholder={model ? "e.g. split downtime into planned and unplanned" : "e.g. add a question about…"} autoComplete="off" maxLength={2000} className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-paper-edge px-3 text-sm text-ink placeholder:text-ink-faint" />
             <button type="submit" disabled={!text.trim() || busy} aria-label="Send" className={cx("grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand text-white hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-50")}>
               <Icon name="send" className="h-5 w-5" />
             </button>
           </form>
-        </section>
+        </section>,
       )}
     </>
   );

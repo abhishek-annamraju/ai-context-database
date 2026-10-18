@@ -528,19 +528,19 @@ function Row({ icon, label, tint, children }: { icon: string; label: string; tin
 
 // ------------------------------------------------------------------ next
 function Next({ pack, go }: { pack: DomainPack; go: (s: I.Stage) => void }) {
-  const docs = pack.documents.filter((d) => d.kind !== "wiki" && d.kind !== "metrics_yaml").length;
+  // What Step 2 drafts from these answers: the structure first, the data after.
   const stack = [
-    { icon: "table", title: `${pack.app_name} data`, sub: pack.tables ?? "tables" },
-    { icon: "file", title: "Documents", sub: `${docs} files` },
-    { icon: "chat", title: "Wiki", sub: "1 source" },
-    { icon: "chart", title: "Metrics", sub: "1 file" },
+    { icon: "book", title: "Concepts & terms", sub: "what words mean here" },
+    { icon: "file", title: "Documents", sub: "types and their sections" },
+    { icon: "people", title: "Entities & fields", sub: "IDs, names, units" },
+    { icon: "chart", title: "Rules & metrics", sub: "conventions and calculations" },
   ];
   return (
-    <Frame stage="next" title="Now let's explore your data" intro="We've learned what you're asking. Next: what your tables, documents and other sources can actually tell us, and what's missing."
+    <Frame stage="next" title="Next: your context model" intro="We've learned what you're asking. Next, Wis drafts the structure your AI needs to read your business correctly, before we look at any data."
       back={() => go("summary")}
-      primary={<Link href="/steps/sources" className="inline-flex min-h-[44px] items-center rounded-xl bg-brand px-5 text-sm font-medium text-white shadow-sm hover:bg-brand-deep">Continue to data sources →</Link>}>
+      primary={<Link href="/steps/model" className="inline-flex min-h-[44px] items-center rounded-xl bg-brand px-5 text-sm font-medium text-white shadow-sm hover:bg-brand-deep">Continue to your context model →</Link>}>
       <p className="mb-4 text-white" role="status">
-        The next steps run on <strong className="text-white">{pack.app_name}</strong>&apos;s synthetic data: {pack.summary}. All names and numbers are invented.
+        It comes from your industry and your answers, not from documents. Later steps run on <strong className="text-white">{pack.app_name}</strong>&apos;s synthetic data: {pack.summary}. All names and numbers are invented.
       </p>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stack.map((c, i) => (

@@ -30,8 +30,8 @@ describe("Wis offline", () => {
   });
   it("explains the page it's on and links the next step", () => {
     const r = wisOffline("what's next?", ctx).reply;
-    expect(r.text).toContain("Step 6");
-    expect(r.link?.href).toBe("/steps/retrieval");
+    expect(r.text).toContain("Step 7");
+    expect(r.link?.href).toBe("/steps/ask");
     expect(wisOffline("what should I do here?", ctx).reply.text).toContain("conflict");
   });
   it("tells data questions from questions about the app", () => {

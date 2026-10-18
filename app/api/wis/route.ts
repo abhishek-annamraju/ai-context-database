@@ -3,6 +3,7 @@ import { handle } from "@/lib/http";
 import { listDomains } from "@/lib/content";
 import { requireUser } from "@/lib/auth/session";
 import { wisChat, wisRefine } from "@/lib/wisAgent";
+import { wisModel } from "@/lib/wisModel";
 import type { IntentState } from "@/lib/engine/intent";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,8 @@ export const maxDuration = 60;
 
 const Body = z.object({
   page: z.string().max(200).default("/"),
+  /** "model": Wis on the Step 2 context model, proposing changes for review. */
+  mode: z.enum(["chat", "model"]).optional(),
   /** The Step 1 profile being refined: Wis edits it instead of answering data questions. */
   refine: z
     .object({
@@ -34,6 +37,7 @@ const Body = z.object({
 export const POST = handle(async (req: Request) => {
   const u = await requireUser();
   const b = Body.parse(await req.json());
+  if (b.mode === "model") return wisModel(u.id, b.messages);
   if (b.refine) return wisRefine(u.id, b.messages, b.refine as unknown as IntentState);
   return wisChat(u.id, b.messages, b.page);
 });

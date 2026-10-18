@@ -29,13 +29,13 @@ export function StepFooter({ slug, hint }: { slug: StepSlug; hint?: string }) {
   );
 }
 
-/** Steps 6–9 need extracted context; say so instead of looking broken. */
+/** Steps 7–8 need extracted context; say so instead of looking broken. */
 export function NeedsContext() {
   const { progress } = useApp();
   if (!progress || progress.loadedDocs > 0) return null;
   return (
     <div className="mb-5 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn" role="status">
-      No documents extracted yet, so answers can only use the database schema. <Link href="/steps/context" className="font-medium underline">Extract context in Step 4</Link> to see the difference.
+      No documents extracted yet, so answers can only use the database schema. <Link href="/steps/context" className="font-medium underline">Extract context in Step 5</Link> to see the difference.
     </div>
   );
 }

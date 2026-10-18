@@ -1,4 +1,6 @@
 "use client";
+import { ModelChecks } from "@/components/model/StepPanels";
+import { ModelBanner } from "@/components/ModelBanner";
 import { StepFooter } from "@/components/StepFooter";
 import { HBar } from "@/components/Charts";
 import { Badge, Card, Code, ErrorNote, PageHeader, Spinner, Stat } from "@/components/ui";
@@ -14,7 +16,9 @@ export default function MessinessPage() {
   const byCheck = Object.entries(issues.reduce<Record<string, number>>((m, i) => ((m[i.check] = (m[i.check] ?? 0) + 1), m), {}));
   return (
     <>
-      <PageHeader step={3} title="Messiness report" intro="What's wrong in the raw sources before any of it becomes context. The checks are generic: they don't know where the problems were planted." todo="Skim the high-severity issues; Step 4 will turn the explanations into context." />
+      <PageHeader step={4} title="Messiness report" intro="What's wrong in the raw sources before any of it becomes context. The checks are generic: they don't know where the problems were planted." todo="Skim the high-severity issues; Step 5 will turn the explanations into context." />
+      <ModelBanner />
+      <ModelChecks />
       <ErrorNote error={error} />
       {!data ? <Spinner label="Scanning tables and documents" /> : (
         <>

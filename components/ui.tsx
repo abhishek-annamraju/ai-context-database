@@ -80,6 +80,46 @@ export function PageHeader({ step, title, intro, todo, children }: { step?: numb
   );
 }
 
+/** The heading of one tab inside a step: same content as a page header, one level down. */
+export function SubHeader({ title, intro, todo, children }: { title: string; intro?: ReactNode; todo?: string; children?: ReactNode }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+      <div className="max-w-3xl">
+        <h2 className="font-serif text-2xl font-semibold text-ink">{title}</h2>
+        {intro && <p className="mt-1.5 text-ink-soft">{intro}</p>}
+        {todo && (
+          <p className="mt-3 inline-flex items-start gap-2 rounded-lg bg-brand-soft px-3 py-1.5 text-sm text-brand-deep">
+            <span aria-hidden>→</span>
+            <span><span className="sr-only">What to do here: </span>{todo}</span>
+          </p>
+        )}
+      </div>
+      {children && <div className="flex gap-2">{children}</div>}
+    </div>
+  );
+}
+
+/** Tabs that live in the URL (?tab=), so each tab can be linked to and the browser's back works. */
+export function Tabs({ tabs, active, onChange, label }: { tabs: { id: string; label: string; done?: boolean }[]; active: string; onChange: (id: string) => void; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="mb-6 flex flex-wrap gap-1 rounded-2xl border border-paper-line bg-white p-1 shadow-card">
+      {tabs.map((t) => (
+        <button key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={t.id === active} aria-controls={`panel-${t.id}`} onClick={() => onChange(t.id)}
+          onKeyDown={(e) => {
+            const i = tabs.findIndex((x) => x.id === t.id);
+            const n = e.key === "ArrowRight" ? tabs[(i + 1) % tabs.length] : e.key === "ArrowLeft" ? tabs[(i - 1 + tabs.length) % tabs.length] : null;
+            if (n) (e.preventDefault(), onChange(n.id), document.getElementById(`tab-${n.id}`)?.focus());
+          }}
+          tabIndex={t.id === active ? 0 : -1}
+          className={cx("inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium sm:flex-none", t.id === active ? "bg-brand text-white shadow-sm" : "text-ink hover:bg-brand-soft")}>
+          {t.label}
+          {t.done && <span aria-label="(done)" className={cx("grid h-4 w-4 place-items-center rounded-full text-[10px]", t.id === active ? "bg-white/25" : "bg-ok text-white")}>✓</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Progress({ value, label, tone = "brand" }: { value: number; label?: string; tone?: "brand" | "glow" | "ok" }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   const bar = { brand: "bg-brand", glow: "bg-glow", ok: "bg-ok" }[tone];

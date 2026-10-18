@@ -1,0 +1,45 @@
+# Starting context model for mortgage lending. Domain knowledge only, not read from documents.
+documents:
+  - {id: doc.loan_file, name: Loan file, description: "Everything about one application: borrower, product, milestones, locks, funding.", sections: [Borrower, Loan terms, Milestones, Locks, Funding], owner_role: ops_lead, criticality: critical, areas: [pipeline, pull_through], freshness_days: 1}
+  - {id: doc.lock_manual, name: Lock desk manual, description: "How rate locks, extensions and relocks work.", sections: [Definitions, Lock lifecycle, Extensions, Relocks], owner_role: capital_markets, criticality: critical, areas: [pricing_locks, pull_through], freshness_days: 365}
+  - {id: doc.reporting_standard, name: Pipeline reporting standard, description: "How pipeline numbers are reported (business days, units, duplicates).", sections: [Scope, Calendar, Units, Data quality], owner_role: ops_lead, criticality: high, areas: [pipeline], freshness_days: 365}
+  - {id: doc.margin_memo, name: Margin memo, description: "How loan margin is defined for a team.", sections: [Purpose, Definition, Inclusions & exclusions, Examples], owner_role: finance_analyst, criticality: high, areas: [profitability], freshness_days: 365}
+  - {id: doc.rate_sheet, name: Rate sheet, description: "Daily pricing by product and lock period.", sections: [Products, Lock periods, Adjustments], owner_role: capital_markets, criticality: medium, areas: [pricing_locks], freshness_days: 1}
+  - {id: doc.branch_plan, name: Branch production plan, description: "Targets per branch and officer.", sections: [Targets, Assumptions], owner_role: branch_manager, criticality: medium, areas: [branches], freshness_days: 90}
+  - {id: doc.closing_disclosure, name: Closing disclosure, description: "Final loan terms given to the borrower.", sections: [Loan terms, Costs], owner_role: ops_lead, criticality: medium, areas: [pipeline], freshness_days: 30}
+  - {id: doc.chat_thread, name: Team chat & wiki, description: "Informal knowledge. Lower authority.", sections: [Thread], owner_role: ops_lead, criticality: low, areas: [], freshness_days: 30}
+entities:
+  - {id: entity.application, name: Loan application, id_pattern: "A-\\d{6}", example: A-002190, table: applications, description: "One mortgage application.", relations: [{kind: applies_to, to: entity.branch}, {kind: applies_to, to: entity.loan_officer}]}
+  - {id: entity.lock, name: Rate lock, id_pattern: "LK-\\d+", table: rate_locks, description: "A rate lock on an application; relocks create new versions.", relations: [{kind: part_of, to: entity.application}]}
+  - {id: entity.branch, name: Branch, id_pattern: "B-\\d{2}", example: B-03, table: branches, description: "A retail branch."}
+  - {id: entity.loan_officer, name: Loan officer, id_pattern: "LO-\\d{3}", example: LO-104, table: loan_officers, description: "Originates loans at a branch.", relations: [{kind: part_of, to: entity.branch}]}
+  - {id: entity.investor, name: Investor, table: fundings, description: "Who buys the funded loan."}
+fields:
+  - {id: field.loan_amount_usd, name: loan_amount_usd, type: number, unit: USD, entity: entity.application, description: "Base loan amount.", alternatives: [{name: loan_amount}, {name: loan_amount_k, unit: kUSD, conversion: "× 1000"}]}
+  - {id: field.application_date, name: application_date, type: date, entity: entity.application, description: "When the application was taken.", alternatives: [{name: app_date}]}
+  - {id: field.channel, name: channel, type: category, entity: entity.application, description: "Origination channel (Retail, Broker, Consumer Direct).", alternatives: [{name: channel}]}
+  - {id: field.product, name: product, type: category, entity: entity.application, description: "Loan product.", alternatives: [{name: product}]}
+  - {id: field.application_status, name: application_status, type: category, entity: entity.application, description: "Where the application stands.", alternatives: [{name: status}]}
+  - {id: field.lock_sequence, name: lock_sequence, type: number, entity: entity.lock, description: "Lock version; the highest is the current lock.", alternatives: [{name: lock_seq}]}
+  - {id: field.lock_status, name: lock_status, type: category, entity: entity.lock, description: "Locked, expired, extended, cancelled.", alternatives: [{name: lock_status}]}
+  - {id: field.milestone_time, name: milestone_time, type: timestamp, entity: entity.application, description: "When an application entered a milestone.", alternatives: [{name: entered_ts}]}
+  - {id: field.gain_on_sale_usd, name: gain_on_sale_usd, type: number, unit: USD, entity: entity.application, description: "Gain on selling the loan.", alternatives: [{name: gain_on_sale_usd}]}
+  - {id: field.fee_income_usd, name: fee_income_usd, type: number, unit: USD, entity: entity.application, description: "Fees earned.", alternatives: [{name: fee_income_usd}]}
+  - {id: field.origination_cost_usd, name: origination_cost_usd, type: number, unit: USD, entity: entity.application, description: "Cost to originate.", alternatives: [{name: orig_cost_usd}]}
+rules:
+  - {id: rule.current_lock, name: Current lock, term: current lock, subtype: rule, statement: "Only the latest lock version per application counts.", topic: locks, applies_to: [field.lock_sequence], keys: [rule.lock_versions]}
+  - {id: rule.business_day, name: Business day, term: business day, subtype: convention, statement: "Cycle times count business days; which time zone defines the day.", topic: reporting, applies_to: [field.milestone_time]}
+  - {id: rule.units_policy, name: Amount units, subtype: convention, statement: "Loan amounts are in whole dollars; some branches enter thousands.", topic: amounts, applies_to: [field.loan_amount_usd]}
+  - {id: rule.distinct_applications, name: Count applications once, term: applications, subtype: rule, statement: "Each application counts once, even if loaded twice.", topic: applications, applies_to: [entity.application]}
+  - {id: rule.stale_pipeline, name: Active pipeline, term: active pipeline, subtype: rule, statement: "Which open applications count as active pipeline.", topic: pipeline, applies_to: [field.application_status]}
+  - {id: rule.revenue, name: Revenue, term: revenue, subtype: policy, statement: "Which income lines count as revenue.", topic: margin, applies_to: [field.gain_on_sale_usd, field.fee_income_usd]}
+metrics:
+  - {id: term.pull_through, name: Pull-through rate, term: pull-through, formula: "funded ÷ (applications or locks)", grain: channel / branch, unit: "%", depends_on: [entity.application, rule.current_lock]}
+  - {id: metric.loan_margin, name: Loan margin, term: margin, formula: "income ÷ funded amount", grain: loan / investor, unit: bps, depends_on: [field.gain_on_sale_usd, field.fee_income_usd, field.origination_cost_usd], keys: [term.margin_bps, rule.margin_weighted]}
+  - {id: term.cycle_time, name: Cycle time, term: cycle time, formula: "business days from application to funding", grain: loan, unit: days, depends_on: [field.milestone_time, rule.business_day]}
+  - {id: metric.volume_vs_plan, name: Volume vs plan, term: plan, formula: "funded units ÷ target units", grain: branch / month, unit: "%", depends_on: [entity.branch]}
+processes:
+  - {id: process.loan_lifecycle, name: Loan lifecycle, entity: entity.application, states: [Application, Processing, Underwriting, Conditional Approval, Clear to Close, Funded, Withdrawn, Denied]}
+  - {id: process.lock_lifecycle, name: Lock lifecycle, entity: entity.lock, states: [Locked, Extended, Expired, Relocked, Cancelled]}
+concepts:
+  - {id: term.funded, name: Funded, description: "A loan whose money has been disbursed.", synonyms: [funded, funding]}

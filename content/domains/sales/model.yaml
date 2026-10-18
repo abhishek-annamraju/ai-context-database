@@ -1,0 +1,42 @@
+# Starting context model for B2B sales. Domain knowledge only, not read from documents.
+documents:
+  - {id: doc.opportunity, name: Opportunity record, description: "A deal in the CRM: account, owner, stage, amount.", sections: [Account, Stage history, Amount, Quotes], owner_role: revops, criticality: critical, areas: [deals, pipeline], freshness_days: 1}
+  - {id: doc.quote, name: Quote / order form, description: "Pricing sent to a customer; versions supersede each other.", sections: [Lines, Discounts, Terms, Status], owner_role: revops, criticality: critical, areas: [deals, bookings], freshness_days: 7}
+  - {id: doc.reporting_standard, name: Sales reporting standard, description: "Fiscal calendar, units, how deals are counted.", sections: [Calendar, Units, Data quality], owner_role: revops, criticality: high, areas: [bookings, pipeline], freshness_days: 365}
+  - {id: doc.bookings_memo, name: Bookings memo, description: "How bookings are defined for a team.", sections: [Purpose, Definition, Inclusions & exclusions], owner_role: finance_analyst, criticality: high, areas: [bookings], freshness_days: 365}
+  - {id: doc.quota_plan, name: Quota plan, description: "Quota per rep and team.", sections: [Quotas, Coverage targets], owner_role: sales_leader, criticality: medium, areas: [pipeline, bookings], freshness_days: 90}
+  - {id: doc.account_plan, name: Account plan, description: "Strategy and open deals for one account.", sections: [Overview, Deals, Next steps], owner_role: sales_leader, criticality: medium, areas: [deals], freshness_days: 90}
+  - {id: doc.qbr_deck, name: QBR deck, description: "Quarterly business review per team.", sections: [Results, Pipeline, Risks], owner_role: sales_leader, criticality: low, areas: [bookings], freshness_days: 90}
+  - {id: doc.chat_thread, name: Team chat & wiki, description: "Informal knowledge. Lower authority.", sections: [Thread], owner_role: revops, criticality: low, areas: [], freshness_days: 30}
+entities:
+  - {id: entity.deal, name: Deal, id_pattern: "D-\\d{5}", example: D-01735, table: deals, description: "An opportunity.", relations: [{kind: applies_to, to: entity.account}, {kind: applies_to, to: entity.rep}]}
+  - {id: entity.account, name: Account, id_pattern: "ACC-\\d{4}", example: ACC-0007, table: accounts, description: "A customer or prospect company."}
+  - {id: entity.rep, name: Sales rep, id_pattern: "SR-\\d{3}", example: SR-104, table: reps, description: "Owns deals and carries quota."}
+  - {id: entity.quote, name: Quote, table: quotes, description: "A priced proposal for a deal.", relations: [{kind: part_of, to: entity.deal}]}
+fields:
+  - {id: field.deal_amount_usd, name: deal_amount_usd, type: number, unit: USD, entity: entity.deal, description: "Deal amount.", alternatives: [{name: amount_usd}, {name: amount_k, unit: kUSD, conversion: "× 1000"}]}
+  - {id: field.services_usd, name: services_usd, type: number, unit: USD, entity: entity.deal, description: "One-time services portion.", alternatives: [{name: services_usd}]}
+  - {id: field.stage, name: stage, type: category, entity: entity.deal, description: "Pipeline stage.", alternatives: [{name: stage}]}
+  - {id: field.segment, name: segment, type: category, entity: entity.deal, description: "Customer segment.", alternatives: [{name: segment}]}
+  - {id: field.lead_source, name: lead_source, type: category, entity: entity.deal, description: "Where the deal came from.", alternatives: [{name: source}]}
+  - {id: field.close_date, name: close_date, type: date, entity: entity.deal, description: "When the deal closed or is expected to.", alternatives: [{name: close_date}]}
+  - {id: field.quote_version, name: quote_version, type: number, entity: entity.quote, description: "Quote version; the latest accepted one counts.", alternatives: [{name: quote_version}]}
+  - {id: field.net_price_usd, name: net_price_usd, type: number, unit: USD, entity: entity.quote, description: "Net quoted price.", alternatives: [{name: net_price_usd}]}
+  - {id: field.annual_quota_usd, name: annual_quota_usd, type: number, unit: USD, entity: entity.rep, description: "Annual quota.", alternatives: [{name: annual_quota_usd}]}
+rules:
+  - {id: rule.fiscal_calendar, name: Fiscal calendar, term: fiscal quarter, subtype: convention, statement: "When the fiscal year and quarters start.", topic: reporting, applies_to: [field.close_date], keys: [rule.fiscal_quarters]}
+  - {id: rule.current_quote, name: Current quote, term: current quote, subtype: rule, statement: "Only the latest accepted quote version counts.", topic: quotes, applies_to: [field.quote_version], keys: [rule.quote_versions]}
+  - {id: rule.units_policy, name: Amount units, subtype: convention, statement: "Amounts are in whole dollars; some reps enter thousands.", topic: amounts, applies_to: [field.deal_amount_usd]}
+  - {id: rule.distinct_deals, name: Count deals once, term: deals, subtype: rule, statement: "Each deal counts once, even if loaded twice.", topic: deals, applies_to: [entity.deal]}
+  - {id: rule.stale_pipeline, name: Open pipeline, term: open pipeline, subtype: rule, statement: "Which open deals count as pipeline.", topic: pipeline, applies_to: [field.stage]}
+  - {id: rule.null_source, name: Missing lead source, term: source, subtype: policy, statement: "How to attribute deals with no source.", topic: attribution, applies_to: [field.lead_source]}
+metrics:
+  - {id: metric.bookings, name: Bookings, term: bookings, formula: "closed-won amount (with or without services)", grain: rep / quarter, unit: USD, depends_on: [field.deal_amount_usd, field.services_usd, rule.current_quote], keys: [rule.bookings_won]}
+  - {id: term.win_rate, name: Win rate, term: win rate, formula: "won ÷ (closed or all)", grain: segment / rep, unit: "%", depends_on: [field.stage]}
+  - {id: term.sales_cycle, name: Sales cycle, term: sales cycle, formula: "days from created to closed", grain: deal, unit: days, depends_on: [field.close_date]}
+  - {id: metric.quota_attainment, name: Quota attainment, term: quota, formula: "bookings ÷ quota", grain: rep / quarter, unit: "%", depends_on: [metric.bookings, field.annual_quota_usd], keys: [rule.pipeline_coverage]}
+processes:
+  - {id: process.deal_stages, name: Deal stages, entity: entity.deal, states: [Discovery, Evaluation, Proposal, Negotiation, Closed Won, Closed Lost]}
+  - {id: process.quote_lifecycle, name: Quote lifecycle, entity: entity.quote, states: [Draft, Sent, Accepted, Superseded, Expired]}
+concepts:
+  - {id: term.won, name: Won, description: "A deal in Closed Won.", synonyms: [won, closed won]}

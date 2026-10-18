@@ -5,6 +5,8 @@
  */
 import { one, q } from "./db";
 import { HttpError } from "./auth/session";
+import { clearModel, loadModel, syncWithProfile } from "./model/service";
+import { filingFor, modelGaps, modelUsed, proposeFromExtraction, proposeFromFeedback } from "./model/downstream";
 import { listDomains, loadPack, loadQuestions, readDoc, readSourceBytes, type DomainPack } from "./content";
 import { isBinaryPreviewable, mimeOf, previewBytes } from "./files/preview";
 import { llmAvailable } from "./ai/claude";
@@ -44,6 +46,7 @@ export async function resetWorkspace(uid: string) {
   await q("DELETE FROM ctx.fragments WHERE workspace_id = $1", [uid]);
   await q("DELETE FROM ctx.query_log WHERE workspace_id = $1", [uid]);
   await q("DELETE FROM ctx.workspace_meta WHERE workspace_id = $1", [uid]);
+  await clearModel(uid);
 }
 
 // ------------------------------------------------------------------ packs, state, profile
@@ -113,6 +116,8 @@ export async function saveProfile(uid: string, st: IntentState) {
       pinned++;
     }
   }
+  // Keep the context model (Step 2) in step with Step 1 without overwriting anyone's edits.
+  if (before === after) await syncWithProfile(uid);
   return { profile: prof, queued, pinned, domain: after, reset: before !== after };
 }
 
@@ -215,6 +220,7 @@ export async function extractWorkspace(uid: string, docIds?: string[], useLLM = 
   docIds = (docIds ?? all).filter((d) => all.includes(d));
   const ex = await extract(docIds, { domain, idPrefix: uid, priorityTerms: prof?.priority_terms ?? [], useLLM, userId: uid });
   await saveExtraction(uid, ex, docIds);
+  await proposeFromExtraction(uid);
   return { fragments: ex.fragments.length, links: ex.links.length, mode: ex.mode };
 }
 
@@ -230,7 +236,8 @@ export async function contextView(uid: string) {
     sent += tokens(textOf(f));
   }
   const docsTokens = meta.loaded_docs.reduce((s, d) => s + tokens(safeDoc(domain, d)), 0);
-  return { domain, documents: loadPack(domain).documents.map((d) => ({ id: d.id, title: d.title })), fragments, links, leanChecks, byType, bySection, tokens: { original: orig, lean: sent, saved: orig - sent, documents: docsTokens }, loadedDocs: meta.loaded_docs, llm: llmAvailable() };
+  const filing = filingFor(await loadModel(uid), fragments);
+  return { domain, filing, documents: loadPack(domain).documents.map((d) => ({ id: d.id, title: d.title })), fragments, links, leanChecks, byType, bySection, tokens: { original: orig, lean: sent, saved: orig - sent, documents: docsTokens }, loadedDocs: meta.loaded_docs, llm: llmAvailable() };
 }
 
 export async function reviewFragment(uid: string, id: string, action: "accept" | "reject" | "approve" | "archive") {
@@ -247,7 +254,7 @@ export const versions = fragmentVersions;
 // ------------------------------------------------------------------ Step 5
 export async function healthView(uid: string) {
   const [mem, cat] = await Promise.all([loadMemory(uid), domainOf(uid).then(loadCatalog)]);
-  return healthCheck(mem, cat);
+  return { ...(await healthCheck(mem, cat)), model: await modelGaps(uid) };
 }
 
 export async function resolveConflict(uid: string, r: ConflictResolution) {
@@ -271,7 +278,7 @@ export async function unresolveConflict(uid: string, key: string) {
 }
 
 // ------------------------------------------------------------------ Steps 6 & 7
-export async function ask(uid: string, question: string, persona: string | null, opts: { useLLM?: boolean } = {}): Promise<Answer & { queryId: number }> {
+export async function ask(uid: string, question: string, persona: string | null, opts: { useLLM?: boolean } = {}): Promise<Answer & { queryId: number; modelUsed: { id: string; name: string }[] }> {
   const domain = await domainOf(uid);
   const [mem, cat, hits, meta, prof] = await Promise.all([loadMemory(uid), loadCatalog(domain), textSearch(uid, question), getMeta(uid), getProfile(uid)]);
   const pinned = Object.fromEntries((prof?.pinned_definitions ?? []).map((d) => [d.term, d.option]));
@@ -283,7 +290,7 @@ export async function ask(uid: string, question: string, persona: string | null,
     `INSERT INTO ctx.query_log (workspace_id, question, route, lit, sql, abstained, used, persona) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
     [uid, question, JSON.stringify(a.route), JSON.stringify(litIds), a.sql, a.status === "abstained", a.used, persona],
   );
-  return { ...a, queryId: row!.id };
+  return { ...a, queryId: row!.id, modelUsed: await modelUsed(uid, a.used) };
 }
 
 // ------------------------------------------------------------------ Step 8
@@ -336,6 +343,7 @@ export async function approveProposal(uid: string, p: Proposal) {
     if (!meta.resolved_conflicts.some((r) => r.key === f.key)) await setResolutions(uid, [...meta.resolved_conflicts, { key: f.key, mode: "branch", default_scope: null }]);
   }
   await bumpCorrections(uid);
+  await proposeFromFeedback(uid, f);
   return { ok: true, id: f.id };
 }
 
@@ -483,7 +491,12 @@ export async function overview(uid: string) {
     ),
     latestLadder(domain),
   ]);
+  const model = await one<{ approved: number | null; launched: boolean }>(
+    "SELECT (SELECT MAX(version) FROM ctx.model_versions v WHERE v.workspace_id = $1 AND v.kind = 'approved')::int AS approved, COALESCE((SELECT launched_at IS NOT NULL FROM ctx.model_meta m WHERE m.workspace_id = $1), false) AS launched",
+    [uid],
+  );
   return {
+    modelApproved: !!model?.approved, modelVersion: model?.approved ?? null, launched: !!model?.launched,
     domain, company: mod(domain).company, hook: mod(domain).ui.hook, ui: mod(domain).ui,
     profile: prof ? { readiness: prof.readiness, personas: prof.personas.length, questions: prof.confirmed_questions.length, pinned: prof.pinned_definitions.length, closing: prof.closing_line } : null,
     fragments: frag?.n ?? 0, pending: frag?.pending ?? 0, frontOfMind: frag?.front ?? 0,

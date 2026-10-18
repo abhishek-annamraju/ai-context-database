@@ -1,11 +1,19 @@
 export const STEPS = [
   { n: 1, slug: "intent", title: "Discover what you need", short: "Discover" },
-  { n: 2, slug: "sources", title: "Connect sources & see what's inside", short: "Sources" },
-  { n: 3, slug: "messiness", title: "Messiness report", short: "Messiness" },
-  { n: 4, slug: "context", title: "Context extraction", short: "Extraction" },
-  { n: 5, slug: "health", title: "Context health check", short: "Health" },
-  { n: 6, slug: "retrieval", title: "Query routing & retrieval", short: "Retrieval" },
-  { n: 7, slug: "answer", title: "Answer, checks & “I don't know”", short: "Answer" },
-  { n: 8, slug: "learning", title: "Feedback & learning", short: "Learning" },
-  { n: 9, slug: "memory", title: "Memory tiers & proof", short: "Memory" },
+  { n: 2, slug: "model", title: "Context model", short: "Context model" },
+  { n: 3, slug: "sources", title: "Connect sources & see what's inside", short: "Sources" },
+  { n: 4, slug: "messiness", title: "Messiness report", short: "Messiness" },
+  { n: 5, slug: "context", title: "Context extraction", short: "Extraction" },
+  { n: 6, slug: "health", title: "Context health check", short: "Health check" },
+  { n: 7, slug: "ask", title: "Retrieval & answer", short: "Retrieval & answer" },
+  { n: 8, slug: "learn", title: "Learning & memory", short: "Learning & memory" },
+  { n: 9, slug: "launch", title: "Review & launch", short: "Review & launch" },
 ] as const;
+
+/** Old step addresses, now tabs inside a merged step. Links and bookmarks keep working. */
+export const MOVED: Record<string, string> = {
+  "/steps/retrieval": "/steps/ask?tab=retrieval",
+  "/steps/answer": "/steps/ask?tab=answer",
+  "/steps/learning": "/steps/learn?tab=feedback",
+  "/steps/memory": "/steps/learn?tab=memory",
+};

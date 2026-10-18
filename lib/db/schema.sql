@@ -196,3 +196,67 @@ CREATE TABLE IF NOT EXISTS ctx.uploads (
 );
 CREATE INDEX IF NOT EXISTS uploads_workspace ON ctx.uploads (workspace_id, created_at DESC);
 ALTER TABLE ctx.uploads ADD COLUMN IF NOT EXISTS data bytea;
+
+-- Step 2: the context model. Items are typed JSON records; links, an audit trail of every
+-- change, a queue of proposed changes, and versions (draft checkpoints and approved snapshots).
+CREATE TABLE IF NOT EXISTS ctx.model_meta (
+  workspace_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  domain text NOT NULL,
+  seeded_at timestamptz NOT NULL DEFAULT now(),
+  launched_at timestamptz,
+  launched_by text
+);
+CREATE TABLE IF NOT EXISTS ctx.model_items (
+  workspace_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  id text NOT NULL,
+  family text NOT NULL,
+  status text NOT NULL DEFAULT 'draft',
+  data jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  updated_by text,
+  PRIMARY KEY (workspace_id, id)
+);
+CREATE TABLE IF NOT EXISTS ctx.model_links (
+  workspace_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  src text NOT NULL,
+  dst text NOT NULL,
+  kind text NOT NULL,
+  data jsonb NOT NULL DEFAULT '{}',
+  PRIMARY KEY (workspace_id, src, dst, kind)
+);
+CREATE TABLE IF NOT EXISTS ctx.model_changes (
+  id bigserial PRIMARY KEY,
+  workspace_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  item_id text,
+  source text NOT NULL,
+  actor text,
+  reason text,
+  before jsonb,
+  after jsonb,
+  at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS model_changes_item ON ctx.model_changes (workspace_id, item_id, at DESC);
+CREATE TABLE IF NOT EXISTS ctx.model_proposals (
+  id bigserial PRIMARY KEY,
+  workspace_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  source text NOT NULL,
+  title text NOT NULL,
+  rationale text,
+  actions jsonb NOT NULL,
+  status text NOT NULL DEFAULT 'pending',
+  decided_by text,
+  decided_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ctx.model_versions (
+  id bigserial PRIMARY KEY,
+  workspace_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  version integer NOT NULL,
+  kind text NOT NULL,
+  label text,
+  snapshot jsonb NOT NULL,
+  summary jsonb NOT NULL DEFAULT '{}',
+  actor text,
+  at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (workspace_id, version)
+);

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { journey } from "@/lib/journey";
 import { api } from "@/lib/client/api";
@@ -11,7 +11,13 @@ import { PAGE_ACTIONS_ID } from "./PageActions";
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const { me, setMe, hydrate, progress, refreshProgress, markVisited, visited } = useApp();
+  const { me, setMe, hydrate, progress, refreshProgress, markVisited, visited, intent, set } = useApp();
+  const router = useRouter();
+  // Back to Step 1's world picker; picking another industry starts a fresh workspace there.
+  const switchDomain = () => {
+    if (intent) set({ intent: { ...intent, stage: "world" } });
+    router.push("/steps/intent");
+  };
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -84,7 +90,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </Link>
         <div className="mb-4"><Progress value={j.done / j.total} label={j.done ? `${j.done} ${j.done === 1 ? "step" : "steps"} done` : "Your journey"} tone="ok" /></div>
         {nav}
-        <div className="mt-auto space-y-1.5 border-t border-paper-line pt-3 text-xs text-ink-soft">
+        {progress?.domain && (
+          <div className="mt-auto mb-3 overflow-hidden rounded-xl border border-paper-line bg-white">
+            <div className="relative h-16"><img src={`/images/worlds/${{ drilling: "energy", lending: "lending", sales: "sales" }[progress.domain] ?? "energy"}.webp`} alt="" className="h-full w-full object-cover" /></div>
+            <div className="px-3 py-2">
+              <div className="text-[11px] font-medium uppercase tracking-wide text-ink-soft">Current domain</div>
+              <div className="text-sm font-semibold text-ink">{progress.company}</div>
+              <button onClick={switchDomain} className="mt-1 inline-flex min-h-[32px] items-center gap-1 text-sm font-medium text-brand-deep hover:underline">⇄ Switch domain</button>
+            </div>
+          </div>
+        )}
+        <div className={cx(progress?.domain ? "" : "mt-auto", "space-y-1.5 border-t border-paper-line pt-3 text-xs text-ink-soft")}>
           {me?.user && (
             <>
               <div className="font-medium text-ink">{me.user.name} <span className="text-ink-faint">· {me.user.role}</span></div>

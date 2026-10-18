@@ -1,4 +1,7 @@
 "use client";
+import NextLink from "next/link";
+
+import { ModelBanner } from "@/components/ModelBanner";
 import { StepFooter } from "@/components/StepFooter";
 import { useMemo, useState } from "react";
 import { EdgeLegend, GlowGraph } from "@/components/GlowGraph";
@@ -15,6 +18,8 @@ interface Ctx {
   tokens: { original: number; lean: number; saved: number; documents: number }; loadedDocs: string[]; llm: boolean;
   /** The workspace industry's documents. */
   documents: { id: string; title: string }[];
+  /** The context model item each fragment files under (Step 2), or null. */
+  filing?: Record<string, { id: string; name: string } | null>;
 }
 
 /** The fragment list opens with a handful; the rest is one click away (the graph above already shows them all). */
@@ -76,7 +81,8 @@ export default function ContextPage() {
 
   return (
     <>
-      <PageHeader step={4} title="Context extraction" intro="Each document becomes small typed pieces of meaning (fragments), each with a source, owner, trust grade and a shorter same-meaning version." todo="Choose sources and press Extract." />
+      <PageHeader step={5} title="Context extraction" intro="Each document becomes small typed pieces of meaning (fragments), each with a source, owner, trust grade and a shorter same-meaning version." todo="Choose sources and press Extract." />
+      <ModelBanner />
       <ErrorNote error={error} />
       {loading && !data ? <Spinner /> : !data?.loadedDocs.length ? (
         <>
@@ -100,7 +106,7 @@ export default function ContextPage() {
           </Card>
           {selected && (
             <Card className="mt-5" title={selected.title} action={<Button variant="ghost" onClick={() => setSel(null)}>Close</Button>}>
-              <FragmentDetail f={selected} lc={data.leanChecks[selected.id]} />
+              <FragmentDetail f={selected} lc={data.leanChecks[selected.id]} filed={data.filing?.[selected.id]} />
               {vers && vers.length > 0 && (
                 <div className="mt-3 text-sm"><div className="font-medium">Version history</div>{vers.map((v) => <div key={v.version} className="text-ink-soft">v{v.version} · {v.reason} · {new Date(v.created_at).toLocaleString()}</div>)}</div>
               )}
@@ -112,7 +118,7 @@ export default function ContextPage() {
           <div className="mt-3 grid gap-3 2xl:grid-cols-2">
             {(showAll ? frags : frags.slice(0, FIRST_FRAGMENTS)).map((f) => (
               <Card key={f.id} className={f.status === "rejected" ? "opacity-50" : ""}>
-                <FragmentDetail f={f} lc={data.leanChecks[f.id]} compact onOpen={() => pick(f.id)} />
+                <FragmentDetail f={f} lc={data.leanChecks[f.id]} filed={data.filing?.[f.id]} compact onOpen={() => pick(f.id)} />
               </Card>
             ))}
           </div>
@@ -129,7 +135,7 @@ export default function ContextPage() {
   );
 }
 
-function FragmentDetail({ f, lc, compact, onOpen }: { f: Fragment; lc?: LeanCheck; compact?: boolean; onOpen?: () => void }) {
+function FragmentDetail({ f, lc, compact, onOpen, filed }: { f: Fragment; lc?: LeanCheck; compact?: boolean; onOpen?: () => void; filed?: { id: string; name: string } | null }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -138,6 +144,7 @@ function FragmentDetail({ f, lc, compact, onOpen }: { f: Fragment; lc?: LeanChec
         <Badge>conf {f.confidence.toFixed(2)}</Badge>
         <Badge>§ {f.section}</Badge>
         {f.scope && <Badge tone="glow">scope: {f.scope}</Badge>}
+        {filed ? <NextLink href={`/steps/model?item=${encodeURIComponent(filed.id)}`} className="rounded-md bg-tint-violet-soft px-1.5 py-0.5 font-semibold text-tint-violet-ink hover:underline">filed under {filed.name}</NextLink> : filed === null && <Badge tone="warn">not in the model yet</Badge>}
         {f.status !== "active" && <Badge tone="warn">{f.status}</Badge>}
         <span className="text-ink-faint">{f.source_id} · {f.owner}{f.valid_from ? ` · from ${f.valid_from}` : ""} · v{f.version}</span>
         {compact && onOpen && <button onClick={onOpen} className="ml-auto text-brand hover:underline">{f.title} →</button>}

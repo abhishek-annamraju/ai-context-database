@@ -14,6 +14,11 @@ export interface Progress {
   up: number;
   down: number;
   consolidated: boolean;
+  /** Step 2: an approved version of the context model exists. */
+  modelApproved?: boolean;
+  modelVersion?: number | null;
+  /** Step 9: someone marked the workspace ready to launch. */
+  launched?: boolean;
 }
 
 export type StepSlug = (typeof STEPS)[number]["slug"];
@@ -22,14 +27,14 @@ export function stepDone(slug: StepSlug, p: Progress | null, visited: string[]):
   if (!p) return false;
   switch (slug) {
     case "intent": return !!p.profile;
+    case "model": return !!p.modelApproved;
     case "sources":
     case "messiness": return visited.includes(slug);
     case "context": return p.loadedDocs > 0;
     case "health": return p.resolved > 0;
-    case "retrieval": return p.queries > 0 && visited.includes("retrieval");
-    case "answer": return p.queries > 0 && visited.includes("answer");
-    case "learning": return p.up + p.down > 0;
-    case "memory": return p.consolidated;
+    case "ask": return p.queries > 0 && visited.includes("ask");
+    case "learn": return p.up + p.down > 0 && p.consolidated;
+    case "launch": return !!p.launched;
   }
 }
 

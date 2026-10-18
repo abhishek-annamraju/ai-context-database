@@ -1,15 +1,17 @@
 // Usage: start the app on :3100 (scripts/serve.sh), then `node scripts/contrast-check.mjs`. Needs Playwright Chromium.
 // Measures every text element in Step 1 against the actual pixels behind it (text hidden), per industry and width.
+// `node scripts/contrast-check.mjs --model` checks Step 2 (overview, a collection, the item drawer, review) instead.
 import { chromium } from "playwright";
 import sharp from "sharp";
 const b = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
 const lum = (r, g, bl) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl); };
 let worst = 99, count = 0;
-async function check(p, label) {
+async function check(p, label, scope = "main section *") {
   await p.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });
   await p.waitForTimeout(700);
   await p.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 20000 }).catch(() => {});
-  const n = await p.evaluate(() => { let k = 0; for (const e of document.querySelectorAll("main section *")) { if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length && !e.closest(".sr-only") && !e.closest("[aria-hidden=true]")) e.setAttribute("data-cc", String(k++)); } return k; });
+  await p.evaluate(() => document.querySelectorAll("[data-cc]").forEach((e) => e.removeAttribute("data-cc")));
+  const n = await p.evaluate((scope) => { let k = 0; for (const e of document.querySelectorAll(scope)) { if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length && !e.closest(".sr-only") && !e.closest("[aria-hidden=true]")) e.setAttribute("data-cc", String(k++)); } return k; }, scope);
   for (let k = 0; k < n; k++) {
     const el = p.locator(`[data-cc="${k}"]`);
     if (!(await el.isVisible())) continue;
@@ -37,6 +39,33 @@ async function check(p, label) {
     worst = Math.min(worst, ratio / need);
     if (ratio < need) console.log("LOW", label, ratio.toFixed(2), "need", need, JSON.stringify(it.t));
   }
+}
+if (process.argv.includes("--model")) {
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage();
+    const base = process.env.E2E_BASE_URL || "http://localhost:3100";
+    await p.goto(base + "/"); await p.getByRole("heading", { name: "What industry do you work in?" }).waitFor();
+    await p.getByRole("button", { name: /Energy/ }).click();
+    await p.locator("fieldset button").first().click();
+    await p.getByRole("button", { name: "Continue →" }).click();
+    await p.locator("main section ul button").first().click();
+    await p.getByRole("button", { name: "Continue →" }).click();
+    for (let i = 0; i < 4 && (await p.getByRole("heading", { name: "Same word, different meaning" }).isVisible()); i++) { await p.locator('input[type="radio"]').first().check(); await p.getByRole("button", { name: "Continue →" }).click(); await p.waitForTimeout(400); }
+    await p.getByRole("button", { name: "Looks good →" }).click();
+    await p.waitForTimeout(800);
+    for (const [path, label, scope] of [["/steps/model", "overview", "main *"], ["/steps/model?view=collection&family=concept", "collection", "main *"], ["/steps/model?view=review", "review", "main *"], ["/steps/model?view=taxonomy", "taxonomy", "main *"]]) {
+      await p.goto(base + path); await p.waitForTimeout(1200);
+      await check(p, `${w} ${label}`, scope);
+    }
+    await p.goto(base + "/steps/model?item=term.downtime"); await p.waitForTimeout(1200);
+    for (const tab of ["Overview", "Meanings", "Evidence", "History"]) {
+      await p.getByRole("dialog").getByRole("tab", { name: tab }).click(); await p.waitForTimeout(400);
+      await check(p, `${w} drawer ${tab}`, "[role=dialog] *");
+    }
+  }
+  console.log(`checked ${count} text elements; worst ratio vs requirement: ${worst.toFixed(2)}`);
+  await b.close();
+  process.exit(worst >= 1 ? 0 : 1);
 }
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   for (const world of ["Energy", "Financial", "B2B"]) {

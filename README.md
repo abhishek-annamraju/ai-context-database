@@ -10,15 +10,17 @@ AI Context Database captures this meaning and keeps it current, in nine steps:
 
 | # | Step | What happens |
 |---|---|---|
-| 1 | **Discover what you need** | A branching journey, one decision per screen: industry → parts of the business → the questions you'd ask (or your own, typed or spoken) → "same word, different meaning" for only the terms those questions hinge on (or "it depends on the report") → a summary of what was learned (with personas and an optional map) → on to the data. Saves `intent_profile.json`; pinned definitions become fragments. The industry picked here decides whose data steps 2–9 run on. |
-| 2 | **Sources & coverage** | Tables, documents, wiki export and a metrics YAML as cards behind an MCP-style connector; preview + coverage strip of priority terms; terms no source covers. |
-| 3 | **Messiness report** | Generic checks (they never read the trap list): duplicates, unit mix, nulls, stale statuses, renamed values, re-sent rows, two documents disagreeing. |
-| 4 | **Context extraction** | Documents → typed fragments (`definition`, `rule`, `mapping`, `value_set`, `exception`, `tribal_fact`, `learned_rule`) with source span, owner, trust grade A–F, confidence, section, lean text (accepted only if it answers the same questions and adds no claims), stored in three stores, plus links. |
-| 5 | **Health check** | Conflicts tested by running both definitions on sample data; stale / too short / too long / orphan fragments; "here be dragons" tables; accept/reject; branch or prefer to resolve; health score + top 5 fixes. |
-| 6 | **Routing & retrieval** | Classify (metric / lookup / rule check / fuzzy) → store + section → seeds from terms, vectors and full-text → glow spreads two hops along links, weighted by link strength and freshness → front-of-mind always included. Tokens sent vs "send everything". |
-| 7 | **Answer, checks, "I don't know"** | SQL from the lit fragments, run read-only; permission, row-count and value-range checks; abstains with "did you mean X or Y?" when glow is too low or definitions conflict unresolved. |
-| 8 | **Feedback & learning** | 👎 + hint → 3–8 SQL variants → keep the one that matches → learned rule (approval required); small mismatch = new version, big mismatch = branch with its own scope; links thicken/thin. |
-| 9 | **Memory tiers & proof** | Two strengths (established × fresh) → front of mind / dormant / on probation / archived, with hysteresis; consolidation; the accuracy ladder, question × document heatmap, tier counts, hit rate. |
+| 1 | **Discover what you need** | A branching journey, one decision per screen: industry → parts of the business → the questions you'd ask (or your own, typed or spoken) → "same word, different meaning" for only the terms those questions hinge on (or "it depends on the report") → a summary (refine it by chatting with Wis) → on to the context model. The industry picked here decides whose data the later steps run on. |
+| 2 | **Context model** | The structure of what the AI needs to know, drafted from the industry template and Step 1 (not from documents): concepts and alternative meanings, document classes and sections, entities and ID patterns, standard fields and units, rules and policies, metrics and dependencies, processes, roles. Every item records its origin and has editable dimensions (meaning, alternatives, scope, importance, evidence, time, relationships, usage, history). Wis proposes changes; people accept them. Readiness findings (blockers, warnings, notes), approval with acknowledged warnings, versions with diff and restore, YAML/JSON import with a preview, template updates. Later steps use the draft and say so until a version is approved. |
+| 3 | **Connect sources** | The systems the data lives in (warehouse, business apps, live historians, ERP/CRM, drives, Slack, GitHub, S3, local files), each with its own connector and hundreds of browsable files and tables; how the sources fill the context model. |
+| 4 | **Messiness report** | Generic checks (they never read the trap list): duplicates, unit mix, nulls, stale statuses, renamed values, re-sent rows, two documents disagreeing; plus checks against the model's ID patterns, units and field standards. |
+| 5 | **Context extraction** | Documents → typed fragments with source span, owner, trust grade, confidence, lean text, links; each fragment is filed under a model item, and what the model lacks becomes a proposal. |
+| 6 | **Health check** | Conflicts tested by running both definitions on sample data; stale / orphan fragments; "here be dragons" tables; branch or prefer to resolve; fragments with no place in the model and required items no source states. |
+| 7 | **Retrieval & answer** | Two tabs. Routing and glow-spreading retrieval; then SQL from the lit fragments, run read-only and checked, or "I don't know" when context is thin or conflicting. Answers list the model entries they used. |
+| 8 | **Learning & memory** | Two tabs. 👎 + hint → SQL variants → learned rule (approval required, and it becomes a model proposal); memory tiers, consolidation, the accuracy ladder and heatmap. |
+| 9 | **Review & launch** | Final readiness: approved model version, conflicts, answers tried, memory consolidated, accuracy, known limitations, owners and approvals; mark the workspace ready. |
+
+Old addresses (`/steps/retrieval`, `/steps/answer`, `/steps/learning`, `/steps/memory`) redirect to the matching tab.
 
 Each industry in Step 1 has its own fictional company with synthetic data, eight documents, eight planted traps and an eval set:
 
@@ -146,11 +148,14 @@ lib/
   domains/              registry + lending/ and sales/: generator with traps, recognizers, compiler
   engine/               intent, sources, messiness, recognizers, extract, lean, store,
                         router, retrieve, compile, answer, health, learn, tiers, ladder
+  model/                Step 2 context model: types, seed, actions, readiness, evidence,
+                        import/export, service (versions, proposals, approval), downstream hooks
   ai/                   Claude (zod + caching + metering) and speech-to-text
   auth/ privacy/ usage/ db/
   services.ts           what the API routes call (tested directly against Postgres)
 content/
-  domains/<industry>/   domain_pack.yaml, rules.yaml (traps), docs/ (8 documents + metrics YAML)
+  domains/<industry>/   domain_pack.yaml, model.yaml (starting context model), rules.yaml (traps),
+                        docs/ (8 documents + metrics YAML), sources/ (browsable files per system)
   domains/lending|sales/questions.yaml   46 and 40 questions with gold SQL
   eval/questions.yaml   Ridgeline's 56 questions with gold SQL (Postgres)
 tests/                  vitest      e2e/  playwright

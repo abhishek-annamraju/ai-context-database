@@ -32,7 +32,7 @@ async function discover(page: Page, { save = true } = {}) {
   await expect(page.getByText(/downtime = only unplanned breakdowns/i)).toBeVisible();
   if (!save) return;
   await page.getByRole("button", { name: "Looks good →" }).click();
-  await expect(page.getByRole("heading", { name: "Now let's explore your data" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Next: your context model" })).toBeVisible();
 }
 
 test("guest walks through all nine steps", async ({ page }) => {
@@ -40,29 +40,35 @@ test("guest walks through all nine steps", async ({ page }) => {
 
   // Step 1
   await discover(page);
-  await page.getByRole("link", { name: "Continue to data sources →" }).click();
-  await expect(page.getByRole("heading", { name: /Connect sources/ })).toBeVisible();
+  await page.getByRole("link", { name: "Continue to your context model →" }).click();
 
-  // Step 2
+  // Step 2: the context model, drafted from the industry and Step 1
+  await expect(page.getByRole("heading", { name: "Here's your context model." })).toBeVisible();
+  await page.getByRole("button", { name: /Concepts & terminology/ }).click();
+  await page.getByRole("button", { name: /^Downtime/ }).first().click();
+  await expect(page.getByRole("dialog", { name: "Downtime" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Step 3
   await page.goto("/steps/sources");
   await page.getByRole("button", { name: /Engineering shared drive/ }).click();
   await page.getByRole("list", { name: "Contents of Engineering shared drive" }).getByRole("button", { name: /NPT classification manual/ }).click();
   await expect(page.getByText("Downtime means unplanned breakdown time only", { exact: false })).toBeVisible();
 
-  // Step 3
+  // Step 4
   await page.goto("/steps/messiness");
   await expect(page.getByText(/duplicate another row except for report_id/)).toBeVisible();
   await expect(page.getByText(/looks like metres vs feet/)).toBeVisible();
 
-  // Step 4
+  // Step 5
   await page.goto("/steps/context");
   await page.getByRole("button", { name: "Extract", exact: true }).click();
   await expect(page.getByText("Tokens saved by lean text")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: /^Show all \d+ fragments$/ }).click();
   await expect(page.getByRole("button", { name: "Report day runs 06:00–06:00 →" }).first()).toBeVisible();
 
-  // Step 6 + 7: conflict -> abstain, then answer
-  await page.goto("/steps/answer");
+  // Step 7: conflict -> abstain, then answer
+  await page.goto("/steps/ask?tab=answer");
   await page.getByLabel("Question").fill("What is the cost per foot of wellbore W-001-MB?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByText("Not enough context.")).toBeVisible();
@@ -72,19 +78,19 @@ test("guest walks through all nine steps", async ({ page }) => {
   await page.getByRole("button", { name: "What is each contractor's TRIR safety rate?" }).click();
   await expect(page.getByText("Not enough context.")).toBeVisible();
 
-  // Step 5: resolve the conflict by branching
+  // Step 6: resolve the conflict by branching
   await page.goto("/steps/health");
   await expect(page.getByText("Health score")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: /Branch by scope/ }).first().click();
   await expect(page.getByText(/^Resolved: /).first()).toBeVisible({ timeout: 30_000 });
 
-  await page.goto("/steps/retrieval");
+  await page.goto("/steps/ask?tab=retrieval");
   await page.getByRole("button", { name: "What were the total downtime hours by rig in Q2 2024?" }).click();
   await expect(page.getByText("Lit fragments")).toBeVisible();
   await expect(page.getByRole("cell", { name: /Downtime = unplanned breakdowns only/ }).first()).toBeVisible();
 
   // Step 8: a wrong answer with a hint becomes a learned rule
-  await page.goto("/steps/learning");
+  await page.goto("/steps/learn?tab=feedback");
   await page.getByLabel("Question").fill("Which wellbores have not yet reached their planned total depth?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByText(/Last answer/)).toBeVisible();
@@ -94,8 +100,8 @@ test("guest walks through all nine steps", async ({ page }) => {
   await page.getByRole("button", { name: "Approve & re-ask" }).click();
   await expect(page.getByText(/Approved “Learned/)).toBeVisible({ timeout: 30_000 });
 
-  // Step 9
-  await page.goto("/steps/memory");
+  // Step 8: memory
+  await page.goto("/steps/learn?tab=memory");
   await page.getByRole("button", { name: "Accuracy goes down" }).click();
   await expect(page.getByText(/Right: it goes down/)).toBeVisible();
   await page.getByRole("button", { name: "Run consolidation" }).click();
@@ -141,12 +147,12 @@ test("visitors go straight in, deep links included; /login is hidden", async ({ 
 test("journey: steps unlock as you go, with one next action and checkmarks", async ({ page }) => {
   await guest(page);
   const nav = page.getByRole("navigation", { name: "Steps" });
-  await expect(nav.getByRole("link", { name: /Sources/ })).toBeVisible();
-  await expect(nav.getByRole("link", { name: /Memory/ })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: /Context model/ })).toBeVisible();
+  await expect(nav.getByRole("link", { name: /Learning & memory/ })).toHaveCount(0);
   await expect(nav.getByText(/more steps unlock as you go/)).toBeVisible();
   await discover(page);
   await page.goto("/steps/sources");
-  await page.getByRole("link", { name: /Next: Step 3/ }).click();
+  await page.getByRole("link", { name: /Next: Step 4/ }).click();
   await expect(page.getByRole("heading", { name: "Messiness report" })).toBeVisible();
   await expect(nav.getByText("(done)").first()).toBeAttached();
   await page.goto("/");
@@ -188,13 +194,15 @@ test("another industry runs on its own data: NorthStar Lending", async ({ page }
   }
   await page.getByRole("button", { name: "Looks good →" }).click();
   await expect(page.getByText(/run on NorthStar Lending/)).toBeVisible();
-  await page.getByRole("link", { name: "Continue to data sources →" }).click();
+  await page.getByRole("link", { name: "Continue to your context model →" }).click();
+  await expect(page.getByText("NorthStar Lending · Draft, not approved yet")).toBeVisible();
+  await page.goto("/steps/sources");
   await page.getByRole("button", { name: /Lock desk pricing feed/ }).click();
   await expect(page.getByText("postgres://northstar/rate_locks")).toBeVisible();
   await expect(page.getByText(/newest first by lock_date/)).toBeVisible();
-  await expect(page.locator("aside").getByText("NorthStar Lending")).toBeVisible();
+  await expect(page.locator("aside").getByText("NorthStar Lending").first()).toBeVisible();
 
-  await page.goto("/steps/answer");
+  await page.goto("/steps/ask?tab=answer");
   await page.getByLabel("Question").fill("What is the pull-through rate for Broker applications?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByText(/^Answer: /)).toBeVisible();
@@ -222,7 +230,7 @@ test("something else: free text finds the closest world", async ({ page }) => {
 
 test("predict before the ladder is revealed", async ({ page }) => {
   await guest(page);
-  await page.goto("/steps/memory");
+  await page.goto("/steps/learn?tab=memory");
   await expect(page.getByText("Before you look")).toBeVisible();
   await expect(page.getByText("Heatmap: which document fixed which question")).toHaveCount(0);
   await page.getByRole("button", { name: "Accuracy goes up" }).click();
@@ -232,7 +240,7 @@ test("predict before the ladder is revealed", async ({ page }) => {
 
 test.describe("phone width", () => {
   test.use({ viewport: { width: 375, height: 800 } });
-  for (const path of ["/", "/steps/intent", "/steps/sources", "/steps/messiness", "/steps/context", "/steps/health", "/steps/retrieval", "/steps/answer", "/steps/learning", "/steps/memory"]) {
+  for (const path of ["/", "/steps/intent", "/steps/model", "/steps/model?view=collection&family=concept", "/steps/model?item=term.downtime", "/steps/sources", "/steps/messiness", "/steps/context", "/steps/health", "/steps/ask", "/steps/learn", "/steps/launch"]) {
     test(`no horizontal page scroll on ${path}`, async ({ page }) => {
       await guest(page);
       await page.goto(path);
@@ -244,7 +252,7 @@ test.describe("phone width", () => {
   test("mobile menu shows journey progress", async ({ page }) => {
     await guest(page);
     await page.getByRole("button", { name: /Journey · \d+ done/ }).click();
-    await expect(page.locator("#mobile-nav").getByRole("link", { name: /Sources/ })).toBeVisible();
+    await expect(page.locator("#mobile-nav").getByRole("link", { name: /Context model/ })).toBeVisible();
   });
 });
 
@@ -267,12 +275,12 @@ test("Continue and Feedback sit in the sticky top bar, in view without scrolling
   expect((await cont.boundingBox())!.y).toBeLessThan(120);
   await expect(page.getByRole("button", { name: "Feedback" })).toBeInViewport();
   await page.goto("/steps/sources");
-  const next = page.getByRole("link", { name: /Next: Step 3/ });
+  const next = page.getByRole("link", { name: /Next: Step 4/ });
   await page.mouse.wheel(0, 5000);
   await expect(next).toBeInViewport();
 });
 
-test("Wis appears only on the profile summary and refines it by chat", async ({ page }) => {
+test("Wis refines the profile summary by chat (and is not on Sources)", async ({ page }) => {
   await guest(page);
   await expect(page.getByRole("button", { name: /Ask Wis/ })).toHaveCount(0);
   await discover(page, { save: false });
@@ -292,7 +300,7 @@ test("Wis appears only on the profile summary and refines it by chat", async ({ 
   await expect(chat).toBeHidden();
   await expect(ask).toBeFocused();
   await page.getByRole("button", { name: "Looks good →" }).click();
-  await expect(page.getByRole("heading", { name: "Now let's explore your data" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Next: your context model" })).toBeVisible();
   await page.goto("/steps/sources");
   await expect(page.getByRole("button", { name: /Ask Wis/ })).toHaveCount(0);
 });
@@ -343,4 +351,95 @@ test("Step 2 browses systems by connector: tables with rows and columns, live fe
   await page.getByRole("button", { name: /^Slack/ }).click();
   await page.getByRole("button", { name: /#rig-ops/ }).click();
   await expect(page.getByText(/R-07 is back on bottom/)).toBeVisible();
+});
+
+test("Step 2: six cards open their collections and the drawer shows every dimension", async ({ page }) => {
+  await guest(page);
+  await discover(page);
+  await page.goto("/steps/model");
+  await expect(page.getByRole("heading", { name: "Here's your context model." })).toBeVisible();
+  await expect(page.getByText(/of 2 key questions covered/)).toBeVisible();
+  for (const card of ["Concepts & terminology", "Documents & information", "Entities & identity", "Data & fields", "Rules & policies", "Metrics & calculations"]) {
+    await page.getByRole("button", { name: new RegExp(card.replace("&", "&")) }).first().click();
+    await expect(page.getByRole("heading", { name: card, level: 2 })).toBeVisible();
+    await expect(page.getByText(/^\d+ items?$/)).toBeVisible();
+    await page.getByRole("button", { name: /Model overview/ }).click();
+  }
+  await page.getByRole("button", { name: /Concepts & terminology/ }).click();
+  await page.getByRole("button", { name: /^Downtime/ }).first().click();
+  const drawer = page.getByRole("dialog", { name: "Downtime" });
+  for (const [tab, text] of [["Overview", "Why this is in the model"], ["Meanings", "Only unplanned breakdowns"], ["Scope & importance", "Where it applies"], ["Evidence", "Only evidence that exists is shown"], ["Time", "Valid from"], ["Relationships", "Add a relationship"], ["Usage", "Questions that need it"], ["History", "Change history"]] as const) {
+    await drawer.getByRole("tab", { name: tab }).click();
+    await expect(drawer.getByText(text).first()).toBeVisible();
+  }
+  await drawer.getByRole("tab", { name: "Overview" }).click();
+  await drawer.getByLabel("Owner").fill("Operations Manager");
+  await drawer.getByRole("button", { name: "Save changes" }).click();
+  await expect(drawer.getByText(/✓ Updated "Downtime"/)).toBeVisible();
+  await drawer.getByRole("tab", { name: "History" }).click();
+  await expect(drawer.getByText("Edited overview")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+});
+
+test("Step 2: Wis proposes, review blocks then approves, versions, import preview, soft gate and launch", async ({ page }) => {
+  await guest(page);
+  await discover(page);
+  await page.goto("/steps/sources");
+  await expect(page.getByText("Context model not approved yet.")).toBeVisible();
+
+  await page.goto("/steps/model");
+  await page.getByRole("button", { name: "Ask Wis" }).click();
+  await page.getByLabel("Message Wis").fill("add a document class for well test reports");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("log").getByText(/Suggested changes for you to accept/)).toBeAttached();
+  await page.getByRole("button", { name: "Close chat" }).click();
+  const tray = page.getByRole("region", { name: /Suggested changes/ });
+  await expect(tray.getByText('Added document class "Well test reports"')).toBeVisible();
+  await tray.getByRole("button", { name: "Accept" }).click();
+  await expect(tray).toBeHidden();
+
+  await page.getByRole("button", { name: "Review model" }).click();
+  await expect(page.getByRole("heading", { name: /Blocking \(1\)/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve model" })).toBeDisabled();
+  await page.getByRole("region", { name: /Blocking/ }).getByRole("button", { name: "Open" }).first().click();
+  const drawer = page.getByRole("dialog", { name: "Currently drilling" });
+  await drawer.getByRole("tab", { name: "Meanings" }).click();
+  await drawer.getByRole("button", { name: "Use this meaning" }).first().click();
+  await expect(drawer.getByText(/now means/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: /Blocking/ })).toHaveCount(0);
+  for (const box of await page.getByRole("checkbox", { name: /^Acknowledge:/ }).all()) await box.check();
+  await page.getByLabel("Note for the record (optional)").fill("First approval");
+  await page.getByRole("button", { name: "Approve model" }).click();
+  await expect(page.getByText(/✓ Approved as version \d+/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /Continue to Step 3: Sources/ })).toBeVisible();
+
+  await page.goto("/steps/model?view=versions");
+  await expect(page.getByText("approved").first()).toBeVisible();
+  await expect(page.getByText(/“First approval”/)).toBeVisible();
+
+  const yaml = await (await page.request.get("/api/model?export=yaml")).text();
+  expect(yaml).toContain("kind: context-model");
+  await page.goto("/steps/model?view=io");
+  await page.getByLabel("Model file contents").fill(yaml.replace("name: Daily drilling report", "name: Daily drilling report (DDR)"));
+  await page.getByRole("button", { name: "Preview changes" }).click();
+  await expect(page.getByText(/Daily drilling report \(DDR\): .*name/)).toBeVisible();
+
+  await page.goto("/steps/sources");
+  await expect(page.getByText("Context model not approved yet.")).toHaveCount(0);
+  await expect(page.getByText(/How your sources fill the context model/)).toBeVisible();
+
+  await page.goto("/steps/launch");
+  await page.getByRole("button", { name: "Mark ready to launch" }).click();
+  await expect(page.getByText(/Ready since/)).toBeVisible();
+});
+
+test("old step addresses land on the merged steps' tabs", async ({ page }) => {
+  await guest(page);
+  for (const [from, to, tab] of [["/steps/answer", /\/steps\/ask\?tab=answer$/, "Answer & checks"], ["/steps/retrieval", /\/steps\/ask\?tab=retrieval$/, "Routing & retrieval"], ["/steps/learning", /\/steps\/learn\?tab=feedback$/, "Feedback & learning"], ["/steps/memory", /\/steps\/learn\?tab=memory$/, "Memory tiers & proof"]] as const) {
+    await page.goto(from);
+    await expect(page).toHaveURL(to);
+    await expect(page.getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
+  }
 });

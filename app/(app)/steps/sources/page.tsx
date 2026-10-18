@@ -1,4 +1,6 @@
 "use client";
+import { ModelCoverage } from "@/components/model/StepPanels";
+import { ModelBanner } from "@/components/ModelBanner";
 import { StepFooter } from "@/components/StepFooter";
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { Button, DataTable, ErrorNote, PageHeader, Spinner, cx } from "@/components/ui";
@@ -93,7 +95,9 @@ export default function SourcesPage() {
 
   return (
     <>
-      <PageHeader step={2} title="Connect sources & see what's inside" intro="Your data lives in many systems: databases, business apps, live control systems, drives, chat and files. Each card is one system and how it's connected. Open one to browse its tables and files." todo="Open a few systems and look at what's inside." />
+      <PageHeader step={3} title="Connect sources & see what's inside" intro="Your data lives in many systems: databases, business apps, live control systems, drives, chat and files. Each card is one system and how it's connected. Open one to browse its tables and files." todo="Open a few systems and look at what's inside." />
+      <ModelBanner />
+      <ModelCoverage />
       <ErrorNote error={error} />
       {!data ? <Spinner /> : (
         <>

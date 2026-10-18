@@ -1,4 +1,6 @@
 "use client";
+import { ModelGaps } from "@/components/model/StepPanels";
+import { ModelBanner } from "@/components/ModelBanner";
 import { StepFooter } from "@/components/StepFooter";
 import { useState } from "react";
 import { Badge, Button, Card, Code, ErrorNote, PageHeader, Spinner, Stat } from "@/components/ui";
@@ -22,7 +24,8 @@ export default function HealthPage() {
 
   return (
     <>
-      <PageHeader step={5} title="Context health check" intro="Conflicts are tested, not guessed: both definitions run on sample data and the outputs are compared." todo="Fix the top items: start with the conflict, where two sources define the same term differently." />
+      <PageHeader step={6} title="Context health check" intro="Conflicts are tested, not guessed: both definitions run on sample data and the outputs are compared." todo="Fix the top items: start with the conflict, where two sources define the same term differently." />
+      <ModelBanner />
       <ErrorNote error={error} />
       {loading && !data ? <Spinner label="Running health rules" /> : data && (
         <>
@@ -83,6 +86,7 @@ export default function HealthPage() {
           )}
         </>
       )}
+      <ModelGaps gaps={(data as (typeof data & { model?: Parameters<typeof ModelGaps>[0]["gaps"] }) | null)?.model} />
       <StepFooter slug="health" hint="Resolve the conflict to finish this step." />
     </>
   );

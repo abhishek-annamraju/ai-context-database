@@ -1,0 +1,140 @@
+# Starting context model for drilling operations: what the industry already knows about how
+# knowledge is organised. Domain knowledge only; nothing here is read from the documents.
+# Step 1 (focus areas, questions, pinned meanings, roles) shapes it; documents later propose changes.
+documents:
+  - id: doc.daily_report
+    name: Daily drilling report
+    description: One report per rig per report day. Depth progress, hours, NPT and events.
+    sections: [Header, Depth & hours, Operations summary, Events & NPT, Sign-off]
+    owner_role: ops_manager
+    criticality: critical
+    areas: [drilling_performance, maintenance_downtime]
+    freshness_days: 1
+  - id: doc.npt_manual
+    name: NPT classification manual
+    description: How lost time is categorised and who is responsible.
+    sections: [Definitions, Categories, Responsibility, Exceptions]
+    owner_role: ops_manager
+    criticality: critical
+    areas: [maintenance_downtime, safety_compliance]
+    freshness_days: 365
+  - id: doc.reporting_standard
+    name: Reporting standard
+    description: Rules for how operational numbers are reported (report day, units, deduplication).
+    sections: [Scope, Report day, Units, Data quality]
+    owner_role: ops_manager
+    criticality: high
+    areas: [drilling_performance, maintenance_downtime]
+    freshness_days: 365
+  - id: doc.sensor_guide
+    name: Sensor data guide
+    description: How live sensor readings are handled, resent and alarmed.
+    sections: [Tags, Sampling, Bad quality handling, Alarm thresholds]
+    owner_role: rtoc_analyst
+    criticality: high
+    areas: [equipment_sensors]
+    freshness_days: 180
+  - id: doc.cost_memo
+    name: Cost memo
+    description: How cost metrics such as cost per foot are defined for a team.
+    sections: [Purpose, Definition, Inclusions & exclusions, Examples]
+    owner_role: finance_analyst
+    criticality: high
+    areas: [well_costs]
+    freshness_days: 365
+  - id: doc.well_plan
+    name: Well plan / drilling program
+    description: Planned depth, AFE days and casing design per wellbore.
+    sections: [Summary, Targets, Casing design, Risks]
+    owner_role: drilling_engineer
+    criticality: medium
+    areas: [drilling_performance, well_costs]
+    freshness_days: 90
+  - id: doc.glossary
+    name: Glossary
+    description: Agreed meanings of operational terms.
+    sections: [Terms]
+    owner_role: ops_manager
+    criticality: medium
+    areas: []
+    freshness_days: 365
+  - id: doc.chat_thread
+    name: Team chat & wiki
+    description: Informal knowledge (workarounds, known data issues). Lower authority.
+    sections: [Thread]
+    owner_role: ops_manager
+    criticality: low
+    areas: []
+    freshness_days: 30
+
+entities:
+  - id: entity.rig
+    name: Rig
+    id_pattern: "R-\\d{2}"
+    example: R-07
+    table: rigs
+    description: A drilling rig, owned by a contractor.
+  - id: entity.well
+    name: Well
+    relations: [{kind: part_of, to: entity.field}]
+    id_pattern: "W-\\d{3}"
+    example: W-012
+    table: wells
+    description: A well in a field.
+  - id: entity.wellbore
+    name: Wellbore
+    id_pattern: "W-\\d{3}-(MB|ST\\d)"
+    example: W-012-MB
+    table: wellbores
+    description: A main bore or sidetrack of a well.
+    relations: [{kind: part_of, to: entity.well}]
+  - id: entity.contractor
+    name: Contractor
+    table: jobs
+    description: A service company billed for work on a wellbore.
+  - id: entity.field
+    name: Field
+    table: wells
+    description: The oil or gas field a well belongs to.
+
+fields:
+  - {id: field.measured_depth_ft, name: measured_depth_ft, type: number, unit: ft, entity: entity.wellbore, description: Measured depth along the wellbore., alternatives: [{name: md_end}, {name: md_start}, {name: depth_m, unit: m, conversion: "× 3.28084"}]}
+  - {id: field.report_date, name: report_date, type: date, entity: entity.rig, description: The report day (06:00 to 06:00 when the standard says so)., alternatives: [{name: report_date}]}
+  - {id: field.npt_hours, name: npt_hours, type: number, unit: h, entity: entity.rig, description: Hours of non-productive time in a report day., alternatives: [{name: npt_hours}, {name: duration_hr}]}
+  - {id: field.drilling_hours, name: drilling_hours, type: number, unit: h, entity: entity.rig, description: Hours spent drilling., alternatives: [{name: drilling_hours}]}
+  - {id: field.npt_category, name: npt_category, type: category, entity: entity.rig, description: The NPT category from the manual., alternatives: [{name: npt_category}]}
+  - {id: field.responsible_party, name: responsible_party, type: category, entity: entity.contractor, description: Who is accountable for the lost time., alternatives: [{name: responsible_party}]}
+  - {id: field.cost_usd, name: cost_usd, type: number, unit: USD, entity: entity.wellbore, description: Job cost., alternatives: [{name: cost_usd}]}
+  - {id: field.mobilisation_usd, name: mobilisation_usd, type: number, unit: USD, entity: entity.wellbore, description: Rig move / mobilisation cost., alternatives: [{name: mobilisation_usd}, {name: mob_cost}]}
+  - {id: field.well_status, name: well_status, type: category, entity: entity.well, description: Lifecycle status of a well., alternatives: [{name: status}]}
+  - {id: field.sensor_value, name: sensor_value, type: number, entity: entity.wellbore, description: A sensor reading (unit depends on the tag)., alternatives: [{name: value}]}
+  - {id: field.snapshot_time, name: snapshot_time, type: timestamp, entity: entity.wellbore, description: When a sensor snapshot was taken., alternatives: [{name: snap_ts}]}
+  - {id: field.target_depth_ft, name: target_depth_ft, type: number, unit: ft, entity: entity.wellbore, description: Planned total depth., alternatives: [{name: target_depth}]}
+  - {id: field.afe_days, name: afe_days, type: number, unit: days, entity: entity.wellbore, description: Days budgeted in the AFE., alternatives: [{name: afe_days}]}
+
+rules:
+  - {id: rule.report_day, name: Report day boundary, term: report day, subtype: convention, statement: "Which hours belong to a report day (midnight or 06:00 boundary).", topic: reporting, applies_to: [field.report_date, doc.daily_report]}
+  - {id: rule.units_policy, name: Depth units, term: depth units, subtype: convention, statement: "All depths are compared in feet; metric rigs must be converted.", topic: depth, applies_to: [field.measured_depth_ft]}
+  - {id: rule.distinct_report_days, name: Count report days once, subtype: rule, statement: "Days on a well count distinct report dates, not report rows.", topic: reporting, applies_to: [field.report_date]}
+  - {id: rule.npt_vs_downtime, name: NPT vs downtime, subtype: rule, statement: "Downtime is a subset of NPT; which categories count is a team decision.", topic: npt, applies_to: [term.downtime, metric.npt_hours]}
+  - {id: rule.null_responsible, name: Unassigned responsibility, term: responsible party, subtype: policy, statement: "How to treat lost time with no responsible party yet.", topic: npt, applies_to: [field.responsible_party]}
+  - {id: rule.sensor_latest, name: Latest sensor reading, term: latest sensor reading, subtype: rule, statement: "Which value counts as the latest reading when a snapshot is blank or bad quality.", topic: sensors, applies_to: [field.sensor_value, field.snapshot_time]}
+  - {id: rule.stale_status, name: Currently drilling, term: well status, subtype: rule, statement: "When a well marked Drilling actually counts as active.", topic: wells, applies_to: [field.well_status]}
+  - {id: rule.alarm_thresholds, name: Alarm thresholds, term: alarm threshold, subtype: policy, statement: "Limits above or below which a sensor is in alarm.", topic: sensors, applies_to: [field.sensor_value], keys: [value_set.alarm_thresholds, term.in_alarm]}
+
+metrics:
+  - {id: metric.cost_per_foot, name: Cost per foot, term: cost per foot, formula: "cost ÷ footage", grain: wellbore, unit: USD/ft, depends_on: [field.cost_usd, field.mobilisation_usd, metric.footage]}
+  - {id: metric.footage, name: Footage drilled, term: footage, formula: "measured depth out − measured depth in", grain: wellbore / day, unit: ft, depends_on: [field.measured_depth_ft]}
+  - {id: metric.npt_hours, name: NPT hours, term: NPT, formula: "sum of NPT event durations", grain: rig / day, unit: h, depends_on: [field.npt_hours, field.npt_category], keys: [term.npt, value_set.npt_categories]}
+  - {id: metric.downtime_hours, name: Downtime hours, keys: [term.downtime], formula: "sum of NPT hours in the downtime categories", grain: rig / day, unit: h, depends_on: [metric.npt_hours, rule.npt_vs_downtime]}
+  - {id: metric.rop_average, name: Average ROP, term: ROP, formula: "footage ÷ drilling hours", grain: wellbore, unit: ft/h, depends_on: [metric.footage, field.drilling_hours]}
+  - {id: metric.days_vs_afe, name: Days vs AFE, term: plan vs actual, formula: "distinct report days − AFE days", grain: wellbore, unit: days, depends_on: [field.afe_days, rule.distinct_report_days]}
+
+processes:
+  - {id: process.well_lifecycle, name: Well lifecycle, entity: entity.well, states: [Planned, Drilling, Suspended, Completed, Abandoned]}
+  - {id: process.npt_event, name: NPT event lifecycle, entity: entity.rig, states: [Logged, Classified, Responsibility assigned, Reviewed]}
+
+# Concepts from the industry that aren't key terms in the pack.
+concepts:
+  - {id: term.kick, name: Kick, description: "An influx of formation fluid into the wellbore; a well-control event.", synonyms: [kick, influx]}
+  - {id: term.spud, name: Spud, description: "The start of drilling a well.", synonyms: [spud, spud date]}
