@@ -11,6 +11,7 @@ import { loadCatalog } from "../engine/catalog";
 import type { IntentProfile } from "../engine/intent";
 import { getMeta, loadFragments, loadLinks } from "../engine/store";
 import { applyModelActions, type ModelAction } from "./apply";
+import { withDefaults } from "./defaults";
 import { itemEvidence } from "./evidence";
 import { canon, diffModels, exportModel, isEmptyDiff, parseImport, type ModelDiff } from "./io";
 import { readiness, type Readiness } from "./readiness";
@@ -45,15 +46,23 @@ async function commit(uid: string, prev: ContextModel | null, next: ContextModel
     await c.query("INSERT INTO ctx.model_meta (workspace_id, domain) VALUES ($1, $2) ON CONFLICT (workspace_id) DO UPDATE SET domain = EXCLUDED.domain", [uid, next.domain]);
     const before = new Map((prev?.items ?? []).map((i) => [i.id, i]));
     const after = new Map(next.items.map((i) => [i.id, i]));
-    for (const [id, it] of after) {
-      const old = before.get(id);
-      if (old && canon(old) === canon(it)) continue;
+    const changed = [...after].filter(([id, it]) => { const old = before.get(id); return !old || canon(old) !== canon(it); });
+    // Batched: a fresh model has well over a thousand items.
+    for (let i = 0; i < changed.length; i += 200) {
+      const chunk = changed.slice(i, i + 200);
       await c.query(
-        `INSERT INTO ctx.model_items (workspace_id, id, family, status, data, updated_at, updated_by) VALUES ($1,$2,$3,$4,$5,now(),$6)
+        `INSERT INTO ctx.model_items (workspace_id, id, family, status, data, updated_at, updated_by)
+         SELECT $1, x.id, x.family, x.status, x.data, now(), $2 FROM jsonb_to_recordset($3::jsonb) AS x(id text, family text, status text, data jsonb)
          ON CONFLICT (workspace_id, id) DO UPDATE SET family = EXCLUDED.family, status = EXCLUDED.status, data = EXCLUDED.data, updated_at = now(), updated_by = EXCLUDED.updated_by`,
-        [uid, id, it.family, it.status, JSON.stringify(it), meta.actor],
+        [uid, meta.actor, JSON.stringify(chunk.map(([id, it]) => ({ id, family: it.family, status: it.status, data: it })))],
       );
-      if (meta.source !== "template") await c.query("INSERT INTO ctx.model_changes (workspace_id, item_id, source, actor, reason, before, after) VALUES ($1,$2,$3,$4,$5,$6,$7)", [uid, id, meta.source, meta.actor, meta.reason, old ? JSON.stringify(old) : null, JSON.stringify(it)]);
+      if (meta.source !== "template") {
+        await c.query(
+          `INSERT INTO ctx.model_changes (workspace_id, item_id, source, actor, reason, before, after)
+           SELECT $1, x.item_id, $2, $3, $4, x.before, x.after FROM jsonb_to_recordset($5::jsonb) AS x(item_id text, before jsonb, after jsonb)`,
+          [uid, meta.source, meta.actor, meta.reason, JSON.stringify(chunk.map(([id, it]) => ({ item_id: id, before: before.get(id) ?? null, after: it })))],
+        );
+      }
     }
     for (const [id, old] of before) {
       if (after.has(id)) continue;
@@ -63,9 +72,9 @@ async function commit(uid: string, prev: ContextModel | null, next: ContextModel
     const key = (l: ModelLink) => `${l.src}|${l.dst}|${l.kind}`;
     if (JSON.stringify((prev?.links ?? []).map(key).sort()) !== JSON.stringify(next.links.map(key).sort()) || !prev) {
       await c.query("DELETE FROM ctx.model_links WHERE workspace_id = $1", [uid]);
-      for (const l of next.links) {
-        const { src, dst, kind, ...data } = l;
-        await c.query("INSERT INTO ctx.model_links (workspace_id, src, dst, kind, data) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING", [uid, src, dst, kind, JSON.stringify(data)]);
+      for (let i = 0; i < next.links.length; i += 500) {
+        const rows = next.links.slice(i, i + 500).map(({ src, dst, kind, ...data }) => ({ src, dst, kind, data }));
+        await c.query("INSERT INTO ctx.model_links (workspace_id, src, dst, kind, data) SELECT $1, x.src, x.dst, x.kind, x.data FROM jsonb_to_recordset($2::jsonb) AS x(src text, dst text, kind text, data jsonb) ON CONFLICT DO NOTHING", [uid, JSON.stringify(rows)]);
       }
     }
     await c.query("COMMIT");
@@ -148,6 +157,8 @@ export interface ModelView {
   questions: string[];
   extracted: boolean;
   launched: { at: string; by: string | null } | null;
+  /** Topic id -> label (the domain's focus areas). */
+  topics: Record<string, string>;
 }
 
 export async function modelView(uid: string): Promise<ModelView> {
@@ -163,7 +174,8 @@ export async function modelView(uid: string): Promise<ModelView> {
   const extracted = meta.loaded_docs.length > 0;
   const ready = readiness(model, { questions, evidence, extracted });
   const live = model.items.filter((i) => i.status !== "superseded");
-  const attention = (fam: string) => new Set(ready.findings.filter((f) => f.severity !== "info" && f.itemId && live.find((i) => i.id === f.itemId)?.family === fam).map((f) => f.itemId)).size;
+  const famOf = new Map(live.map((i) => [i.id, i.family]));
+  const attention = (fam: string) => new Set(ready.findings.filter((f) => f.severity !== "info" && f.itemId && famOf.get(f.itemId) === fam).map((f) => f.itemId)).size;
   const examplesOf = (fam: string) => live.filter((i) => i.family === fam).sort((a, b) => Number(b.required) - Number(a.required) || ["critical", "high", "medium", "low"].indexOf(a.criticality) - ["critical", "high", "medium", "low"].indexOf(b.criticality)).slice(0, 3).map((i) => i.label ?? i.name);
   const lastApproved = versions.find((v) => v.kind === "approved") ?? null;
   const approvedModel = lastApproved ? await versionModel(uid, lastApproved.version) : null;
@@ -188,6 +200,7 @@ export async function modelView(uid: string): Promise<ModelView> {
     changedSinceApproved: approvedModel ? diffModels(approvedModel, model) : null,
     questions, extracted,
     launched: launchedRow?.launched_at ? { at: launchedRow.launched_at, by: launchedRow.launched_by } : null,
+    topics: Object.fromEntries((pack.subdomains ?? []).map((s) => [s.id, s.label])),
   };
 }
 
@@ -199,6 +212,11 @@ export async function editModel(uid: string, actions: ModelAction[], actor: stri
   if (r.errors.length && !r.done.length) throw new HttpError(400, r.errors.join(" "));
   // An approved item that changes goes back to draft: the approved snapshot keeps the old one.
   if (source !== "approval") for (const it of r.model.items) if (r.touched.includes(it.id) && it.status === "active" && actions.some((a) => a.type !== "set_status")) it.status = "draft";
+  // New items start as complete as the template's: every dimension gets its default.
+  const had = new Set(cur.items.map((i) => i.id));
+  const pack = loadPack(cur.domain);
+  const personaName = (id?: string) => (id ? pack.personas.find((p) => p.id === id)?.name ?? id : undefined);
+  for (const it of r.model.items) if (!had.has(it.id)) withDefaults(it, r.model, { pack, now: new Date().toISOString().slice(0, 10), personaName, industry: false });
   await commit(uid, cur, r.model, { source, actor, reason });
   return { done: r.done, errors: r.errors };
 }

@@ -38,7 +38,7 @@ export const isEmptyDiff = (d: ModelDiff) => !d.added.length && !d.removed.lengt
 
 export function exportModel(model: ContextModel, format: "yaml" | "json", meta: Record<string, unknown> = {}): string {
   const doc = { kind: "context-model", schema: 1, domain: model.domain, ...meta, items: model.items, links: model.links };
-  return format === "json" ? JSON.stringify(doc, null, 2) + "\n" : `# Context model export. Review changes in Git like any other file.\n${YAML.stringify(doc, { lineWidth: 0 })}`;
+  return format === "json" ? JSON.stringify(doc, null, 2) + "\n" : `# Context model export. Review changes in Git like any other file.\n${YAML.stringify(doc, { lineWidth: 0, aliasDuplicateObjects: false })}`;
 }
 
 /** Parse and validate an import. Errors say exactly where the problem is. */

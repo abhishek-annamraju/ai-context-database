@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, ErrorNote } from "@/components/ui";
 import { FAMILIES, familyOf } from "@/lib/model/types";
 import { attentionFor, Empty, Field, FamilyIcon, ItemRow, ORIGIN_LABEL, Select, useModel } from "./shared";
@@ -12,6 +12,8 @@ export function Collection({ family, origin }: { family: string | null; origin: 
   const [crit, setCrit] = useState("all");
   const [attention, setAttention] = useState(false);
   const [required, setRequired] = useState(false);
+  const [topic, setTopic] = useState("all");
+  const [shown, setShown] = useState(60);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
@@ -21,9 +23,11 @@ export function Collection({ family, origin }: { family: string | null; origin: 
   const items = useMemo(() => view.model.items.filter((i) =>
     (!family || i.family === family) && (!origin || i.origins.some((o) => o.kind === origin)) &&
     (status === "all" ? i.status !== "superseded" : i.status === status) && (crit === "all" || i.criticality === crit) &&
-    (!attention || attentionFor(view, i.id).length > 0) && (!required || i.required) &&
+    (!attention || attentionFor(view, i.id).length > 0) && (!required || i.required) && (topic === "all" || i.classification?.topic === topic) &&
     (!q || `${i.name} ${i.label ?? ""} ${i.id} ${i.description ?? ""} ${i.meaning?.definition ?? ""} ${(i.meaning?.synonyms ?? []).join(" ")}`.toLowerCase().includes(q.toLowerCase())),
-  ), [view, family, origin, q, status, crit, attention, required]);
+  ), [view, family, origin, q, status, crit, attention, required, topic]);
+  const topics = useMemo(() => [...new Set(view.model.items.filter((i) => !family || i.family === family).map((i) => i.classification?.topic).filter(Boolean) as string[])].sort(), [view, family]);
+  useEffect(() => setShown(60), [family, origin, q, status, crit, attention, required, topic]);
 
   const add = async () => {
     setError(null);
@@ -53,10 +57,11 @@ export function Collection({ family, origin }: { family: string | null; origin: 
           <div className="sm:col-span-3"><ErrorNote error={error} /></div>
         </div>
       )}
-      <div className="mb-4 grid gap-3 rounded-2xl border border-paper-line bg-white p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
+      <div className="mb-4 grid gap-3 rounded-2xl border border-paper-line bg-white p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
         <Field label="Search" value={q} onChange={setQ} placeholder="Name, synonym, definition or id" />
         <Select label="Status" value={status} onChange={setStatus} options={[{ value: "all", label: "Current" }, { value: "draft", label: "Draft" }, { value: "active", label: "Active" }, { value: "deprecated", label: "Deprecated" }, { value: "superseded", label: "Superseded" }]} />
         <Select label="Criticality" value={crit} onChange={setCrit} options={[{ value: "all", label: "Any" }, ...["critical", "high", "medium", "low"].map((c) => ({ value: c, label: c[0].toUpperCase() + c.slice(1) }))]} />
+        <Select label="Topic" value={topic} onChange={setTopic} options={[{ value: "all", label: "Any" }, ...topics.map((t) => ({ value: t, label: view.topics?.[t] ?? t.replace(/_/g, " ") }))]} />
         <fieldset className="flex flex-col justify-end gap-1 text-sm text-ink">
           <legend className="sr-only">Show only</legend>
           <label className="inline-flex items-center gap-2"><input type="checkbox" checked={attention} onChange={(e) => setAttention(e.target.checked)} className="accent-brand" /> Needs attention</label>
@@ -71,9 +76,16 @@ export function Collection({ family, origin }: { family: string | null; origin: 
       <p className="mb-2 text-sm text-ink-soft" aria-live="polite">{items.length} {items.length === 1 ? "item" : "items"}</p>
       {items.length ? (
         <ul className="grid gap-2 lg:grid-cols-2">
-          {items.map((it) => <li key={it.id}><ItemRow it={it} onOpen={() => go({ item: it.id })} /></li>)}
+          {items.slice(0, shown).map((it) => <li key={it.id}><ItemRow it={it} onOpen={() => go({ item: it.id })} /></li>)}
         </ul>
       ) : <Empty>Nothing matches these filters.</Empty>}
+      {items.length > shown && (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+          <span className="text-sm text-ink-soft">Showing {shown} of {items.length}</span>
+          <Button variant="secondary" onClick={() => setShown((n) => n + 60)}>Show 60 more</Button>
+          <Button variant="ghost" onClick={() => setShown(items.length)}>Show all</Button>
+        </div>
+      )}
     </section>
   );
 }

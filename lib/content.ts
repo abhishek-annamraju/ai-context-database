@@ -100,9 +100,21 @@ export interface ModelTemplate {
 export function loadModelTemplate(domain: string): ModelTemplate | null {
   return cached(`model:${domain}`, () => {
     const p = path.join(CONTENT, "domains", domain, "model.yaml");
-    return fs.existsSync(p) ? (YAML.parse(fs.readFileSync(p, "utf8"), { schema: "core" }) as ModelTemplate) : null;
+    if (!fs.existsSync(p)) return null;
+    const t = YAML.parse(fs.readFileSync(p, "utf8"), { schema: "core" }) as ModelTemplate;
+    // The industry library (content/domains/<domain>/model/<family>.yaml) extends the core
+    // template; the core entries come first and win on a repeated id.
+    for (const fam of MODEL_LIBRARY) {
+      const lp = path.join(CONTENT, "domains", domain, "model", `${fam}.yaml`);
+      if (!fs.existsSync(lp)) continue;
+      const have = new Set((t[fam] ?? []).map((r) => String(r.id)));
+      const rows = (YAML.parse(fs.readFileSync(lp, "utf8"), { schema: "core" }) ?? []) as Record<string, unknown>[];
+      t[fam] = [...(t[fam] ?? []), ...rows.filter((r) => r && !have.has(String(r.id)) && (have.add(String(r.id)), true)).map((r) => ({ ...r, library: true }))];
+    }
+    return t;
   });
 }
+export const MODEL_LIBRARY = ["concepts", "documents", "entities", "fields", "rules", "metrics", "processes"] as const;
 
 export function loadPack(domain: string): DomainPack {
   return cached(`pack:${domain}`, () => {

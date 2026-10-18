@@ -103,7 +103,7 @@ export function ItemRow({ it, onOpen, extra }: { it: ContextItem; onOpen: () => 
           {it.ambiguity && it.ambiguity.resolution === "open" && <Pill className="bg-warn-soft text-ink">open meaning</Pill>}
           {att.length > 0 && <Pill className="bg-bad-soft text-bad">{att.length} to fix</Pill>}
         </span>
-        <span className="mt-0.5 block truncate text-sm text-ink-soft">{it.meaning?.definition ?? it.description ?? (it.spec?.statement as string | undefined) ?? (it.spec?.formula as string | undefined) ?? "No definition yet"}</span>
+        <span className="mt-0.5 block truncate text-sm text-ink-soft">{it.meaning?.definition ?? it.description ?? (it.spec?.statement as string | undefined) ?? (it.spec?.formula as string | undefined) ?? familyOf(it.family).singular}</span>
         <span className="mt-0.5 block font-mono text-[11px] text-ink-faint">{it.id}{it.owner ? ` · owner ${it.owner}` : ""}</span>
       </span>
       {extra}

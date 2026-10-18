@@ -5,6 +5,7 @@
  */
 import type { DomainPack, ModelTemplate } from "../content";
 import type { IntentProfile } from "../engine/intent";
+import { withDefaults } from "./defaults";
 import type { Alternative, ContextItem, ContextModel, Criticality, ModelLink, ModelLinkKind, Origin } from "./types";
 
 type Row = Record<string, unknown>;
@@ -28,7 +29,7 @@ export function draftModel({ pack, template, profile, scopePersona = {}, now = n
   const items = new Map<string, ContextItem>();
   const links: ModelLink[] = [];
   const personaName = (id?: string) => (id ? pack.personas.find((p) => p.id === id)?.name ?? id : undefined);
-  const T: Origin = { kind: "template", ref: pack.domain, note: `${pack.name} industry template` };
+  const T: Origin = { kind: "template", ref: pack.domain, note: `${pack.name} industry standard: a default that your documents will refine` };
 
   const add = (it: Omit<ContextItem, "status" | "version" | "origins" | "required" | "criticality"> & Partial<ContextItem>) => {
     const prev = items.get(it.id);
@@ -44,39 +45,53 @@ export function draftModel({ pack, template, profile, scopePersona = {}, now = n
     if (!it.origins.some((x) => x.kind === o.kind && x.ref === o.ref)) it.origins.push(o);
   };
 
-  // 1. Industry template.
+  // 1. Industry template (the core entries, then the industry library).
+  const lib = new Set<string>();
+  const owner = (r: Row) => personaName(str(r.owner_role));
+  const topicOf = (r: Row) => str(r.topic) ?? list(r.areas)[0];
+  const base = (r: Row, category: string) => {
+    if (r.library) lib.add(String(r.id));
+    return {
+      owner: owner(r),
+      classification: { domain: pack.domain, category, topic: topicOf(r) },
+      meaning: { synonyms: list(r.synonyms), abbreviations: list(r.abbreviations), examples: list(r.example ? [r.example] : []), misunderstandings: list(r.misunderstanding ? [r.misunderstanding] : []) },
+      usage: { searchTerms: list(r.synonyms) },
+    };
+  };
   for (const d of (template?.documents ?? []) as Row[]) {
     add({
-      id: String(d.id), family: "document_class", name: String(d.name), description: str(d.description), owner: personaName(str(d.owner_role)),
+      ...base(d, "document"), id: String(d.id), family: "document_class", name: String(d.name), description: str(d.description),
       criticality: (str(d.criticality) as Criticality) ?? "medium", importance: { areas: list(d.areas) },
       spec: { sections: list(d.sections), freshness_days: d.freshness_days },
       time: { recordedAt: now, reviewEveryDays: d.freshness_days ? Number(d.freshness_days) : undefined },
-      classification: { domain: pack.domain, category: "document" },
     });
   }
   for (const e of (template?.entities ?? []) as Row[]) {
-    add({ id: String(e.id), family: "entity", name: String(e.name), description: str(e.description), spec: { id_pattern: str(e.id_pattern), example: str(e.example), table: str(e.table) }, classification: { domain: pack.domain, category: "entity" } });
+    add({ ...base(e, "entity"), id: String(e.id), family: "entity", name: String(e.name), description: str(e.description), spec: { id_pattern: str(e.id_pattern), example: str(e.example), table: str(e.table) } });
     for (const r of (e.relations ?? []) as Row[]) link(String(e.id), String(r.to), (str(r.kind) as ModelLinkKind) ?? "related_to", str(r.note));
   }
   for (const f of (template?.fields ?? []) as Row[]) {
     const alts = ((f.alternatives ?? []) as Row[]).map((a) => [a.name, a.unit && `(${a.unit}`, a.conversion && `${a.conversion}`, a.unit && ")"].filter(Boolean).join(" ").replace("( ", "(").replace(" )", ")"));
-    add({ id: String(f.id), family: "field", name: String(f.name), description: str(f.description), spec: { type: str(f.type), unit: str(f.unit), alternatives: alts, columns: ((f.alternatives ?? []) as Row[]).map((a) => String(a.name)), entity: str(f.entity) }, classification: { domain: pack.domain, category: "field" } });
+    const b = base(f, "field");
+    add({ ...b, id: String(f.id), family: "field", name: String(f.name), description: str(f.description), meaning: { ...b.meaning, examples: f.example !== undefined ? [`${f.name} = ${f.example}${f.unit ? ` ${f.unit}` : ""}`] : [] }, spec: { type: str(f.type), unit: str(f.unit), alternatives: alts, columns: ((f.alternatives ?? []) as Row[]).map((a) => String(a.name)), entity: str(f.entity), ...(f.allowed_values ? { allowed_values: list(f.allowed_values) } : {}) } });
     if (f.entity) link(String(f.id), String(f.entity), "applies_to");
   }
   for (const r of (template?.rules ?? []) as Row[]) {
-    add({ id: String(r.id), family: "rule", subtype: str(r.subtype) ?? "rule", name: String(r.name), keys: list(r.keys), spec: { statement: str(r.statement), term: str(r.term) }, classification: { domain: pack.domain, topic: str(r.topic) } });
+    const b = base(r, "rule");
+    add({ ...b, id: String(r.id), family: "rule", subtype: str(r.subtype) ?? "rule", name: String(r.name), description: str(r.rationale) ? `${str(r.statement)} ${str(r.rationale)}` : undefined, keys: list(r.keys), spec: { statement: str(r.statement), term: str(r.term), ...(r.rationale ? { rationale: str(r.rationale) } : {}) }, classification: { ...b.classification, topic: str(r.topic) } });
     for (const a of list(r.applies_to)) link(String(r.id), a, "applies_to");
   }
   for (const m of (template?.metrics ?? []) as Row[]) {
-    add({ id: String(m.id), family: "metric", name: String(m.name), keys: list(m.keys), spec: { formula: str(m.formula), grain: str(m.grain), unit: str(m.unit), term: str(m.term), depends_on: list(m.depends_on) }, classification: { domain: pack.domain, category: "metric" } });
+    add({ ...base(m, "metric"), id: String(m.id), family: "metric", name: String(m.name), description: str(m.description), keys: list(m.keys), spec: { formula: str(m.formula), grain: str(m.grain), unit: str(m.unit), term: str(m.term), depends_on: list(m.depends_on), ...(m.direction ? { direction: str(m.direction) } : {}) } });
     for (const d of list(m.depends_on)) link(String(m.id), d, "derives_from");
   }
   for (const p of (template?.processes ?? []) as Row[]) {
-    add({ id: String(p.id), family: "process", name: String(p.name), spec: { states: list(p.states), entity: str(p.entity) } });
+    add({ ...base(p, "process"), id: String(p.id), family: "process", name: String(p.name), description: str(p.description), spec: { states: list(p.states), entity: str(p.entity) } });
     if (p.entity) link(String(p.id), String(p.entity), "applies_to");
   }
   for (const c of (template?.concepts ?? []) as Row[]) {
-    add({ id: String(c.id), family: "concept", subtype: "term", name: String(c.name), meaning: { definition: str(c.description), synonyms: list(c.synonyms) }, usage: { searchTerms: list(c.synonyms) } });
+    const b = base(c, "term");
+    add({ ...b, id: String(c.id), family: "concept", subtype: "term", name: String(c.name).charAt(0).toUpperCase() + String(c.name).slice(1), meaning: { ...b.meaning, definition: str(c.definition) ?? str(c.description) }, usage: { searchTerms: list(c.synonyms) } });
   }
 
   // 2. Key terms: attach to the item that already carries the term, otherwise a concept.
@@ -141,13 +156,13 @@ export function draftModel({ pack, template, profile, scopePersona = {}, now = n
       for (const it of items.values()) {
         const hit = it.importance?.areas?.includes(sd.id) || sd.terms.some((t) => matchesTerm(it, t));
         if (!hit) continue;
-        it.criticality = raise(it.criticality, it.family === "document_class" && it.criticality === "critical" ? "critical" : "high");
+        if (!lib.has(it.id)) it.criticality = raise(it.criticality, it.family === "document_class" && it.criticality === "critical" ? "critical" : "high");
         it.importance = { ...it.importance, areas: [...new Set([...(it.importance?.areas ?? []), sd.id])] };
         origin(it, { kind: "focus_area", ref: sd.id, note: `Focus area: ${sd.label}` });
       }
     }
     for (const q of profile.confirmed_questions) {
-      const direct = [...items.values()].filter((it) => q.terms.some((t) => matchesTerm(it, t)) || mentions(q.text, it));
+      const direct = [...items.values()].filter((it) => q.terms.some((t) => matchesTerm(it, t)) || (!lib.has(it.id) && mentions(q.text, it)));
       // What a question needs, it needs together: dependencies, the rules that govern an item,
       // and items that carry it under another name. Walk a few levels, once per item.
       const seen = new Set<string>();
@@ -180,7 +195,12 @@ export function draftModel({ pack, template, profile, scopePersona = {}, now = n
     if (!it.owner && it.ambiguity?.defaultScope) it.owner = personaName(scopePersona[it.ambiguity.defaultScope]);
   }
   // A template relationship to something that isn't in this model is dropped, not left dangling.
-  return { domain: pack.domain, items: [...items.values()].sort(byFamilyThenName), links: links.filter((l) => items.has(l.src) && items.has(l.dst)) };
+  const kept = links.filter((l) => items.has(l.src) && items.has(l.dst));
+  for (const it of items.values()) if (Array.isArray(it.spec?.depends_on)) it.spec!.depends_on = (it.spec!.depends_on as string[]).filter((d) => items.has(d));
+  // Every item starts complete: whatever the template and Step 1 left blank gets the industry default.
+  const model = { domain: pack.domain, items: [...items.values()].sort(byFamilyThenName), links: kept };
+  for (const it of model.items) withDefaults(it, model, { pack, now, personaName });
+  return model;
 }
 
 const ORDER = ["concept", "document_class", "entity", "field", "rule", "metric", "process", "role"];
