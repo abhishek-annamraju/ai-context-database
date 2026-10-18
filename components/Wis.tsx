@@ -17,7 +17,7 @@ export interface WisRefine {
   /** Called with the profile after Wis's edits. */
   onChange: (st: IntentState) => void;
 }
-/** Wis on the Step 2 context model: changes come back as proposals to review. */
+/** Wis on the Step 2 context database: changes come back as proposals to review. */
 export interface WisModel {
   domain: string;
   suggestions: string[];
@@ -44,13 +44,13 @@ function load(key: string): { messages: WisMessage[]; suggestions: string[] } | 
 /**
  * Wis: the chat guide. Each reply brings its own face, so the mood follows the conversation.
  * Wis lives on the Step 1 summary (refining the profile with checked edits) and on the
- * Step 2 context model (proposing changes for review).
+ * Step 2 context database (proposing changes for review).
  */
 export function Wis({ refine, model }: { refine?: WisRefine; model?: WisModel }) {
   const page = usePathname();
   const key = model ? `wis-model-${model.domain}` : `wis-refine-${refine!.pack.domain}`;
   const hello: WisMessage = model
-    ? { role: "wis", emotion: "happy", text: "Hi, I'm Wis! I can explain any part of your context model, show what's missing, or suggest changes. Nothing changes until you accept it." }
+    ? { role: "wis", emotion: "happy", text: "Hi, I'm Wis! I can explain any part of your context database, show what's missing, or suggest changes. Nothing changes until you accept it." }
     : { role: "wis", emotion: "happy", text: "Hi, I'm Wis! Want to sharpen your profile? Tell me what to add, drop or change, like a question, a focus area or what a term means." };
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<WisMessage[]>([hello]);

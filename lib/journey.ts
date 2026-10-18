@@ -14,7 +14,7 @@ export interface Progress {
   up: number;
   down: number;
   consolidated: boolean;
-  /** Step 2: an approved version of the context model exists. */
+  /** Step 2: an approved version of the context database exists. */
   modelApproved?: boolean;
   modelVersion?: number | null;
   /** Step 9: someone marked the workspace ready to launch. */

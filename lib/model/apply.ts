@@ -1,5 +1,5 @@
 /**
- * Every change to the context model is one of these actions, applied by one pure function.
+ * Every change to the context database is one of these actions, applied by one pure function.
  * People, Wis, imports and later steps all go through it, so edits are checked the same way
  * and each one can be described, proposed, previewed and audited.
  */

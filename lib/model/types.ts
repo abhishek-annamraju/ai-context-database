@@ -1,5 +1,5 @@
 /**
- * The context model: the structured description of what an AI needs to know to read this
+ * The context database: the structured description of what an AI needs to know to read this
  * business correctly. Items are typed records grouped in extensible families; every item
  * carries where it came from, and optional dimensions (meaning, alternatives, scope,
  * importance, evidence, time, usage, learning) that are filled when they apply.

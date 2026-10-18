@@ -10,9 +10,9 @@ AI Context Database captures this meaning and keeps it current, in nine steps:
 
 | # | Step | What happens |
 |---|---|---|
-| 1 | **Discover what you need** | A branching journey, one decision per screen: industry → parts of the business → the questions you'd ask (or your own, typed or spoken) → "same word, different meaning" for only the terms those questions hinge on (or "it depends on the report") → a summary (refine it by chatting with Wis) → on to the context model. The industry picked here decides whose data the later steps run on. |
-| 2 | **Context model** | The structure of what the AI needs to know, drafted from the industry template and Step 1 (not from documents): concepts and alternative meanings, document classes and sections, entities and ID patterns, standard fields and units, rules and policies, metrics and dependencies, processes, roles. Every item records its origin and has editable dimensions (meaning, alternatives, scope, importance, evidence, time, relationships, usage, history). Wis proposes changes; people accept them. Readiness findings (blockers, warnings, notes), approval with acknowledged warnings, versions with diff and restore, YAML/JSON import with a preview, template updates. Later steps use the draft and say so until a version is approved. |
-| 3 | **Connect sources** | The systems the data lives in (warehouse, business apps, live historians, ERP/CRM, drives, Slack, GitHub, S3, local files), each with its own connector and hundreds of browsable files and tables; how the sources fill the context model. |
+| 1 | **Discover what you need** | A branching journey, one decision per screen: industry → parts of the business → the questions you'd ask (or your own, typed or spoken) → "same word, different meaning" for only the terms those questions hinge on (or "it depends on the report") → a summary (refine it by chatting with Wis) → on to the context database. The industry picked here decides whose data the later steps run on. |
+| 2 | **Context database** | The structure of what the AI needs to know, drafted from the industry template and Step 1 (not from documents): concepts and alternative meanings, document classes and sections, entities and ID patterns, standard fields and units, rules and policies, metrics and dependencies, processes, roles. Every item records its origin and has editable dimensions (meaning, alternatives, scope, importance, evidence, time, relationships, usage, history). Wis proposes changes; people accept them. Readiness findings (blockers, warnings, notes), approval with acknowledged warnings, versions with diff and restore, YAML/JSON import with a preview, template updates. Later steps use the draft and say so until a version is approved. |
+| 3 | **Connect sources** | The systems the data lives in (warehouse, business apps, live historians, ERP/CRM, drives, Slack, GitHub, S3, local files), each with its own connector and hundreds of browsable files and tables; how the sources fill the context database. |
 | 4 | **Messiness report** | Generic checks (they never read the trap list): duplicates, unit mix, nulls, stale statuses, renamed values, re-sent rows, two documents disagreeing; plus checks against the model's ID patterns, units and field standards. |
 | 5 | **Context extraction** | Documents → typed fragments with source span, owner, trust grade, confidence, lean text, links; each fragment is filed under a model item, and what the model lacks becomes a proposal. |
 | 6 | **Health check** | Conflicts tested by running both definitions on sample data; stale / orphan fragments; "here be dragons" tables; branch or prefer to resolve; fragments with no place in the model and required items no source states. |
@@ -148,13 +148,13 @@ lib/
   domains/              registry + lending/ and sales/: generator with traps, recognizers, compiler
   engine/               intent, sources, messiness, recognizers, extract, lean, store,
                         router, retrieve, compile, answer, health, learn, tiers, ladder
-  model/                Step 2 context model: types, seed, actions, readiness, evidence,
+  model/                Step 2 context database: types, seed, actions, readiness, evidence,
                         import/export, service (versions, proposals, approval), downstream hooks
   ai/                   Claude (zod + caching + metering) and speech-to-text
   auth/ privacy/ usage/ db/
   services.ts           what the API routes call (tested directly against Postgres)
 content/
-  domains/<industry>/   domain_pack.yaml, model.yaml (starting context model), rules.yaml (traps),
+  domains/<industry>/   domain_pack.yaml, model.yaml (starting context database), rules.yaml (traps),
                         docs/ (8 documents + metrics YAML), sources/ (browsable files per system)
   domains/lending|sales/questions.yaml   46 and 40 questions with gold SQL
   eval/questions.yaml   Ridgeline's 56 questions with gold SQL (Postgres)

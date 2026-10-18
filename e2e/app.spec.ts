@@ -32,7 +32,7 @@ async function discover(page: Page, { save = true } = {}) {
   await expect(page.getByText(/downtime = only unplanned breakdowns/i)).toBeVisible();
   if (!save) return;
   await page.getByRole("button", { name: "Looks good →" }).click();
-  await expect(page.getByRole("heading", { name: "Next: your context model" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Next: your context database" })).toBeVisible();
 }
 
 test("guest walks through all nine steps", async ({ page }) => {
@@ -40,10 +40,10 @@ test("guest walks through all nine steps", async ({ page }) => {
 
   // Step 1
   await discover(page);
-  await page.getByRole("link", { name: "Continue to your context model →" }).click();
+  await page.getByRole("link", { name: "Continue to your context database →" }).click();
 
-  // Step 2: the context model, drafted from the industry and Step 1
-  await expect(page.getByRole("heading", { name: "Here's your context model." })).toBeVisible();
+  // Step 2: the context database, drafted from the industry and Step 1
+  await expect(page.getByRole("heading", { name: "Here's your context database." })).toBeVisible();
   await page.getByRole("button", { name: /Concepts & terminology/ }).click();
   await page.getByRole("button", { name: /^Downtime/ }).first().click();
   await expect(page.getByRole("heading", { name: "Downtime", level: 2 })).toBeVisible();
@@ -146,7 +146,7 @@ test("visitors go straight in, deep links included; /login is hidden", async ({ 
 test("journey: steps unlock as you go, with one next action and checkmarks", async ({ page }) => {
   await guest(page);
   const nav = page.getByRole("navigation", { name: "Steps" });
-  await expect(nav.getByRole("link", { name: /Context model/ })).toBeVisible();
+  await expect(nav.getByRole("link", { name: /Context database/ })).toBeVisible();
   await expect(nav.getByRole("link", { name: /Learning & memory/ })).toHaveCount(0);
   await expect(nav.getByText(/more steps unlock as you go/)).toBeVisible();
   await discover(page);
@@ -193,7 +193,7 @@ test("another industry runs on its own data: NorthStar Lending", async ({ page }
   }
   await page.getByRole("button", { name: "Looks good →" }).click();
   await expect(page.getByText(/run on NorthStar Lending/)).toBeVisible();
-  await page.getByRole("link", { name: "Continue to your context model →" }).click();
+  await page.getByRole("link", { name: "Continue to your context database →" }).click();
   await expect(page.getByText("NorthStar Lending · Draft, not approved yet")).toBeVisible();
   await page.goto("/steps/sources");
   await page.getByRole("button", { name: /Lock desk pricing feed/ }).click();
@@ -251,7 +251,7 @@ test.describe("phone width", () => {
   test("mobile menu shows journey progress", async ({ page }) => {
     await guest(page);
     await page.getByRole("button", { name: /Journey · \d+ done/ }).click();
-    await expect(page.locator("#mobile-nav").getByRole("link", { name: /Context model/ })).toBeVisible();
+    await expect(page.locator("#mobile-nav").getByRole("link", { name: /Context database/ })).toBeVisible();
   });
 });
 
@@ -299,7 +299,7 @@ test("Wis refines the profile summary by chat (and is not on Sources)", async ({
   await expect(chat).toBeHidden();
   await expect(ask).toBeFocused();
   await page.getByRole("button", { name: "Looks good →" }).click();
-  await expect(page.getByRole("heading", { name: "Next: your context model" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Next: your context database" })).toBeVisible();
   await page.goto("/steps/sources");
   await expect(page.getByRole("button", { name: /Ask Wis/ })).toHaveCount(0);
 });
@@ -356,8 +356,14 @@ test("Step 2: six cards, profiles shaped by family, editing in place, the review
   await guest(page);
   await discover(page);
   await page.goto("/steps/model");
-  await expect(page.getByRole("heading", { name: "Here's your context model." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Here's your context database." })).toBeVisible();
   await expect(page.getByText(/of 2 key questions covered/)).toBeVisible();
+  const arch = page.getByRole("region", { name: "Three stores, and a memory that works like yours" });
+  for (const text of ["Vector database", "Structured database", "Text & information vault", "Memory, like a brain"]) await expect(arch.getByText(text, { exact: true })).toBeVisible();
+  await expect(arch.getByRole("img", { name: /Short-term memory holds \d+ items, long-term memory \d+/ })).toBeVisible();
+  await arch.getByRole("button", { name: "Hide" }).click();
+  await expect(arch.getByText("Vector database", { exact: true })).toBeHidden();
+  await arch.getByRole("button", { name: "Show" }).click();
   for (const card of ["Concepts & terminology", "Documents & information", "Entities & identity", "Data & fields", "Rules & policies", "Metrics & calculations"]) {
     await page.getByRole("button", { name: new RegExp(`^${card}`) }).first().click();
     await expect(page.getByRole("heading", { name: card, level: 2 })).toBeVisible();
@@ -412,7 +418,7 @@ test("Step 2: Wis proposes, review blocks then approves, versions, import previe
   await guest(page);
   await discover(page);
   await page.goto("/steps/sources");
-  await expect(page.getByText("Context model not approved yet.")).toBeVisible();
+  await expect(page.getByText("Context database not approved yet.")).toBeVisible();
 
   await page.goto("/steps/model");
   await page.getByRole("button", { name: "Ask Wis" }).click();
@@ -453,8 +459,8 @@ test("Step 2: Wis proposes, review blocks then approves, versions, import previe
   await expect(page.getByText(/Daily drilling report \(DDR\): .*name/)).toBeVisible();
 
   await page.goto("/steps/sources");
-  await expect(page.getByText("Context model not approved yet.")).toHaveCount(0);
-  await expect(page.getByText(/How your sources fill the context model/)).toBeVisible();
+  await expect(page.getByText("Context database not approved yet.")).toHaveCount(0);
+  await expect(page.getByText(/How your sources fill the context database/)).toBeVisible();
 
   await page.goto("/steps/launch");
   await page.getByRole("button", { name: "Mark ready to launch" }).click();

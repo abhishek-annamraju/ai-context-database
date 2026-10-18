@@ -1,6 +1,6 @@
 /**
  * Server side of Step 2: load, seed, edit, propose, approve, version, import and export a
- * workspace's context model. Every write goes through applyModelActions and leaves an audit
+ * workspace's context database. Every write goes through applyModelActions and leaves an audit
  * entry; approved versions are snapshots and are never overwritten.
  */
 import { HttpError } from "../auth/session";
@@ -9,7 +9,9 @@ import { one, pool, q } from "../db";
 import { mod } from "../domains";
 import { loadCatalog } from "../engine/catalog";
 import type { IntentProfile } from "../engine/intent";
+import { DIMS } from "../engine/embed";
 import { getMeta, loadFragments, loadLinks } from "../engine/store";
+import { FRONT_OF_MIND_BUDGET, HALF_LIFE_DAYS } from "../engine/tiers";
 import { applyModelActions, type ModelAction } from "./apply";
 import { withDefaults } from "./defaults";
 import { itemEvidence } from "./evidence";
@@ -159,6 +161,12 @@ export interface ModelView {
   launched: { at: string; by: string | null } | null;
   /** Topic id -> label (the domain's focus areas). */
   topics: Record<string, string>;
+  /** Where the context lives (three stores) and how it is remembered (two strengths), with live counts. */
+  storage: {
+    vectors: number; dims: number; passages: number; tables: number; columns: number; rows: number;
+    tiers: Record<"front_of_mind" | "on_probation" | "dormant" | "archived", number>;
+    halfLifeDays: number; frontBudget: number;
+  };
 }
 
 export async function modelView(uid: string): Promise<ModelView> {
@@ -168,6 +176,13 @@ export async function modelView(uid: string): Promise<ModelView> {
   const [profile, fragments, links, meta, cat, proposals, versions, launchedRow] = await Promise.all([
     profileOf(uid), loadFragments(uid, true), loadLinks(uid), getMeta(uid), loadCatalog(domain).catch(() => null),
     listProposals(uid), listVersions(uid), one<{ launched_at: string | null; launched_by: string | null }>("SELECT launched_at, launched_by FROM ctx.model_meta WHERE workspace_id = $1", [uid]),
+  ]);
+  const [stored, rowCount] = await Promise.all([
+    // Extracted context only: the Step 1 profile is also stored as a fragment, but it isn't a source passage.
+    one<{ vectors: number; passages: number }>(`SELECT
+      (SELECT COUNT(*)::int FROM ctx.fragment_vectors v JOIN ctx.fragments f ON f.id = v.fragment_id WHERE v.workspace_id = $1 AND f.source_id <> 'intent_profile') vectors,
+      (SELECT COUNT(*)::int FROM ctx.fragment_text t JOIN ctx.fragments f ON f.id = t.fragment_id WHERE t.workspace_id = $1 AND f.source_id <> 'intent_profile') passages`, [uid]),
+    cat?.tables.length ? one<{ n: number }>(`SELECT (${cat.tables.map((t) => `(SELECT COUNT(*) FROM ${cat.schema}."${t}")`).join(" + ")})::int n`).then((r) => r?.n ?? 0, () => 0) : Promise.resolve(0),
   ]);
   const evidence = itemEvidence(model, fragments, cat, pack.documents);
   const questions = profile?.confirmed_questions.map((x) => x.text) ?? [];
@@ -201,6 +216,12 @@ export async function modelView(uid: string): Promise<ModelView> {
     questions, extracted,
     launched: launchedRow?.launched_at ? { at: launchedRow.launched_at, by: launchedRow.launched_by } : null,
     topics: Object.fromEntries((pack.subdomains ?? []).map((s) => [s.id, s.label])),
+    storage: {
+      vectors: stored?.vectors ?? 0, dims: DIMS, passages: stored?.passages ?? 0,
+      tables: cat?.tables.length ?? 0, columns: cat?.columns.length ?? 0, rows: rowCount ?? 0,
+      tiers: { front_of_mind: 0, on_probation: 0, dormant: 0, archived: 0, ...Object.fromEntries(Object.entries(fragments.filter((f) => f.status === "active").reduce<Record<string, number>>((a, f) => ((a[f.tier] = (a[f.tier] ?? 0) + 1), a), {}))) },
+      halfLifeDays: HALF_LIFE_DAYS, frontBudget: FRONT_OF_MIND_BUDGET,
+    },
   };
 }
 
@@ -302,7 +323,7 @@ export async function approveModel(uid: string, actor: string, acknowledged: str
   const missing = warnings.filter((w) => !acknowledged.includes(w.id));
   if (missing.length) throw new HttpError(409, `Acknowledge ${missing.length} ${missing.length === 1 ? "warning" : "warnings"} before approving.`);
   const drafts = view.model.items.filter((i) => i.status === "draft").map((i) => ({ type: "set_status", id: i.id, status: "active" }) as ModelAction);
-  if (drafts.length) await editModel(uid, drafts, actor, "Approved the context model", "approval");
+  if (drafts.length) await editModel(uid, drafts, actor, "Approved the context database", "approval");
   const lastApproved = view.versions.find((v) => v.kind === "approved");
   const prev = lastApproved ? await versionModel(uid, lastApproved.version) : null;
   const now = await ensureModel(uid);

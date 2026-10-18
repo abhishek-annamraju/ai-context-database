@@ -1,5 +1,5 @@
 /**
- * Wis on the context model (Step 2). Wis explains items, points at gaps, and turns requests
+ * Wis on the context database (Step 2). Wis explains items, points at gaps, and turns requests
  * into proposed changes. It never edits the model directly: every change lands in the
  * suggested-changes tray for a person to accept or reject. Claude when available, rules otherwise.
  */
@@ -133,7 +133,7 @@ const Out = z.object({
   actions: z.array(Act),
   suggestions: z.array(z.string()).describe("Up to three short follow-ups, phrased as instructions to Wis."),
 });
-const SYSTEM = `You are Wis, a small friendly guide in the AI Context Database app, helping a person review the context model in Step 2: concepts, document classes, entities, fields, rules, metrics, processes and roles, each with definitions, alternative meanings, owners and relationships. Explain items, point at gaps, and when asked for a change, express it as actions using only item ids from the prompt (or add_item for new ones). Never invent alternative ids. Changes are proposals the person accepts or rejects; say so. Pick the emotion that fits: explaining, analyzing, understanding, encouraging, creative, considering, curious, celebrating.`;
+const SYSTEM = `You are Wis, a small friendly guide in the AI Context Database app, helping a person review the context database in Step 2: concepts, document classes, entities, fields, rules, metrics, processes and roles, each with definitions, alternative meanings, owners and relationships. Explain items, point at gaps, and when asked for a change, express it as actions using only item ids from the prompt (or add_item for new ones). Never invent alternative ids. Changes are proposals the person accepts or rejects; say so. Pick the emotion that fits: explaining, analyzing, understanding, encouraging, creative, considering, curious, celebrating.`;
 
 function toAction(a: z.infer<typeof Act>, items: ContextItem[]): ModelAction | null {
   const it = a.id ? items.find((i) => i.id === a.id) : undefined;

@@ -11,12 +11,35 @@ import { familyOf } from "@/lib/model/types";
 import { FAMILY_HEX } from "./shared";
 
 export interface GNode { id: string; label: string; family: string; weight?: number; sub?: string; /** A second-hop node: drawn small, labelled on hover. */ minor?: boolean; /** Fixed radius (clusters). */ size?: number }
-export interface GEdge { src: string; dst: string; kind: string; weight?: number }
+export interface GEdge { src: string; dst: string; kind: string; weight?: number; /** No direction: drawn without an arrow (e.g. links counted both ways between clusters). */ undirected?: boolean }
 
 const W = 800, H = 520;
 
+const radiusOf = (x: GNode, center?: string) => x.size ?? (x.id === center ? 22 : x.minor ? 6 : Math.min(18, 10 + (x.weight ?? 0) * 0.5));
+
+/** Scale and centre positions so every circle and its label fits the canvas. */
+function fit(p: { x: number; y: number }[], r: number[]) {
+  const pad = 14, label = 26;
+  const [x0, x1] = [Math.min(...p.map((q, i) => q.x - r[i] - 60)), Math.max(...p.map((q, i) => q.x + r[i] + 60))];
+  const [y0, y1] = [Math.min(...p.map((q, i) => q.y - r[i])), Math.max(...p.map((q, i) => q.y + r[i] + label))];
+  const s = Math.min((W - 2 * pad) / Math.max(x1 - x0, 1), (H - 2 * pad) / Math.max(y1 - y0, 1), 1.8);
+  return p.map((q) => ({ x: (q.x - (x0 + x1) / 2) * s + W / 2, y: (q.y - (y0 + y1) / 2) * s + H / 2 }));
+}
+
+/** Evenly around a circle, big enough that no two circles (or their labels) touch. */
+function ring(nodes: GNode[], center?: string) {
+  const r = nodes.map((x) => radiusOf(x, center));
+  const outer = nodes.map((x, i) => i).filter((i) => nodes[i].id !== center);
+  const need = outer.reduce((a, i) => a + 2 * r[i] + 70, 0);
+  const R = Math.max(160, need / (2 * Math.PI));
+  const p = nodes.map(() => ({ x: 0, y: 0 }));
+  outer.forEach((i, k) => { const a = (k / outer.length) * Math.PI * 2 - Math.PI / 2; p[i] = { x: Math.cos(a) * R * 1.25, y: Math.sin(a) * R }; });
+  return fit(p, r);
+}
+
 function layout(nodes: GNode[], edges: GEdge[], center?: string) {
   const n = nodes.length;
+  const r = nodes.map((x) => radiusOf(x, center));
   const idx = new Map(nodes.map((x, i) => [x.id, i]));
   // Deterministic start: a spiral, centre item in the middle.
   const p = nodes.map((x, i) => (x.id === center ? { x: W / 2, y: H / 2 } : { x: W / 2 + Math.cos(i * 2.4) * (40 + 9 * i), y: H / 2 + Math.sin(i * 2.4) * (30 + 7 * i) }));
@@ -42,15 +65,24 @@ function layout(nodes: GNode[], edges: GEdge[], center?: string) {
       p[i].y += m > cap ? (d[i].y / m) * cap : d[i].y;
     }
   }
-  // Fit into the canvas with a margin for labels.
-  const xs = p.map((q) => q.x), ys = p.map((q) => q.y);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const s = Math.min((W - 180) / Math.max(x1 - x0, 1), (H - 100) / Math.max(y1 - y0, 1), 2.4);
-  return p.map((q) => ({ x: (q.x - (x0 + x1) / 2) * s + W / 2, y: (q.y - (y0 + y1) / 2) * s + H / 2 }));
+  // No overlaps: push apart any two circles closer than their radii plus room for a label.
+  for (let pass = 0; pass < 40; pass++) {
+    let moved = false;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const dx = p[j].x - p[i].x || 0.01, dy = p[j].y - p[i].y || 0.01, dist = Math.hypot(dx, dy), min = r[i] + r[j] + 22;
+      if (dist >= min) continue;
+      const push = (min - dist) / 2, ux = dx / dist, uy = dy / dist;
+      if (nodes[i].id !== center) { p[i].x -= ux * push; p[i].y -= uy * push; }
+      if (nodes[j].id !== center) { p[j].x += ux * push; p[j].y += uy * push; }
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  return fit(p, r);
 }
 
-export function Graph({ nodes, edges, center, onOpen, label, height = "h-[380px] sm:h-[460px]" }: { nodes: GNode[]; edges: GEdge[]; center?: string; onOpen: (id: string) => void; label: string; height?: string }) {
-  const pos = useMemo(() => layout(nodes, edges, center), [nodes, edges, center]);
+export function Graph({ nodes, edges, center, onOpen, label, height = "h-[380px] sm:h-[460px]", arrange = "force" }: { nodes: GNode[]; edges: GEdge[]; center?: string; onOpen: (id: string) => void; label: string; height?: string; arrange?: "force" | "ring" }) {
+  const pos = useMemo(() => (arrange === "ring" ? ring(nodes, center) : layout(nodes, edges, center)), [nodes, edges, center, arrange]);
   const at = useMemo(() => new Map(nodes.map((x, i) => [x.id, pos[i]])), [nodes, pos]);
   const [hot, setHot] = useState<string | null>(null);
   const [asList, setAsList] = useState(false);
@@ -93,22 +125,32 @@ export function Graph({ nodes, edges, center, onOpen, label, height = "h-[380px]
         <svg ref={svg} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} role="group" aria-label={label} className={cx("w-full touch-none select-none", height, "cursor-grab active:cursor-grabbing")}
           onPointerDown={down} onPointerMove={move} onPointerUp={() => (drag.current = null)} onWheel={(e) => zoom(e.deltaY > 0 ? 1.1 : 0.9)}>
           <defs>
-            <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#9AA3BC" /></marker>
+            <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#9AA3BC" /></marker>
           </defs>
           {edges.map((e, i) => {
             const a = at.get(e.src), b = at.get(e.dst);
             if (!a || !b) return null;
             const lit = hot && (e.src === hot || e.dst === hot);
-            const dn = nodes.find((x) => x.id === e.dst), ang = Math.atan2(b.y - a.y, b.x - a.x), r = (dn?.size ?? (dn?.id === center ? 22 : dn?.minor ? 6 : 13)) + 3;
+            const sn = nodes.find((x) => x.id === e.src)!, dn = nodes.find((x) => x.id === e.dst)!;
+            const ang = Math.atan2(b.y - a.y, b.x - a.x), rs = radiusOf(sn, center) + 2, rd = radiusOf(dn, center) + (e.undirected ? 2 : 5);
+            const x1 = a.x + Math.cos(ang) * rs, y1 = a.y + Math.sin(ang) * rs, x2 = b.x - Math.cos(ang) * rd, y2 = b.y - Math.sin(ang) * rd;
+            // Undirected cluster links bend gently toward the middle, so crossing lines stay readable.
+            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, cxp = e.undirected ? mx + (W / 2 - mx) * 0.25 : mx, cyp = e.undirected ? my + (H / 2 - my) * 0.25 : my;
+            const lx = (x1 + 2 * cxp + x2) / 4, ly = (y1 + 2 * cyp + y2) / 4;
             return (
               <g key={i} className="motion-safe:transition-opacity motion-safe:duration-150" opacity={hot && !lit ? 0.12 : 1}>
-                <line x1={a.x} y1={a.y} x2={b.x - Math.cos(ang) * r} y2={b.y - Math.sin(ang) * r} stroke={lit ? "#4F46E5" : "#B8BFD3"} strokeWidth={lit ? 2 : 1.2 + (e.weight ? Math.min(e.weight, 6) * 0.5 : 0)} markerEnd="url(#arrow)" />
-                {lit && <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 5} textAnchor="middle" fontSize="11" fontWeight="600" fill="#3730A3" paintOrder="stroke" stroke="#fff" strokeWidth="3">{e.kind.replace(/_/g, " ")}</text>}
+                <path d={`M${x1} ${y1} Q${cxp} ${cyp} ${x2} ${y2}`} fill="none" stroke={lit ? "#4F46E5" : "#B8BFD3"} strokeLinecap="round" strokeWidth={lit ? 2.5 : 1.2 + (e.weight ? Math.min(e.weight, 8) * 0.6 : 0)} markerEnd={e.undirected ? undefined : "url(#arrow)"} />
+                {lit && (
+                  <g transform={`translate(${lx} ${ly})`}>
+                    <rect x={-e.kind.length * 3.4 - 8} y={-11} width={e.kind.length * 6.8 + 16} height={22} rx={11} fill="#fff" stroke="#C3C8FF" />
+                    <text y={4} textAnchor="middle" fontSize="11" fontWeight="600" fill="#3730A3">{e.kind.replace(/_/g, " ")}</text>
+                  </g>
+                )}
               </g>
             );
           })}
           {nodes.map((x, i) => {
-            const q = pos[i], c = FAMILY_HEX(x.family), big = x.id === center, r = x.size ?? (big ? 22 : x.minor ? 6 : Math.min(18, 10 + (x.weight ?? 0) * 0.5));
+            const q = pos[i], c = FAMILY_HEX(x.family), big = x.id === center, r = radiusOf(x, center);
             const showLabel = !x.minor || hot === x.id || (hot !== null && near(x.id) && hot !== center);
             return (
               <g key={x.id} data-node role="link" tabIndex={0} aria-label={`${x.label}, ${familyOf(x.family).singular}${x.sub ? `, ${x.sub}` : ""}. Open`}

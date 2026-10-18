@@ -51,8 +51,12 @@ body {
 @keyframes milestone { 0% { opacity: 0; transform: scale(0.92); } 60% { opacity: 1; transform: scale(1.03); } 100% { transform: none; } }
 .animate-milestone { animation: milestone 420ms ease-out both; }
 
+/* Context flowing from short-term into long-term memory (quiet, continuous). */
+@keyframes memflow { to { stroke-dashoffset: -36; } }
+
 @media (prefers-reduced-motion: reduce) {
   .glow-pulse { animation: none; }
+  [class*="memflow"] { animation: none !important; }
   .animate-stage-in, .animate-deck-keep, .animate-deck-drop, .animate-milestone { animation: none; }
   * { transition-duration: 0ms !important; }
 }

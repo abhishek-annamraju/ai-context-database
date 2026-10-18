@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Button, ErrorNote, cx } from "@/components/ui";
 import { CARDS, familyOf } from "@/lib/model/types";
+import { Architecture } from "./Architecture";
 import { Ring } from "./ReviewDeck";
 import { tintAt } from "@/lib/tints";
 import { FAMILY_HEX, SEV_TONE, isConfirmed, useModel } from "./shared";
@@ -26,6 +27,7 @@ export function Overview() {
   ];
   return (
     <div className="space-y-8">
+      <Architecture />
       <section aria-label="Readiness" className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-paper-line bg-white px-5 py-3.5 shadow-card">
         <span className="font-semibold text-ink">{r.total ? `${r.covered} of ${r.total} key questions covered` : "No questions from Step 1 yet"}</span>
         <span className="text-sm text-ink"><strong className={r.counts.blocker ? "text-bad" : "text-tint-teal-ink"}>{r.counts.blocker}</strong> blocking · <strong>{r.counts.warning}</strong> warnings · {r.counts.info} notes</span>

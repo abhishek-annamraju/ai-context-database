@@ -1,5 +1,5 @@
 /**
- * The first draft of a workspace's context model. It comes from the domain and from what
+ * The first draft of a workspace's context database. It comes from the domain and from what
  * people said in Step 1, not from documents: the industry template, the focus areas, the
  * questions, the meanings pinned or left open, and the roles. Every item records why it exists.
  */

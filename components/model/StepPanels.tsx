@@ -1,5 +1,5 @@
 "use client";
-/** The context model, as later steps see it: coverage (3), standards (4), gaps (6), entries used (7). */
+/** The context database, as later steps see it: coverage (3), standards (4), gaps (6), entries used (7). */
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, Card, cx } from "@/components/ui";
@@ -15,7 +15,7 @@ export function ModelCoverage() {
   if (!data) return null;
   const empty = data.rows.filter((r) => !r.systems.length);
   return (
-    <Card className="mb-6" title={<span>How your sources fill the context model <span className="text-sm font-normal text-ink-soft">· {data.filled} of {data.total} document classes, entities and fields have a source</span></span>}
+    <Card className="mb-6" title={<span>How your sources fill the context database <span className="text-sm font-normal text-ink-soft">· {data.filled} of {data.total} document classes, entities and fields have a source</span></span>}
       action={<button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="text-sm font-medium text-brand-deep hover:underline">{open ? "Hide" : "Show all"}</button>}>
       {empty.length > 0 && <p className="text-sm text-ink">Nothing supplies: {empty.slice(0, 8).map((r, i) => <span key={r.id}>{i ? ", " : ""}<Link href={itemHref(r.id)} className={cx("hover:underline", r.required ? "font-semibold text-bad" : "text-ink")}>{r.name}</Link></span>)}{empty.length > 8 ? ` and ${empty.length - 8} more` : ""}.</p>}
       {open && (
@@ -34,7 +34,7 @@ export function ModelChecks() {
   const main = data.filter((c) => c.check !== "unmapped");
   const unmapped = data.filter((c) => c.check === "unmapped");
   return (
-    <Card className="mb-6" title={<span>Checked against your context model <span className="text-sm font-normal text-ink-soft">· ID patterns, units and field standards from Step 2</span></span>}>
+    <Card className="mb-6" title={<span>Checked against your context database <span className="text-sm font-normal text-ink-soft">· ID patterns, units and field standards from Step 2</span></span>}>
       {main.length ? (
         <ul className="space-y-2">
           {main.map((c, i) => (
@@ -59,7 +59,7 @@ export function ModelChecks() {
 export function ModelGaps({ gaps }: { gaps: { unfiled: { id: string; title: string; key: string | null }[]; empty: { id: string; name: string; family: string }[]; extracted: boolean } | null | undefined }) {
   if (!gaps) return null;
   return (
-    <Card className="mt-6" title="Context vs. the context model">
+    <Card className="mt-6" title="Context vs. the context database">
       {!gaps.extracted ? <p className="text-sm text-ink-soft">Extract documents in Step 5 to compare what they say with the model.</p> : (
         <div className="grid gap-4 md:grid-cols-2 text-sm">
           <div>

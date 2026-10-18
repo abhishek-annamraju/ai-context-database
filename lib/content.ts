@@ -87,7 +87,7 @@ export function listDomains(): string[] {
   );
 }
 
-/** A domain's starting context model (content/domains/<domain>/model.yaml), or null. */
+/** A domain's starting context database (content/domains/<domain>/model.yaml), or null. */
 export interface ModelTemplate {
   documents?: Record<string, unknown>[];
   entities?: Record<string, unknown>[];

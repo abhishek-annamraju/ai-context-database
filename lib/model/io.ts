@@ -38,7 +38,7 @@ export const isEmptyDiff = (d: ModelDiff) => !d.added.length && !d.removed.lengt
 
 export function exportModel(model: ContextModel, format: "yaml" | "json", meta: Record<string, unknown> = {}): string {
   const doc = { kind: "context-model", schema: 1, domain: model.domain, ...meta, items: model.items, links: model.links };
-  return format === "json" ? JSON.stringify(doc, null, 2) + "\n" : `# Context model export. Review changes in Git like any other file.\n${YAML.stringify(doc, { lineWidth: 0, aliasDuplicateObjects: false })}`;
+  return format === "json" ? JSON.stringify(doc, null, 2) + "\n" : `# Context database export. Review changes in Git like any other file.\n${YAML.stringify(doc, { lineWidth: 0, aliasDuplicateObjects: false })}`;
 }
 
 /** Parse and validate an import. Errors say exactly where the problem is. */
@@ -51,7 +51,7 @@ export function parseImport(text: string, domain: string): { model: ContextModel
     return { model: null, errors: [`Couldn't read the file: ${(e as Error).message.split("\n")[0]}`] };
   }
   const d = doc as { kind?: string; domain?: string; items?: unknown; links?: unknown };
-  if (!d || typeof d !== "object") return { model: null, errors: ["The file is empty or isn't a context model."] };
+  if (!d || typeof d !== "object") return { model: null, errors: ["The file is empty or isn't a context database."] };
   if (d.kind !== "context-model") errors.push('Missing "kind: context-model" at the top.');
   if (d.domain && d.domain !== domain) errors.push(`This model is for "${d.domain}", but your workspace is "${domain}".`);
   if (!Array.isArray(d.items)) return { model: null, errors: [...errors, 'Missing an "items" list.'] };

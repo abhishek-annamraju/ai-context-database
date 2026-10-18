@@ -1,6 +1,6 @@
 export const STEPS = [
   { n: 1, slug: "intent", title: "Discover what you need", short: "Discover" },
-  { n: 2, slug: "model", title: "Context model", short: "Context model" },
+  { n: 2, slug: "model", title: "Context database", short: "Context database" },
   { n: 3, slug: "sources", title: "Connect sources & see what's inside", short: "Sources" },
   { n: 4, slug: "messiness", title: "Messiness report", short: "Messiness" },
   { n: 5, slug: "context", title: "Context extraction", short: "Extraction" },

@@ -1,4 +1,4 @@
-/** Step 2, the context model: seeded from the domain and Step 1, edited through actions, checked, versioned and portable. */
+/** Step 2, the context database: seeded from the domain and Step 1, edited through actions, checked, versioned and portable. */
 import { afterAll, describe, expect, it } from "vitest";
 import { closePool } from "@/lib/db";
 import { loadModelTemplate, loadPack } from "@/lib/content";
@@ -284,7 +284,7 @@ describe("the model in a workspace", () => {
   });
 });
 
-describe("Wis on the context model", () => {
+describe("Wis on the context database", () => {
   it("explains, finds gaps and turns requests into proposals, never direct edits", async () => {
     const { wisModel, modelOffline } = await import("@/lib/wisModel");
     const uid = await newUser("member");

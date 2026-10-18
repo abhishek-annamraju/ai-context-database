@@ -18,7 +18,7 @@ interface Ctx {
   tokens: { original: number; lean: number; saved: number; documents: number }; loadedDocs: string[]; llm: boolean;
   /** The workspace industry's documents. */
   documents: { id: string; title: string }[];
-  /** The context model item each fragment files under (Step 2), or null. */
+  /** The context database item each fragment files under (Step 2), or null. */
   filing?: Record<string, { id: string; name: string } | null>;
 }
 

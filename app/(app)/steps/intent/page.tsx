@@ -536,9 +536,9 @@ function Next({ pack, go }: { pack: DomainPack; go: (s: I.Stage) => void }) {
     { icon: "chart", title: "Rules & metrics", sub: "conventions and calculations" },
   ];
   return (
-    <Frame stage="next" title="Next: your context model" intro="We've learned what you're asking. Next, Wis drafts the structure your AI needs to read your business correctly, before we look at any data."
+    <Frame stage="next" title="Next: your context database" intro="We've learned what you're asking. Next, Wis drafts the structure your AI needs to read your business correctly, before we look at any data."
       back={() => go("summary")}
-      primary={<Link href="/steps/model" className="inline-flex min-h-[44px] items-center rounded-xl bg-brand px-5 text-sm font-medium text-white shadow-sm hover:bg-brand-deep">Continue to your context model →</Link>}>
+      primary={<Link href="/steps/model" className="inline-flex min-h-[44px] items-center rounded-xl bg-brand px-5 text-sm font-medium text-white shadow-sm hover:bg-brand-deep">Continue to your context database →</Link>}>
       <p className="mb-4 text-white" role="status">
         It comes from your industry and your answers, not from documents. Later steps run on <strong className="text-white">{pack.app_name}</strong>&apos;s synthetic data: {pack.summary}. All names and numbers are invented.
       </p>

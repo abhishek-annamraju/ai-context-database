@@ -11,7 +11,7 @@ export const maxDuration = 60;
 
 const Body = z.object({
   page: z.string().max(200).default("/"),
-  /** "model": Wis on the Step 2 context model, proposing changes for review. */
+  /** "model": Wis on the Step 2 context database, proposing changes for review. */
   mode: z.enum(["chat", "model"]).optional(),
   /** The Step 1 profile being refined: Wis edits it instead of answering data questions. */
   refine: z

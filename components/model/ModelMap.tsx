@@ -39,17 +39,19 @@ export function ModelMap({ focus }: { focus: string | null }) {
       };
     }
     const famOf = new Map(live.map((i) => [i.id, i.family]));
-    const fams = [...new Set(live.map((i) => i.family))];
+    const order = Object.keys(FAMILIES);
+    const fams = [...new Set(live.map((i) => i.family))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    // Links between two families, counted both ways: one line per pair.
     const between = new Map<string, number>();
     for (const l of links) {
       const a = famOf.get(l.src), b = famOf.get(l.dst);
       if (!a || !b || a === b) continue;
-      const k = `${a}|${b}`;
+      const k = [a, b].sort((x, y) => order.indexOf(x) - order.indexOf(y)).join("|");
       between.set(k, (between.get(k) ?? 0) + 1);
     }
     return {
-      nodes: fams.map((f) => { const n = live.filter((i) => i.family === f).length; return { id: `fam:${f}`, label: familyOf(f).label, family: f, size: 16 + Math.sqrt(n) * 1.6, sub: String(n) }; }),
-      edges: [...between].map(([k, n]) => { const [a, b] = k.split("|"); return { src: `fam:${a}`, dst: `fam:${b}`, kind: `${n} links`, weight: Math.log2(n + 1) }; }),
+      nodes: fams.map((f) => { const n = live.filter((i) => i.family === f).length; return { id: `fam:${f}`, label: familyOf(f).label, family: f, size: 14 + Math.sqrt(n) * 1.5, sub: String(n) }; }),
+      edges: [...between].map(([k, n]) => { const [a, b] = k.split("|"); return { src: `fam:${a}`, dst: `fam:${b}`, kind: `${n} links`, weight: Math.log2(n + 1), undirected: true }; }),
     };
   }, [item, family, live, links, degree]);
 
@@ -82,7 +84,7 @@ export function ModelMap({ focus }: { focus: string | null }) {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
-        <Graph key={`${level}:${focus}:${kind}`} nodes={graph.nodes} edges={graph.edges} center={item?.id} onOpen={open} label={level === "model" ? "Families of the model and the links between them" : `Graph of ${item?.name ?? familyOf(family!).label}`} height="h-[420px] sm:h-[540px]" />
+        <Graph key={`${level}:${focus}:${kind}`} arrange={level === "model" ? "ring" : "force"} nodes={graph.nodes} edges={graph.edges} center={item?.id} onOpen={open} label={level === "model" ? "Families of the model and the links between them" : `Graph of ${item?.name ?? familyOf(family!).label}`} height="h-[420px] sm:h-[540px]" />
         <aside className="space-y-4">
           {item ? (
             <>

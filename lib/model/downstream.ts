@@ -1,5 +1,5 @@
 /**
- * How later steps use the context model: which sources fill which parts of it (Step 3),
+ * How later steps use the context database: which sources fill which parts of it (Step 3),
  * data that breaks its standards (Step 4), which model item each fragment files under and
  * what extraction found that the model lacks (Step 5), gaps between model and context
  * (Step 6), the model entries an answer used (Step 7), and corrections that become

@@ -116,7 +116,7 @@ export async function saveProfile(uid: string, st: IntentState) {
       pinned++;
     }
   }
-  // Keep the context model (Step 2) in step with Step 1 without overwriting anyone's edits.
+  // Keep the context database (Step 2) in step with Step 1 without overwriting anyone's edits.
   if (before === after) await syncWithProfile(uid);
   return { profile: prof, queued, pinned, domain: after, reset: before !== after };
 }

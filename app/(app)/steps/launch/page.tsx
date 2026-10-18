@@ -41,7 +41,7 @@ export default function LaunchPage() {
   };
 
   const checks: { ok: boolean; label: string; detail: string; href: string }[] = m ? [
-    { ok: !!m.approved, label: "Context model approved", detail: m.approved ? `Version ${m.approved}${pendingChanges ? `, with ${pendingChanges} unapproved ${pendingChanges === 1 ? "change" : "changes"} since` : ""}` : "No approved version yet", href: "/steps/model" },
+    { ok: !!m.approved, label: "Context database approved", detail: m.approved ? `Version ${m.approved}${pendingChanges ? `, with ${pendingChanges} unapproved ${pendingChanges === 1 ? "change" : "changes"} since` : ""}` : "No approved version yet", href: "/steps/model" },
     { ok: m.readiness.counts.blocker === 0, label: "No blocking gaps", detail: `${m.readiness.covered} of ${m.readiness.total} questions covered, ${m.readiness.counts.blocker} blocking`, href: "/steps/model?view=readiness" },
     { ok: (over.data?.loadedDocs ?? 0) > 0, label: "Context extracted from sources", detail: over.data?.loadedDocs ? `${over.data.loadedDocs} documents read` : "Nothing extracted yet", href: "/steps/context" },
     { ok: !!health.data && !health.data.issues.some((i) => i.kind === "conflict"), label: "No unresolved conflicts", detail: health.data ? `Health score ${health.data.score}` : "Checking…", href: "/steps/health" },
@@ -69,7 +69,7 @@ export default function LaunchPage() {
                 </li>
               ))}
             </ul>
-            {!m.approved && <p className="mt-3 text-sm text-ink-soft">Launch needs an approved context model. <Link href="/steps/model" className="font-medium text-brand-deep hover:underline">Review it in Step 2</Link>.</p>}
+            {!m.approved && <p className="mt-3 text-sm text-ink-soft">Launch needs an approved context database. <Link href="/steps/model" className="font-medium text-brand-deep hover:underline">Review it in Step 2</Link>.</p>}
           </Card>
           <div className="space-y-5">
             <Card title="Accuracy">

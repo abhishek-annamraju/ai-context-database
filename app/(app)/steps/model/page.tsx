@@ -1,6 +1,6 @@
 "use client";
 /**
- * Step 2: the context model. A calm overview (six families, readiness, origins) over the full
+ * Step 2: the context database. A calm overview (six families, readiness, origins) over the full
  * model: collections, item profiles shaped by family, a model map, a review deck, relationships, versions, governance,
  * provenance, taxonomy, import/export, and review & approval. Wis proposes, people decide.
  */
@@ -70,7 +70,7 @@ function ModelStep() {
     }
   };
 
-  if (!data) return <>{error ? <ErrorNote error={error} /> : <Spinner label="Drafting your context model" />}</>;
+  if (!data) return <>{error ? <ErrorNote error={error} /> : <Spinner label="Drafting your context database" />}</>;
   const pending = data.changedSinceApproved ? data.changedSinceApproved.added.length + data.changedSinceApproved.removed.length + data.changedSinceApproved.changed.length : 0;
   const approvedClean = !!data.approved && !pending;
   const ctx: ModelCtx = { view: data, act, reload: reloadAll, go, me: me?.user?.name ?? "You" };
@@ -91,8 +91,8 @@ function ModelStep() {
       </PageActions>
 
       <header className="mb-6">
-        <div className="text-xs font-semibold uppercase tracking-widest text-glow">Context model · Step 2 of 9</div>
-        <h1 className="mt-1 font-serif text-3xl font-semibold text-ink sm:text-4xl">{view === "overview" && !item ? "Here's your context model." : "Context model"}</h1>
+        <div className="text-xs font-semibold uppercase tracking-widest text-glow">Context database · Step 2 of 9</div>
+        <h1 className="mt-1 font-serif text-3xl font-semibold text-ink sm:text-4xl">{view === "overview" && !item ? "Here's your context database." : "Context database"}</h1>
         {view === "overview" && !item && <p className="mt-2 max-w-3xl text-ink-soft">Wis has organized the knowledge your AI needs to understand your business. Review, refine, and approve the model before continuing.</p>}
         <p className="mt-2 text-sm text-ink-soft" aria-live="polite">
           {data.company} · {data.approved ? `Approved version ${data.approved}${pending ? `, ${pending} unapproved ${pending === 1 ? "change" : "changes"}` : ""}` : "Draft, not approved yet"}
