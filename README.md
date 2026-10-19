@@ -19,7 +19,7 @@ AI Context Database captures this meaning and keeps it current, in eight steps:
 | 7 | **Learning & memory** | Two tabs. 👎 + hint → SQL variants → learned rule (approval required, and it becomes a model proposal); memory tiers, consolidation, the accuracy ladder and heatmap. |
 | 8 | **Review & launch** | Final readiness: approved model version, conflicts, answers tried, memory consolidated, accuracy, known limitations, owners and approvals; mark the workspace ready. |
 
-Every step (and the Overview) has a "Why this step?" tutorial. It opens by itself the first time you reach the step (once per step, saved to your account, with a switch to turn tips off) and any time from the ⓘ in the sidebar or next to the step number: a bright card with a one-line headline, three things the step does, and a quick versus: plain RAG, other context tools (semantic layers, data catalogs, text-to-SQL copilots, knowledge graphs) and this step.
+Every step (and the Overview) has a "Why this step?" tutorial. It opens by itself every time you open the step, until you turn tips off (saved to your account), and any time from the ⓘ in the sidebar or next to the step number: a bright card with a badge, a headline, three things the step does, and the context-first approach next to a conventional retrieval-first (RAG) workflow.
 
 Old addresses (`/steps/health`, `/steps/retrieval`, `/steps/answer`, `/steps/learning`, `/steps/memory`) redirect to the matching tab.
 

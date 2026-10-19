@@ -29,7 +29,7 @@ interface Synced {
   history: string[];
   visited: string[];
   ladderPrediction: "up" | "same" | "down" | "skipped" | null;
-  /** "Why this step?" tutorials already shown (they open once per step), or all turned off. */
+  /** Turned tips off: the "Why this step?" tutorial stops opening by itself. tipsSeen is no longer used (kept so saved states load). */
   tipsSeen: string[];
   tipsOff: boolean;
 }

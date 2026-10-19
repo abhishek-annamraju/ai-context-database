@@ -1,7 +1,7 @@
 "use client";
 /**
- * "Why this step?": a short, bright card per step: what it's for, three things it does, and how
- * it compares with plain RAG and other context tools. It opens by itself the first time someone reaches a step (see Shell), and on demand
+ * "Why this step?": a short, bright card per step: a badge, a headline, three things it does,
+ * and the context-first approach next to a conventional retrieval-first (RAG) workflow. It opens by itself the first time someone reaches a step (see Shell), and on demand
  * from the ⓘ buttons. A native modal dialog: focus stays inside, Esc closes it.
  */
 import { useEffect, useRef, useState } from "react";
@@ -32,41 +32,37 @@ export function StepWhyDialog({ slug, open, onClose, onTipsOff }: { slug: WhyKey
       className="m-auto max-h-[92vh] w-[calc(100vw-2rem)] max-w-md overflow-y-auto overflow-x-hidden rounded-3xl border-0 bg-white p-0 text-ink shadow-lift backdrop:bg-ink/50 backdrop:backdrop-blur-sm open:animate-stage-in">
       {/* The content is only in the page while it's open, so it never clutters search or screen readers. */}
       {open && <>
-        <div className="relative overflow-hidden px-6 pb-7 pt-6 text-center text-white" style={{ backgroundImage: tour[at] }}>
+        <div className="relative overflow-hidden px-6 pb-5 pt-5 text-center text-white" style={{ backgroundImage: tour[at] }}>
           {/* Sparkles: decoration only. */}
-          {[["12%", "22%", 0], ["84%", "18%", 600], ["20%", "78%", 1200], ["78%", "70%", 300], ["50%", "10%", 900]].map(([x, y, d]) => (
+          {[["10%", "30%", 0], ["88%", "40%", 600], ["18%", "80%", 1200], ["80%", "78%", 300], ["30%", "12%", 900]].map(([x, y, d]) => (
             <span key={`${x}${y}`} aria-hidden className="absolute h-2 w-2 rounded-full bg-white/80 animate-tour-float" style={{ left: x as string, top: y as string, ...delay(d as number) }} />
           ))}
+          <p className="absolute left-4 top-4 text-[10px] font-bold uppercase tracking-widest text-white/80">{step ? `Step ${step.n} of ${STEPS.length}` : "Overview"}</p>
           <button type="button" onClick={() => dlg.current?.close()} aria-label="Close" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white hover:bg-white/30">✕</button>
-          <p className="inline-block rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-widest">{step ? `Step ${step.n} of ${STEPS.length}` : "Welcome"}</p>
-          <div aria-hidden className="mx-auto mt-4 grid h-24 w-24 place-items-center rounded-full bg-white text-5xl shadow-lift ring-8 ring-white/25 animate-tour-pop">{w.emoji}</div>
-          <h2 className="mt-4 font-serif text-2xl font-semibold leading-tight animate-tour-rise" style={delay(150)}>{w.headline}</h2>
-          <p className="mt-1 text-sm font-medium text-white/90 animate-tour-rise" style={delay(250)}>{w.tagline}</p>
+          <div aria-hidden className="mx-auto mt-5 grid h-16 w-16 place-items-center rounded-full bg-white text-4xl shadow-lift ring-8 ring-white/25 animate-tour-pop">{w.emoji}</div>
+          <p className="mt-3 inline-block rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-widest animate-tour-rise" style={delay(120)}>{w.badge}</p>
+          <h2 className="mt-2 font-serif text-2xl font-semibold leading-tight animate-tour-rise" style={delay(200)}>{w.headline}</h2>
         </div>
-        <div className="space-y-4 px-5 pb-5 pt-4">
-          <ul className="grid grid-cols-3 gap-2" aria-label="What it does">
-            {w.chips.map(([icon, label], i) => (
-              <li key={label} className="flex flex-col items-center gap-1 rounded-2xl bg-paper px-2 py-3 text-center animate-tour-rise" style={delay(320 + i * 90)}>
-                <span aria-hidden className="text-2xl">{icon}</span>
-                <span className="text-xs font-semibold leading-tight text-ink">{label}</span>
-              </li>
-            ))}
-          </ul>
-          <ul className="grid grid-cols-3 gap-2 text-center" aria-label="Compared with">
-            <li className="rounded-2xl bg-tint-rose-soft px-2 py-2.5 animate-tour-rise" style={delay(600)}>
-              <span aria-hidden className="block text-lg font-bold text-tint-rose-ink">✗</span>
-              <span className="block text-[10px] font-bold uppercase tracking-wide text-tint-rose-ink">Plain RAG</span>
-              <span className="block text-xs text-ink">{w.vs.rag}</span>
+        <div className="space-y-3 px-5 pb-5 pt-4">
+          <div>
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-ink-soft">What it does</h3>
+            <ul className="mt-1.5 grid gap-1.5 sm:grid-cols-3">
+              {w.does.map(([icon, label], i) => (
+                <li key={label} className="flex items-center gap-2 rounded-xl bg-paper px-2.5 py-2 text-left sm:flex-col sm:text-center animate-tour-rise" style={delay(300 + i * 90)}>
+                  <span aria-hidden className="text-xl">{icon}</span>
+                  <span className="text-xs font-semibold leading-tight text-ink">{label}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <ul className="space-y-1.5" aria-label="Compared with">
+            <li className="flex items-start gap-2.5 rounded-xl bg-paper-peri px-3 py-2 animate-tour-rise" style={delay(600)}>
+              <span aria-hidden className="text-base leading-5">❌</span>
+              <span className="text-sm text-ink-soft"><span className="font-semibold text-ink">Traditional RAG: </span>{w.rag}</span>
             </li>
-            <li className="rounded-2xl bg-tint-amber-soft px-2 py-2.5 animate-tour-rise" style={delay(680)}>
-              <span aria-hidden className="block text-lg font-bold text-tint-amber-ink">~</span>
-              <span className="block text-[10px] font-bold uppercase tracking-wide text-tint-amber-ink">Other tools</span>
-              <span className="block text-xs text-ink">{w.vs.others}</span>
-            </li>
-            <li className="rounded-2xl bg-tint-teal-solid px-2 py-2.5 text-white shadow-lift ring-2 ring-tint-teal-line animate-tour-pop" style={delay(780)}>
-              <span aria-hidden className="block text-lg font-bold">✓</span>
-              <span className="block text-[10px] font-bold uppercase tracking-wide">{step ? "This step" : "This app"}</span>
-              <span className="block text-xs font-semibold">{w.vs.here}</span>
+            <li className="flex items-start gap-2.5 rounded-xl bg-brand px-3 py-2.5 text-white shadow-lift animate-tour-pop" style={delay(720)}>
+              <span aria-hidden className="text-base leading-5">✅</span>
+              <span className="text-sm"><span className="font-bold">Context Database: </span>{w.here}</span>
             </li>
           </ul>
           <div className="flex flex-wrap items-center gap-3">

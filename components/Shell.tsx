@@ -12,7 +12,7 @@ import { PAGE_ACTIONS_ID } from "./PageActions";
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const { me, setMe, hydrate, progress, refreshProgress, markVisited, visited, intent, set, hydrated, tipsSeen, tipsOff } = useApp();
+  const { me, setMe, hydrate, progress, refreshProgress, markVisited, visited, intent, set, hydrated, tipsOff } = useApp();
   const router = useRouter();
   // Back to Step 1's world picker; picking another industry starts a fresh workspace there.
   const switchDomain = () => {
@@ -21,22 +21,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
   };
   const [open, setOpen] = useState(false);
 
-  // The first time someone reaches the Overview or a step, its "Why this step?" tutorial opens by itself.
+  // Every time someone opens the Overview or a step, its "Why this step?" tutorial opens by itself, until they turn tips off.
   const [tip, setTip] = useState<WhyKey | null>(null);
   const here = path === "/" ? "overview" : path.startsWith("/steps/") ? path.split("/")[2] : "";
   useEffect(() => {
     setTip(null);
     let skip = false;
     try { skip = localStorage.getItem("ctx.tips") === "off"; } catch { /* storage blocked: show tips */ }
-    if (!hydrated || tipsOff || skip || !isWhyKey(here) || tipsSeen.includes(here)) return;
+    if (!hydrated || tipsOff || skip || !isWhyKey(here)) return;
     const t = setTimeout(() => setTip(here), 500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [here, hydrated]);
-  const closeTip = () => {
-    if (tip && !useApp.getState().tipsSeen.includes(tip)) set({ tipsSeen: [...useApp.getState().tipsSeen, tip] });
-    setTip(null);
-  };
 
   useEffect(() => {
     api<Me>("/api/auth/me").then((m) => {
@@ -151,7 +147,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="mx-auto w-full min-w-0 max-w-[1600px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pt-8 2xl:px-12">{children}</main>
-        {tip && <StepWhyDialog slug={tip} open onClose={closeTip} onTipsOff={(off) => set({ tipsOff: off })} />}
+        {tip && <StepWhyDialog slug={tip} open onClose={() => setTip(null)} onTipsOff={(off) => set({ tipsOff: off })} />}
       </div>
     </div>
   );

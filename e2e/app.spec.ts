@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The "Why this step?" tutorial opens by itself on first visits; it has its own test, so the others skip it.
+// The "Why this step?" tutorial opens by itself on every step; it has its own test, so the others skip it.
 test.beforeEach(async ({ context }, info) => {
   if (!info.title.includes("tutorial")) await context.addInitScript(() => localStorage.setItem("ctx.tips", "off"));
 });
@@ -594,8 +594,8 @@ test("each step explains why it exists, compared with plain RAG and other contex
   await nav.getByRole("button", { name: "Why Health & readiness?" }).click();
   const dlg = page.getByRole("dialog", { name: "Why Messiness, health & readiness?" });
   await expect(dlg).toBeVisible();
-  await expect(dlg.getByText("Plain RAG")).toBeVisible();
-  await expect(dlg.getByText("This step")).toBeVisible();
+  await expect(dlg.getByText("Traditional RAG:")).toBeVisible();
+  await expect(dlg.getByText("Context Database:")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dlg).toBeHidden();
   await page.goto("/steps/context");
@@ -605,27 +605,28 @@ test("each step explains why it exists, compared with plain RAG and other contex
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("the step tutorial opens by itself once per step, can be turned off, and reopens from ⓘ", async ({ page }) => {
+test("the step tutorial opens by itself on every step until tips are turned off, and reopens from ⓘ", async ({ page }) => {
   await page.goto("/");
   // A new visitor starts on Step 1, and its tutorial comes up on its own.
   const one = page.getByRole("dialog", { name: "Why Discover what you need?" });
   await expect(one).toBeVisible();
-  await expect(one.getByText("Plain RAG")).toBeVisible();
-  await expect(one.getByRole("heading", { name: "Start from your questions" })).toBeVisible();
+  await expect(one.getByText("Start With You")).toBeVisible();
+  await expect(one.getByRole("heading", { name: "Start with what matters to your business." })).toBeVisible();
+  await expect(one.getByText("Traditional RAG:")).toBeVisible();
+  await expect(one.getByText("Context Database:")).toBeVisible();
   await one.getByRole("button", { name: "Got it" }).click();
   await expect(one).toBeHidden();
-  await page.waitForTimeout(1000); // saved to the account shortly after
+  // Opening the step again shows it again.
   await page.reload();
-  await expect(page.getByRole("heading", { name: "What industry do you work in?" })).toBeVisible();
-  await page.waitForTimeout(1200);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  // The next step's tutorial opens on its first visit; turning tips off stops the rest.
+  await expect(one).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.goto("/steps/model");
   const two = page.getByRole("dialog", { name: "Why Context database?" });
   await expect(two).toBeVisible();
+  // Turning tips off stops the rest.
   await two.getByLabel("Don't show tips for other steps").check();
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(1000); // saved to the account shortly after
   await page.goto("/steps/sources");
   await expect(page.getByRole("heading", { name: "Connect sources & see what's inside" })).toBeVisible();
   await page.waitForTimeout(1200);
