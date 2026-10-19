@@ -280,16 +280,18 @@ function Resolve({ data, start, onSaved }: { data: View; start: number | null; o
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
-  useEffect(() => { setChoice(res?.strategy ?? plan?.recommended ?? null); setSaved(null); setError(null); }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setChoice(res?.strategy ?? plan?.recommended ?? null); setError(null); }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!i || !plan) return <p className="rounded-2xl border border-paper-line bg-ok-soft px-4 py-4 text-sm text-ink">Nothing to resolve here.</p>;
   const label = cluster === "all" ? "issues" : `${data.clusters.find((c) => c.id === cluster)!.label.toLowerCase()} issues`;
-  const go = async (opts: { ai?: boolean; next?: boolean }) => {
+  // Moving by hand clears the last status; saving keeps it so it still shows on the next issue.
+  const move = (to: number) => { setSaved(null); setAt(to); };
+  const go = async (opts: { ai?: boolean }) => {
     setBusy(true), setError(null);
     try {
       const r = await api<{ done: string[]; label: string }>("/api/messiness", { method: "POST", json: { op: "resolve", key: plan.key, strategy: choice, ai: !!opts.ai } });
       setSaved(`${opts.ai ? "Wis resolved it: " : "Saved: "}${r.label}`);
       await onSaved();
-      if (opts.next && at < order.length - 1) setAt(at + 1);
+      if (at < order.length - 1) setAt(at + 1);
     } catch (e) { setError(e); } finally { setBusy(false); }
   };
   const ex = data.explanations[k];
@@ -298,15 +300,15 @@ function Resolve({ data, start, onSaved }: { data: View; start: number | null; o
     <div className="pb-20">
       <div className="flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor="rs-cluster">Cluster</label>
-        <select id="rs-cluster" value={cluster} onChange={(e) => { setCluster(e.target.value); setAt(0); }} className="min-h-[36px] rounded-lg border border-paper-edge bg-white px-2 text-sm text-ink">
+        <select id="rs-cluster" value={cluster} onChange={(e) => { setCluster(e.target.value); move(0); }} className="min-h-[36px] rounded-lg border border-paper-edge bg-white px-2 text-sm text-ink">
           <option value="all">All clusters</option>
           {data.clusters.filter((c) => c.issues.length).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
-        <label className="inline-flex items-center gap-1.5 text-sm text-ink"><input type="checkbox" checked={openOnly} onChange={(e) => { setOpenOnly(e.target.checked); setAt(0); }} className="accent-brand" /> Unresolved only</label>
+        <label className="inline-flex items-center gap-1.5 text-sm text-ink"><input type="checkbox" checked={openOnly} onChange={(e) => { setOpenOnly(e.target.checked); move(0); }} className="accent-brand" /> Unresolved only</label>
         <span className="ml-auto flex items-center gap-1">
-          <Button variant="ghost" disabled={at === 0} onClick={() => setAt(at - 1)}>← Previous</Button>
+          <Button variant="ghost" disabled={at === 0} onClick={() => move(at - 1)}>← Previous</Button>
           <span className="text-sm font-medium text-ink" aria-live="polite">{Math.min(at, order.length - 1) + 1} of {order.length} {label}</span>
-          <Button variant="ghost" disabled={at >= order.length - 1} onClick={() => setAt(at + 1)}>Next →</Button>
+          <Button variant="ghost" disabled={at >= order.length - 1} onClick={() => move(at + 1)}>Next →</Button>
         </span>
       </div>
       <article key={k} className="mt-3 rounded-2xl border border-paper-line bg-white p-4 shadow-card animate-stage-in sm:p-5">
@@ -340,9 +342,9 @@ function Resolve({ data, start, onSaved }: { data: View; start: number | null; o
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-paper-line bg-white/95 px-4 py-3 shadow-lift backdrop-blur" role="region" aria-label="Resolve actions">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2">
           <span className="min-w-0 flex-1 text-sm" aria-live="polite">{saved ? <span className="text-tint-teal-ink">✓ {saved}</span> : <ErrorNote error={error} />}{!saved && !error && <span className="text-ink-soft">{data.kpis.issuesResolved} of {data.issues.length} resolved</span>}</span>
-          <Button variant="secondary" disabled={busy} onClick={() => go({ ai: true, next: false })}>✨ Resolve with AI</Button>
-          <Button variant="secondary" disabled={busy || !choice} onClick={() => go({})}>{busy ? "Saving…" : "Save decision"}</Button>
-          <Button variant="primary" disabled={busy || !choice} onClick={() => go({ next: true })}>{at < order.length - 1 ? "Save & next →" : "Save decision"}</Button>
+          {/* Two ways to resolve: let Wis apply its recommendation, or save the fix picked above. Both move on to the next issue. */}
+          <Button variant="secondary" disabled={busy} title={`Let Wis apply its recommended fix: ${plan.strategies.find((s) => s.id === plan.recommended)?.label ?? ""}`} onClick={() => go({ ai: true })}>✨ Resolve with AI</Button>
+          <Button variant="primary" disabled={busy || !choice} title="Save the fix selected above" onClick={() => go({})}>{busy ? "Saving…" : at < order.length - 1 ? "Save my choice & next →" : "Save my choice"}</Button>
         </div>
       </div>
     </div>

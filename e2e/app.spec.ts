@@ -81,11 +81,14 @@ test("guest walks through all nine steps", async ({ page }) => {
   await page.getByLabel("Cluster").selectOption({ label: "Missing data" });
   await expect(page.getByText(/^1 of \d+ missing data issues$/)).toBeVisible();
   await expect(page.getByText("Wis recommends").first()).toBeVisible();
-  await page.getByRole("button", { name: "Save & next →" }).click();
+  await page.getByRole("button", { name: "Save my choice & next →" }).click();
   await expect(page.getByText(/✓ Saved:/)).toBeVisible();
   await expect(page.getByText(/^2 of \d+ missing data issues$/)).toBeVisible();
   await page.getByRole("button", { name: /Resolve with AI/ }).click();
   await expect(page.getByText(/✓ Wis resolved it:/)).toBeVisible();
+  await expect(page.getByText(/^3 of \d+ missing data issues$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save decision" })).toHaveCount(0);
+  await page.getByRole("button", { name: "← Previous" }).click();
   await expect(page.getByText(/Chosen by Wis \(its recommendation\)/)).toBeVisible();
   await page.getByRole("tab", { name: /^All issues/ }).click();
   await page.getByLabel("Severity").selectOption("high");
