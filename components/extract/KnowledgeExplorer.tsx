@@ -19,9 +19,11 @@ const TYPE_FILL: Record<string, string> = { definition: "#E4E6FF", rule: "#FFEFD
 const TYPE_LINE: Record<string, string> = { definition: "#4F46E5", rule: "#D97F00", exception: "#E0457A", mapping: "#0E9ACB", value_set: "#0F9B78", tribal_fact: "#7C4DFF", learned_rule: "#D97F00" };
 const short = (s: string, n = 26) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-export function KnowledgeExplorer({ fragments, links, documents, filing, initial, onOpen }: {
+export function KnowledgeExplorer({ fragments, links, documents, filing, initial, onOpen, jump }: {
   fragments: Fragment[]; links: Link[]; documents: { id: string; title: string }[]; filing?: Record<string, { id: string; name: string } | null>;
   initial?: string | null; onOpen?: (id: string) => void;
+  /** Re-centre on an item from elsewhere on the page (a new `n` each time). */
+  jump?: { id: string; n: number } | null;
 }) {
   const [showDocs, setShowDocs] = useState(false);
   const [showItems, setShowItems] = useState(false);
@@ -45,6 +47,13 @@ export function KnowledgeExplorer({ fragments, links, documents, filing, initial
     setS(startAt(g, initial, CAP, kinds));
   }, [initial, g, kinds]);
 
+  useEffect(() => {
+    if (!jump || !g.nodes.has(jump.id)) return;
+    setMode("graph");
+    go(startAt(g, jump.id, CAP, kinds));
+    document.getElementById("kg-h")?.scrollIntoView({ block: "start" });
+  }, [jump?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const open = (id: string) => {
     if (!s.center) return go(startAt(g, id, CAP, kinds));
     if (s.visible.includes(id)) return go(select(g, s, id));
@@ -56,7 +65,7 @@ export function KnowledgeExplorer({ fragments, links, documents, filing, initial
   if (!g.edges.length && !fragments.length) return <p className="rounded-2xl border border-dashed border-paper-edge bg-paper p-5 text-sm text-ink">No extracted knowledge yet. Extract documents to explore how it connects.</p>;
 
   return (
-    <section aria-labelledby="kg-h" className="rounded-2xl border border-paper-line bg-white shadow-card">
+    <section aria-labelledby="kg-h" className="scroll-mt-24 rounded-2xl border border-paper-line bg-white shadow-card">
       <header className="flex flex-wrap items-center gap-2 border-b border-paper-line px-4 py-3">
         <h2 id="kg-h" className="mr-auto font-serif text-xl font-semibold text-ink">Knowledge graph</h2>
         <Search g={g} onPick={open} />

@@ -59,8 +59,8 @@ test("guest walks through all nine steps", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Tag & extract information" })).toBeVisible();
   await page.getByRole("button", { name: "Extract", exact: true }).click();
   await expect(page.getByRole("heading", { name: "What extraction produced" })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: /^Show all \d+ fragments$/ }).click();
-  await expect(page.getByRole("button", { name: "Report day runs 06:00–06:00 →" }).first()).toBeVisible();
+  await page.getByLabel("Search extracted information").fill("report day");
+  await expect(page.getByRole("heading", { name: "Report day runs 06:00–06:00", level: 3 }).first()).toBeVisible();
 
   // Step 5: messiness, clustered, with root causes and gap handling
   await page.goto("/steps/messiness");
@@ -487,6 +487,24 @@ test("Step 4: ten extraction KPIs and a knowledge graph you explore one step at 
   await expect(kpis).toBeVisible({ timeout: 30_000 });
   for (const t of ["Documents processed", "Structured data extracted", "Knowledge fragments", "Entities identified", "Relationships established", "Source traceability", "Extraction validation", "Rules & metrics discovered", "Lean text efficiency", "Business question coverage"]) await expect(kpis.getByRole("heading", { name: t })).toBeVisible();
 
+  // Extracted information sits in the context database's six areas; source and lean text on demand.
+  const xi = page.getByRole("region", { name: "Extracted information" });
+  await xi.getByRole("tab", { name: /^Metrics & calculations/ }).click();
+  await expect(xi.getByRole("link", { name: /Cost per foot/ }).first()).toBeVisible();
+  await xi.getByRole("button", { name: "Source & technical details" }).first().click();
+  await expect(xi.getByText("Source passage").first()).toBeVisible();
+  await expect(xi.getByText(/Compressed for the AI/).first()).toBeVisible();
+  await xi.getByRole("button", { name: "Database rows" }).click();
+  await xi.getByRole("tab", { name: /daily_reports/ }).click();
+  await expect(xi.getByRole("link", { name: /R-\d{2} · Rig/ }).first()).toBeVisible();
+  await xi.getByRole("tab", { name: /^wells / }).click();
+  await expect(xi.getByText(/Each row is a/)).toBeVisible();
+  await xi.getByRole("button", { name: "Document chunks" }).click();
+
+  // KPI cards are compact; details open on demand.
+  await kpis.getByRole("button", { name: "Details" }).first().click();
+  await expect(kpis.getByRole("button", { name: "Hide details" })).toBeVisible();
+
   // Start screen: no graph yet, suggestions from the data.
   const kg = page.getByRole("region", { name: "Knowledge graph" });
   await expect(kg.getByText("Select an item to explore how it connects to other knowledge.")).toBeVisible();
@@ -533,6 +551,13 @@ test("Step 4: ten extraction KPIs and a knowledge graph you explore one step at 
   const id = await page.evaluate(async () => (await (await fetch("/api/context")).json()).fragments.find((f: { title: string }) => /Report day/.test(f.title)).id as string);
   await page.goto(`/steps/context?fragment=${encodeURIComponent(id)}`);
   await expect(page.getByRole("navigation", { name: "Exploration trail" }).getByRole("button")).toHaveCount(1);
+
+  // From the context database, an item's supporting passages lead back to Extraction, filtered to that item.
+  await page.goto("/steps/model?item=metric.cost_per_foot");
+  const sup = page.getByRole("region", { name: "Supported by" }).or(page.locator("section[aria-labelledby=sup-h]")).first();
+  await expect(sup).toBeVisible();
+  await sup.getByRole("link", { name: "See all in Extraction →" }).click();
+  await expect(page.getByText(/Showing what supports/)).toBeVisible();
 });
 
 test("old step addresses land on the merged steps' tabs", async ({ page }) => {

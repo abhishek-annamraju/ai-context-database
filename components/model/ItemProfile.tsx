@@ -127,6 +127,7 @@ export function ItemProfile({ id }: { id: string }) {
       <section aria-label={BODY_TITLE[item.family] ?? "Details"}>
         <FamilyBody d={d} set={set} setIn={setIn} editing={editing} />
       </section>
+      <SupportedBy id={id} />
       {d.ambiguity && d.ambiguity.alternatives.length > 0 && (
         <section className="rounded-2xl border-2 border-tint-violet-line bg-white p-5 shadow-card" aria-label="Meanings">
           <h3 className="font-serif text-lg font-semibold text-ink">Meanings in play</h3>
@@ -204,5 +205,45 @@ function ItemMenu({ d, run }: { d: Draft; run: (fn: () => Promise<string[]>) => 
         </div>
       </div>
     </details>
+  );
+}
+
+/** The extracted passages and database columns that support this item, each one click from its source in Step 4. */
+function SupportedBy({ id }: { id: string }) {
+  const { view } = useModel();
+  const ev = view.evidence[id] ?? [];
+  const frags = ev.filter((e) => e.kind === "fragment");
+  const cols = ev.filter((e) => e.kind === "schema");
+  const docs = ev.filter((e) => e.kind === "document");
+  if (!view.extracted && !cols.length) return (
+    <p className="rounded-2xl border border-dashed border-paper-edge bg-white px-5 py-3 text-sm text-ink-soft">No extracted information supports this yet. <a href="/steps/context" className="font-medium text-brand-deep underline">Tag & extract in Step 4</a> to attach source passages.</p>
+  );
+  const table = (ref: string) => ref.split(".")[1];
+  return (
+    <section className="rounded-2xl border border-paper-line bg-white p-5 shadow-card" aria-labelledby="sup-h">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="sup-h" className="font-serif text-lg font-semibold text-ink">Supported by</h3>
+        {frags.length > 0 && <a href={`/steps/context?item=${encodeURIComponent(id)}`} className="text-sm font-medium text-brand-deep hover:underline">See all in Extraction →</a>}
+      </div>
+      {!frags.length && !cols.length && !docs.length ? <p className="mt-1 text-sm text-ink-soft">Nothing extracted so far states it. It rests on the industry default and your Step 1 answers.</p> : (
+        <ul className="mt-2 space-y-2">
+          {frags.slice(0, 4).map((e) => (
+            <li key={e.ref} className="rounded-xl border border-paper-line p-3">
+              <a href={`/steps/context?fragment=${encodeURIComponent(e.ref)}`} className="text-sm font-semibold text-ink hover:underline">{e.label}</a>
+              {e.quote && <p className="mt-1 line-clamp-2 text-sm text-ink-soft">{e.quote}</p>}
+              <p className="mt-1 text-xs text-ink-soft">Extracted passage{e.authority ? ` · ${e.authority}` : ""}{e.owner ? ` · ${e.owner}` : ""}</p>
+            </li>
+          ))}
+          {frags.length > 4 && <li className="text-sm text-ink-soft">and {frags.length - 4} more extracted passages</li>}
+          {cols.length > 0 && (
+            <li className="flex flex-wrap items-center gap-1.5 text-sm">
+              <span className="text-ink-soft">Database:</span>
+              {cols.slice(0, 6).map((e) => <a key={e.ref} href={`/steps/context?view=rows&table=${encodeURIComponent(table(e.ref))}`} className="rounded bg-tint-violet-soft px-1.5 py-0.5 font-mono text-xs text-tint-violet-ink hover:underline">{e.label}</a>)}
+            </li>
+          )}
+          {docs.length > 0 && <li className="text-sm text-ink-soft">Documents of this class: {docs.map((e) => e.label).join(", ")}</li>}
+        </ul>
+      )}
+    </section>
   );
 }

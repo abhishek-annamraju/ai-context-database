@@ -100,6 +100,33 @@ describe("workflow through the services", () => {
     expect(k.lean.saved).toBe(k.lean.original - k.lean.lean);
     expect(k.questions.supported.length + k.questions.lacking.length).toBe(k.questions.total);
   });
+  it("Step 4: extracted pieces sit in the context database's six areas, through existing links only", async () => {
+    const v = await S.contextView(uid);
+    expect(v.areas.map((a) => a.family)).toEqual(["concept", "document_class", "entity", "field", "rule", "metric"]);
+    const extracted = v.fragments.filter((f) => f.source_id !== "intent_profile");
+    for (const f of extracted) {
+      const a = v.annotations[f.id];
+      // Filed under an item => that item's family is its first area; the source document's class is shown too.
+      if (v.filing[f.id]) expect(a.item?.id).toBe(v.filing[f.id]!.id);
+      else expect(a.item).toBeNull();
+      expect(a.location?.title).toBeTruthy();
+      if (f.source_span) expect(a.location!.lines[0]).toBeGreaterThan(0);
+      for (const m of a.mentions.entities) expect(f.original_text).toContain(m.value);
+      for (const m of a.mentions.fields) expect(f.original_text).toContain(m.column);
+    }
+    expect(extracted.some((f) => v.annotations[f.id].areas.includes("document_class"))).toBe(true);
+    expect(extracted.some((f) => v.annotations[f.id].mentions.entities.some((e) => e.entity.name === "Rig"))).toBe(true);
+    // Database rows are shown as they are, with the database's field mappings, entities and rules.
+    const t = v.tables.find((x) => x.name === "daily_reports")!;
+    expect(t.mapped).toBeGreaterThan(0);
+    const r = await S.tableRecords(uid, "daily_reports", 0);
+    expect(r.rows.length).toBeGreaterThan(0);
+    expect(r.columns.some((c) => c.field)).toBe(true);
+    expect(r.rows[0].entities.some((e) => e.entity.name === "Rig")).toBe(true);
+    expect(r.rules.length).toBeGreaterThan(0);
+    expect((await S.tableRecords(uid, "wells", 0)).entity?.name).toBe("Well");
+    await expect(S.tableRecords(uid, "nope; drop table x", 0)).rejects.toThrow(/No such table/);
+  });
   it("Step 4: re-extraction keeps memory strengths", async () => {
     const f = (await loadFragments(uid)).find((g) => g.key === "rule.report_day")!;
     await q("UPDATE ctx.fragments SET established = 0.77 WHERE id = $1", [f.id]);

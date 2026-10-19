@@ -3,10 +3,12 @@ import NextLink from "next/link";
 
 import { ModelBanner } from "@/components/ModelBanner";
 import { StepFooter } from "@/components/StepFooter";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { KnowledgeExplorer } from "@/components/extract/KnowledgeExplorer";
+import { ExtractedInfo } from "@/components/extract/ExtractedInfo";
 import { ExtractionKpis } from "@/components/extract/Kpis";
+import type { Annotation } from "@/lib/extract/annotate";
 import type { Kpis } from "@/lib/extract/kpis";
 import { Badge, Button, Card, cx, ErrorNote, PageHeader, Spinner, TRUST_TONE } from "@/components/ui";
 import { api } from "@/lib/client/api";
@@ -23,10 +25,11 @@ interface Ctx {
   filing?: Record<string, { id: string; name: string } | null>;
   /** The ten extraction KPIs. */
   kpis?: Kpis;
+  /** Each fragment in the context database's terms, the six areas, and the connected tables. */
+  annotations?: Record<string, Annotation>;
+  areas?: { family: string; label: string }[];
+  tables?: { name: string; mapped: number; columns: number }[];
 }
-
-/** The fragment list opens with a handful; the rest is one click away (and every piece is searchable in the graph). */
-const FIRST_FRAGMENTS = 8;
 
 export default function ContextPage() {
   return <Suspense fallback={<Spinner />}><ContextStep /></Suspense>;
@@ -35,7 +38,9 @@ export default function ContextPage() {
 function ContextStep() {
   const { data, error, loading, reload } = useApi<Ctx>("/api/context");
   // Arriving from a specific fragment (e.g. evidence in Step 2) centres the graph on it.
-  const focus = useSearchParams().get("fragment");
+  const params = useSearchParams();
+  const focus = params.get("fragment");
+  const [jump, setJump] = useState<{ id: string; n: number } | null>(null);
   const DOCS = (data?.documents ?? []).map((d) => [d.id, d.title] as const);
   // null = every document (the default); a list once the person unticks one.
   const [picked, setDocs] = useState<string[] | null>(null);
@@ -43,8 +48,6 @@ function ContextStep() {
   const [useLLM, setUseLLM] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
-  const [filter, setFilter] = useState<string>("all");
-  const [showAll, setShowAll] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [vers, setVers] = useState<{ version: number; lean_text: string; reason: string; created_at: string }[] | null>(null);
 
@@ -60,8 +63,8 @@ function ContextStep() {
       setBusy(false);
     }
   };
-  const frags = useMemo(() => (data?.fragments ?? []).filter((f) => filter === "all" || f.type === filter), [data, filter]);
   const selected = data?.fragments.find((f) => f.id === sel);
+  const openDetail = (id: string) => { void pick(id); setTimeout(() => document.getElementById("fragment-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
   const pick = async (id: string) => {
     setSel(id);
     setVers(null);
@@ -101,8 +104,15 @@ function ContextStep() {
       ) : (
         <>
           {data.kpis && <ExtractionKpis k={data.kpis} />}
+          {data.annotations && (
+            <div className="mt-6">
+              <ExtractedInfo fragments={data.fragments} annotations={data.annotations} areas={data.areas ?? []} leanChecks={data.leanChecks} tables={data.tables ?? []}
+                focusItem={params.get("item")} focusFragment={focus} initialMode={params.get("view") === "rows" ? "rows" : "chunks"}
+                onGraph={(id) => setJump({ id, n: Date.now() })} onVersions={openDetail} />
+            </div>
+          )}
           <div className="mt-6">
-            <KnowledgeExplorer fragments={data.fragments} links={data.links} documents={data.documents} filing={data.filing} initial={focus} onOpen={(id) => { void pick(id); setTimeout(() => document.getElementById("fragment-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} />
+            <KnowledgeExplorer fragments={data.fragments} links={data.links} documents={data.documents} filing={data.filing} initial={focus} jump={jump} onOpen={openDetail} />
           </div>
           <div id="fragment-detail" className="scroll-mt-24" />
           {selected && (
@@ -112,21 +122,6 @@ function ContextStep() {
                 <div className="mt-3 text-sm"><div className="font-medium">Version history</div>{vers.map((v) => <div key={v.version} className="text-ink-soft">v{v.version} · {v.reason} · {new Date(v.created_at).toLocaleString()}</div>)}</div>
               )}
             </Card>
-          )}
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            {["all", ...Object.keys(data.byType)].map((t) => <Button key={t} variant={filter === t ? "primary" : "secondary"} onClick={() => setFilter(t)}>{t}</Button>)}
-          </div>
-          <div className="mt-3 grid gap-3 2xl:grid-cols-2">
-            {(showAll ? frags : frags.slice(0, FIRST_FRAGMENTS)).map((f) => (
-              <Card key={f.id} className={f.status === "rejected" ? "opacity-50" : ""}>
-                <FragmentDetail f={f} lc={data.leanChecks[f.id]} filed={data.filing?.[f.id]} compact onOpen={() => pick(f.id)} />
-              </Card>
-            ))}
-          </div>
-          {frags.length > FIRST_FRAGMENTS && (
-            <Button className="mt-3" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
-              {showAll ? "Show fewer fragments" : `Show all ${frags.length} fragments`}
-            </Button>
           )}
           <div className="mt-6">{extractor}</div>
         </>

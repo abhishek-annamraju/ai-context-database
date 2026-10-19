@@ -1,9 +1,9 @@
 "use client";
 /**
- * Step 4's ten extraction KPIs: one card per distinct outcome, its related measures grouped
- * underneath. Messiness and data quality live in Step 5, not here.
+ * Step 4's ten extraction KPIs as a sideways carousel of compact cards: one per distinct
+ * outcome, its related measures one click away. Messiness and data quality live in Step 5, not here.
  */
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { cx } from "@/components/ui";
 import type { Kpis as K } from "@/lib/extract/kpis";
 import { tintAt } from "@/lib/tints";
@@ -13,15 +13,17 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 function Card({ n, title, value, unit, meaning, tint, children }: { n: number; title: string; value: ReactNode; unit?: string; meaning: string; tint: number; children: ReactNode }) {
   const t = tintAt(tint);
+  const [open, setOpen] = useState(false);
   return (
-    <li className="flex flex-col rounded-2xl border border-paper-line bg-white p-4 shadow-card">
+    <li className={cx("flex w-[78vw] max-w-[260px] shrink-0 snap-start flex-col rounded-2xl border border-paper-line bg-white p-3.5 shadow-card sm:w-[240px]", open && "max-w-[300px] sm:w-[300px]")}>
       <div className="flex items-center gap-2">
-        <span aria-hidden className={cx("grid h-6 w-6 shrink-0 place-items-center rounded-md text-[11px] font-bold", t.tile)}>{n}</span>
-        <h3 className="text-sm font-semibold leading-tight text-ink">{title}</h3>
+        <span aria-hidden className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-md text-[10px] font-bold", t.tile)}>{n}</span>
+        <h3 className="truncate text-sm font-semibold leading-tight text-ink" title={title}>{title}</h3>
       </div>
-      <div className="mt-2 flex items-baseline gap-1.5"><span className={cx("font-serif text-2xl font-semibold", t.ink)}>{value}</span>{unit && <span className="text-xs text-ink-soft">{unit}</span>}</div>
-      <p className="text-xs text-ink-soft">{meaning}</p>
-      <div className="mt-3 border-t border-paper-line pt-2 text-xs text-ink">{children}</div>
+      <div className="mt-1.5 flex items-baseline gap-1.5"><span className={cx("font-serif text-2xl font-semibold leading-none", t.ink)}>{value}</span>{unit && <span className="truncate text-xs text-ink-soft">{unit}</span>}</div>
+      <p className={cx("mt-1 text-xs text-ink-soft", !open && "line-clamp-1")}>{meaning}</p>
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-2 self-start text-xs font-medium text-brand-deep hover:underline">{open ? "Hide details" : "Details"}</button>
+      {open && <div className="mt-2 border-t border-paper-line pt-2 text-xs text-ink animate-stage-in">{children}</div>}
     </li>
   );
 }
@@ -51,10 +53,16 @@ const Pairs = ({ items }: { items: [string, ReactNode][] }) => (
 );
 
 export function ExtractionKpis({ k }: { k: K }) {
+  const row = useRef<HTMLUListElement>(null);
+  const scroll = (dir: number) => row.current?.scrollBy({ left: dir * Math.max(260, row.current.clientWidth * 0.8), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   return (
-    <section aria-labelledby="kpi-h" className="space-y-3">
-      <h2 id="kpi-h" className="font-serif text-xl font-semibold text-ink">What extraction produced</h2>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+    <section aria-labelledby="kpi-h" className="space-y-2">
+      <div className="flex items-center gap-2">
+        <h2 id="kpi-h" className="mr-auto font-serif text-xl font-semibold text-ink">What extraction produced</h2>
+        <button onClick={() => scroll(-1)} aria-label="Previous KPIs" className="grid h-9 w-9 place-items-center rounded-lg border border-paper-line bg-white text-ink hover:bg-brand-soft">‹</button>
+        <button onClick={() => scroll(1)} aria-label="Next KPIs" className="grid h-9 w-9 place-items-center rounded-lg border border-paper-line bg-white text-ink hover:bg-brand-soft">›</button>
+      </div>
+      <ul ref={row} className="flex snap-x snap-mandatory items-start gap-3 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:thin]" aria-label="Extraction KPIs, scroll sideways for more">
         <Card n={1} title="Documents processed" value={fmt(k.documents.processed)} meaning="Read and tagged, by kind of document." tint={1}>
           <Breakdown data={k.documents.byKind} tint={1} />
         </Card>

@@ -21,6 +21,7 @@ import { buildVariants, parseHint, propose, scoreVariants, type Proposal } from 
 import { runLadder, type LadderResult } from "./engine/ladder";
 import { messinessReport, type Issue } from "./engine/messiness";
 import { clusterIssues, gapPlans, gapRule, rootCauses, type GapStrategyId } from "./engine/rca";
+import { AREAS, annotate, annotateRows } from "./extract/annotate";
 import { extractionKpis } from "./extract/kpis";
 import { DEFAULT_DOMAIN, hasModule, mod, recognizerFor } from "./domains";
 import { retrieve } from "./engine/retrieve";
@@ -282,7 +283,21 @@ export async function contextView(uid: string) {
     docText: (id) => safeDoc(domain, id),
     questions: prof?.confirmed_questions.map((q) => q.text) ?? [],
   });
-  return { domain, filing, kpis, documents: pack.documents.map((d) => ({ id: d.id, title: d.title })), fragments, links, leanChecks, byType, bySection, tokens: { original: orig, lean: sent, saved: orig - sent, documents: docsTokens }, loadedDocs: meta.loaded_docs, llm: llmAvailable() };
+  const cat = await loadCatalog(domain).catch(() => null);
+  const annotations = annotate(fragments, model, filing, pack.documents, (id) => safeDoc(domain, id), cat);
+  const tables = cat ? cat.tables.map((t) => ({ name: t, mapped: cat.byTable[t].filter((c) => model?.items.some((i) => i.family === "field" && (((i.spec?.columns as string[] | undefined) ?? []).includes(c.name) || i.name === c.name))).length, columns: cat.byTable[t].length })) : [];
+  return { domain, filing, kpis, annotations, areas: AREAS, tables, documents: pack.documents.map((d) => ({ id: d.id, title: d.title })), fragments, links, leanChecks, byType, bySection, tokens: { original: orig, lean: sent, saved: orig - sent, documents: docsTokens }, loadedDocs: meta.loaded_docs, llm: llmAvailable() };
+}
+
+/** Rows of one connected table, unchanged, annotated with the context database's fields, entities and rules. */
+export async function tableRecords(uid: string, table: string, offset = 0, limit = 20) {
+  const domain = await domainOf(uid);
+  const cat = await loadCatalog(domain);
+  if (!cat.tables.includes(table)) throw new HttpError(404, "No such table in the connected data.");
+  const model = await loadModel(uid);
+  const [{ n }] = await q<{ n: number }>(`SELECT COUNT(*)::int n FROM ${cat.schema}."${table}"`);
+  const rows = await q<Record<string, unknown>>(`SELECT * FROM ${cat.schema}."${table}" ORDER BY 1 LIMIT $1 OFFSET $2`, [Math.min(limit, 50), Math.max(0, offset)]);
+  return annotateRows(table, rows, n, offset, cat, model);
 }
 
 export async function reviewFragment(uid: string, id: string, action: "accept" | "reject" | "approve" | "archive") {

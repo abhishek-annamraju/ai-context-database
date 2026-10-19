@@ -1,14 +1,17 @@
 import { z } from "zod";
 import { handle } from "@/lib/http";
 import { requireUser } from "@/lib/auth/session";
-import { contextView, extractWorkspace, reviewFragment, versions } from "@/lib/services";
+import { contextView, extractWorkspace, reviewFragment, tableRecords, versions } from "@/lib/services";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 export const GET = handle(async (req: Request) => {
   const u = await requireUser();
-  const id = new URL(req.url).searchParams.get("versions");
+  const sp = new URL(req.url).searchParams;
+  const table = sp.get("rows");
+  if (table) return tableRecords(u.id, table, Number(sp.get("offset") ?? 0) || 0);
+  const id = sp.get("versions");
   if (id) {
     if (!id.startsWith(`${u.id}:`)) return { versions: [] };
     return { versions: await versions(id) };
