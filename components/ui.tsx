@@ -1,4 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { StepWhyButton } from "./StepWhy";
+import { STEPS } from "@/lib/steps";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -61,11 +63,17 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
   );
 }
 
-export function PageHeader({ step, title, intro, todo, children }: { step?: number; title: string; intro?: ReactNode; todo?: string; children?: ReactNode }) {
+export function PageHeader({ step, title, intro, todo, children, why }: { step?: number; title: string; intro?: ReactNode; todo?: string; children?: ReactNode; why?: "overview" }) {
+  const slug = why ?? STEPS.find((s) => s.n === step)?.slug;
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-3xl">
-        {step && <div className="text-xs font-semibold uppercase tracking-widest text-glow">Step {step}</div>}
+        {(step || slug) && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {step && <span className="text-xs font-semibold uppercase tracking-widest text-glow">Step {step}</span>}
+            {slug && <StepWhyButton slug={slug} variant="text" />}
+          </div>
+        )}
         <h1 className="font-serif text-[1.75rem] font-semibold leading-tight text-ink">{title}</h1>
         {intro && <p className="mt-2 text-ink-soft">{intro}</p>}
         {todo && (

@@ -581,6 +581,24 @@ test("Step 4: ten extraction KPIs and a knowledge graph you explore one step at 
   await expect(page.getByText(/Showing what supports/)).toBeVisible();
 });
 
+test("each step explains why it exists, compared with plain RAG and other context tools", async ({ page }) => {
+  await guest(page);
+  await page.goto("/steps/messiness");
+  const nav = page.getByRole("navigation", { name: "Steps" });
+  await nav.getByRole("button", { name: "Why Health & readiness?" }).click();
+  const dlg = page.getByRole("dialog", { name: "Why Messiness, health & readiness?" });
+  await expect(dlg).toBeVisible();
+  await expect(dlg.getByText("Plain RAG")).toBeVisible();
+  await expect(dlg.getByText("This step")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dlg).toBeHidden();
+  await page.goto("/steps/context");
+  await page.getByRole("button", { name: "Why this step?" }).click();
+  await expect(page.getByRole("dialog", { name: "Why Tag & extract information?" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test("old step addresses land on the merged steps' tabs", async ({ page }) => {
   await guest(page);
   for (const [from, to, tab] of [["/steps/answer", /\/steps\/ask\?tab=answer$/, "Answer & checks"], ["/steps/retrieval", /\/steps\/ask\?tab=retrieval$/, "Routing & retrieval"], ["/steps/learning", /\/steps\/learn\?tab=feedback$/, "Feedback & learning"], ["/steps/memory", /\/steps\/learn\?tab=memory$/, "Memory tiers & proof"]] as const) {

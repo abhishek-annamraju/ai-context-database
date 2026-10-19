@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { StepWhyButton } from "./StepWhy";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { journey } from "@/lib/journey";
@@ -51,14 +52,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const locked = j.steps.length - shown.length;
   const nav = (
     <nav aria-label="Steps" className="flex flex-col gap-0.5">
-      <Link href="/" aria-current={path === "/" ? "page" : undefined} className={cx("min-h-[40px] rounded-lg px-3 py-2 text-sm", path === "/" ? "bg-brand text-white shadow-sm" : "text-ink-soft hover:bg-brand-soft hover:text-ink")}>
-        Overview
-      </Link>
+      <div className="group relative">
+        <Link href="/" aria-current={path === "/" ? "page" : undefined} className={cx("flex min-h-[40px] items-center rounded-lg py-2 pl-3 pr-10 text-sm", path === "/" ? "bg-brand text-white shadow-sm" : "text-ink-soft hover:bg-brand-soft hover:text-ink")}>
+          Overview
+        </Link>
+        <StepWhyButton slug="overview" className={whyCls(path === "/")} />
+      </div>
       {shown.map((s) => {
         const href = `/steps/${s.slug}`;
         const active = path === href;
         return (
-          <Link key={s.slug} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-[40px] items-center gap-2 rounded-lg px-3 py-2 text-sm", active ? "bg-brand text-white shadow-sm" : "text-ink-soft hover:bg-brand-soft hover:text-ink")}>
+          <div key={s.slug} className="group relative">
+          <Link href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-[40px] items-center gap-2 rounded-lg py-2 pl-3 pr-10 text-sm", active ? "bg-brand text-white shadow-sm" : "text-ink-soft hover:bg-brand-soft hover:text-ink")}>
             <span aria-hidden className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold transition-colors duration-200", s.done ? "bg-ok text-white" : active ? "bg-white/20" : "bg-paper-line text-ink")}>
               {s.done ? "✓" : s.n}
             </span>
@@ -66,6 +71,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
             {s.done && <span className="sr-only">(done)</span>}
             {!s.done && j.next?.slug === s.slug && !active && <span className="text-[10px] font-semibold uppercase tracking-wide text-glow">next</span>}
           </Link>
+          <StepWhyButton slug={s.slug} className={whyCls(active)} />
+          </div>
         );
       })}
       {locked > 0 && <p className="px-3 pt-1 text-xs text-ink-faint">{locked} more {locked === 1 ? "step unlocks" : "steps unlock"} as you go</p>}
@@ -131,3 +138,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+/** The "why this step?" button on a sidebar row: shown on hover or focus, always on touch screens and on the current row. */
+const whyCls = (active: boolean) => cx(
+  "absolute right-1.5 top-1/2 -translate-y-1/2 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
+  active ? "text-white opacity-100 hover:bg-white/20" : "text-ink-soft opacity-0 hover:bg-white hover:text-ink",
+);
