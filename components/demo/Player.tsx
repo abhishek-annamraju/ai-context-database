@@ -9,7 +9,7 @@
  */
 import Link from "next/link";
 import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { CHAPTERS, SHOTS, WORD_MS, beats as makeBeats, chapterHash, chapterTitle, plan, stepOf, streamMs, summaryLines, titleLines, type Action, type Beat, type Box, type Scene } from "@/lib/demo/script";
+import { CHAPTERS, SHOTS, WORD_MS, beats as makeBeats, chapterHash, chapterTitle, plan, stepOf, streamMs, summaryLines, titleLines, type Action, type Box, type Scene } from "@/lib/demo/script";
 import { STEP_WHY } from "@/lib/stepWhy";
 import { STEPS } from "@/lib/steps";
 import { tour } from "@/lib/theme";
@@ -154,7 +154,6 @@ export function Player() {
             )}
           </div>
         </div>
-        <Caption key={i} beat={beat} />
         {/* Playback */}
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-paper-line px-3 py-2" role="group" aria-label="Playback">
           <button onClick={() => go(i - 1)} aria-label="Previous moment" className="grid h-9 w-9 place-items-center rounded-lg text-ink hover:bg-paper">⏮</button>
@@ -259,6 +258,10 @@ function SceneView({ beat, scene, speed, reduced }: { beat: number; scene: Scene
           <Cursor x={tip.x} y={tip.y} reduced={reduced} pressed={scene.action === "click" && phase === 1} />
         </>
       )}
+      {/* Subtitles on the screen itself, moved to the top when the action is low on the screen. */}
+      <div className={cx("pointer-events-none absolute inset-x-0 z-20 flex justify-center px-[3cqw]", r && r.top + r.height / 2 > 60 ? "top-[2.5cqw]" : "bottom-[2.5cqw]")} aria-live="polite">
+        <Subtitle key={beat} scene={scene} />
+      </div>
     </div>
   );
 }
@@ -334,21 +337,16 @@ function EndCard({ onReplay }: { onReplay: () => void }) {
   );
 }
 
-/** The narration under the screen: it streams with each moment. */
-function Caption({ beat }: { beat: Beat }) {
+/** The narration, as a subtitle centred on the screen: what to do, streaming word by word. */
+function Subtitle({ scene }: { scene: Scene }) {
   const { speed } = useContext(Clock);
-  const c = CHAPTERS[beat.chapter];
-  const text = beat.kind === "scene" ? beat.scene.caption
-    : beat.kind === "title" ? chapterTitle(c.key)
-    : beat.kind === "summary" ? "What you get."
-    : "That's the journey. Try it yourself.";
   return (
-    <div className="flex min-h-[52px] shrink-0 items-start gap-3 border-t border-paper-line px-4 py-2.5" aria-live="polite">
-      {beat.kind === "scene" && <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand-deep animate-tour-pop"><span aria-hidden>{VERB[beat.scene.action][0]}</span>{VERB[beat.scene.action][1]}</span>}
-      <p className="min-w-0 text-[15px] text-ink sm:text-base">
-        <Stream text={text} />
-        {beat.kind === "scene" && beat.scene.action === "type" && beat.scene.text && <span className="ml-1 rounded bg-paper px-1.5 font-mono text-sm text-brand-deep animate-tour-rise" style={appear(streamMs(text), speed)}>“{beat.scene.text}”</span>}
-      </p>
-    </div>
+    <p className="flex max-w-[88cqw] items-center gap-[1.2cqw] rounded-[1.6cqw] bg-ink/80 px-[1.8cqw] py-[1cqw] text-[clamp(14px,2.2cqw,24px)] font-medium leading-snug text-white shadow-lift backdrop-blur animate-tour-rise">
+      <span className="shrink-0 rounded-full bg-white/15 px-[0.9em] py-[0.25em] text-[0.68em] font-bold"><span aria-hidden>{VERB[scene.action][0]}</span> {VERB[scene.action][1]}</span>
+      <span className="min-w-0">
+        <Stream text={scene.caption} />
+        {scene.action === "type" && scene.text && <span className="ml-[0.4em] inline-block rounded bg-white/15 px-[0.4em] font-mono text-[0.85em] text-tint-cyan-soft animate-tour-rise" style={appear(streamMs(scene.caption), speed)}>“{scene.text}”</span>}
+      </span>
+    </p>
   );
 }

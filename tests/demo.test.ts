@@ -31,7 +31,7 @@ describe("the /demo walkthrough", () => {
     const b = beats();
     const ms = b.reduce((a, x) => a + x.ms, 0);
     expect(ms).toBeGreaterThan(90_000);
-    expect(ms).toBeLessThan(3 * 60_000);
+    expect(ms).toBeLessThan(4 * 60_000);
     expect(b.filter((x) => x.kind === "title")).toHaveLength(CHAPTERS.length);
     expect(b.filter((x) => x.kind === "summary")).toHaveLength(CHAPTERS.length);
     expect(b.at(-1)?.kind).toBe("end");

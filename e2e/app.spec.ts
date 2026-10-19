@@ -649,7 +649,12 @@ test("the /demo walkthrough is public, fits one screen and plays like a video", 
   await expect(page.getByRole("heading", { name: "AI needs context, not just content." })).toBeVisible();
   await page.getByRole("button", { name: "Pause" }).click();
   await page.getByRole("button", { name: "Next moment" }).click();
-  await expect(page.getByText("Eight steps from raw data to trusted answers.")).toBeVisible();
+  // Narration is a subtitle on the screen itself, not a bar under it.
+  const sub = page.getByText("Eight steps from raw data to trusted answers.");
+  await expect(sub).toBeVisible();
+  const [sb, ib] = [await sub.boundingBox(), await page.getByRole("img", { name: "Eight steps from raw data to trusted answers." }).boundingBox()];
+  expect(sb!.y).toBeGreaterThan(ib!.y);
+  expect(sb!.y + sb!.height).toBeLessThan(ib!.y + ib!.height);
   // Chapters jump, and the address follows.
   await page.getByRole("navigation", { name: "Chapters" }).getByRole("button", { name: /Step 5/ }).click();
   await expect(page).toHaveURL(/#step-5$/);
