@@ -58,7 +58,7 @@ test("guest walks through all nine steps", async ({ page }) => {
   await page.goto("/steps/context");
   await expect(page.getByRole("heading", { name: "Tag & extract information" })).toBeVisible();
   await page.getByRole("button", { name: "Extract", exact: true }).click();
-  await expect(page.getByText("Tokens saved by lean text")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "What extraction produced" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: /^Show all \d+ fragments$/ }).click();
   await expect(page.getByRole("button", { name: "Report day runs 06:00–06:00 →" }).first()).toBeVisible();
 
@@ -476,6 +476,63 @@ test("Step 2: Wis proposes, review blocks then approves, versions, import previe
   await page.goto("/steps/launch");
   await page.getByRole("button", { name: "Mark ready to launch" }).click();
   await expect(page.getByText(/Ready since/)).toBeVisible();
+});
+
+test("Step 4: ten extraction KPIs and a knowledge graph you explore one step at a time", async ({ page }) => {
+  await guest(page);
+  await discover(page);
+  await page.goto("/steps/context");
+  await page.getByRole("button", { name: "Extract", exact: true }).click();
+  const kpis = page.getByRole("region", { name: "What extraction produced" });
+  await expect(kpis).toBeVisible({ timeout: 30_000 });
+  for (const t of ["Documents processed", "Structured data extracted", "Knowledge fragments", "Entities identified", "Relationships established", "Source traceability", "Extraction validation", "Rules & metrics discovered", "Lean text efficiency", "Business question coverage"]) await expect(kpis.getByRole("heading", { name: t })).toBeVisible();
+
+  // Start screen: no graph yet, suggestions from the data.
+  const kg = page.getByRole("region", { name: "Knowledge graph" });
+  await expect(kg.getByText("Select an item to explore how it connects to other knowledge.")).toBeVisible();
+  await expect(kg.getByText("Unresolved conflicts")).toBeVisible();
+
+  // Search, select: the item is centred with its direct connections, labelled.
+  await kg.getByLabel("Find a concept, rule, metric, or entity").fill("cost per foot (finance)");
+  await kg.getByRole("option").first().click();
+  await expect(kg.getByRole("heading", { level: 3, name: /Cost per foot \(Finance\)/ })).toBeVisible();
+  await expect(kg.getByText(/^conflicts with \(\d+\)$/)).toBeVisible();
+  const trail = kg.getByRole("navigation", { name: "Exploration trail" });
+  await expect(trail.getByRole("button")).toHaveCount(1);
+
+  // Follow a connection: the trail grows; Back returns.
+  await kg.getByRole("button", { name: /^Explore / }).first().click();
+  await expect(trail.getByRole("button")).toHaveCount(2);
+  await kg.getByRole("button", { name: "← Back" }).click();
+  await expect(trail.getByRole("button")).toHaveCount(1);
+
+  // Expand and collapse a neighbour from the graph itself.
+  const expandBadge = kg.getByRole("button", { name: /^Expand \d+ connections of / }).first();
+  if (await expandBadge.count()) {
+    const before = await kg.getByRole("button", { name: /\. Select$/ }).count();
+    await expandBadge.click();
+    await expect.poll(() => kg.getByRole("button", { name: /\. Select$/ }).count()).toBeGreaterThan(before);
+    await kg.getByRole("button", { name: /^Collapse what was expanded from / }).last().click();
+    await expect.poll(() => kg.getByRole("button", { name: /\. Select$/ }).count()).toBeLessThanOrEqual(before);
+  }
+
+  // Inspect a relationship: plain language, both sides, evidence.
+  await kg.getByRole("button", { name: /^→ Cost per foot \(Ops\)/ }).first().click();
+  await expect(kg.getByText("Relationship", { exact: true })).toBeVisible();
+
+  // Filters refine the current view; list view has every relationship.
+  await kg.getByText("Filters").click();
+  await kg.getByLabel("Only conflicts").check();
+  await kg.getByText("Filters").click();
+  await kg.getByRole("button", { name: "list" }).click();
+  await expect(kg.getByRole("table", { name: "Relationships" }).getByText("conflict").first()).toBeVisible();
+  await kg.getByRole("button", { name: "Explore in graph" }).first().click();
+  await expect(kg.getByText("Relationship", { exact: true })).toBeVisible();
+
+  // Arriving from a specific fragment centres on it.
+  const id = await page.evaluate(async () => (await (await fetch("/api/context")).json()).fragments.find((f: { title: string }) => /Report day/.test(f.title)).id as string);
+  await page.goto(`/steps/context?fragment=${encodeURIComponent(id)}`);
+  await expect(page.getByRole("navigation", { name: "Exploration trail" }).getByRole("button")).toHaveCount(1);
 });
 
 test("old step addresses land on the merged steps' tabs", async ({ page }) => {

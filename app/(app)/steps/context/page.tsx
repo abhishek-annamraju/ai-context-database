@@ -3,15 +3,16 @@ import NextLink from "next/link";
 
 import { ModelBanner } from "@/components/ModelBanner";
 import { StepFooter } from "@/components/StepFooter";
-import { useMemo, useState } from "react";
-import { EdgeLegend, GlowGraph } from "@/components/GlowGraph";
-import { HBar } from "@/components/Charts";
-import { Badge, Button, Card, cx, ErrorNote, PageHeader, Spinner, Stat, TRUST_TONE } from "@/components/ui";
+import { Suspense, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { KnowledgeExplorer } from "@/components/extract/KnowledgeExplorer";
+import { ExtractionKpis } from "@/components/extract/Kpis";
+import type { Kpis } from "@/lib/extract/kpis";
+import { Badge, Button, Card, cx, ErrorNote, PageHeader, Spinner, TRUST_TONE } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useApi } from "@/lib/client/useApi";
 import type { LeanCheck } from "@/lib/engine/lean";
 import type { Fragment, Link } from "@/lib/engine/types";
-import { color as C } from "@/lib/theme";
 
 interface Ctx {
   fragments: Fragment[]; links: Link[]; leanChecks: Record<string, LeanCheck>; byType: Record<string, number>; bySection: Record<string, number>;
@@ -20,13 +21,21 @@ interface Ctx {
   documents: { id: string; title: string }[];
   /** The context database item each fragment files under (Step 2), or null. */
   filing?: Record<string, { id: string; name: string } | null>;
+  /** The ten extraction KPIs. */
+  kpis?: Kpis;
 }
 
-/** The fragment list opens with a handful; the rest is one click away (the graph above already shows them all). */
+/** The fragment list opens with a handful; the rest is one click away (and every piece is searchable in the graph). */
 const FIRST_FRAGMENTS = 8;
 
 export default function ContextPage() {
+  return <Suspense fallback={<Spinner />}><ContextStep /></Suspense>;
+}
+
+function ContextStep() {
   const { data, error, loading, reload } = useApi<Ctx>("/api/context");
+  // Arriving from a specific fragment (e.g. evidence in Step 2) centres the graph on it.
+  const focus = useSearchParams().get("fragment");
   const DOCS = (data?.documents ?? []).map((d) => [d.id, d.title] as const);
   // null = every document (the default); a list once the person unticks one.
   const [picked, setDocs] = useState<string[] | null>(null);
@@ -91,19 +100,11 @@ export default function ContextPage() {
         </>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-4">
-            <Stat label="Fragments" value={data.fragments.filter((f) => f.status !== "rejected").length} hint={`${data.links.length} links`} />
-            <Stat label="Tokens saved by lean text" value={data.tokens.saved} hint={`${data.tokens.original} → ${data.tokens.lean}`} />
-            <Stat label="Source documents" value={`${data.tokens.documents.toLocaleString()} tok`} hint={`${data.loadedDocs.length} loaded`} />
-            <Stat label="Lean accepted" value={`${Object.values(data.leanChecks).filter((c) => c.accepted).length}/${data.fragments.length}`} />
+          {data.kpis && <ExtractionKpis k={data.kpis} />}
+          <div className="mt-6">
+            <KnowledgeExplorer fragments={data.fragments} links={data.links} documents={data.documents} filing={data.filing} initial={focus} onOpen={(id) => { void pick(id); setTimeout(() => document.getElementById("fragment-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} />
           </div>
-          <div className="mt-5 grid gap-5 lg:grid-cols-2">
-            <Card title="Fragments by type"><HBar data={Object.entries(data.byType).map(([label, value]) => ({ label, value }))} /></Card>
-            <Card title="Fragments per section"><HBar color={C.cyan.deep} data={Object.entries(data.bySection).map(([label, value]) => ({ label, value }))} /></Card>
-          </div>
-          <Card className="mt-5" title="Link graph" action={<EdgeLegend />}>
-            <GlowGraph nodes={data.fragments.filter((f) => f.status !== "rejected").map((f) => ({ id: f.id, label: f.title, group: f.section, status: f.status }))} edges={data.links} onSelect={pick} selected={sel} labels="all" />
-          </Card>
+          <div id="fragment-detail" className="scroll-mt-24" />
           {selected && (
             <Card className="mt-5" title={selected.title} action={<Button variant="ghost" onClick={() => setSel(null)}>Close</Button>}>
               <FragmentDetail f={selected} lc={data.leanChecks[selected.id]} filed={data.filing?.[selected.id]} />

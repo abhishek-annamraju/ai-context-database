@@ -21,6 +21,7 @@ import { buildVariants, parseHint, propose, scoreVariants, type Proposal } from 
 import { runLadder, type LadderResult } from "./engine/ladder";
 import { messinessReport, type Issue } from "./engine/messiness";
 import { clusterIssues, gapPlans, gapRule, rootCauses, type GapStrategyId } from "./engine/rca";
+import { extractionKpis } from "./extract/kpis";
 import { DEFAULT_DOMAIN, hasModule, mod, recognizerFor } from "./domains";
 import { retrieve } from "./engine/retrieve";
 import { route } from "./engine/router";
@@ -272,8 +273,16 @@ export async function contextView(uid: string) {
     sent += tokens(textOf(f));
   }
   const docsTokens = meta.loaded_docs.reduce((s, d) => s + tokens(safeDoc(domain, d)), 0);
-  const filing = filingFor(await loadModel(uid), fragments);
-  return { domain, filing, documents: loadPack(domain).documents.map((d) => ({ id: d.id, title: d.title })), fragments, links, leanChecks, byType, bySection, tokens: { original: orig, lean: sent, saved: orig - sent, documents: docsTokens }, loadedDocs: meta.loaded_docs, llm: llmAvailable() };
+  const pack = loadPack(domain);
+  const [model, prof] = await Promise.all([meta.loaded_docs.length ? ensureModel(uid) : loadModel(uid), getProfile(uid)]);
+  const filing = filingFor(model, fragments);
+  const kpis = extractionKpis({
+    fragments, links, filing, model,
+    loaded: pack.documents.filter((d) => meta.loaded_docs.includes(d.id)),
+    docText: (id) => safeDoc(domain, id),
+    questions: prof?.confirmed_questions.map((q) => q.text) ?? [],
+  });
+  return { domain, filing, kpis, documents: pack.documents.map((d) => ({ id: d.id, title: d.title })), fragments, links, leanChecks, byType, bySection, tokens: { original: orig, lean: sent, saved: orig - sent, documents: docsTokens }, loadedDocs: meta.loaded_docs, llm: llmAvailable() };
 }
 
 export async function reviewFragment(uid: string, id: string, action: "accept" | "reject" | "approve" | "archive") {

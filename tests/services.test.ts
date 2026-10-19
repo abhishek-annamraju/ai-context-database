@@ -80,6 +80,26 @@ describe("workflow through the services", () => {
     expect(view.tokens.saved).toBeGreaterThan(0);
     expect(view.loadedDocs.length).toBe(9);
   });
+  it("Step 4: ten extraction KPIs, each a distinct outcome with its measures", async () => {
+    const { kpis: k, fragments } = await S.contextView(uid);
+    const extracted = fragments.filter((f) => f.source_id !== "intent_profile");
+    expect(k.documents.processed).toBeGreaterThan(5);
+    expect(Object.values(k.documents.byKind).reduce((a, b) => a + b, 0)).toBe(k.documents.processed);
+    expect(k.structured.tables).toBeGreaterThanOrEqual(3);
+    expect(k.structured.rows).toBeGreaterThan(10);
+    expect(k.structured.records).toBe(5);
+    expect(k.fragments.total).toBe(extracted.filter((f) => f.status !== "rejected").length);
+    expect(Object.values(k.fragments.byType).reduce((a, b) => a + b, 0)).toBe(k.fragments.total);
+    expect(k.entities.unique).toBeGreaterThan(0);
+    expect(k.entities.byType.some((e) => e.type === "Rig" && e.examples.every((x) => /^R-\d{2}$/.test(x)))).toBe(true);
+    expect(k.relationships.total).toBe(Object.values(k.relationships.byKind).reduce((a, b) => a + b, 0) + k.relationships.filed + k.relationships.toDocuments);
+    expect(k.traceability.withPassage).toBeLessThanOrEqual(k.traceability.withSource);
+    expect(k.validation.active + k.validation.pending + k.validation.rejected).toBe(extracted.length);
+    expect(k.rulesMetrics.rules + k.rulesMetrics.exceptions).toBeGreaterThan(0);
+    expect(k.rulesMetrics.formulas).toBeGreaterThan(0);
+    expect(k.lean.saved).toBe(k.lean.original - k.lean.lean);
+    expect(k.questions.supported.length + k.questions.lacking.length).toBe(k.questions.total);
+  });
   it("Step 4: re-extraction keeps memory strengths", async () => {
     const f = (await loadFragments(uid)).find((g) => g.key === "rule.report_day")!;
     await q("UPDATE ctx.fragments SET established = 0.77 WHERE id = $1", [f.id]);
