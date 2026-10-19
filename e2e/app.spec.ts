@@ -636,36 +636,33 @@ test("the step tutorial opens by itself on every step until tips are turned off,
   await expect(page.getByRole("dialog", { name: "Why Connect sources?" })).toBeVisible();
 });
 
-test("the /demo walkthrough is public and plays like a video: chapters, captions, scrubber and a transcript", async ({ browser }) => {
+test("the /demo walkthrough is public, fits one screen and plays like a video", async ({ browser }) => {
   // A brand-new visitor with no session stays on /demo.
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto("/demo");
   await expect(page).toHaveURL(/\/demo$/);
-  await expect(page.getByRole("heading", { name: "AI Context Database" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /AI Context Database/ })).toBeVisible();
   await page.getByRole("button", { name: /Play walkthrough/ }).click();
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
   // The title card, then the first scene's caption.
-  await expect(page.getByText("AI needs context, not just content.").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "AI needs context, not just content." })).toBeVisible();
   await page.getByRole("button", { name: "Pause" }).click();
   await page.getByRole("button", { name: "Next moment" }).click();
-  await expect(page.getByText(/Welcome\. The Overview is home base/)).toBeVisible();
+  await expect(page.getByText("Eight steps from raw data to trusted answers.")).toBeVisible();
   // Chapters jump, and the address follows.
   await page.getByRole("navigation", { name: "Chapters" }).getByRole("button", { name: /Step 5/ }).click();
   await expect(page).toHaveURL(/#step-5$/);
   await expect(page.getByRole("heading", { name: "Find the traps before they mislead your AI." })).toBeVisible();
   await page.getByRole("button", { name: "Next moment" }).click();
-  await expect(page.getByRole("img", { name: /One score says how ready/ })).toBeVisible();
-  // The transcript says where to click and what to type, page by page.
-  await page.getByRole("button", { name: "Transcript" }).click();
-  const tr = page.getByRole("region", { name: /Transcript/ });
-  await expect(tr.getByText(/Click Extract\./)).toBeVisible();
-  await expect(tr.getByText(/Type “should be 8 rows”/)).toBeVisible();
-  // A deep link opens its chapter; phone width has no sideways scroll.
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/demo#step-6");
-  await expect(page.getByRole("heading", { name: "Get answers grounded in your business context." })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect(page.getByRole("img", { name: "One readiness score." })).toBeVisible();
+  // No page scroll, on a laptop or a phone.
+  for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/demo#step-6");
+    await expect(page.getByRole("heading", { name: "Get answers grounded in your business context." })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth), `${size.width}×${size.height}`).toBe(true);
+  }
   await ctx.close();
 });
 

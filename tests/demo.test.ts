@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CHAPTERS, SHOTS, beats, chapterHash } from "@/lib/demo/script";
+import { CHAPTERS, SHOTS, beats, chapterHash, wordCount } from "@/lib/demo/script";
 import { STEPS } from "@/lib/steps";
 
 describe("the /demo walkthrough", () => {
@@ -12,23 +12,26 @@ describe("the /demo walkthrough", () => {
   it("every scene points at a captured screen and at a target captured on it", () => {
     for (const c of CHAPTERS) {
       expect(c.scenes.length, c.key).toBeGreaterThan(0);
-      expect(c.features.length, c.key).toBeGreaterThanOrEqual(3);
+      expect(c.features.length, c.key).toBeGreaterThanOrEqual(2);
       expect(c.benefits.length, c.key).toBeGreaterThanOrEqual(2);
+      // Kept minimal: a handful of moments per page, chips of a few words.
+      expect(c.scenes.length, c.key).toBeLessThanOrEqual(4);
+      for (const t of [...c.features, ...c.benefits]) expect(wordCount(t), t).toBeLessThanOrEqual(5);
       for (const s of c.scenes) {
         const shot = SHOTS[s.shot];
         expect(shot, `${c.key}: ${s.shot}`).toBeDefined();
         expect(existsSync(path.join("public", shot.src)), shot.src).toBe(true);
         if (s.target) expect(shot.targets[s.target], `${s.shot}.${s.target}`).toBeDefined();
         if (s.action === "type") expect(s.text, s.caption).toBeTruthy();
-        expect(s.caption.length).toBeGreaterThan(10);
+        expect(wordCount(s.caption), s.caption).toBeLessThanOrEqual(8);
       }
     }
   });
-  it("plays as one timeline of a few minutes: a title, its scenes and a summary per chapter, then the end", () => {
+  it("plays as one short timeline: a title, its scenes and a summary per chapter, then the end", () => {
     const b = beats();
     const ms = b.reduce((a, x) => a + x.ms, 0);
-    expect(ms).toBeGreaterThan(3 * 60_000);
-    expect(ms).toBeLessThan(7 * 60_000);
+    expect(ms).toBeGreaterThan(90_000);
+    expect(ms).toBeLessThan(3 * 60_000);
     expect(b.filter((x) => x.kind === "title")).toHaveLength(CHAPTERS.length);
     expect(b.filter((x) => x.kind === "summary")).toHaveLength(CHAPTERS.length);
     expect(b.at(-1)?.kind).toBe("end");
