@@ -1,12 +1,13 @@
 "use client";
 /**
- * "Why this step?": what the step is for and how it compares with plain RAG and other context
- * tools. It opens by itself the first time someone reaches a step (see Shell), and on demand
+ * "Why this step?": a short, bright card per step: what it's for, three things it does, and how
+ * it compares with plain RAG and other context tools. It opens by itself the first time someone reaches a step (see Shell), and on demand
  * from the ⓘ buttons. A native modal dialog: focus stays inside, Esc closes it.
  */
 import { useEffect, useRef, useState } from "react";
 import { STEP_WHY } from "@/lib/stepWhy";
 import { STEPS } from "@/lib/steps";
+import { tour } from "@/lib/theme";
 
 export type WhyKey = keyof typeof STEP_WHY;
 export const isWhyKey = (k: string): k is WhyKey => k in STEP_WHY;
@@ -24,46 +25,64 @@ export function StepWhyDialog({ slug, open, onClose, onTipsOff }: { slug: WhyKey
   }, [open]);
   const w = STEP_WHY[slug];
   const step = STEPS.find((s) => s.slug === slug);
+  const at = step ? step.n : 0;
+  const delay = (ms: number) => ({ animationDelay: `${ms}ms` });
   return (
-    <dialog ref={dlg} aria-labelledby={`why-${slug}`} onClose={onClose} onClick={(e) => { if (e.target === dlg.current) dlg.current.close(); }}
-      className="m-auto max-h-[88vh] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-paper-line bg-white p-0 text-ink shadow-lift backdrop:bg-ink/40 open:animate-stage-in">
+    <dialog ref={dlg} aria-label={`Why ${w.title}?`} onClose={onClose} onClick={(e) => { if (e.target === dlg.current) dlg.current.close(); }}
+      className="m-auto max-h-[92vh] w-[calc(100vw-2rem)] max-w-md overflow-y-auto overflow-x-hidden rounded-3xl border-0 bg-white p-0 text-ink shadow-lift backdrop:bg-ink/50 backdrop:backdrop-blur-sm open:animate-stage-in">
       {/* The content is only in the page while it's open, so it never clutters search or screen readers. */}
-      {open && <div className="space-y-4 p-5 sm:p-6">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-widest text-glow">{step ? `Step ${step.n} of ${STEPS.length}` : "Overview"} · why it exists</p>
-            <h2 id={`why-${slug}`} className="font-serif text-xl font-semibold leading-tight">Why {w.title}?</h2>
+      {open && <>
+        <div className="relative overflow-hidden px-6 pb-7 pt-6 text-center text-white" style={{ backgroundImage: tour[at] }}>
+          {/* Sparkles: decoration only. */}
+          {[["12%", "22%", 0], ["84%", "18%", 600], ["20%", "78%", 1200], ["78%", "70%", 300], ["50%", "10%", 900]].map(([x, y, d]) => (
+            <span key={`${x}${y}`} aria-hidden className="absolute h-2 w-2 rounded-full bg-white/80 animate-tour-float" style={{ left: x as string, top: y as string, ...delay(d as number) }} />
+          ))}
+          <button type="button" onClick={() => dlg.current?.close()} aria-label="Close" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white hover:bg-white/30">✕</button>
+          <p className="inline-block rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-widest">{step ? `Step ${step.n} of ${STEPS.length}` : "Welcome"}</p>
+          <div aria-hidden className="mx-auto mt-4 grid h-24 w-24 place-items-center rounded-full bg-white text-5xl shadow-lift ring-8 ring-white/25 animate-tour-pop">{w.emoji}</div>
+          <h2 className="mt-4 font-serif text-2xl font-semibold leading-tight animate-tour-rise" style={delay(150)}>{w.headline}</h2>
+          <p className="mt-1 text-sm font-medium text-white/90 animate-tour-rise" style={delay(250)}>{w.tagline}</p>
+        </div>
+        <div className="space-y-4 px-5 pb-5 pt-4">
+          <ul className="grid grid-cols-3 gap-2" aria-label="What it does">
+            {w.chips.map(([icon, label], i) => (
+              <li key={label} className="flex flex-col items-center gap-1 rounded-2xl bg-paper px-2 py-3 text-center animate-tour-rise" style={delay(320 + i * 90)}>
+                <span aria-hidden className="text-2xl">{icon}</span>
+                <span className="text-xs font-semibold leading-tight text-ink">{label}</span>
+              </li>
+            ))}
+          </ul>
+          <ul className="grid grid-cols-3 gap-2 text-center" aria-label="Compared with">
+            <li className="rounded-2xl bg-tint-rose-soft px-2 py-2.5 animate-tour-rise" style={delay(600)}>
+              <span aria-hidden className="block text-lg font-bold text-tint-rose-ink">✗</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wide text-tint-rose-ink">Plain RAG</span>
+              <span className="block text-xs text-ink">{w.vs.rag}</span>
+            </li>
+            <li className="rounded-2xl bg-tint-amber-soft px-2 py-2.5 animate-tour-rise" style={delay(680)}>
+              <span aria-hidden className="block text-lg font-bold text-tint-amber-ink">~</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wide text-tint-amber-ink">Other tools</span>
+              <span className="block text-xs text-ink">{w.vs.others}</span>
+            </li>
+            <li className="rounded-2xl bg-tint-teal-solid px-2 py-2.5 text-white shadow-lift ring-2 ring-tint-teal-line animate-tour-pop" style={delay(780)}>
+              <span aria-hidden className="block text-lg font-bold">✓</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wide">{step ? "This step" : "This app"}</span>
+              <span className="block text-xs font-semibold">{w.vs.here}</span>
+            </li>
+          </ul>
+          <div className="flex flex-wrap items-center gap-3">
+            <ol className="flex items-center gap-1" aria-label="The steps">
+              {STEPS.map((s) => <li key={s.slug} aria-current={s.slug === slug ? "step" : undefined} title={`Step ${s.n}: ${s.short}`} className={`h-1.5 rounded-full ${s.slug === slug ? "w-5 bg-brand" : s.n < at ? "w-1.5 bg-brand/50" : "w-1.5 bg-paper-line"}`} />)}
+            </ol>
+            <button ref={ok} type="button" onClick={() => dlg.current?.close()} className="ml-auto inline-flex min-h-[40px] items-center rounded-full px-5 text-sm font-bold text-white shadow-lift hover:opacity-90" style={{ backgroundImage: tour[at] }}>Got it</button>
           </div>
-          <button type="button" onClick={() => dlg.current?.close()} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink-soft hover:bg-paper hover:text-ink">✕</button>
-        </div>
-        <p className="rounded-xl bg-brand-soft px-3 py-2 text-sm text-ink"><span className="font-semibold">The need. </span>{w.need}</p>
-        <div>
-          <h3 className="text-sm font-semibold">What it does</h3>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">{w.does.map((d) => <li key={d}>{d}</li>)}</ul>
-        </div>
-        <div>
-          <h3 className="text-sm font-semibold">Compared with</h3>
-          <dl className="mt-1.5 grid gap-2 text-sm sm:grid-cols-3">
-            <div className="rounded-xl border border-paper-line p-3"><dt className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Plain RAG</dt><dd className="mt-1">{w.compare.rag}</dd></div>
-            <div className="rounded-xl border border-paper-line p-3"><dt className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Other context tools</dt><dd className="mt-1">{w.compare.others}</dd></div>
-            <div className="rounded-xl border-2 border-brand bg-brand-soft p-3"><dt className="text-xs font-semibold uppercase tracking-wide text-brand-deep">{step ? "This step" : "This app"}</dt><dd className="mt-1">{w.compare.here}</dd></div>
-          </dl>
-          <p className="mt-1.5 text-xs text-ink-soft">Other context tools: semantic layers and metric stores, data catalogs, text-to-SQL copilots and knowledge graphs, described by what they typically do.</p>
-        </div>
-        <p className="border-t border-paper-line pt-3 text-sm"><span className="font-semibold">For example: </span>{w.example}</p>
-        <div className="flex flex-wrap items-center gap-3 border-t border-paper-line pt-3">
-          <ol className="flex items-center gap-1" aria-label="The steps">
-            {STEPS.map((s) => <li key={s.slug} aria-current={s.slug === slug ? "step" : undefined} title={`Step ${s.n}: ${s.short}`} className={`h-1.5 rounded-full ${s.slug === slug ? "w-5 bg-brand" : step && s.n < step.n ? "w-1.5 bg-brand/50" : "w-1.5 bg-paper-line"}`} />)}
-          </ol>
           {onTipsOff && (
-            <label className="inline-flex items-center gap-1.5 text-xs text-ink-soft">
+            <label className="flex items-center gap-1.5 text-xs text-ink-soft">
               <input type="checkbox" checked={off} onChange={(e) => { setOff(e.target.checked); onTipsOff(e.target.checked); }} className="accent-brand" />
               Don&apos;t show tips for other steps
             </label>
           )}
-          <button ref={ok} type="button" onClick={() => dlg.current?.close()} className="ml-auto inline-flex min-h-[40px] items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-deep">Got it</button>
         </div>
-      </div>}
+      </>}
     </dialog>
   );
 }

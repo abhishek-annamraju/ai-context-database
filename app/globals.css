@@ -54,12 +54,20 @@ body {
 @keyframes milestone { 0% { opacity: 0; transform: scale(0.92); } 60% { opacity: 1; transform: scale(1.03); } 100% { transform: none; } }
 .animate-milestone { animation: milestone 420ms ease-out both; }
 
+/* The "Why this step?" tour: the icon bounces in, chips pop in one after another, sparkles drift. */
+@keyframes tour-pop { 0% { opacity: 0; transform: scale(0.4) rotate(-12deg); } 60% { opacity: 1; transform: scale(1.12) rotate(4deg); } 100% { transform: none; } }
+@keyframes tour-rise { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes tour-float { 0%, 100% { transform: translateY(0); opacity: 0.9; } 50% { transform: translateY(-8px); opacity: 0.4; } }
+.animate-tour-pop { animation: tour-pop 560ms cubic-bezier(.2,.9,.3,1.3) both; }
+.animate-tour-rise { animation: tour-rise 380ms ease-out both; }
+.animate-tour-float { animation: tour-float 3.2s ease-in-out infinite; }
+
 /* Context flowing from short-term into long-term memory (quiet, continuous). */
 @keyframes memflow { to { stroke-dashoffset: -36; } }
 
 @media (prefers-reduced-motion: reduce) {
   .glow-pulse { animation: none; }
   [class*="memflow"] { animation: none !important; }
-  .animate-stage-in, .animate-deck-keep, .animate-deck-drop, .animate-milestone { animation: none; }
+  .animate-stage-in, .animate-deck-keep, .animate-deck-drop, .animate-milestone, .animate-tour-pop, .animate-tour-rise, .animate-tour-float { animation: none; }
   * { transition-duration: 0ms !important; }
 }

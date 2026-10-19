@@ -611,6 +611,7 @@ test("the step tutorial opens by itself once per step, can be turned off, and re
   const one = page.getByRole("dialog", { name: "Why Discover what you need?" });
   await expect(one).toBeVisible();
   await expect(one.getByText("Plain RAG")).toBeVisible();
+  await expect(one.getByRole("heading", { name: "Start from your questions" })).toBeVisible();
   await one.getByRole("button", { name: "Got it" }).click();
   await expect(one).toBeHidden();
   await page.waitForTimeout(1000); // saved to the account shortly after

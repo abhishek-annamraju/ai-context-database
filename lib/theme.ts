@@ -33,5 +33,18 @@ export const gradient = {
   edges: "radial-gradient(1200px 600px at 100% -10%, #EDEBFF 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, #EAF5FF 0%, transparent 60%)",
 } as const;
 
+/** Bright gradients for the "Why this step?" tour, one per stop (Overview, then Steps 1–8), from the card tints. */
+export const tour = [
+  `linear-gradient(135deg, ${color.tint.indigo.solid} 0%, ${color.tint.violet.solid} 55%, ${color.tint.rose.solid} 100%)`,
+  `linear-gradient(135deg, ${color.tint.rose.solid} 0%, ${color.tint.amber.solid} 100%)`,
+  `linear-gradient(135deg, ${color.tint.violet.solid} 0%, ${color.tint.indigo.solid} 60%, ${color.tint.cyan.solid} 100%)`,
+  `linear-gradient(135deg, ${color.tint.cyan.solid} 0%, ${color.tint.teal.solid} 100%)`,
+  `linear-gradient(135deg, ${color.tint.amber.solid} 0%, ${color.tint.rose.solid} 60%, ${color.tint.violet.solid} 100%)`,
+  `linear-gradient(135deg, ${color.tint.teal.solid} 0%, ${color.tint.cyan.solid} 55%, ${color.tint.indigo.solid} 100%)`,
+  `linear-gradient(135deg, ${color.tint.indigo.solid} 0%, ${color.tint.cyan.solid} 100%)`,
+  `linear-gradient(135deg, ${color.tint.violet.solid} 0%, ${color.tint.rose.solid} 100%)`,
+  `linear-gradient(135deg, ${color.tint.rose.solid} 0%, ${color.tint.violet.solid} 50%, ${color.tint.indigo.solid} 100%)`,
+] as const;
+
 /** Chart and graph series, in order of use. */
 export const series = [color.brand.DEFAULT, color.cyan.DEFAULT, color.glow.DEFAULT, color.ok.DEFAULT, color.ink.soft] as const;
