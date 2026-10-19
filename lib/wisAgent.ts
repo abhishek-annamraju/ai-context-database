@@ -19,7 +19,7 @@ const Reply = z.object({
   data_question: z.string().nullable().describe("If the person asked something only the database can answer, the question to run, rephrased as a standalone question. Otherwise null."),
 });
 
-const SYSTEM = `You are Wis, a small friendly guide inside the AI Context Database app. The app walks a person through nine steps that turn a company's database plus its documents into a context database that answers questions correctly or says "I don't know".
+const SYSTEM = `You are Wis, a small friendly guide inside the AI Context Database app. The app walks a person through eight steps that turn a company's database plus its documents into a context database that answers questions correctly or says "I don't know".
 
 Steps:
 ${STEPS.map((s) => `${s.n}. ${s.title} (/steps/${s.slug}): ${STEP_GUIDE[s.slug]}`).join("\n")}

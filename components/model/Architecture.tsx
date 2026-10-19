@@ -100,9 +100,9 @@ export function Architecture() {
           <div className="rounded-2xl border border-paper-line bg-white p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-serif text-lg font-semibold text-ink">Memory, like a brain</h3>
-              <Link href="/steps/learn?tab=memory" className="text-sm font-medium text-brand-deep hover:underline">See it in Step 8 →</Link>
+              <Link href="/steps/learn?tab=memory" className="text-sm font-medium text-brand-deep hover:underline">See it in Step 7 →</Link>
             </div>
-            <p className="text-sm text-ink">New context is held in short-term memory and fades unless it proves itself. Context that is used correctly and approved is consolidated into long-term memory, the way the hippocampus hands lasting memories to the neocortex.{!extracted && " The counts fill in once Step 5 extracts context."}</p>
+            <p className="text-sm text-ink">New context is held in short-term memory and fades unless it proves itself. Context that is used correctly and approved is consolidated into long-term memory, the way the hippocampus hands lasting memories to the neocortex.{!extracted && " The counts fill in once Step 4 extracts context."}</p>
             <MemoryDiagram short={short} long={long} focus={focus} faded={faded} budget={s.frontBudget} halfLife={s.halfLifeDays} />
             <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
               <div className="rounded-lg bg-tint-amber-soft px-3 py-2"><dt className="font-semibold text-tint-amber-ink">Short-term · runs here</dt><dd className="text-ink">A &quot;fresh&quot; score that jumps on use and halves every {s.halfLifeDays} days. In production: Redis with time-to-live keys.</dd></div>

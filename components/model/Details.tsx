@@ -242,7 +242,7 @@ export function Provenance() {
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {kinds.map((k) => <li key={k} className="rounded-xl border border-paper-line bg-white px-4 py-3"><div className="text-sm text-ink-soft">{{ fragment: "Extracted passages", schema: "Database columns", document: "Classified documents", file: "Files", human: "Human verification" }[k]}</div><div className="text-xl font-semibold text-ink">{counts[k]}</div><div className="text-xs text-ink-soft">items</div></li>)}
         </ul>
-        {!view.extracted && <p className="mt-2 text-sm text-ink-soft">Nothing has been extracted yet, so no passages support concepts or rules. That&apos;s expected before Step 5.</p>}
+        {!view.extracted && <p className="mt-2 text-sm text-ink-soft">Nothing has been extracted yet, so no passages support concepts or rules. That&apos;s expected before Step 4.</p>}
       </section>
       <section>
         <h3 className="mb-2 font-semibold text-ink">Needed by a question, no evidence yet ({without.length})</h3>

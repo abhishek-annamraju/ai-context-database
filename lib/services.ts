@@ -6,7 +6,7 @@
 import { one, q } from "./db";
 import { HttpError } from "./auth/session";
 import type { ModelAction } from "./model/apply";
-import { clearModel, editModel, ensureModel, loadModel, syncWithProfile } from "./model/service";
+import { clearModel, editModel, ensureModel, loadModel, modelReadiness, syncWithProfile } from "./model/service";
 import { filingFor, modelChecks, modelGaps, modelUsed, proposeFromExtraction, proposeFromFeedback } from "./model/downstream";
 import { listDomains, loadPack, loadQuestions, readDoc, readSourceBytes, type DomainPack } from "./content";
 import { isBinaryPreviewable, mimeOf, previewBytes } from "./files/preview";
@@ -21,7 +21,8 @@ import { buildVariants, parseHint, propose, scoreVariants, type Proposal } from 
 import { runLadder, type LadderResult } from "./engine/ladder";
 import { messinessReport, type Issue } from "./engine/messiness";
 import { clusterIssues, gapPlans, gapRule, gapRuleId, rootCauses, type GapStrategyId } from "./engine/rca";
-import { explain, extractionIssues, issueKey, resolutionActions, resolutionPlans } from "./engine/resolve";
+import { explain, extractionIssues, issueKey, resolutionActions, resolutionPlans, sameTerm } from "./engine/resolve";
+import { contextReadiness } from "./engine/ready";
 import { AREAS, annotate, annotateRows } from "./extract/annotate";
 import { extractionKpis } from "./extract/kpis";
 import { DEFAULT_DOMAIN, hasModule, mod, recognizerFor } from "./domains";
@@ -222,7 +223,7 @@ export async function messinessView(uid: string) {
   const pack = loadPack(domain);
   const cat = await loadCatalog(domain);
   const model = await ensureModel(uid);
-  const [generic, standards, fragments] = await Promise.all([messinessReport(pack, cat), modelChecks(uid), loadFragments(uid, true)]);
+  const [generic, standards, fragments, mem, ready, gapsInModel] = await Promise.all([messinessReport(pack, cat), modelChecks(uid), loadFragments(uid, true), loadMemory(uid), modelReadiness(uid), modelGaps(uid)]);
   const issues: Issue[] = [
     ...generic,
     ...standards.map((c) => ({ check: c.check, severity: c.severity, source: c.table, column: c.column, count: c.count, message: c.detail, details: c.item ? { item: c.item } : undefined })),
@@ -258,7 +259,24 @@ export async function messinessView(uid: string) {
   const rowsAffected = issues.filter((i) => ["duplicates", "versioned_rows", "nulls", "stale_status"].includes(i.check)).reduce((a, i) => a + i.count, 0);
   const tagIds = new Set(causes.map((c) => c.tag.id));
   const questions = [...new Set(model.items.filter((i) => tagIds.has(i.id)).flatMap((i) => i.usage?.questions ?? []))];
+  // Health of the extracted knowledge. Low-confidence and very short pieces are already issues in
+  // the Extraction & tagging cluster above, so they're listed once, there.
+  const report = await healthCheck(mem, cat);
+  const health = report.issues.filter((h) => h.kind !== "low_confidence" && h.kind !== "too_short");
+  const open = health.filter((h) => h.kind === "conflict" && !h.title.startsWith("Resolved")).length;
+  const flagged = new Set(health.filter((h) => ["too_long", "orphan", "stale", "pending_review"].includes(h.kind)).flatMap((h) => h.fragments));
+  const readiness = contextReadiness({
+    questions: { total: ready.total, covered: ready.covered }, modelBlockers: ready.blockers, approved: ready.approved,
+    issues: plans.map((p, k) => ({ severity: issues[k].severity, resolved: !!resolutions[p.key] })),
+    conflicts: { open, settled: mem.resolutions.length },
+    tables: { total: cat.tables.length, explained: cat.tables.length - health.filter((h) => h.kind === "dragons").length },
+    knowledge: { active: mem.fragments.filter((f) => f.status === "active" && f.source_id !== "intent_profile").length, flagged: flagged.size },
+    extracted,
+  });
   return {
+    readiness,
+    health,
+    modelGaps: gapsInModel,
     issues,
     clusters: clusterIssues(issues),
     rootCauses: causes,
@@ -294,6 +312,10 @@ export async function resolveIssue(uid: string, key: string, strategy: string | 
   if (chosen === "reject") for (const id of plan.fragmentIds) await reviewFragment(uid, id, "reject");
   const exists = (await loadModel(uid))?.items.some((i) => i.id === plan.ruleId) ?? false;
   const r = await editModel(uid, resolutionActions(issue, plan, chosen, byAI, exists), byAI ? "Wis" : actor, byAI ? `Resolved by Wis for ${actor}: ${plan.title}` : `Resolved: ${plan.title}`, byAI ? "wis" : "human");
+  // Keeping each team's meaning settles the tested conflict about the same term too.
+  if (issue.check === "term_clash" && chosen === "scoped") {
+    for (const h of v.health) if (h.kind === "conflict" && h.conflictKey && !h.title.startsWith("Resolved") && sameTerm(issue.column ?? "", h.conflictKey)) await resolveConflict(uid, { key: h.conflictKey, mode: "branch", default_scope: null });
+  }
   return { ...r, strategy: chosen, label: plan.strategies.find((s) => s.id === chosen)!.label };
 }
 
@@ -376,6 +398,16 @@ export const versions = fragmentVersions;
 export async function healthView(uid: string) {
   const [mem, cat] = await Promise.all([loadMemory(uid), domainOf(uid).then(loadCatalog)]);
   return { ...(await healthCheck(mem, cat)), model: await modelGaps(uid) };
+}
+
+/** Settle a tested conflict from the health tab. Branching also resolves the matching term clash, so it isn't asked twice. */
+export async function settleConflict(uid: string, r: ConflictResolution, actor: string) {
+  const out = await resolveConflict(uid, r);
+  if (r.mode === "branch") {
+    const v = await messinessView(uid);
+    for (const [k, i] of v.issues.entries()) if (i.check === "term_clash" && !v.resolutions[v.plans[k].key] && sameTerm(i.column ?? "", r.key)) await resolveIssue(uid, v.plans[k].key, "scoped", actor, false);
+  }
+  return out;
 }
 
 export async function resolveConflict(uid: string, r: ConflictResolution) {

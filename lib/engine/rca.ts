@@ -47,7 +47,7 @@ const FIX: Record<string, string> = {
   nulls: "Handle blanks on purpose: choose how under Decide gaps.",
   stale_status: "Treat a status as current only when there is recent activity behind it.",
   renamed_value: "Map the old value to the new one so history and today line up.",
-  term_clash: "Choose one meaning, or keep each team's meaning with a default (Health check, Step 6).",
+  term_clash: "Choose one meaning, or keep each team's meaning with a default (the Health tab settles the tested conflict too).",
   unmapped: "Map the column to a standard field, or mark it out of scope.",
   chunk_small: "Re-chunk it together with the surrounding passage so it keeps its context.",
   low_confidence: "Have a person check it against the source, or re-extract it.",

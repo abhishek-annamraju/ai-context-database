@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { handle } from "@/lib/http";
 import { requireUser } from "@/lib/auth/session";
-import { healthView, resolveConflict, unresolveConflict } from "@/lib/services";
+import { healthView, settleConflict, unresolveConflict } from "@/lib/services";
 
 export const dynamic = "force-dynamic";
 
@@ -18,5 +18,5 @@ export const POST = handle(async (req: Request) => {
   const u = await requireUser();
   const b = Resolve.parse(await req.json());
   if (b.mode === "undo") return unresolveConflict(u.id, b.key);
-  return resolveConflict(u.id, { key: b.key, mode: b.mode, prefer: b.prefer, default_scope: b.default_scope ?? null });
+  return settleConflict(u.id, { key: b.key, mode: b.mode, prefer: b.prefer, default_scope: b.default_scope ?? null }, u.name);
 });

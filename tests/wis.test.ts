@@ -9,7 +9,7 @@ import { newUser } from "./helpers";
 
 afterAll(closePool);
 
-const ctx = { page: "/steps/health", company: "Ridgeline Energy", examples: ["How many hours of downtime did the fleet have in total?"] };
+const ctx = { page: "/steps/messiness", company: "Ridgeline Energy", examples: ["How many hours of downtime did the fleet have in total?"] };
 const face = (text: string, page = ctx.page) => wisOffline(text, { ...ctx, page }).reply.emotion;
 
 describe("Wis offline", () => {
@@ -30,7 +30,7 @@ describe("Wis offline", () => {
   });
   it("explains the page it's on and links the next step", () => {
     const r = wisOffline("what's next?", ctx).reply;
-    expect(r.text).toContain("Step 7");
+    expect(r.text).toContain("Step 6");
     expect(r.link?.href).toBe("/steps/ask");
     expect(wisOffline("what should I do here?", ctx).reply.text).toContain("conflict");
   });

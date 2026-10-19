@@ -375,7 +375,7 @@ function NodePanel({ g, s, kinds, id, fragments, documents, filing, onOpen, onEx
 function EdgePanel({ g, e, fragments, documents, onFollow, onClose }: { g: XGraph; e: XEdge; fragments: Fragment[]; documents: { id: string; title: string }[]; onFollow: (id: string) => void; onClose: () => void }) {
   const a = fragments.find((f) => f.id === e.src), b = fragments.find((f) => f.id === e.dst);
   const statuses = [a?.status, b?.status].filter((x) => x && x !== "active");
-  const status = e.kind === "conflicts_with" ? "Conflict: needs a decision (Health check, Step 6)" : statuses.length ? "Proposed: one side is pending review" : e.derived ? "Derived from where the piece was found or filed" : "From extraction";
+  const status = e.kind === "conflicts_with" ? "Conflict: needs a decision (Step 5, Health tab)" : statuses.length ? "Proposed: one side is pending review" : e.derived ? "Derived from where the piece was found or filed" : "From extraction";
   const Side = ({ label, id, f }: { label: string; id: string; f?: Fragment }) => (
     <div className="rounded-xl border border-paper-line p-3">
       <div className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{label}</div>

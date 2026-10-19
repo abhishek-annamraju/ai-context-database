@@ -1,5 +1,5 @@
 /**
- * The nine steps as a journey: what counts as "done" for each, and what comes next.
+ * The eight steps as a journey: what counts as "done" for each, and what comes next.
  * Done means the person did the step's real work, not that they visited the page
  * (except for the two read-only report steps, where looking is the work).
  */
@@ -17,7 +17,7 @@ export interface Progress {
   /** Step 2: an approved version of the context database exists. */
   modelApproved?: boolean;
   modelVersion?: number | null;
-  /** Step 9: someone marked the workspace ready to launch. */
+  /** Step 8: someone marked the workspace ready to launch. */
   launched?: boolean;
 }
 
@@ -31,7 +31,6 @@ export function stepDone(slug: StepSlug, p: Progress | null, visited: string[]):
     case "sources":
     case "messiness": return visited.includes(slug);
     case "context": return p.loadedDocs > 0;
-    case "health": return p.resolved > 0;
     case "ask": return p.queries > 0 && visited.includes("ask");
     case "learn": return p.up + p.down > 0 && p.consolidated;
     case "launch": return !!p.launched;

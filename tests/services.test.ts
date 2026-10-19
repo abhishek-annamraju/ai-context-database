@@ -204,8 +204,15 @@ describe("workflow through the services", () => {
     expect(c.evidence![0].value).not.toEqual(c.evidence![1].value);
     expect(h.issues.some((i) => i.kind === "dragons")).toBe(true);
     expect(h.score).toBeLessThan(100);
-    await S.resolveConflict(uid, { key: "metric.cost_per_foot", mode: "branch", default_scope: "finance" });
+    const m = await S.messinessView(uid);
+    const clash = m.issues.findIndex((i) => i.check === "term_clash" && i.column === "cost per foot");
+    await S.settleConflict(uid, { key: "metric.cost_per_foot", mode: "branch", default_scope: "finance" }, "Ana");
     const h2 = await S.healthView(uid);
+    // Branching the tested conflict settles the same term's clash in the documents too, so it isn't asked twice.
+    const m2 = await S.messinessView(uid);
+    if (clash >= 0) expect(m2.resolutions[m.plans[clash].key]?.strategy).toBe("scoped");
+    expect(m2.readiness.parts.find((p) => p.id === "conflicts")!.score).toBeGreaterThan(m.readiness.parts.find((p) => p.id === "conflicts")!.score);
+    expect(m2.health.some((x) => x.kind === "low_confidence" || x.kind === "too_short")).toBe(false);
     expect(h2.issues.find((i) => i.conflictKey === "metric.cost_per_foot" && i.severity === "high")).toBeUndefined();
     expect((await getMeta(uid)).resolved_conflicts).toHaveLength(1);
   });

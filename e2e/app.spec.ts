@@ -35,7 +35,7 @@ async function discover(page: Page, { save = true } = {}) {
   await expect(page.getByRole("heading", { name: "Next: your context database" })).toBeVisible();
 }
 
-test("guest walks through all nine steps", async ({ page }) => {
+test("guest walks through all eight steps", async ({ page }) => {
   await guest(page);
 
   // Step 1
@@ -64,7 +64,9 @@ test("guest walks through all nine steps", async ({ page }) => {
 
   // Step 5: messiness, clustered, with root causes and gap decisions one at a time
   await page.goto("/steps/messiness");
-  await expect(page.getByRole("heading", { name: "Messiness & root causes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Messiness, health & readiness" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How ready is the context database?" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "What the readiness score is made of" }).getByText("Your questions covered")).toBeVisible();
   await expect(page.getByRole("list", { name: "Summary" }).getByText("High-severity issues")).toBeVisible();
   await page.getByRole("button", { name: /^Identity & duplicates/ }).click();
   await expect(page.getByText(/duplicate another row except for report_id/)).toBeVisible();
@@ -94,7 +96,7 @@ test("guest walks through all nine steps", async ({ page }) => {
   await page.getByLabel("Severity").selectOption("high");
   await expect(page.getByText(/^\d+ of \d+ issues$/)).toBeVisible();
 
-  // Step 7: conflict -> abstain, then answer
+  // Step 6: conflict -> abstain, then answer
   await page.goto("/steps/ask?tab=answer");
   await page.getByLabel("Question").fill("What is the cost per foot of wellbore W-001-MB?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
@@ -105,18 +107,19 @@ test("guest walks through all nine steps", async ({ page }) => {
   await page.getByRole("button", { name: "What is each contractor's TRIR safety rate?" }).click();
   await expect(page.getByText("Not enough context.")).toBeVisible();
 
-  // Step 6: resolve the conflict by branching
+  // Step 5, health tab (the old Health check address lands on it): settle the conflict by branching
   await page.goto("/steps/health");
-  await expect(page.getByText("Health score")).toBeVisible({ timeout: 30_000 });
+  await expect(page).toHaveURL(/\/steps\/messiness\?tab=health$/);
+  await expect(page.getByRole("heading", { name: /^Conflicting definitions/ })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: /Branch by scope/ }).first().click();
-  await expect(page.getByText(/^Resolved: /).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("settled", { exact: true }).first()).toBeVisible({ timeout: 30_000 });
 
   await page.goto("/steps/ask?tab=retrieval");
   await page.getByRole("button", { name: "What were the total downtime hours by rig in Q2 2024?" }).click();
   await expect(page.getByText("Lit fragments")).toBeVisible();
   await expect(page.getByRole("cell", { name: /Downtime = unplanned breakdowns only/ }).first()).toBeVisible();
 
-  // Step 8: a wrong answer with a hint becomes a learned rule
+  // Step 7: a wrong answer with a hint becomes a learned rule
   await page.goto("/steps/learn?tab=feedback");
   await page.getByLabel("Question").fill("Which wellbores have not yet reached their planned total depth?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
@@ -127,7 +130,7 @@ test("guest walks through all nine steps", async ({ page }) => {
   await page.getByRole("button", { name: "Approve & re-ask" }).click();
   await expect(page.getByText(/Approved “Learned/)).toBeVisible({ timeout: 30_000 });
 
-  // Step 8: memory
+  // Step 7: memory
   await page.goto("/steps/learn?tab=memory");
   await page.getByRole("button", { name: "Accuracy goes down" }).click();
   await expect(page.getByText(/Right: it goes down/)).toBeVisible();
@@ -164,9 +167,9 @@ test("admin can invite and the invite creates an account", async ({ page, browse
 });
 
 test("visitors go straight in, deep links included; /login is hidden", async ({ page }) => {
-  await page.goto("/steps/health");
-  await expect(page).toHaveURL(/\/steps\/health$/);
-  await expect(page.getByRole("heading", { name: "Context health check" })).toBeVisible();
+  await page.goto("/steps/messiness?tab=health");
+  await expect(page).toHaveURL(/\/steps\/messiness\?tab=health$/);
+  await expect(page.getByRole("heading", { name: "Messiness, health & readiness" })).toBeVisible();
   await page.goto("/login");
   await expect(page).toHaveURL(/\/(steps\/intent)?$/);
 });
@@ -267,7 +270,7 @@ test("predict before the ladder is revealed", async ({ page }) => {
 
 test.describe("phone width", () => {
   test.use({ viewport: { width: 375, height: 800 } });
-  for (const path of ["/", "/steps/intent", "/steps/model", "/steps/model?view=collection&family=concept", "/steps/model?item=term.downtime", "/steps/sources", "/steps/messiness", "/steps/context", "/steps/health", "/steps/ask", "/steps/learn", "/steps/launch"]) {
+  for (const path of ["/", "/steps/intent", "/steps/model", "/steps/model?view=collection&family=concept", "/steps/model?item=term.downtime", "/steps/sources", "/steps/messiness", "/steps/context", "/steps/messiness?tab=health", "/steps/ask", "/steps/learn", "/steps/launch"]) {
     test(`no horizontal page scroll on ${path}`, async ({ page }) => {
       await guest(page);
       await page.goto(path);

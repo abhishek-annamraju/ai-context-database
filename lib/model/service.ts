@@ -208,7 +208,7 @@ export async function modelView(uid: string): Promise<ModelView> {
       { id: "rules", label: "Rules, policies & exceptions", holds: "Conventions, rules, policies, exceptions, metric definitions", count: live.filter((i) => i.family === "rule" || i.family === "metric").length, physical: "ctx.model_items (rule, metric)" },
       { id: "fragments", label: "Typed fragment store", holds: "Extracted pieces of context, each filed under a model item", count: fragments.filter((f) => f.status !== "rejected").length, physical: "ctx.fragments, ctx.fragment_versions" },
       { id: "links", label: "Relationships", holds: "Model relationships and fragment links", count: model.links.length + links.length, physical: "ctx.model_links, ctx.links" },
-      { id: "tiers", label: "Memory tiers", holds: "How often each fragment is used: front of mind to cold", count: fragments.filter((f) => f.tier === "front_of_mind").length, physical: "ctx.fragments.tier (Step 8)" },
+      { id: "tiers", label: "Memory tiers", holds: "How often each fragment is used: front of mind to cold", count: fragments.filter((f) => f.tier === "front_of_mind").length, physical: "ctx.fragments.tier (Step 7)" },
     ],
     proposals, versions,
     approved: lastApproved?.version ?? null,
@@ -223,6 +223,16 @@ export async function modelView(uid: string): Promise<ModelView> {
       halfLifeDays: HALF_LIFE_DAYS, frontBudget: FRONT_OF_MIND_BUDGET,
     },
   };
+}
+
+/** Step 5: the parts of Step 2's readiness that the context database's readiness score uses. */
+export async function modelReadiness(uid: string) {
+  const model = await ensureModel(uid);
+  const pack = loadPack(model.domain);
+  const [profile, fragments, meta, cat, versions] = await Promise.all([profileOf(uid), loadFragments(uid, true), getMeta(uid), loadCatalog(model.domain).catch(() => null), listVersions(uid)]);
+  const evidence = itemEvidence(model, fragments, cat, pack.documents);
+  const ready = readiness(model, { questions: profile?.confirmed_questions.map((x) => x.text) ?? [], evidence, extracted: meta.loaded_docs.length > 0 });
+  return { covered: ready.covered, total: ready.total, blockers: ready.counts.blocker, approved: versions.some((v) => v.kind === "approved") };
 }
 
 // ------------------------------------------------------------------ edits and proposals

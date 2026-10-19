@@ -29,7 +29,7 @@ export function StepFooter({ slug, hint }: { slug: StepSlug; hint?: string }) {
   );
 }
 
-/** Steps 7–8 need extracted context; say so instead of looking broken. */
+/** Steps 6–7 need extracted context; say so instead of looking broken. */
 export function NeedsContext() {
   const { progress } = useApp();
   if (!progress || progress.loadedDocs > 0) return null;

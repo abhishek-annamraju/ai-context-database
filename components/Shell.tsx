@@ -44,7 +44,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   };
 
   const j = journey(progress, visited);
-  // Steps unlock as you go: show what you've reached plus the next one, not all nine upfront.
+  // Steps unlock as you go: show what you've reached plus the next one, not all eight upfront.
   const current = j.steps.findIndex((s) => path === `/steps/${s.slug}`);
   const reached = Math.max(current, ...j.steps.map((s, i) => (s.done || visited.includes(s.slug) ? i : -1)));
   const shown = j.steps.slice(0, Math.min(j.steps.length, Math.max(1, reached + 2)));

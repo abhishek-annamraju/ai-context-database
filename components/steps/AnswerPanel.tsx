@@ -39,7 +39,7 @@ export function AnswerPanel() {
                     <div className="mt-1 flex flex-wrap gap-2">{a.abstain.did_you_mean.map((d) => <Button key={d} onClick={() => reask(d)}>{d}</Button>)}</div>
                   </div>
                 )}
-                {a.abstain?.conflict && <p className="mt-3 text-sm text-warn">Resolve the conflict in <Link href="/steps/health" className="underline">Step 6</Link> or pick a persona to answer for a team.</p>}
+                {a.abstain?.conflict && <p className="mt-3 text-sm text-warn">Resolve the conflict in <Link href="/steps/messiness?tab=health" className="underline">Step 5</Link> or pick a persona to answer for a team.</p>}
               </Card>
             ) : (
               <Card title={<span className="flex items-center gap-2">{a.summary} <Badge tone="brand">{a.engine === "llm" ? "Claude" : "semantic compiler"}</Badge></span>}>
@@ -64,7 +64,7 @@ export function AnswerPanel() {
               </ul>
               <ModelUsed items={(a as typeof a & { modelUsed?: { id: string; name: string }[] }).modelUsed} />
               {a.assumptions.length > 0 && <div className="mt-3 rounded-lg bg-paper p-3 text-sm"><div className="font-medium">Assumptions</div>{a.assumptions.map((s) => <div key={s} className="text-ink-soft">– {s}</div>)}</div>}
-              <p className="mt-3 text-sm"><Link href="/steps/learn?tab=feedback" className="text-brand hover:underline">Wrong? Correct it in Step 8 →</Link></p>
+              <p className="mt-3 text-sm"><Link href="/steps/learn?tab=feedback" className="text-brand hover:underline">Wrong? Correct it in Step 7 →</Link></p>
             </Card>
           </div>
         </div>

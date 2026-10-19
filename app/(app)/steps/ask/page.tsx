@@ -10,7 +10,7 @@ export default function AskPage() {
   const { progress } = useApp();
   return (
     <Suspense fallback={<Spinner />}>
-      <TabbedStep slug="ask" step={7} title="Retrieval & answer" hint="Ask a question to finish this step."
+      <TabbedStep slug="ask" step={6} title="Retrieval & answer" hint="Ask a question to finish this step."
         intro="See how a question finds the context it needs, then the SQL, the checks and the answer, or an honest “I don't know”."
         tabs={[
           { id: "retrieval", label: "Routing & retrieval", panel: <RetrievalPanel /> },

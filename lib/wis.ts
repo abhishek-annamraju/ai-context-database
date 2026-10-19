@@ -34,9 +34,8 @@ export const STEP_GUIDE: Record<string, string> = {
   intent: "Here you tell me what kind of business you run, which areas matter and what your team means by its trickiest words. Pick a world, choose a few areas, mark the questions you care about, then pin what each term means.",
   model: "This is your context database: the terms, document types, entities, fields, rules and metrics your AI needs, drafted from your industry and your Step 1 answers. Review each part, settle open meanings, then approve it.",
   sources: "This is the inventory: every table and document I can read, with how big it is and what it holds. Just look around, nothing to do but learn what's there.",
-  messiness: "I grouped the mess in your data into clusters (duplicates, units, gaps, stale statuses, clashing terms) and traced which extracted tags it makes unreliable. For every gap I suggest how to handle it; turn a suggestion into a rule with one click.",
+  messiness: "This is the check-up. The score at the top says how ready your context database is to answer, and what holds it back. I grouped the mess in your data and extraction into clusters and traced which tags it makes unreliable; resolve each issue yourself or let me apply my recommendation. When two documents define the same thing differently I flag the conflict in the health tab, and you decide which one wins or whether each team keeps its own.",
   context: "Press Extract and I'll read the documents and tag them: small pieces of information (definitions, rules, exceptions), each filed under the context database and linked to the tables it touches.",
-  health: "This is the check-up. When two documents define the same thing differently I flag the conflict, and you decide which one wins or whether each team keeps its own.",
   ask: "Ask a question and watch which fragments light up, then see the SQL, the checks and the answer, or a plain \"I don't know\" when the context can't support one.",
   learn: "Rate answers with thumbs up or down: a thumbs down with a hint becomes a correction you approve. Consolidation tidies memory into tiers, and the ladder shows accuracy climbing as documents are added.",
   launch: "The final check: is the context database approved, are conflicts resolved, have answers been tried? Then mark the workspace ready to launch.",
@@ -80,7 +79,7 @@ export function wisOffline(text: string, ctx: WisContext): { reply: WisMessage; 
     return say("pointing", `Next up is Step ${next.n}: ${next.title}. ${STEP_GUIDE[next.slug]}`, [], { href: `/steps/${next.slug}`, label: `Go to Step ${next.n}` });
   }
   if (/\b(what (should|do) i do|where am i|this (page|step)|what is this|explain|how does (this|it) work|what('?s| is) (this|here))\b/.test(t)) {
-    if (!step) return say("explaining", `This is the overview. There are nine steps: tell me what you need, shape the context database, connect sources, tag and extract information, find the mess and its root causes, check its health, ask and check, teach and remember, then review and launch. Start with Step 1.`, [], { href: "/steps/intent", label: "Start Step 1" });
+    if (!step) return say("explaining", `This is the overview. There are eight steps: tell me what you need, shape the context database, connect sources, tag and extract information, find the mess, check its health and how ready it is, ask and check, teach and remember, then review and launch. Start with Step 1.`, [], { href: "/steps/intent", label: "Start Step 1" });
     return say("explaining", `Step ${step.n}, ${step.title}. ${STEP_GUIDE[step.slug]}`, next ? [`What happens in ${next.short}?`] : []);
   }
   if (looksLikeDataQuestion(text)) return { ...say("investigating", "Let me look that up in the data…"), dataQuestion: text.trim() };
@@ -98,12 +97,12 @@ export function wisOffline(text: string, ctx: WisContext): { reply: WisMessage; 
 
 /** Turn an engine answer into Wis's words, with a face to match how it went. */
 export function wisFromAnswer(a: { status: string; summary: string; sql: string | null; columns: string[]; rows: unknown[][]; error?: string; abstain?: { reason: string; did_you_mean: string[]; conflict?: unknown } }): { reply: WisMessage; suggestions: string[] } {
-  const link = { href: "/steps/ask?tab=answer", label: "See checks in Step 7" };
+  const link = { href: "/steps/ask?tab=answer", label: "See checks in Step 6" };
   if (a.error) return { reply: { role: "wis", emotion: "oops", text: `Oops, the query hit an error: ${a.error}`, link }, suggestions: [] };
   if (a.status === "abstained") {
     const conflict = !!a.abstain?.conflict;
     return {
-      reply: { role: "wis", emotion: conflict ? "concerned" : "uncertain", text: conflict ? `Two documents disagree on what this means, so I won't guess. ${a.abstain!.reason} Resolve it in the health check and ask again.` : `I don't know, and I'd rather say so than guess. ${a.abstain?.reason ?? ""}`.trim(), link: conflict ? { href: "/steps/health", label: "Resolve in Step 6" } : link },
+      reply: { role: "wis", emotion: conflict ? "concerned" : "uncertain", text: conflict ? `Two documents disagree on what this means, so I won't guess. ${a.abstain!.reason} Resolve it in Step 5 (health tab) and ask again.` : `I don't know, and I'd rather say so than guess. ${a.abstain?.reason ?? ""}`.trim(), link: conflict ? { href: "/steps/messiness?tab=health", label: "Resolve in Step 5" } : link },
       suggestions: (a.abstain?.did_you_mean ?? []).slice(0, 3),
     };
   }

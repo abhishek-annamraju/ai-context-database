@@ -33,7 +33,7 @@ export async function setupStatus(): Promise<{ ok: boolean; checks: Check[] }> {
   checks.push({ id: "seeded_more", ok: !!others?.ok, label: "NorthStar Lending and Keyline Identity data is loaded (optional)", fix: "From your machine: `DATABASE_URL=<neon url> npm run db:seed` (seeds all three industries)." });
   if (migrated?.ok) {
     const ladder = await one<{ n: number }>("SELECT COUNT(*)::int n FROM ctx.ladder_runs");
-    checks.push({ id: "ladder", ok: (ladder?.n ?? 0) > 0, label: "Accuracy ladder is precomputed (optional)", fix: "From your machine: `DATABASE_URL=<neon url> npm run ladder`, or press Recompute in Step 8 (Memory tab)." });
+    checks.push({ id: "ladder", ok: (ladder?.n ?? 0) > 0, label: "Accuracy ladder is precomputed (optional)", fix: "From your machine: `DATABASE_URL=<neon url> npm run ladder`, or press Recompute in Step 7 (Memory tab)." });
     const admin = await one<{ n: number }>("SELECT COUNT(*)::int n FROM users WHERE role = 'admin'");
     checks.push({ id: "admin", ok: (admin?.n ?? 0) > 0, label: "Admin account exists (optional)", fix: "Set ADMIN_EMAIL and ADMIN_PASSWORD, then redeploy (the migration creates it)." });
   }

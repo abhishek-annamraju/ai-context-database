@@ -32,7 +32,7 @@ export default function OverviewPage() {
     switch (slug) {
       case "intent": return data.profile ? [`${Math.round(data.profile.readiness * 100)}% ready`, "ok"] : ["Not started", "neutral"];
       case "context": return data.fragments ? [`${data.fragments} fragments`, "ok"] : ["Not extracted", "neutral"];
-      case "health": return data.pending ? [`${data.pending} to review`, "warn"] : data.fragments ? ["Check", "neutral"] : ["—", "neutral"];
+      case "messiness": return data.pending ? [`${data.pending} to review`, "warn"] : data.fragments ? ["Check readiness", "neutral"] : ["After Step 4", "neutral"];
       case "model": return data.modelApproved ? [`Approved v${data.modelVersion}`, "ok"] : data.profile ? ["Draft to review", "warn"] : ["After Step 1", "neutral"];
       case "ask": return data.queries ? [`${data.queries} questions`, "ok"] : ["Ask something", "neutral"];
       case "learn": return data.frontOfMind ? [`${data.frontOfMind} front of mind`, "ok"] : data.corrections ? [`${data.corrections} corrections`, "ok"] : [`${data.up + data.down} ratings`, "neutral"];

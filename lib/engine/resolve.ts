@@ -124,6 +124,8 @@ export interface Plan { issue: number; key: string; ruleId: string; title: strin
 
 export const issueKey = (i: Issue) => `${i.check}:${i.source}:${i.column ?? ""}`;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 70);
+/** Whether a term (e.g. "cost per foot") names the same thing as a context key (e.g. metric.cost_per_foot). */
+export const sameTerm = (term: string, key: string) => !!term && key.split(".").pop() === slug(term);
 export const ruleIdFor = (i: Issue) => (i.check === "nulls" && i.column ? gapRuleId(i.source, i.column) : `rule.fix_${slug(`${i.check}_${i.source}_${i.column ?? ""}`)}`);
 
 const S = (id: string, label: string, how: string, why: string, score: number, effect: string): Strategy => ({ id, label, how, why, score, effect });

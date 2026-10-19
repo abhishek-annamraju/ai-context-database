@@ -10,7 +10,7 @@ export default function LearnPage() {
   const { progress } = useApp();
   return (
     <Suspense fallback={<Spinner />}>
-      <TabbedStep slug="learn" step={8} title="Learning & memory" hint="Rate an answer and run consolidation to finish this step."
+      <TabbedStep slug="learn" step={7} title="Learning & memory" hint="Rate an answer and run consolidation to finish this step."
         intro="Feedback turns into checked rules you approve; memory keeps what's used close at hand. Below the tabs: the proof, accuracy as context grows."
         tabs={[
           { id: "feedback", label: "Feedback & learning", done: (progress?.up ?? 0) + (progress?.down ?? 0) > 0, panel: <LearningPanel /> },

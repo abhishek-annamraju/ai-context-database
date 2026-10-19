@@ -1,19 +1,26 @@
 "use client";
 /**
- * Step 5: messiness and root causes, one screen at a time. A short summary; then tabs:
- * the clusters (pick one to see its issues right below), root causes grouped by the data
- * problem they share, every issue resolved one at a time (by a person or by Wis, each
- * recorded), and the full issue list with filters. Details are plain English; the
- * technical check is one level deeper.
+ * Step 5: messiness, health and readiness, one screen at a time. First how ready the context
+ * database is, as one score made of parts you can act on; then a short summary and tabs: the
+ * clusters (pick one to see its issues right below), root causes grouped by the data problem
+ * they share, every issue resolved one at a time (by a person or by Wis, each recorded), the
+ * full issue list with filters, and the health of the extracted knowledge (tested conflicts,
+ * tables with no context, knowledge to review). Details are plain English; the technical
+ * check is one level deeper.
  */
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ModelGaps } from "@/components/model/StepPanels";
+import { Ring } from "@/components/model/ReviewDeck";
 import { ModelBanner } from "@/components/ModelBanner";
 import { StepFooter } from "@/components/StepFooter";
 import { Badge, Button, Code, ErrorNote, PageHeader, Spinner, Tabs, cx } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useApi } from "@/lib/client/useApi";
+import type { HealthIssue } from "@/lib/engine/health";
 import type { Issue } from "@/lib/engine/messiness";
+import type { ContextReadiness, ReadyPart } from "@/lib/engine/ready";
 import type { Cluster, ClusterId, GapPlan, RootCause } from "@/lib/engine/rca";
 import type { Explanation, Plan } from "@/lib/engine/resolve";
 import { familyOf } from "@/lib/model/types";
@@ -24,6 +31,7 @@ interface View {
   decisions: Record<string, { strategy: string | null; status: string; ruleId: string }>;
   plans: Plan[]; explanations: Explanation[];
   resolutions: Record<string, Resolution>;
+  readiness: ContextReadiness; health: HealthIssue[]; modelGaps: Parameters<typeof ModelGaps>[0]["gaps"];
   kpis: { high: number; rowsAffected: number; tables: number; columns: number; tagsAffected: number; questionsAffected: string[]; decided: number; resolved: number; gaps: number; issuesResolved: number; approved: number };
 }
 interface Resolution { strategy: string; label: string; effect: string; chosenBy: string; by: string | null; at: string | null; status: string; ruleId: string }
@@ -34,35 +42,102 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 const where = (i: Issue) => (i.check === "term_clash" ? i.source : `${i.source}${i.column ? `.${i.column}` : ""}`);
 const itemHref = (id: string) => `/steps/model?item=${encodeURIComponent(id)}`;
 
+const TABS = ["overview", "causes", "resolve", "all", "health"];
+
 export default function MessinessPage() {
+  return <Suspense fallback={<Spinner />}><MessinessStep /></Suspense>;
+}
+
+function MessinessStep() {
   const { data, error, reload } = useApi<View>("/api/messiness");
-  const [tab, setTab] = useState("overview");
+  const params = useSearchParams();
+  const router = useRouter();
+  const [tab, setTabState] = useState(() => (TABS.includes(params.get("tab") ?? "") ? params.get("tab")! : "overview"));
+  // The tab is in the address so links (and the old Health check address) land on it.
+  const setTab = (t: string) => { setTabState(t); router.replace(t === "overview" ? "/steps/messiness" : `/steps/messiness?tab=${t}`, { scroll: false }); };
   const [focus, setFocus] = useState<number | null>(null);
   const resolve = (k: number) => { setFocus(k); setTab("resolve"); };
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const go = (t: string) => { setTab(t); requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })); };
+  const healthCount = data ? data.health.filter((h) => h.severity !== "low" && !h.title.startsWith("Resolved")).length : 0;
   return (
     <>
-      <PageHeader step={5} title="Messiness & root causes" intro="What's wrong in the raw data and in how it was extracted, which tags it makes unreliable, and how each issue was resolved. The checks are generic: they don't know where the problems were planted." todo="Pick a cluster, check root causes, then resolve each issue (or let Wis resolve it)." />
+      <PageHeader step={5} title="Messiness, health & readiness" intro="How ready your context database is to answer, and what holds it back: what's wrong in the raw data and in how it was extracted, which tags it makes unreliable, whether definitions conflict, and how each issue was resolved. The checks are generic: they don't know where the problems were planted." todo="Check the readiness score, then resolve the issues and conflicts that hold it back (or let Wis resolve them)." />
       <ModelBanner />
       <ErrorNote error={error} />
-      {!data ? <Spinner label="Scanning tables, documents and extracted tags" /> : (
+      {!data ? <Spinner label="Scanning tables, documents, extracted tags and their health" /> : (
         <div className="space-y-5">
+          <ReadinessPanel r={data.readiness} onTab={go} />
           <Summary k={data.kpis} total={data.issues.length} />
+          <div ref={tabsRef} className="scroll-mt-24" />
           <Tabs label="Messiness views" active={tab} onChange={setTab} tabs={[
             { id: "overview", label: "Clusters" },
             { id: "causes", label: `Root causes (${groupCauses(data).length})` },
             { id: "resolve", label: `Resolve (${data.kpis.issuesResolved}/${data.issues.length})`, done: data.kpis.issuesResolved === data.issues.length },
             { id: "all", label: `All issues (${data.issues.length})` },
+            { id: "health", label: `Knowledge health (${healthCount})`, done: !healthCount },
           ]} />
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
             {tab === "overview" && <Overview data={data} onResolve={resolve} />}
             {tab === "causes" && <Causes data={data} />}
             {tab === "resolve" && <Resolve data={data} start={focus} onSaved={reload} />}
             {tab === "all" && <AllIssues data={data} onResolve={resolve} />}
+            {tab === "health" && <Health data={data} onSaved={reload} onExtraction={() => setTab("resolve")} />}
           </div>
         </div>
       )}
-      <StepFooter slug="messiness" />
+      <StepFooter slug="messiness" hint="Raise the readiness score: resolve issues and settle conflicts." />
     </>
+  );
+}
+
+// ------------------------------------------------------------------ how ready the context database is
+const LEVEL = { ready: "text-tint-teal-ink", almost: "text-brand-deep", not_ready: "text-bad" } as const;
+const BAR = (x: number) => (x >= 0.85 ? "bg-tint-teal-ink" : x >= 0.5 ? "bg-brand" : "bg-bad");
+
+function ReadinessPanel({ r, onTab }: { r: ContextReadiness; onTab: (t: string) => void }) {
+  const top = r.next[0];
+  const Act = ({ p, className }: { p: ReadyPart; className?: string }) => p.action.href
+    ? <Link href={p.action.href} className={className}>{p.action.label} →</Link>
+    : <button onClick={() => onTab(p.action.tab!)} className={className}>{p.action.label} →</button>;
+  return (
+    <section aria-labelledby="ready-h" className="rounded-2xl border border-paper-line bg-white p-4 shadow-card sm:p-5">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start">
+        <div className="flex items-center gap-3 md:w-64 md:shrink-0">
+          <span className={cx("relative grid place-items-center", LEVEL[r.level])}>
+            <Ring value={r.score} total={100} size={84} label={`Readiness ${r.score} out of 100`} />
+            <span className="absolute font-serif text-2xl font-semibold">{r.score}</span>
+          </span>
+          <div className="min-w-0">
+            <h2 id="ready-h" className="text-sm font-medium text-ink-soft">How ready is the context database?</h2>
+            <p className={cx("font-serif text-xl font-semibold", LEVEL[r.level])}>{r.label}</p>
+            {r.blockers.length > 0 && <p className="text-xs text-ink-soft">Not ready while {r.blockers.join(", ")}.</p>}
+          </div>
+        </div>
+        <ul className="grid min-w-0 flex-1 gap-x-5 gap-y-2 sm:grid-cols-2" aria-label="What the readiness score is made of">
+          {r.parts.map((p) => (
+            <li key={p.id} className="min-w-0">
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="truncate font-medium text-ink" title={p.detail}>{p.label}</span>
+                <span className="shrink-0 tabular-nums text-ink-soft"><span className="font-semibold text-ink">{Math.round(p.score * 100)}%</span> · weight {p.weight}</span>
+              </div>
+              <span aria-hidden className="mt-1 block h-1.5 overflow-hidden rounded-full bg-paper-peri"><span className={cx("block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500", BAR(p.score))} style={{ width: `${Math.max(2, p.score * 100)}%` }} /></span>
+              <details className="group mt-0.5 text-xs">
+                <summary className="cursor-pointer text-ink-soft hover:text-ink">Why {Math.round(p.score * 100)}%</summary>
+                <p className="mt-0.5 text-ink">{p.detail} {p.score < 1 && <Act p={p} className="font-medium text-brand-deep hover:underline" />}</p>
+              </details>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {top && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-paper-line pt-3 text-sm">
+          <span className="font-semibold text-ink">Biggest gain next:</span>
+          <span className="text-ink">{top.label} ({Math.round(top.score * 100)}%)</span>
+          <Act p={top} className="ml-auto inline-flex min-h-[36px] items-center rounded-lg bg-brand px-3 font-medium text-white hover:bg-brand-deep" />
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -377,6 +452,107 @@ function AllIssues({ data, onResolve }: { data: View; onResolve: (k: number) => 
       </div>
       <p className="text-sm text-ink-soft" aria-live="polite">{rows.length} of {data.issues.length} issues</p>
       <ul className="divide-y divide-paper-line rounded-2xl border border-paper-line bg-white shadow-card">{rows.map(([k, i]) => <IssueRow key={k} k={k} i={i} data={data} onResolve={onResolve} />)}</ul>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ health of the extracted knowledge
+const KINDS: { kind: HealthIssue["kind"]; label: string; blurb: string }[] = [
+  { kind: "dragons", label: "Tables with no context", blurb: "Nothing extracted explains these tables, so answers about them rest on column names alone." },
+  { kind: "pending_review", label: "Knowledge waiting for review", blurb: "Learned rules and flagged passages that answers won't use until someone approves them." },
+  { kind: "too_long", label: "Too long to send", blurb: "Expensive to send to the AI and hard for it to apply; better split up." },
+  { kind: "stale", label: "Possibly out of date", blurb: "Old or long unused; the owner should confirm it still holds." },
+  { kind: "orphan", label: "Not linked to anything", blurb: "Only found by a direct match, never through related knowledge." },
+];
+
+function Health({ data, onSaved, onExtraction }: { data: View; onSaved: () => Promise<void> | void; onExtraction: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const act = async (key: string, fn: () => Promise<unknown>) => {
+    setBusy(key), setError(null);
+    try { await fn(); await onSaved(); } catch (e) { setError(e); } finally { setBusy(null); }
+  };
+  const settle = (h: HealthIssue, body: Record<string, unknown>) => act(h.title, () => api("/api/health", { method: "POST", json: { key: h.conflictKey, ...body } }));
+  const review = (id: string, action: string) => act(id + action, () => api("/api/context", { method: "PATCH", json: { id, action } }));
+  const conflicts = data.health.filter((h) => h.kind === "conflict");
+  const name = (label: string) => label.replace(/\s*\[.*\]$/, "");
+  return (
+    <div className="space-y-4">
+      <ErrorNote error={error} />
+      <section aria-labelledby="conf-h" className="rounded-2xl border border-paper-line bg-white shadow-card">
+        <div className="border-b border-paper-line px-4 py-3">
+          <h2 id="conf-h" className="font-semibold text-ink">Conflicting definitions <span className="font-normal text-ink-soft">· {conflicts.filter((c) => !c.title.startsWith("Resolved")).length} open</span></h2>
+          <p className="text-sm text-ink-soft">Tested, not guessed: both definitions are run on your data and their answers compared.</p>
+        </div>
+        {!conflicts.length ? <p className="px-4 py-3 text-sm text-tint-teal-ink">No definitions disagree on your data.</p> : (
+          <ul className="divide-y divide-paper-line">
+            {conflicts.map((h) => {
+              const done = h.title.startsWith("Resolved");
+              return (
+                <li key={h.title} className="px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={done ? "ok" : "bad"}>{done ? "settled" : "open"}</Badge>
+                    <span className="font-medium text-ink">{h.title.replace(/^Resolved: /, "")}</span>
+                  </div>
+                  {h.evidence && (
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      {h.evidence.map((e) => (
+                        <div key={e.label} className="rounded-xl bg-paper p-3 text-sm">
+                          <div className="text-xs font-semibold text-ink-soft">{e.label}</div>
+                          <div className="font-serif text-xl text-ink">{typeof e.value === "number" ? e.value.toLocaleString("en-US", { maximumFractionDigits: 2 }) : String(e.value)}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <p className="mt-2 text-sm text-ink">{done ? "Settled: answers use the resolution below until you undo it." : "The same question gives two different numbers depending on which document you trust. Until it's settled, answers that need it say they don't know or ask which team you mean."}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {!done && h.conflictKey && <>
+                      <Button variant="primary" disabled={!!busy} onClick={() => settle(h, { mode: "branch", default_scope: null })}>Branch by scope (each team keeps its own)</Button>
+                      {h.fragments.map((id, n) => <Button key={id} className="max-w-full text-left" disabled={!!busy} onClick={() => settle(h, { mode: "prefer", prefer: id })}>Use “{name(h.evidence?.[n]?.label ?? id)}”</Button>)}
+                    </>}
+                    {done && <Button variant="ghost" disabled={!!busy} onClick={() => settle(h, { mode: "undo" })}>Undo</Button>}
+                  </div>
+                  {h.evidence && (
+                    <details className="mt-2 text-sm">
+                      <summary className="cursor-pointer text-ink-soft hover:text-ink">Technical check (for data engineers)</summary>
+                      <div className="mt-1 space-y-2">{h.evidence.map((e) => <div key={e.label}><div className="text-xs text-ink-soft">{e.label}</div><Code>{e.sql}</Code></div>)}</div>
+                    </details>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {KINDS.map(({ kind, label, blurb }) => {
+        const xs = data.health.filter((h) => h.kind === kind);
+        if (!xs.length) return null;
+        return (
+          <details key={kind} open={kind === "dragons" || kind === "pending_review"} className="rounded-2xl border border-paper-line bg-white shadow-card">
+            <summary className="cursor-pointer px-4 py-3"><span className="font-semibold text-ink">{label}</span> <span className="text-sm text-ink-soft">· {xs.length} · {blurb}</span></summary>
+            <ul className="divide-y divide-paper-line border-t border-paper-line">
+              {xs.slice(0, 40).map((h, n) => (
+                <li key={`${h.title}-${n}`} className="flex flex-wrap items-center gap-2 px-4 py-2 text-sm">
+                  <span className={cx("h-2 w-2 shrink-0 rounded-full", SEV_DOT[h.severity])} aria-hidden />
+                  <span className="min-w-0 flex-1"><span className="font-medium text-ink">{h.title.replace(/^Here be dragons: /, "")}</span> <span className="break-words text-ink-soft">{h.kind === "dragons" ? h.fix : h.detail}</span></span>
+                  {h.kind === "pending_review" && h.fragments.map((id) => (
+                    <span key={id} className="flex gap-1.5">
+                      <Button variant="ok" disabled={!!busy} onClick={() => review(id, "approve")}>Approve</Button>
+                      <Button variant="danger" disabled={!!busy} onClick={() => review(id, "reject")}>Reject</Button>
+                    </span>
+                  ))}
+                  {h.fragments[0] && h.kind !== "pending_review" && <Link href={`/steps/context?fragment=${encodeURIComponent(h.fragments[0])}`} className="text-xs font-medium text-brand-deep hover:underline">Open →</Link>}
+                </li>
+              ))}
+              {xs.length > 40 && <li className="px-4 py-2 text-xs text-ink-soft">and {xs.length - 40} more</li>}
+            </ul>
+          </details>
+        );
+      })}
+
+      <p className="text-sm text-ink-soft">Low-confidence reads and passages that are too short are listed once, in the Extraction & tagging cluster. <button onClick={onExtraction} className="font-medium text-brand-deep hover:underline">Resolve them →</button></p>
+      <ModelGaps gaps={data.modelGaps} />
     </div>
   );
 }

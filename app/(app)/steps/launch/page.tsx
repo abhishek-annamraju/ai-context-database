@@ -12,7 +12,7 @@ import type { ModelView } from "@/lib/model/service";
 
 interface Overview { ladder: { first: { correct: number; total: number }; last: { correct: number; total: number } } | null; queries: number; loadedDocs: number; consolidated: boolean }
 
-/** Step 9: everything that has to be true before people rely on it, in one place. */
+/** Step 8: everything that has to be true before people rely on it, in one place. */
 export default function LaunchPage() {
   const model = useApi<ModelView>("/api/model");
   const health = useApi<HealthReport>("/api/health");
@@ -44,16 +44,16 @@ export default function LaunchPage() {
     { ok: !!m.approved, label: "Context database approved", detail: m.approved ? `Version ${m.approved}${pendingChanges ? `, with ${pendingChanges} unapproved ${pendingChanges === 1 ? "change" : "changes"} since` : ""}` : "No approved version yet", href: "/steps/model" },
     { ok: m.readiness.counts.blocker === 0, label: "No blocking gaps", detail: `${m.readiness.covered} of ${m.readiness.total} questions covered, ${m.readiness.counts.blocker} blocking`, href: "/steps/model?view=readiness" },
     { ok: (over.data?.loadedDocs ?? 0) > 0, label: "Context extracted from sources", detail: over.data?.loadedDocs ? `${over.data.loadedDocs} documents read` : "Nothing extracted yet", href: "/steps/context" },
-    { ok: !!health.data && !health.data.issues.some((i) => i.kind === "conflict"), label: "No unresolved conflicts", detail: health.data ? `Health score ${health.data.score}` : "Checking…", href: "/steps/health" },
+    { ok: !!health.data && !health.data.issues.some((i) => i.kind === "conflict"), label: "No unresolved conflicts", detail: health.data ? `Health score ${health.data.score}` : "Checking…", href: "/steps/messiness?tab=health" },
     { ok: (over.data?.queries ?? 0) > 0, label: "Answers tried and checked", detail: `${over.data?.queries ?? 0} questions asked`, href: "/steps/ask?tab=answer" },
     { ok: !!over.data?.consolidated, label: "Memory consolidated", detail: over.data?.consolidated ? "Done" : "Not yet run", href: "/steps/learn?tab=memory" },
   ] : [];
 
   return (
     <>
-      <PageHeader step={9} title="Review & launch" intro="Final readiness, known limitations, who owns what, and the approved model, before people rely on the answers." todo="Check each item, then mark the workspace ready." />
+      <PageHeader step={8} title="Review & launch" intro="Final readiness, known limitations, who owns what, and the approved model, before people rely on the answers." todo="Check each item, then mark the workspace ready." />
       <PageActions>
-        <Link href="/steps/learn" className="inline-flex min-h-[44px] items-center rounded-xl px-2 text-sm text-ink-soft hover:bg-brand-soft hover:text-ink">← Step 8: Learning & memory</Link>
+        <Link href="/steps/learn" className="inline-flex min-h-[44px] items-center rounded-xl px-2 text-sm text-ink-soft hover:bg-brand-soft hover:text-ink">← Step 7: Learning & memory</Link>
         {m?.launched ? <Badge tone="ok">Ready since {String(m.launched.at).slice(0, 10)}</Badge> : <Button variant="primary" className="min-h-[44px]" disabled={busy || !m?.approved} onClick={launch}>{busy ? "Saving…" : "Mark ready to launch"}</Button>}
       </PageActions>
       <ErrorNote error={error ?? model.error} />
@@ -78,7 +78,7 @@ export default function LaunchPage() {
                   <Stat label="Schema only" value={`${over.data.ladder.first.correct}/${over.data.ladder.first.total}`} hint="questions answered correctly" />
                   <Stat label="With full context" value={`${over.data.ladder.last.correct}/${over.data.ladder.last.total}`} hint="on the evaluation set" />
                 </div>
-              ) : <p className="text-sm text-ink-soft">No accuracy ladder yet. <Link href="/steps/learn?tab=memory" className="text-brand-deep hover:underline">Run it in Step 8</Link>.</p>}
+              ) : <p className="text-sm text-ink-soft">No accuracy ladder yet. <Link href="/steps/learn?tab=memory" className="text-brand-deep hover:underline">Run it in Step 7</Link>.</p>}
             </Card>
             <Card title="Known limitations">
               <ul className="list-disc space-y-1 pl-5 text-sm text-ink">

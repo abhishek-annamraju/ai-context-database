@@ -140,6 +140,6 @@ export async function proposeFromFeedback(uid: string, f: Fragment) {
   const it = filingFor(m, [f])[f.id];
   const actions: ModelAction[] = it
     ? [{ type: "update_item", id: it.id, patch: { learning: { ...(m.items.find((i) => i.id === it.id)?.learning ?? {}), feedback: [...(m.items.find((i) => i.id === it.id)?.learning?.feedback ?? []), f.lean_text] } } }]
-    : [{ type: "add_item", item: { id: f.key, family: "rule", subtype: "learned", name: f.title, spec: { statement: f.lean_text }, origins: [{ kind: "feedback", ref: f.id, note: "Approved correction in Step 8" }] } }];
-  return propose(uid, "feedback", it ? `A correction about "${it.name}"` : `A learned rule: ${f.title}`, "Approved from feedback in Step 8.", actions);
+    : [{ type: "add_item", item: { id: f.key, family: "rule", subtype: "learned", name: f.title, spec: { statement: f.lean_text }, origins: [{ kind: "feedback", ref: f.id, note: "Approved correction in Step 7" }] } }];
+  return propose(uid, "feedback", it ? `A correction about "${it.name}"` : `A learned rule: ${f.title}`, "Approved from feedback in Step 7.", actions);
 }
