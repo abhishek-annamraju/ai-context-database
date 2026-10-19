@@ -18,4 +18,5 @@ export async function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/((?!api|setup|_next|favicon.ico|images|.*\\.(?:png|svg|jpg|webp|ico)).*)"] };
+// /demo is public: a walkthrough made of screenshots and text, with no workspace data.
+export const config = { matcher: ["/((?!api|setup|demo|_next|favicon.ico|images|.*\\.(?:png|svg|jpg|webp|ico)).*)"] };

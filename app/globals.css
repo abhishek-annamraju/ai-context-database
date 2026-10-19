@@ -62,12 +62,22 @@ body {
 .animate-tour-rise { animation: tour-rise 380ms ease-out both; }
 .animate-tour-float { animation: tour-float 3.2s ease-in-out infinite; }
 
+/* The /demo walkthrough: screens fade in, clicks ripple, the spotlight breathes, the caret blinks. */
+@keyframes demo-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes demo-ripple { from { transform: translate(-50%, -50%) scale(0.2); opacity: 0.7; } to { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } }
+@keyframes demo-breathe { 0%, 100% { box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.95), 0 0 0 9999px rgba(23, 26, 53, 0.42); } 50% { box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.6), 0 0 0 9999px rgba(23, 26, 53, 0.42); } }
+@keyframes demo-caret { 50% { opacity: 0; } }
+.animate-demo-fade { animation: demo-fade 450ms ease-out both; }
+.animate-demo-ripple { animation: demo-ripple 650ms ease-out both; }
+.animate-demo-breathe { animation: demo-breathe 1.6s ease-in-out infinite; }
+.animate-demo-caret { animation: demo-caret 1s steps(1) infinite; }
+
 /* Context flowing from short-term into long-term memory (quiet, continuous). */
 @keyframes memflow { to { stroke-dashoffset: -36; } }
 
 @media (prefers-reduced-motion: reduce) {
   .glow-pulse { animation: none; }
   [class*="memflow"] { animation: none !important; }
-  .animate-stage-in, .animate-deck-keep, .animate-deck-drop, .animate-milestone, .animate-tour-pop, .animate-tour-rise, .animate-tour-float { animation: none; }
+  .animate-stage-in, .animate-deck-keep, .animate-deck-drop, .animate-milestone, .animate-tour-pop, .animate-tour-rise, .animate-tour-float, .animate-demo-fade, .animate-demo-ripple, .animate-demo-breathe, .animate-demo-caret { animation: none; }
   * { transition-duration: 0ms !important; }
 }

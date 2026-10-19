@@ -22,6 +22,7 @@ import { useApp } from "@/lib/client/store";
 import { useApi } from "@/lib/client/useApi";
 import type { ModelAction } from "@/lib/model/apply";
 import type { ModelView } from "@/lib/model/service";
+import { STEPS } from "@/lib/steps";
 
 function ModelStep() {
   const { data, error, reload } = useApi<ModelView>("/api/model");
@@ -91,7 +92,7 @@ function ModelStep() {
       </PageActions>
 
       <header className="mb-6">
-        <div className="text-xs font-semibold uppercase tracking-widest text-glow">Context database · Step 2 of 9</div>
+        <div className="text-xs font-semibold uppercase tracking-widest text-glow">Context database · Step 2 of {STEPS.length}</div>
         <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">{view === "overview" && !item ? "Here's your context database." : "Context database"}</h1>
         {view === "overview" && !item && <p className="mt-2 max-w-3xl text-ink-soft">Wis has organized the knowledge your AI needs to understand your business. Review, refine, and approve the model before continuing.</p>}
         <p className="mt-2 text-sm text-ink-soft" aria-live="polite">

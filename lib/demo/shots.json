@@ -1,0 +1,746 @@
+{
+ "intent-world": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/intent-world.webp",
+  "url": "/steps/intent",
+  "targets": {
+   "energy": {
+    "x": 300,
+    "y": 264,
+    "w": 259,
+    "h": 300
+   },
+   "other": {
+    "x": 1142,
+    "y": 284,
+    "w": 217,
+    "h": 259
+   }
+  }
+ },
+ "intent-areas": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/intent-areas.webp",
+  "url": "/steps/intent",
+  "targets": {
+   "drilling": {
+    "x": 300,
+    "y": 262,
+    "w": 350,
+    "h": 168
+   },
+   "continue": {
+    "x": 1180,
+    "y": 8,
+    "w": 112,
+    "h": 44
+   }
+  }
+ },
+ "intent-questions": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/intent-questions.webp",
+  "url": "/steps/intent",
+  "targets": {
+   "q1": {
+    "x": 317,
+    "y": 333,
+    "w": 316,
+    "h": 60
+   },
+   "q2": {
+    "x": 317,
+    "y": 401,
+    "w": 316,
+    "h": 48
+   },
+   "own": {
+    "x": 682,
+    "y": 333,
+    "w": 316,
+    "h": 48
+   }
+  }
+ },
+ "intent-meaning": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/intent-meaning.webp",
+  "url": "/steps/intent",
+  "targets": {
+   "option": {
+    "x": 839,
+    "y": 284,
+    "w": 15,
+    "h": 15
+   },
+   "continue": {
+    "x": 1180,
+    "y": 8,
+    "w": 112,
+    "h": 44
+   }
+  }
+ },
+ "intent-summary": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/intent-summary.webp",
+  "url": "/steps/intent",
+  "targets": {
+   "summary": {
+    "x": 300,
+    "y": 136,
+    "w": 1080,
+    "h": 45
+   },
+   "looks": {
+    "x": 1164,
+    "y": 8,
+    "w": 129,
+    "h": 44
+   }
+  }
+ },
+ "model-overview": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/model-overview.webp",
+  "url": "/steps/model",
+  "targets": {
+   "readiness": {
+    "x": 270,
+    "y": 96,
+    "w": 1140,
+    "h": 53
+   },
+   "deck": {
+    "x": 270,
+    "y": 179,
+    "w": 656,
+    "h": 126
+   },
+   "map": {
+    "x": 941,
+    "y": 179,
+    "w": 469,
+    "h": 126
+   },
+   "concepts": {
+    "x": 270,
+    "y": 335,
+    "w": 370,
+    "h": 218
+   },
+   "rules": {
+    "x": 655,
+    "y": 568,
+    "w": 370,
+    "h": 218
+   }
+  }
+ },
+ "model-stores": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/model-stores.webp",
+  "url": "/steps/model",
+  "targets": {
+   "stores": {
+    "x": 270,
+    "y": 96,
+    "w": 1140,
+    "h": 987
+   },
+   "memory": {
+    "x": 306,
+    "y": 545,
+    "w": 167,
+    "h": 26
+   }
+  }
+ },
+ "model-item": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/model-item.webp",
+  "url": "/steps/model?item=term.downtime",
+  "targets": {
+   "title": {
+    "x": 355,
+    "y": 292,
+    "w": 784,
+    "h": 28
+   },
+   "meanings": {
+    "x": 291,
+    "y": 841,
+    "w": 1099,
+    "h": 26
+   },
+   "edit": {
+    "x": 1268,
+    "y": 276,
+    "w": 72,
+    "h": 40
+   }
+  }
+ },
+ "model-deck": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/model-deck.webp",
+  "url": "/steps/model?view=deck&family=metric",
+  "targets": {
+   "card": {
+    "x": 480,
+    "y": 275,
+    "w": 720,
+    "h": 184
+   },
+   "keep": {
+    "x": 968,
+    "y": 478,
+    "w": 233,
+    "h": 52
+   },
+   "notus": {
+    "x": 480,
+    "y": 478,
+    "w": 233,
+    "h": 52
+   }
+  }
+ },
+ "model-map": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/model-map.webp",
+  "url": "/steps/model?view=relationships",
+  "targets": {
+   "metrics": {
+    "x": 434,
+    "y": 730,
+    "w": 125,
+    "h": 97
+   }
+  }
+ },
+ "model-review": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/model-review.webp",
+  "url": "/steps/model?view=review",
+  "targets": {
+   "questions": {
+    "x": 290,
+    "y": 283,
+    "w": 1101,
+    "h": 23
+   },
+   "blocking": {
+    "x": 1336,
+    "y": 512,
+    "w": 62,
+    "h": 40
+   },
+   "approve": {
+    "x": 291,
+    "y": 1649,
+    "w": 123,
+    "h": 40
+   }
+  }
+ },
+ "sources": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/sources.webp",
+  "url": "/steps/sources",
+  "targets": {
+   "drive": {
+    "x": 270,
+    "y": 825,
+    "w": 373,
+    "h": 141
+   },
+   "warehouse": {
+    "x": 270,
+    "y": 480,
+    "w": 373,
+    "h": 141
+   }
+  }
+ },
+ "sources-drive": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/sources-drive.webp",
+  "url": "/steps/sources",
+  "targets": {
+   "list": {
+    "x": 282,
+    "y": 271,
+    "w": 317,
+    "h": 600
+   },
+   "npt": {
+    "x": 282,
+    "y": 406,
+    "w": 313,
+    "h": 64
+   }
+  }
+ },
+ "sources-doc": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/sources-doc.webp",
+  "url": "/steps/sources",
+  "targets": {
+   "passage": {
+    "x": 662,
+    "y": 488,
+    "w": 319,
+    "h": 16
+   }
+  }
+ },
+ "context-start": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/context-start.webp",
+  "url": "/steps/context",
+  "targets": {
+   "extract": {
+    "x": 290,
+    "y": 470,
+    "w": 73,
+    "h": 40
+   },
+   "sources": {
+    "x": 290,
+    "y": 315,
+    "w": 13,
+    "h": 13
+   }
+  }
+ },
+ "context-kpis": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/context-kpis.webp",
+  "url": "/steps/context",
+  "targets": {
+   "kpis": {
+    "x": 270,
+    "y": 96,
+    "w": 1140,
+    "h": 166
+   },
+   "first": {
+    "x": 270,
+    "y": 137,
+    "w": 240,
+    "h": 116
+   },
+   "next": {
+    "x": 1376,
+    "y": 96,
+    "w": 34,
+    "h": 34
+   }
+  }
+ },
+ "context-info": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/context-info.webp",
+  "url": "/steps/context",
+  "targets": {
+   "info": {
+    "x": 270,
+    "y": 96,
+    "w": 1140,
+    "h": 1442
+   },
+   "metrics": {
+    "x": 1192,
+    "y": 181,
+    "w": 183,
+    "h": 28
+   },
+   "search": {
+    "x": 286,
+    "y": 224,
+    "w": 360,
+    "h": 36
+   }
+  }
+ },
+ "context-graph": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/context-graph.webp",
+  "url": "/steps/context",
+  "targets": {
+   "search": {
+    "x": 935,
+    "y": 269,
+    "w": 270,
+    "h": 38
+   },
+   "suggestions": {
+    "x": 294,
+    "y": 442,
+    "w": 354,
+    "h": 15
+   }
+  }
+ },
+ "context-graph-open": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/context-graph-open.webp",
+  "url": "/steps/context",
+  "targets": {
+   "item": {
+    "x": 1065,
+    "y": 343,
+    "w": 329,
+    "h": 23
+   },
+   "conflicts": {
+    "x": 1065,
+    "y": 618,
+    "w": 329,
+    "h": 15
+   },
+   "explore": {
+    "x": 1354,
+    "y": 639,
+    "w": 40,
+    "h": 15
+   }
+  }
+ },
+ "ask-question": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/ask-question.webp",
+  "url": "/steps/ask?tab=answer",
+  "targets": {
+   "question": {
+    "x": 286,
+    "y": 446,
+    "w": 863,
+    "h": 40
+   },
+   "ask": {
+    "x": 1342,
+    "y": 446,
+    "w": 52,
+    "h": 40
+   }
+  }
+ },
+ "ask-abstain": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/ask-abstain.webp",
+  "url": "/steps/ask?tab=answer",
+  "targets": {
+   "abstain": {
+    "x": 290,
+    "y": 618,
+    "w": 594,
+    "h": 26
+   },
+   "persona": {
+    "x": 290,
+    "y": 704,
+    "w": 211,
+    "h": 40
+   }
+  }
+ },
+ "ask-answer": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/ask-answer.webp",
+  "url": "/steps/ask?tab=answer",
+  "targets": {
+   "answer": {
+    "x": 290,
+    "y": 487,
+    "w": 245,
+    "h": 26
+   },
+   "sql": {
+    "x": 301,
+    "y": 698,
+    "w": 2349,
+    "h": 12
+   }
+  }
+ },
+ "ask-retrieval": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/ask-retrieval.webp",
+  "url": "/steps/ask?tab=retrieval",
+  "targets": {
+   "lit": {
+    "x": 290,
+    "y": 96,
+    "w": 111,
+    "h": 26
+   },
+   "rule": {
+    "x": 290,
+    "y": 202,
+    "w": 410,
+    "h": 46
+   }
+  }
+ },
+ "mess-ready": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/mess-ready.webp",
+  "url": "/steps/messiness",
+  "targets": {
+   "score": {
+    "x": 290,
+    "y": 317,
+    "w": 84,
+    "h": 84
+   },
+   "parts": {
+    "x": 545,
+    "y": 297,
+    "w": 846,
+    "h": 150
+   },
+   "gain": {
+    "x": 1259,
+    "y": 471,
+    "w": 131,
+    "h": 36
+   }
+  }
+ },
+ "mess-clusters": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/mess-clusters.webp",
+  "url": "/steps/messiness",
+  "targets": {
+   "clusters": {
+    "x": 270,
+    "y": 486,
+    "w": 1140,
+    "h": 185
+   },
+   "cluster": {
+    "x": 270,
+    "y": 486,
+    "w": 375,
+    "h": 57
+   },
+   "details": {
+    "x": 1357,
+    "y": 742,
+    "w": 37,
+    "h": 15
+   }
+  }
+ },
+ "mess-resolve": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/mess-resolve.webp",
+  "url": "/steps/messiness?tab=resolve",
+  "targets": {
+   "issue": {
+    "x": 270,
+    "y": 314,
+    "w": 1140,
+    "h": 503
+   },
+   "options": {
+    "x": 290,
+    "y": 470,
+    "w": 1101,
+    "h": 327
+   },
+   "ai": {
+    "x": 863,
+    "y": 849,
+    "w": 144,
+    "h": 40
+   },
+   "save": {
+    "x": 1014,
+    "y": 849,
+    "w": 186,
+    "h": 40
+   }
+  }
+ },
+ "mess-health": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/mess-health.webp",
+  "url": "/steps/messiness?tab=health",
+  "targets": {
+   "conflicts": {
+    "x": 286,
+    "y": 96,
+    "w": 1108,
+    "h": 23
+   },
+   "branch": {
+    "x": 286,
+    "y": 288,
+    "w": 301,
+    "h": 40
+   }
+  }
+ },
+ "learn-feedback": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/learn-feedback.webp",
+  "url": "/steps/learn?tab=feedback",
+  "targets": {
+   "hint": {
+    "x": 378,
+    "y": 344,
+    "w": 914,
+    "h": 36
+   },
+   "wrong": {
+    "x": 1300,
+    "y": 340,
+    "w": 90,
+    "h": 40
+   },
+   "right": {
+    "x": 290,
+    "y": 340,
+    "w": 81,
+    "h": 40
+   }
+  }
+ },
+ "learn-variants": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/learn-variants.webp",
+  "url": "/steps/learn?tab=feedback",
+  "targets": {
+   "match": {
+    "x": 302,
+    "y": 96,
+    "w": 84,
+    "h": 19
+   },
+   "approve": {
+    "x": 306,
+    "y": 338,
+    "w": 137,
+    "h": 40
+   }
+  }
+ },
+ "learn-memory": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/learn-memory.webp",
+  "url": "/steps/learn?tab=memory",
+  "targets": {
+   "predict": {
+    "x": 600,
+    "y": 1159,
+    "w": 160,
+    "h": 40
+   },
+   "consolidate": {
+    "x": 644,
+    "y": 450,
+    "w": 140,
+    "h": 40
+   }
+  }
+ },
+ "learn-ladder": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/learn-ladder.webp",
+  "url": "/steps/learn?tab=memory",
+  "targets": {
+   "reveal": {
+    "x": 306,
+    "y": 96,
+    "w": 137,
+    "h": 16
+   },
+   "moved": {
+    "x": 842,
+    "y": -190,
+    "w": 253,
+    "h": 26
+   }
+  }
+ },
+ "launch": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/launch.webp",
+  "url": "/steps/launch",
+  "targets": {
+   "checklist": {
+    "x": 290,
+    "y": 312,
+    "w": 615,
+    "h": 388
+   },
+   "mark": {
+    "x": 1131,
+    "y": 8,
+    "w": 161,
+    "h": 44
+   }
+  }
+ },
+ "overview": {
+  "w": 1440,
+  "h": 900,
+  "src": "/demo/overview.webp",
+  "url": "/",
+  "targets": {
+   "title": {
+    "x": 270,
+    "y": 106,
+    "w": 720,
+    "h": 33
+   },
+   "next": {
+    "x": 1270,
+    "y": 279,
+    "w": 121,
+    "h": 44
+   },
+   "steps": {
+    "x": 290,
+    "y": 536,
+    "w": 468,
+    "h": 326
+   }
+  }
+ }
+}

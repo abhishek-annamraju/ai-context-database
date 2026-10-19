@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "demo:shots": "tsx scripts/demo-shots.ts",
     "vercel-build": "tsx scripts/migrate.ts && next build"
   },
   "dependencies": {

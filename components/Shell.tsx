@@ -89,6 +89,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
         );
       })}
       {locked > 0 && <p className="px-3 pt-1 text-xs text-ink-faint">{locked} more {locked === 1 ? "step unlocks" : "steps unlock"} as you go</p>}
+      <Link href="/demo" className="mt-2 flex min-h-[40px] items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-brand-deep hover:bg-brand-soft">
+        <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-brand text-[9px] text-white">▶</span> Watch the walkthrough
+      </Link>
       {me?.user?.role === "admin" && (
         <Link href="/admin" className={cx("mt-2 min-h-[40px] rounded-lg px-3 py-2 text-sm", path === "/admin" ? "bg-brand text-white shadow-sm" : "text-ink-soft hover:bg-brand-soft hover:text-ink")}>
           Admin

@@ -42,7 +42,9 @@ export default function OverviewPage() {
   };
   return (
     <>
-      <PageHeader why="overview" title="A memory for what business data means" intro={<>AI analytics rarely fails at SQL. It fails at meaning: {data?.hook ?? "that downtime counts only unplanned breakdowns, that the report day starts at 06:00, that rig R-07's March reports are duplicated"}. This workspace captures that meaning for <strong>{data?.company ?? "Ridgeline Energy"}</strong> (synthetic data) and keeps it current. Change industry in Step 1.</>} />
+      <PageHeader why="overview" title="A memory for what business data means" intro={<>AI analytics rarely fails at SQL. It fails at meaning: {data?.hook ?? "that downtime counts only unplanned breakdowns, that the report day starts at 06:00, that rig R-07's March reports are duplicated"}. This workspace captures that meaning for <strong>{data?.company ?? "Ridgeline Energy"}</strong> (synthetic data) and keeps it current. Change industry in Step 1.</>}>
+        <Link href="/demo" className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white shadow-lift hover:bg-brand-deep"><span aria-hidden>▶</span> Watch the walkthrough</Link>
+      </PageHeader>
       {data && (
         <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-paper-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
           {j.next ? (
@@ -58,7 +60,7 @@ export default function OverviewPage() {
           ) : (
             <div role="status">
               <div className="text-xs font-semibold uppercase tracking-widest text-ok">Journey complete ✓</div>
-              <div className="mt-1 font-serif text-xl">All nine steps done. Your context database knows what the data means.</div>
+              <div className="mt-1 font-serif text-xl">All {STEPS.length} steps done. Your context database knows what the data means.</div>
             </div>
           )}
         </div>
@@ -72,7 +74,7 @@ export default function OverviewPage() {
         </div>
       )}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_1.2fr]">
-        <Card title="The nine steps">
+        <Card title={`The ${STEPS.length} steps`}>
           <ol className="space-y-1">
             {STEPS.map((s) => {
               const [label, tone] = status(s.slug);
@@ -95,9 +97,9 @@ export default function OverviewPage() {
           {data?.profile && <div className="mt-4"><Progress value={data.profile.readiness} label="Intent readiness" tone="glow" /><p className="mt-2 text-sm italic text-ink-soft">{data.profile.closing}</p></div>}
         </Card>
         <Card title="The proof: accuracy as documents are added" action={<Link href="/steps/learn?tab=memory" className="text-sm text-brand hover:underline">Details →</Link>}>
-          {!data?.ladder ? <p className="text-sm text-ink-soft">No ladder run yet. Open Step 8 to compute it.</p>
+          {!data?.ladder ? <p className="text-sm text-ink-soft">No ladder run yet. Open Step 7 to compute it.</p>
             : ladderPrediction ? <LadderChart rungs={data.ladder.rungs} />
-            : <p className="text-sm text-ink-soft">From {Math.round(data.ladder.first.accuracy * 100)}% with the schema alone to {Math.round(data.ladder.last.accuracy * 100)}% with full context, with one surprise on the way. <Link href="/steps/learn?tab=memory" className="font-medium text-brand underline">Predict it in Step 8</Link> before you see the chart.</p>}
+            : <p className="text-sm text-ink-soft">From {Math.round(data.ladder.first.accuracy * 100)}% with the schema alone to {Math.round(data.ladder.last.accuracy * 100)}% with full context, with one surprise on the way. <Link href="/steps/learn?tab=memory" className="font-medium text-brand underline">Predict it in Step 7</Link> before you see the chart.</p>}
         </Card>
       </div>
     </>
