@@ -4,11 +4,12 @@
  * screenshots with a cursor that moves to what you'd click, ripples on clicks, types into
  * fields, spotlights and zooms; then the page's features and benefits. Play/pause, chapters, a
  * scrubber, speed, keyboard (Space, ←, →), #step-N deep links and a plain-text transcript.
- * Reduced motion shows each moment's final state without movement.
+ * Every line of text streams in word by word, like narration. Reduced motion shows each
+ * moment's final state without movement.
  */
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { CHAPTERS, SHOTS, beats as makeBeats, chapterHash, chapterTitle, stepOf, type Action, type Beat, type Box, type Scene } from "@/lib/demo/script";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { CHAPTERS, SHOTS, WORD_MS, beats as makeBeats, chapterHash, chapterTitle, plan, stepOf, streamMs, summaryLines, titleLines, type Action, type Beat, type Box, type Scene } from "@/lib/demo/script";
 import { STEP_WHY } from "@/lib/stepWhy";
 import { STEPS } from "@/lib/steps";
 import { tour } from "@/lib/theme";
@@ -19,6 +20,37 @@ const EASE = "cubic-bezier(.3,.7,.2,1)";
 const VERB: Record<Action, [string, string]> = { click: ["👆", "Click"], type: ["⌨️", "Type"], point: ["👀", "Look"], spotlight: ["✨", "Notice"], zoom: ["🔍", "Up close"] };
 const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round((ms % 60000) / 1000)).padStart(2, "0")}`;
 const pathOf = (c: number) => { const st = stepOf(CHAPTERS[c].key); return st ? `/steps/${st.slug}` : "/"; };
+
+/** Playback speed and reduced motion, for everything that moves or streams. */
+const Clock = createContext({ speed: 1, reduced: false });
+
+/**
+ * Text that streams in word by word, starting `at` ms into the moment. Every word holds its
+ * place from the start (just transparent), so lines never reflow, and the whole text is always
+ * there for screen readers.
+ */
+function Stream({ text, at = 0 }: { text: string; at?: number }) {
+  const { speed, reduced } = useContext(Clock);
+  const words = useMemo(() => text.split(/\s+/).filter(Boolean), [text]);
+  const [n, setN] = useState(reduced ? words.length : 0);
+  useEffect(() => {
+    if (reduced) { setN(words.length); return; }
+    setN(0);
+    let k = 0;
+    let iv: ReturnType<typeof setInterval> | undefined;
+    const t = setTimeout(() => {
+      setN((k = 1));
+      iv = setInterval(() => { k += 1; setN(k); if (k >= words.length && iv) clearInterval(iv); }, WORD_MS / speed);
+    }, at / speed);
+    return () => { clearTimeout(t); if (iv) clearInterval(iv); };
+    // Restart only when the text or its start changes, not when the speed does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, at, reduced, words.length]);
+  return <>{words.map((w, k) => <span key={k} className="transition-opacity duration-200" style={{ opacity: k < n ? 1 : 0 }}>{w}{k < words.length - 1 ? " " : ""}</span>)}</>;
+}
+
+/** A box that appears when its streamed text starts. */
+const appear = (at: number, speed: number): CSSProperties => ({ animationDelay: `${at / speed}ms` });
 
 function useReducedMotion() {
   const [r, setR] = useState(false);
@@ -90,6 +122,7 @@ export function Player() {
   const doneTo = playing && beat.kind !== "end" ? starts[i] + beat.ms : starts[i];
 
   return (
+    <Clock.Provider value={{ speed, reduced }}>
     <div className="mx-auto grid max-w-7xl gap-5 px-4 pb-16 pt-4 lg:grid-cols-[minmax(0,1fr)_250px]">
       <div className="min-w-0">
         {/* A browser window around the walkthrough. */}
@@ -113,7 +146,7 @@ export function Player() {
               </div>
             )}
           </div>
-          <Caption beat={beat} />
+          <Caption key={i} beat={beat} />
           {/* Playback */}
           <div className="flex flex-wrap items-center gap-2 border-t border-paper-line px-3 py-2.5" role="group" aria-label="Playback">
             <button onClick={() => go(i - 1)} aria-label="Previous moment" className="grid h-9 w-9 place-items-center rounded-lg text-ink hover:bg-paper">⏮</button>
@@ -156,6 +189,7 @@ export function Player() {
         </ol>
       </nav>
     </div>
+    </Clock.Provider>
   );
 }
 
@@ -236,16 +270,18 @@ function Cursor({ x, y, reduced, pressed }: { x: number; y: number; reduced: boo
 
 // ------------------------------------------------------------------ cards
 function TitleCard({ chapter }: { chapter: number }) {
+  const { speed } = useContext(Clock);
   const key = CHAPTERS[chapter].key, w = STEP_WHY[key], st = stepOf(key);
+  const { at } = plan(titleLines(key));
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden px-6 py-8 text-center text-white animate-demo-fade lg:gap-4" style={{ backgroundImage: tour[st ? st.n : 0] }}>
       <p className="text-xs font-bold uppercase tracking-widest text-white/85">{st ? `Step ${st.n} of ${STEPS.length} · ${st.title}` : "Overview"}</p>
       <div aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-white text-4xl shadow-lift ring-8 ring-white/25 animate-tour-pop lg:h-24 lg:w-24 lg:text-5xl">{w.emoji}</div>
-      <p className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-widest animate-tour-rise">{w.badge}</p>
-      <h2 className="max-w-2xl font-serif text-2xl font-semibold leading-tight animate-tour-rise sm:text-3xl lg:text-4xl">{w.headline}</h2>
+      <p className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-widest animate-tour-rise" style={appear(at[0], speed)}><Stream text={w.badge} at={at[0]} /></p>
+      <h2 className="max-w-2xl font-serif text-2xl font-semibold leading-tight sm:text-3xl lg:text-4xl"><Stream text={w.headline} at={at[1]} /></h2>
       <ul className="mt-1 flex flex-wrap justify-center gap-2" aria-label="What it does">
         {w.does.map(([icon, label], n) => (
-          <li key={label} className="flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-sm font-semibold backdrop-blur animate-tour-rise" style={{ animationDelay: `${250 + n * 120}ms` }}><span aria-hidden>{icon}</span>{label}</li>
+          <li key={label} className="flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-sm font-semibold backdrop-blur animate-tour-rise" style={appear(at[2 + n], speed)}><span aria-hidden>{icon}</span><span><Stream text={label} at={at[2 + n]} /></span></li>
         ))}
       </ul>
     </div>
@@ -253,7 +289,11 @@ function TitleCard({ chapter }: { chapter: number }) {
 }
 
 function SummaryCard({ chapter }: { chapter: number }) {
+  const { speed } = useContext(Clock);
   const c = CHAPTERS[chapter], w = STEP_WHY[c.key];
+  const { at } = plan(summaryLines(c));
+  const F = c.features.length, B = c.benefits.length;
+  const label = 2 * WORD_MS; // "Traditional RAG:" / "Context Database:" stream first, then the rest of the line
   return (
     <div className="absolute inset-0 flex flex-col justify-center overflow-y-auto bg-white px-5 py-5 animate-demo-fade sm:px-10 lg:py-8">
       <p className="text-xs font-bold uppercase tracking-widest text-glow">{chapterTitle(c.key)}</p>
@@ -261,27 +301,28 @@ function SummaryCard({ chapter }: { chapter: number }) {
       <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:mt-5 lg:gap-8">
         <div>
           <h3 className="text-[11px] font-bold uppercase tracking-widest text-ink-soft">Features</h3>
-          <ul className="mt-1.5 space-y-1.5">{c.features.map((f, n) => <li key={f} className="flex gap-2 text-sm text-ink animate-tour-rise lg:text-base" style={{ animationDelay: `${n * 90}ms` }}><span aria-hidden className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-brand text-[10px] text-white">✓</span>{f}</li>)}</ul>
+          <ul className="mt-1.5 space-y-1.5">{c.features.map((f, n) => <li key={f} className="flex gap-2 text-sm text-ink lg:text-base"><span aria-hidden className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-brand text-[10px] text-white animate-tour-pop" style={appear(at[n], speed)}>✓</span><span><Stream text={f} at={at[n]} /></span></li>)}</ul>
         </div>
         <div>
           <h3 className="text-[11px] font-bold uppercase tracking-widest text-ink-soft">Benefits</h3>
-          <ul className="mt-1.5 space-y-1.5">{c.benefits.map((b, n) => <li key={b} className="flex gap-2 text-sm text-ink animate-tour-rise lg:text-base" style={{ animationDelay: `${300 + n * 90}ms` }}><span aria-hidden className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-tint-teal-solid text-[10px] text-white">★</span>{b}</li>)}</ul>
+          <ul className="mt-1.5 space-y-1.5">{c.benefits.map((b, n) => <li key={b} className="flex gap-2 text-sm text-ink lg:text-base"><span aria-hidden className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-tint-teal-solid text-[10px] text-white animate-tour-pop" style={appear(at[F + n], speed)}>★</span><span><Stream text={b} at={at[F + n]} /></span></li>)}</ul>
         </div>
       </div>
-      <ul className="mt-4 space-y-1.5 lg:mt-6 lg:text-base" aria-label="Compared with">
-        <li className="flex items-start gap-2.5 rounded-xl bg-paper-peri px-3 py-2 text-sm text-ink-soft"><span aria-hidden>❌</span><span><span className="font-semibold text-ink">Traditional RAG: </span>{w.rag}</span></li>
-        <li className="flex items-start gap-2.5 rounded-xl bg-brand px-3 py-2.5 text-sm text-white shadow-lift animate-tour-pop" style={{ animationDelay: "500ms" }}><span aria-hidden>✅</span><span><span className="font-bold">Context Database: </span>{w.here}</span></li>
+      <ul className="mt-4 space-y-1.5 lg:mt-6" aria-label="Compared with">
+        <li className="flex items-start gap-2.5 rounded-xl bg-paper-peri px-3 py-2 text-sm text-ink-soft animate-tour-rise lg:text-base" style={appear(at[F + B], speed)}><span aria-hidden>❌</span><span><span className="font-semibold text-ink"><Stream text="Traditional RAG:" at={at[F + B]} /></span> <Stream text={w.rag} at={at[F + B] + label} /></span></li>
+        <li className="flex items-start gap-2.5 rounded-xl bg-brand px-3 py-2.5 text-sm text-white shadow-lift animate-tour-pop lg:text-base" style={appear(at[F + B + 1], speed)}><span aria-hidden>✅</span><span><span className="font-bold"><Stream text="Context Database:" at={at[F + B + 1]} /></span> <Stream text={w.here} at={at[F + B + 1] + label} /></span></li>
       </ul>
     </div>
   );
 }
 
 function EndCard({ onReplay }: { onReplay: () => void }) {
+  const head = "AI needs context, not just content.", line = "That's the AI Context Database, from your questions to a launch you can trust.";
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center text-white animate-demo-fade" style={{ backgroundImage: tour[0] }}>
       <div aria-hidden className="grid h-20 w-20 place-items-center rounded-full bg-white text-5xl shadow-lift ring-8 ring-white/25 animate-tour-pop">🧠</div>
-      <h2 className="max-w-xl font-serif text-3xl font-semibold leading-tight">AI needs context, not just content.</h2>
-      <p className="max-w-md text-white/90">That&apos;s the AI Context Database, from your questions to a launch you can trust.</p>
+      <h2 className="max-w-xl font-serif text-3xl font-semibold leading-tight"><Stream text={head} at={300} /></h2>
+      <p className="max-w-md text-white/90"><Stream text={line} at={300 + streamMs(head) + 200} /></p>
       <div className="flex flex-wrap justify-center gap-2">
         <Link href="/" className="inline-flex min-h-[44px] items-center rounded-full bg-white px-5 font-bold text-brand-deep shadow-lift hover:bg-brand-soft">Open the app →</Link>
         <button onClick={onReplay} className="inline-flex min-h-[44px] items-center rounded-full bg-white/20 px-5 font-semibold text-white hover:bg-white/30">↺ Replay</button>
@@ -290,22 +331,21 @@ function EndCard({ onReplay }: { onReplay: () => void }) {
   );
 }
 
+/** The narration under the screen: it streams with each moment. */
 function Caption({ beat }: { beat: Beat }) {
+  const { speed } = useContext(Clock);
   const c = CHAPTERS[beat.chapter];
+  const text = beat.kind === "scene" ? beat.scene.caption
+    : beat.kind === "title" ? `${chapterTitle(c.key)}. ${STEP_WHY[c.key].headline}`
+    : beat.kind === "summary" ? `What you get from ${chapterTitle(c.key).replace(/^Step \d+ · /, "")}: the features, and why they matter.`
+    : "That's the whole journey. Open the app to try it yourself.";
   return (
     <div className="flex min-h-[76px] items-start gap-3 border-t border-paper-line px-4 py-3" aria-live="polite">
-      {beat.kind === "scene" ? (
-        <>
-          <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand-deep"><span aria-hidden>{VERB[beat.scene.action][0]}</span>{VERB[beat.scene.action][1]}</span>
-          <p className="min-w-0 text-base text-ink sm:text-lg">{beat.scene.caption}{beat.scene.action === "type" && beat.scene.text && <span className="ml-1 rounded bg-paper px-1.5 font-mono text-sm text-brand-deep">“{beat.scene.text}”</span>}</p>
-        </>
-      ) : beat.kind === "title" ? (
-        <p className="text-base text-ink sm:text-lg"><span className="font-semibold">{chapterTitle(c.key)}.</span> {STEP_WHY[c.key].headline}</p>
-      ) : beat.kind === "summary" ? (
-        <p className="text-base text-ink sm:text-lg"><span className="font-semibold">What you get from {chapterTitle(c.key).replace(/^Step \d+ · /, "")}</span>: the features, and why they matter.</p>
-      ) : (
-        <p className="text-base text-ink sm:text-lg">That&apos;s the whole journey. Open the app to try it yourself.</p>
-      )}
+      {beat.kind === "scene" && <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand-deep animate-tour-pop"><span aria-hidden>{VERB[beat.scene.action][0]}</span>{VERB[beat.scene.action][1]}</span>}
+      <p className="min-w-0 text-base text-ink sm:text-lg">
+        <Stream text={text} />
+        {beat.kind === "scene" && beat.scene.action === "type" && beat.scene.text && <span className="ml-1 rounded bg-paper px-1.5 font-mono text-sm text-brand-deep animate-tour-rise" style={appear(streamMs(text), speed)}>“{beat.scene.text}”</span>}
+      </p>
     </div>
   );
 }

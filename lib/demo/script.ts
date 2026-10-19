@@ -157,20 +157,37 @@ export type Beat =
   | { kind: "summary"; chapter: number; ms: number }
   | { kind: "end"; chapter: number; ms: number };
 
-/** How long each kind of moment stays on screen at 1×. */
+// Text streams in word by word, like narration, and each moment lasts as long as its text takes
+// to stream plus a short beat to read the last words: nothing sits still for long.
+export const WORD_MS = 110;
+export const wordCount = (t: string) => t.split(/\s+/).filter(Boolean).length;
+export const streamMs = (t: string) => wordCount(t) * WORD_MS;
+const HOLD = 1300;
+
+/** When each line of a card starts streaming (ms from the card's start), and how long the card stays up. */
+export function plan(lines: string[], first = 350, gap = 260) {
+  let t = first;
+  const at = lines.map((l) => { const a = t; t += streamMs(l) + gap; return a; });
+  return { at, ms: t + HOLD };
+}
+/** A chapter's title card: badge, headline, then the three things it does. */
+export const titleLines = (key: WhyKey) => [STEP_WHY[key].badge, STEP_WHY[key].headline, ...STEP_WHY[key].does.map(([, l]) => l)];
+/** A chapter's closing card: features, benefits, then the two comparison rows. */
+export const summaryLines = (c: Chapter) => [...c.features, ...c.benefits, `Traditional RAG: ${STEP_WHY[c.key].rag}`, `Context Database: ${STEP_WHY[c.key].here}`];
+
+/** A scene lasts for the cursor's move and the action (or typing), or the caption's stream, whichever is longer. */
 export function sceneMs(sc: Scene) {
   if (sc.ms) return sc.ms;
-  const read = Math.min(2500, sc.caption.length * 22);
-  if (sc.action === "type") return 1400 + (sc.text?.length ?? 0) * 55 + read;
-  return 1300 + read;
+  const act = 900 + (sc.action === "type" ? 400 + (sc.text?.length ?? 0) * 55 : 600);
+  return Math.max(act, streamMs(sc.caption)) + HOLD;
 }
 
 export function beats(): Beat[] {
   const out: Beat[] = [];
   CHAPTERS.forEach((c, i) => {
-    out.push({ kind: "title", chapter: i, ms: 4200 });
+    out.push({ kind: "title", chapter: i, ms: plan(titleLines(c.key)).ms });
     for (const sc of c.scenes) out.push({ kind: "scene", chapter: i, scene: sc, ms: sceneMs(sc) });
-    out.push({ kind: "summary", chapter: i, ms: 8000 });
+    out.push({ kind: "summary", chapter: i, ms: plan(summaryLines(c)).ms });
   });
   out.push({ kind: "end", chapter: CHAPTERS.length - 1, ms: 0 });
   return out;
