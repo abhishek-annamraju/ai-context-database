@@ -22,6 +22,7 @@ export const CLUSTERS = [
   { id: "drift", label: "Stale & drifting values", checks: ["stale_status", "renamed_value"], blurb: "Statuses that stopped being true, and values renamed over time." },
   { id: "meaning", label: "Conflicting meanings", checks: ["term_clash"], blurb: "Documents that disagree about what a term includes." },
   { id: "standards", label: "Not mapped to the database", checks: ["unmapped"], blurb: "Columns with no standard field in the context database yet." },
+  { id: "extraction", label: "Extraction & tagging", checks: ["chunk_small", "low_confidence", "doc_class"], blurb: "Passages cut too short, pieces the AI may have misread, and documents filed under the wrong class." },
 ] as const;
 export type ClusterId = (typeof CLUSTERS)[number]["id"];
 export const clusterOf = (check: string): ClusterId => CLUSTERS.find((c) => (c.checks as readonly string[]).includes(check))?.id ?? "standards";
@@ -48,6 +49,9 @@ const FIX: Record<string, string> = {
   renamed_value: "Map the old value to the new one so history and today line up.",
   term_clash: "Choose one meaning, or keep each team's meaning with a default (Health check, Step 6).",
   unmapped: "Map the column to a standard field, or mark it out of scope.",
+  chunk_small: "Re-chunk it together with the surrounding passage so it keeps its context.",
+  low_confidence: "Have a person check it against the source, or re-extract it.",
+  doc_class: "Confirm or correct which kind of document it is.",
 };
 
 export interface RootCause {
@@ -94,11 +98,13 @@ export function rootCauses(issues: Issue[], fragments: Fragment[], model: Contex
   issues.forEach((i, k) => {
     const touched = itemsFor(i, model);
     const docs = i.check === "term_clash" ? [String((i.details?.excludes as { doc?: string })?.doc ?? ""), String((i.details?.includes as { doc?: string })?.doc ?? "")] : [];
+    // Extraction issues name the pieces they affect directly.
+    const direct = i.details?.fragmentIds as string[] | undefined;
     for (const f of extracted) {
       const tag = filing[f.id];
       if (!tag) continue;
       const fromClashDoc = docs.includes(f.source_id) && touched.has(tag.id);
-      if (!touched.has(tag.id) && !fromClashDoc) continue;
+      if (direct ? !direct.includes(f.id) : !touched.has(tag.id) && !fromClashDoc) continue;
       const it = item(tag.id);
       const rc = byTag.get(tag.id) ?? { tag: { id: tag.id, name: tag.name, family: it?.family ?? "concept" }, fragments: [], causes: [], severity: "low" as Severity };
       if (!rc.fragments.some((x) => x.id === f.id)) rc.fragments.push({ id: f.id, title: f.title });

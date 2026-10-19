@@ -21,6 +21,7 @@ import { buildVariants, parseHint, propose, scoreVariants, type Proposal } from 
 import { runLadder, type LadderResult } from "./engine/ladder";
 import { messinessReport, type Issue } from "./engine/messiness";
 import { clusterIssues, gapPlans, gapRule, gapRuleId, rootCauses, type GapStrategyId } from "./engine/rca";
+import { explain, extractionIssues, issueKey, resolutionActions, resolutionPlans } from "./engine/resolve";
 import { AREAS, annotate, annotateRows } from "./extract/annotate";
 import { extractionKpis } from "./extract/kpis";
 import { DEFAULT_DOMAIN, hasModule, mod, recognizerFor } from "./domains";
@@ -225,6 +226,8 @@ export async function messinessView(uid: string) {
   const issues: Issue[] = [
     ...generic,
     ...standards.map((c) => ({ check: c.check, severity: c.severity, source: c.table, column: c.column, count: c.count, message: c.detail, details: c.item ? { item: c.item } : undefined })),
+    // How documents were tagged and extracted can make tags messy too.
+    ...extractionIssues(fragments, pack.documents, model),
   ];
   const extracted = fragments.some((f) => f.source_id !== "intent_profile" && f.status !== "rejected");
   const causes = rootCauses(issues, fragments, model, filingFor(model, fragments));
@@ -235,6 +238,19 @@ export async function messinessView(uid: string) {
     const ruleId = gapRuleId(g.table, g.column);
     const rule = model.items.find((i) => i.id === ruleId && i.status !== "deprecated");
     if (rule) decisions[`${g.table}.${g.column}`] = { strategy: rule.spec?.strategy ? String(rule.spec.strategy) : null, status: rule.status, ruleId };
+  }
+  // Every issue: a plain-English explanation, ranked ways to resolve it, and how it was resolved (if it was).
+  const plans = resolutionPlans(issues, cat, model, pack);
+  const explanations = issues.map(explain);
+  const ruleIds = plans.map((p) => p.ruleId);
+  const changes = await q<{ item_id: string; actor: string | null; at: string }>("SELECT DISTINCT ON (item_id) item_id, actor, at FROM ctx.model_changes WHERE workspace_id = $1 AND item_id = ANY($2) ORDER BY item_id, at DESC", [uid, ruleIds]);
+  const resolutions: Record<string, { strategy: string; label: string; effect: string; chosenBy: string; by: string | null; at: string | null; status: string; ruleId: string }> = {};
+  for (const p of plans) {
+    const rule = model.items.find((i) => i.id === p.ruleId && i.status !== "deprecated");
+    if (!rule) continue;
+    const st = p.strategies.find((x) => x.id === String(rule.spec?.strategy ?? ""));
+    const ch = changes.find((c) => c.item_id === p.ruleId);
+    resolutions[p.key] = { strategy: String(rule.spec?.strategy ?? ""), label: st?.label ?? String(rule.spec?.statement ?? "Resolved"), effect: String(rule.spec?.effect ?? st?.effect ?? ""), chosenBy: String(rule.spec?.chosenBy ?? "person"), by: ch?.actor ?? null, at: ch?.at ?? null, status: rule.status, ruleId: p.ruleId };
   }
   const tables = new Set(issues.filter((i) => cat.tables.includes(i.source)).map((i) => i.source));
   const columns = new Set(issues.filter((i) => cat.tables.includes(i.source) && i.column).flatMap((i) => i.column!.split(/,\s*|\s*\/\s*/).map((c) => `${i.source}.${c}`)));
@@ -248,14 +264,37 @@ export async function messinessView(uid: string) {
     rootCauses: causes,
     gaps,
     decisions,
+    plans,
+    explanations,
+    resolutions,
     extracted,
     kpis: {
       high: issues.filter((i) => i.severity === "high").length,
       rowsAffected, tables: tables.size, columns: columns.size,
       tagsAffected: causes.length, questionsAffected: questions,
       decided: Object.keys(decisions).length, resolved: Object.values(decisions).filter((d) => d.status === "active").length, gaps: gaps.length,
+      issuesResolved: Object.keys(resolutions).length, approved: Object.values(resolutions).filter((r) => r.status === "active").length,
     },
   };
+}
+
+/**
+ * Resolve one issue: a person's choice, or Wis's recommendation ("Resolve with AI"). It is
+ * recorded as a rule in the context database (who, when, what it does); choices about an
+ * extracted piece also set that piece's review status.
+ */
+export async function resolveIssue(uid: string, key: string, strategy: string | null, actor: string, byAI: boolean) {
+  const v = await messinessView(uid);
+  const k = v.issues.findIndex((i) => issueKey(i) === key);
+  if (k < 0) throw new HttpError(404, "That issue is no longer in the data.");
+  const plan = v.plans[k], issue = v.issues[k];
+  const chosen = byAI ? plan.recommended : strategy;
+  if (!chosen || !plan.strategies.some((s) => s.id === chosen)) throw new HttpError(400, "That way of resolving it doesn't apply here.");
+  if (chosen === "review") for (const id of plan.fragmentIds) await updateFragment(uid, id, { status: "pending" }, "flagged for review in Step 5", true);
+  if (chosen === "reject") for (const id of plan.fragmentIds) await reviewFragment(uid, id, "reject");
+  const exists = (await loadModel(uid))?.items.some((i) => i.id === plan.ruleId) ?? false;
+  const r = await editModel(uid, resolutionActions(issue, plan, chosen, byAI, exists), byAI ? "Wis" : actor, byAI ? `Resolved by Wis for ${actor}: ${plan.title}` : `Resolved: ${plan.title}`, byAI ? "wis" : "human");
+  return { ...r, strategy: chosen, label: plan.strategies.find((s) => s.id === chosen)!.label };
 }
 
 /** Turn the chosen way of handling a data gap into a rule in the context database. */

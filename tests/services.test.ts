@@ -136,7 +136,7 @@ describe("workflow through the services", () => {
   it("Step 5: messiness is clustered, traced to the extracted tags it breaks, and gaps get ranked fixes", async () => {
     const m = await S.messinessView(uid);
     expect(m.extracted).toBe(true);
-    expect(m.clusters.map((c) => c.id)).toEqual(["identity", "units", "gaps", "drift", "meaning", "standards"]);
+    expect(m.clusters.map((c) => c.id)).toEqual(["identity", "units", "gaps", "drift", "meaning", "standards", "extraction"]);
     expect(m.clusters.reduce((a, c) => a + c.issues.length, 0)).toBe(m.issues.length);
     expect(m.clusters.find((c) => c.id === "units")!.severity).toBe("high");
     // Root causes: tags (model items) whose fragments are unreliable because of a data issue.
@@ -167,6 +167,35 @@ describe("workflow through the services", () => {
     expect(after.kpis.high).toBe(after.issues.filter((i) => i.severity === "high").length);
     expect(after.kpis.tagsAffected).toBe(after.rootCauses.length);
   });
+  it("Step 5: every issue is explained in plain English and can be resolved, by a person or by Wis, with a record", async () => {
+    const m = await S.messinessView(uid);
+    expect(m.explanations.length).toBe(m.issues.length);
+    for (const e of m.explanations) expect(`${e.how} ${e.means}`).not.toMatch(/SELECT|GROUP BY|HAVING/);
+    expect(m.plans.every((p) => p.strategies.length && p.strategies[0].id === p.recommended && p.strategies.every((s, i, a) => i === 0 || a[i - 1].score >= s.score))).toBe(true);
+    // Extraction can make tags messy too: short or cut passages, low confidence, uncertain document classes.
+    const ex = m.issues.filter((i) => ["chunk_small", "low_confidence", "doc_class"].includes(i.check));
+    expect(ex.length).toBeGreaterThan(0);
+    expect(m.clusters.find((c) => c.id === "extraction")!.issues.length).toBe(ex.length);
+    // Resolve with AI: Wis's recommendation, recorded as a rule, chosen by Wis on someone's behalf.
+    const dup = m.issues.findIndex((i) => i.check === "duplicates");
+    const r = await S.resolveIssue(uid, m.plans[dup].key, null, "Ana", true);
+    expect(r.strategy).toBe("dedupe");
+    // A misread piece sent for review becomes pending; the resolution says how and who.
+    const low = m.issues.findIndex((i) => i.check === "low_confidence");
+    await S.resolveIssue(uid, m.plans[low].key, "review", "Ana", false);
+    const after = await S.messinessView(uid);
+    const rec = after.resolutions[m.plans[dup].key];
+    expect(rec.chosenBy).toBe("wis");
+    expect(rec.label).toMatch(/Count each duplicate once/);
+    expect(rec.effect.length).toBeGreaterThan(10);
+    expect(after.resolutions[m.plans[low].key].by).toBe("Ana");
+    const piece = (await loadFragments(uid, true)).find((f) => f.id === m.plans[low].fragmentIds[0])!;
+    expect(piece.status).toBe("pending");
+    expect(after.kpis.issuesResolved).toBeGreaterThanOrEqual(2);
+    await expect(S.resolveIssue(uid, "nope:x:y", "dedupe", "Ana", false)).rejects.toThrow(/no longer/);
+    await expect(S.resolveIssue(uid, m.plans[dup].key, "made_up", "Ana", false)).rejects.toThrow(/doesn't apply/);
+    await S.reviewFragment(uid, piece.id, "accept");
+  });
   it("Step 5: health finds the conflict by running both definitions, then resolution clears it", async () => {
     const h = await S.healthView(uid);
     const c = h.issues.find((i) => i.kind === "conflict" && i.conflictKey === "metric.cost_per_foot")!;
@@ -187,9 +216,10 @@ describe("workflow through the services", () => {
   });
   it("Step 5: reviewing a fragment versions it", async () => {
     const f = (await loadFragments(uid)).find((g) => g.trust_grade === "D")!;
+    const before = (await S.versions(f.id)).length;
     await S.reviewFragment(uid, f.id, "reject");
     expect((await loadFragments(uid, true)).find((g) => g.id === f.id)!.status).toBe("rejected");
-    expect((await S.versions(f.id)).length).toBe(1);
+    expect((await S.versions(f.id)).length).toBe(before + 1);
   });
   it("Steps 6–7: ask logs the route, lit fragments and use", async () => {
     const a = await S.ask(uid, "Which wells are currently drilling?", null);
