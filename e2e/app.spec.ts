@@ -62,19 +62,25 @@ test("guest walks through all nine steps", async ({ page }) => {
   await page.getByLabel("Search extracted information").fill("report day");
   await expect(page.getByRole("heading", { name: "Report day runs 06:00–06:00", level: 3 }).first()).toBeVisible();
 
-  // Step 5: messiness, clustered, with root causes and gap handling
+  // Step 5: messiness, clustered, with root causes and gap decisions one at a time
   await page.goto("/steps/messiness");
   await expect(page.getByRole("heading", { name: "Messiness & root causes" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Summary" }).getByText("High-severity issues")).toBeVisible();
   await page.getByRole("button", { name: /^Identity & duplicates/ }).click();
   await expect(page.getByText(/duplicate another row except for report_id/)).toBeVisible();
   await page.getByRole("button", { name: /^Units & scales/ }).click();
-  await expect(page.getByText(/looks like metres vs feet/).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Root causes: which tags are messy, and why" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Downtime|NPT|Report day|Cost per foot/ }).first()).toBeVisible();
-  const gap = page.getByRole("region", { name: /Data gaps/ }).or(page.locator("section[aria-labelledby=gaps-h]")).first();
-  await expect(gap.getByText("Wis recommends").first()).toBeVisible();
-  await gap.getByRole("button", { name: "Add as a rule" }).first().click();
-  await expect(gap.getByText(/✓ Added rule/)).toBeVisible();
+  await expect(page.getByText(/looks like metres vs feet/).first()).toBeInViewport();
+  await page.getByRole("tab", { name: /^Root causes/ }).click();
+  await expect(page.getByText(/tags? affected/).first()).toBeVisible();
+  await page.getByRole("tab", { name: /^Decide gaps/ }).click();
+  await expect(page.getByText(/^1 of \d+ missing-data issues$/)).toBeVisible();
+  await expect(page.getByText("Wis recommends").first()).toBeVisible();
+  await page.getByRole("button", { name: "Save & next issue →" }).click();
+  await expect(page.getByText(/✓ Added rule/)).toBeVisible();
+  await expect(page.getByText(/^2 of \d+ missing-data issues$/)).toBeVisible();
+  await page.getByRole("tab", { name: /^All issues/ }).click();
+  await page.getByLabel("Severity").selectOption("high");
+  await expect(page.getByText(/^\d+ of \d+ issues$/)).toBeVisible();
 
   // Step 7: conflict -> abstain, then answer
   await page.goto("/steps/ask?tab=answer");

@@ -157,6 +157,15 @@ describe("workflow through the services", () => {
     expect(r.done.join(" ")).toMatch(/Added rule/);
     const again = await S.applyGapStrategy(uid, g.table, g.column, g.strategies[g.strategies.length - 1].id, "Ana");
     expect(again.done.join(" ")).toMatch(/Updated/);
+    // The choice shows up as a decision, and in the summary.
+    const after = await S.messinessView(uid);
+    expect(after.decisions[`${g.table}.${g.column}`]?.strategy).toBe(g.strategies[g.strategies.length - 1].id);
+    expect(after.kpis.decided).toBeGreaterThanOrEqual(1);
+    expect(after.kpis.tables).toBeGreaterThan(0);
+    expect(after.kpis.columns).toBeGreaterThanOrEqual(after.kpis.tables);
+    expect(after.kpis.rowsAffected).toBeGreaterThan(0);
+    expect(after.kpis.high).toBe(after.issues.filter((i) => i.severity === "high").length);
+    expect(after.kpis.tagsAffected).toBe(after.rootCauses.length);
   });
   it("Step 5: health finds the conflict by running both definitions, then resolution clears it", async () => {
     const h = await S.healthView(uid);

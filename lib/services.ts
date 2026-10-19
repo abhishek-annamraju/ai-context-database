@@ -20,7 +20,7 @@ import { checkLean } from "./engine/lean";
 import { buildVariants, parseHint, propose, scoreVariants, type Proposal } from "./engine/learn";
 import { runLadder, type LadderResult } from "./engine/ladder";
 import { messinessReport, type Issue } from "./engine/messiness";
-import { clusterIssues, gapPlans, gapRule, rootCauses, type GapStrategyId } from "./engine/rca";
+import { clusterIssues, gapPlans, gapRule, gapRuleId, rootCauses, type GapStrategyId } from "./engine/rca";
 import { AREAS, annotate, annotateRows } from "./extract/annotate";
 import { extractionKpis } from "./extract/kpis";
 import { DEFAULT_DOMAIN, hasModule, mod, recognizerFor } from "./domains";
@@ -227,12 +227,34 @@ export async function messinessView(uid: string) {
     ...standards.map((c) => ({ check: c.check, severity: c.severity, source: c.table, column: c.column, count: c.count, message: c.detail, details: c.item ? { item: c.item } : undefined })),
   ];
   const extracted = fragments.some((f) => f.source_id !== "intent_profile" && f.status !== "rejected");
+  const causes = rootCauses(issues, fragments, model, filingFor(model, fragments));
+  const gaps = gapPlans(issues, cat, model, pack);
+  // A decision is the gap rule a person chose in this step; it's resolved once that rule is approved (active).
+  const decisions: Record<string, { strategy: string | null; status: string; ruleId: string }> = {};
+  for (const g of gaps) {
+    const ruleId = gapRuleId(g.table, g.column);
+    const rule = model.items.find((i) => i.id === ruleId && i.status !== "deprecated");
+    if (rule) decisions[`${g.table}.${g.column}`] = { strategy: rule.spec?.strategy ? String(rule.spec.strategy) : null, status: rule.status, ruleId };
+  }
+  const tables = new Set(issues.filter((i) => cat.tables.includes(i.source)).map((i) => i.source));
+  const columns = new Set(issues.filter((i) => cat.tables.includes(i.source) && i.column).flatMap((i) => i.column!.split(/,\s*|\s*\/\s*/).map((c) => `${i.source}.${c}`)));
+  // Rows: only checks that count rows (duplicates, versions, blanks, stale statuses); unit and mapping checks count groups or columns.
+  const rowsAffected = issues.filter((i) => ["duplicates", "versioned_rows", "nulls", "stale_status"].includes(i.check)).reduce((a, i) => a + i.count, 0);
+  const tagIds = new Set(causes.map((c) => c.tag.id));
+  const questions = [...new Set(model.items.filter((i) => tagIds.has(i.id)).flatMap((i) => i.usage?.questions ?? []))];
   return {
     issues,
     clusters: clusterIssues(issues),
-    rootCauses: rootCauses(issues, fragments, model, filingFor(model, fragments)),
-    gaps: gapPlans(issues, cat, model, pack),
+    rootCauses: causes,
+    gaps,
+    decisions,
     extracted,
+    kpis: {
+      high: issues.filter((i) => i.severity === "high").length,
+      rowsAffected, tables: tables.size, columns: columns.size,
+      tagsAffected: causes.length, questionsAffected: questions,
+      decided: Object.keys(decisions).length, resolved: Object.values(decisions).filter((d) => d.status === "active").length, gaps: gaps.length,
+    },
   };
 }
 

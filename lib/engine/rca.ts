@@ -43,7 +43,7 @@ const FIX: Record<string, string> = {
   id_pattern: "Normalise IDs to the standard pattern before joining.",
   unit_mix: "Convert the outlying groups to the standard unit before comparing or summing.",
   unit: "Convert to the standard unit before comparing or summing.",
-  nulls: "Handle blanks on purpose (see the data gaps below).",
+  nulls: "Handle blanks on purpose: choose how under Decide gaps.",
   stale_status: "Treat a status as current only when there is recent activity behind it.",
   renamed_value: "Map the old value to the new one so history and today line up.",
   term_clash: "Choose one meaning, or keep each team's meaning with a default (Health check, Step 6).",
@@ -143,10 +143,12 @@ export function gapPlans(issues: Issue[], cat: Catalog | null, model: ContextMod
   }).sort((a, b) => b.rate - a.rate);
 }
 
+export const gapRuleId = (table: string, column: string) => `rule.gap_${table}_${column}`.toLowerCase().replace(/[^a-z0-9_.]+/g, "_");
+
 /** The rule a chosen gap strategy becomes in the context database (linked to its field when known). */
 export function gapRule(plan: GapPlan, strategy: GapStrategyId): ModelAction[] {
   const s = plan.strategies.find((x) => x.id === strategy) ?? plan.strategies[0];
-  const id = `rule.gap_${plan.table}_${plan.column}`.toLowerCase().replace(/[^a-z0-9_.]+/g, "_");
+  const id = gapRuleId(plan.table, plan.column);
   return [
     {
       type: "add_item",
