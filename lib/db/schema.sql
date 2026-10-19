@@ -16,6 +16,22 @@ CREATE TABLE IF NOT EXISTS users (
   last_seen_at timestamptz
 );
 
+-- Who visited the site: one row per page view (IP and rough location from the host's headers).
+-- Kept 90 days; shown on /admin/visitors behind VISITS_KEY.
+CREATE TABLE IF NOT EXISTS site_visits (
+  id bigserial PRIMARY KEY,
+  at timestamptz NOT NULL DEFAULT now(),
+  ip text NOT NULL,
+  country text,
+  city text,
+  path text NOT NULL,
+  referrer text,
+  user_agent text,
+  user_id uuid REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS site_visits_at ON site_visits (at);
+CREATE INDEX IF NOT EXISTS site_visits_ip ON site_visits (ip, at);
+
 CREATE TABLE IF NOT EXISTS invites (
   code text PRIMARY KEY,
   email text,

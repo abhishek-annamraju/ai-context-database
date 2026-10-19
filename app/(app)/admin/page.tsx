@@ -29,7 +29,9 @@ export default function AdminPage() {
   };
   return (
     <>
-      <PageHeader title="Admin" intro="Accounts, invites, AI usage with cost estimates, spending limits, and feedback." />
+      <PageHeader title="Admin" intro="Accounts, invites, AI usage with cost estimates, spending limits, and feedback.">
+        <a href="/admin/visitors" className="inline-flex min-h-[40px] items-center rounded-xl border border-paper-line bg-white px-3 text-sm font-medium text-brand-deep hover:bg-brand-soft">Visitors →</a>
+      </PageHeader>
       <ErrorNote error={error} />
       {!data ? <Spinner /> : (
         <>

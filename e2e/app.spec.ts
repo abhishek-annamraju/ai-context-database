@@ -685,6 +685,35 @@ test("the /demo walkthrough is public, fits one screen and plays like a video", 
   await ctx.close();
 });
 
+test("visits are logged, and /admin/visitors lists them only with the key", async ({ browser }) => {
+  const key = process.env.E2E_VISITS_KEY ?? "e2e-visits-key";
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const beacon = page.waitForResponse((r) => r.url().endsWith("/api/visit"));
+  await page.goto("/demo");
+  expect((await beacon).status()).toBe(204);
+  // No session needed, and nothing shown without the key.
+  await page.goto("/admin/visitors");
+  await expect(page).toHaveURL(/\/admin\/visitors$/);
+  await expect(page.getByLabel("Enter the key")).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await page.getByLabel("Enter the key").fill("wrong");
+  await page.getByRole("button", { name: "Unlock" }).click();
+  await expect(page.getByText("Wrong key.")).toBeVisible();
+  await page.getByLabel("Enter the key").fill(key);
+  await page.getByRole("button", { name: "Unlock" }).click();
+  const table = page.getByRole("table", { name: "Visitors by IP" });
+  await expect(table).toBeVisible();
+  await expect(table.getByRole("row")).not.toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Latest visits" }).getByText("/demo").first()).toBeVisible();
+  // Lock forgets the key on this browser.
+  await page.getByRole("button", { name: "Lock" }).click();
+  await expect(page.getByLabel("Enter the key")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Enter the key")).toBeVisible();
+  await ctx.close();
+});
+
 test("old step addresses land on the merged steps' tabs", async ({ page }) => {
   await guest(page);
   for (const [from, to, tab] of [["/steps/answer", /\/steps\/ask\?tab=answer$/, "Answer & checks"], ["/steps/retrieval", /\/steps\/ask\?tab=retrieval$/, "Routing & retrieval"], ["/steps/learning", /\/steps\/learn\?tab=feedback$/, "Feedback & learning"], ["/steps/memory", /\/steps\/learn\?tab=memory$/, "Memory tiers & proof"]] as const) {

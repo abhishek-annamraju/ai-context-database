@@ -19,4 +19,5 @@ export async function middleware(req: NextRequest) {
 }
 
 // /demo is public: a walkthrough made of screenshots and text, with no workspace data.
-export const config = { matcher: ["/((?!api|setup|demo|_next|favicon.ico|images|.*\\.(?:png|svg|jpg|webp|ico)).*)"] };
+// /admin/visitors checks for itself (the visits key, or an admin account), so it needs no session.
+export const config = { matcher: ["/((?!api|setup|demo|admin/visitors|_next|favicon.ico|images|.*\\.(?:png|svg|jpg|webp|ico)).*)"] };

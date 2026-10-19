@@ -18,6 +18,6 @@ export default defineConfig({
         url: "http://localhost:3100/login",
         timeout: 300_000,
         reuseExistingServer: true,
-        env: { CONTEXT_DB_OFFLINE: "1" },
+        env: { CONTEXT_DB_OFFLINE: "1", VISITS_KEY: process.env.E2E_VISITS_KEY ?? "e2e-visits-key" },
       },
 });
