@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { StepWhyButton } from "./StepWhy";
+import { StepWhyButton, StepWhyDialog, isWhyKey, type WhyKey } from "./StepWhy";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { journey } from "@/lib/journey";
@@ -12,7 +12,7 @@ import { PAGE_ACTIONS_ID } from "./PageActions";
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const { me, setMe, hydrate, progress, refreshProgress, markVisited, visited, intent, set } = useApp();
+  const { me, setMe, hydrate, progress, refreshProgress, markVisited, visited, intent, set, hydrated, tipsSeen, tipsOff } = useApp();
   const router = useRouter();
   // Back to Step 1's world picker; picking another industry starts a fresh workspace there.
   const switchDomain = () => {
@@ -20,6 +20,23 @@ export function Shell({ children }: { children: React.ReactNode }) {
     router.push("/steps/intent");
   };
   const [open, setOpen] = useState(false);
+
+  // The first time someone reaches the Overview or a step, its "Why this step?" tutorial opens by itself.
+  const [tip, setTip] = useState<WhyKey | null>(null);
+  const here = path === "/" ? "overview" : path.startsWith("/steps/") ? path.split("/")[2] : "";
+  useEffect(() => {
+    setTip(null);
+    let skip = false;
+    try { skip = localStorage.getItem("ctx.tips") === "off"; } catch { /* storage blocked: show tips */ }
+    if (!hydrated || tipsOff || skip || !isWhyKey(here) || tipsSeen.includes(here)) return;
+    const t = setTimeout(() => setTip(here), 500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [here, hydrated]);
+  const closeTip = () => {
+    if (tip && !useApp.getState().tipsSeen.includes(tip)) set({ tipsSeen: [...useApp.getState().tipsSeen, tip] });
+    setTip(null);
+  };
 
   useEffect(() => {
     api<Me>("/api/auth/me").then((m) => {
@@ -134,13 +151,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="mx-auto w-full min-w-0 max-w-[1600px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pt-8 2xl:px-12">{children}</main>
+        {tip && <StepWhyDialog slug={tip} open onClose={closeTip} onTipsOff={(off) => set({ tipsOff: off })} />}
       </div>
     </div>
   );
 }
 
-/** The "why this step?" button on a sidebar row: shown on hover or focus, always on touch screens and on the current row. */
+/** The "why this step?" button on a sidebar row: always there, quiet until the row is hovered. */
 const whyCls = (active: boolean) => cx(
-  "absolute right-1.5 top-1/2 -translate-y-1/2 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
-  active ? "text-white opacity-100 hover:bg-white/20" : "text-ink-soft opacity-0 hover:bg-white hover:text-ink",
+  "absolute right-1.5 top-1/2 -translate-y-1/2 transition-colors",
+  active ? "text-white hover:bg-white/20" : "text-ink-faint hover:bg-white hover:text-ink group-hover:text-ink-soft",
 );

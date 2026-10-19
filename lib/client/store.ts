@@ -29,6 +29,9 @@ interface Synced {
   history: string[];
   visited: string[];
   ladderPrediction: "up" | "same" | "down" | "skipped" | null;
+  /** "Why this step?" tutorials already shown (they open once per step), or all turned off. */
+  tipsSeen: string[];
+  tipsOff: boolean;
 }
 
 /** /api/overview: journey progress plus the industry the workspace runs on. */
@@ -48,7 +51,7 @@ interface Store extends Synced {
   reset: () => void;
 }
 
-const EMPTY: Synced = { intent: null, ranking: [], persona: null, last: null, history: [], visited: [], ladderPrediction: null };
+const EMPTY: Synced = { intent: null, ranking: [], persona: null, last: null, history: [], visited: [], ladderPrediction: null, tipsSeen: [], tipsOff: false };
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 function syncLater(get: () => Store) {
@@ -56,7 +59,7 @@ function syncLater(get: () => Store) {
   timer = setTimeout(() => {
     const s = get();
     if (!s.hydrated) return;
-    const state: Synced = { intent: s.intent, ranking: s.ranking, persona: s.persona, last: s.last ? { question: s.last.question, answer: s.last.answer ? { ...s.last.answer, rows: s.last.answer.rows.slice(0, 50) } : null } : null, history: s.history.slice(0, 20), visited: s.visited, ladderPrediction: s.ladderPrediction };
+    const state: Synced = { intent: s.intent, ranking: s.ranking, persona: s.persona, last: s.last ? { question: s.last.question, answer: s.last.answer ? { ...s.last.answer, rows: s.last.answer.rows.slice(0, 50) } : null } : null, history: s.history.slice(0, 20), visited: s.visited, ladderPrediction: s.ladderPrediction, tipsSeen: s.tipsSeen, tipsOff: s.tipsOff };
     api("/api/state", { method: "PUT", json: { state } }).catch(() => {});
   }, 600);
 }

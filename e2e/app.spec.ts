@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
+// The "Why this step?" tutorial opens by itself on first visits; it has its own test, so the others skip it.
+test.beforeEach(async ({ context }, info) => {
+  if (!info.title.includes("tutorial")) await context.addInitScript(() => localStorage.setItem("ctx.tips", "off"));
+});
+
 async function guest(page: Page) {
   // No login page: the first visit starts a guest session and opens Step 1's first question.
   await page.goto("/");
@@ -153,6 +158,7 @@ test("admin can invite and the invite creates an account", async ({ page, browse
   const code = (await shown.textContent())!.trim();
 
   const ctx = await browser.newContext();
+  await ctx.addInitScript(() => localStorage.setItem("ctx.tips", "off"));
   const p2 = await ctx.newPage();
   await p2.goto("/login?admin=1");
   await p2.getByRole("tab", { name: "Use an invite" }).click();
@@ -597,6 +603,35 @@ test("each step explains why it exists, compared with plain RAG and other contex
   await expect(page.getByRole("dialog", { name: "Why Tag & extract information?" })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("the step tutorial opens by itself once per step, can be turned off, and reopens from ⓘ", async ({ page }) => {
+  await page.goto("/");
+  // A new visitor starts on Step 1, and its tutorial comes up on its own.
+  const one = page.getByRole("dialog", { name: "Why Discover what you need?" });
+  await expect(one).toBeVisible();
+  await expect(one.getByText("Plain RAG")).toBeVisible();
+  await one.getByRole("button", { name: "Got it" }).click();
+  await expect(one).toBeHidden();
+  await page.waitForTimeout(1000); // saved to the account shortly after
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "What industry do you work in?" })).toBeVisible();
+  await page.waitForTimeout(1200);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The next step's tutorial opens on its first visit; turning tips off stops the rest.
+  await page.goto("/steps/model");
+  const two = page.getByRole("dialog", { name: "Why Context database?" });
+  await expect(two).toBeVisible();
+  await two.getByLabel("Don't show tips for other steps").check();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(1000);
+  await page.goto("/steps/sources");
+  await expect(page.getByRole("heading", { name: "Connect sources & see what's inside" })).toBeVisible();
+  await page.waitForTimeout(1200);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Always one click away.
+  await page.getByRole("navigation", { name: "Steps" }).getByRole("button", { name: "Why Sources?" }).click();
+  await expect(page.getByRole("dialog", { name: "Why Connect sources?" })).toBeVisible();
 });
 
 test("old step addresses land on the merged steps' tabs", async ({ page }) => {
