@@ -40,7 +40,7 @@ export function StepWhyDialog({ slug, open, onClose, onTipsOff }: { slug: WhyKey
           <p className="absolute left-4 top-4 text-[10px] font-bold uppercase tracking-widest text-white/80">{step ? `Step ${step.n} of ${STEPS.length}` : "Overview"}</p>
           <button type="button" onClick={() => dlg.current?.close()} aria-label="Close" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white hover:bg-white/30">✕</button>
           <div aria-hidden className="mx-auto mt-5 grid h-16 w-16 place-items-center rounded-full bg-white text-4xl shadow-lift ring-8 ring-white/25 animate-tour-pop">{w.emoji}</div>
-          <p className="mt-3 inline-block rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-widest animate-tour-rise" style={delay(120)}>{w.badge}</p>
+          <p className="mx-auto mt-3 inline-block max-w-[90%] rounded-[1.2em] bg-white/20 px-3 py-1 text-[11px] font-bold uppercase leading-snug tracking-widest [text-wrap:balance] animate-tour-rise" style={delay(120)}>{w.badge}</p>
           <h2 className="mt-2 font-serif text-2xl font-semibold leading-tight animate-tour-rise" style={delay(200)}>{w.headline}</h2>
         </div>
         <div className="space-y-3 px-5 pb-5 pt-4">

@@ -318,7 +318,7 @@ function TitleCard({ chapter }: { chapter: number }) {
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-[2.2cqw] overflow-hidden px-[5cqw] text-center text-white animate-demo-fade" style={{ backgroundImage: tour[st ? st.n : 0] }}>
       <p className="text-[clamp(9px,1.1cqw,12px)] font-bold uppercase tracking-widest text-white/85">{st ? `Step ${st.n} of ${STEPS.length}` : "Overview"}</p>
       <div aria-hidden className="grid h-[clamp(40px,10cqw,96px)] w-[clamp(40px,10cqw,96px)] place-items-center rounded-full bg-white text-[clamp(22px,5.4cqw,52px)] shadow-lift ring-[clamp(4px,0.8cqw,8px)] ring-white/25 animate-tour-pop">{w.emoji}</div>
-      <p className="rounded-full bg-white/20 px-[1.4cqw] py-[0.4cqw] text-[clamp(9px,1.1cqw,12px)] font-bold uppercase tracking-widest" style={show(at[0])}><Stream text={w.badge} at={at[0]} /></p>
+      <p className="max-w-[80cqw] rounded-[1.2em] bg-white/20 px-[1.4cqw] py-[0.4cqw] text-[clamp(9px,1.1cqw,12px)] font-bold uppercase leading-snug tracking-widest [text-wrap:balance]" style={show(at[0])}><Stream text={w.badge} at={at[0]} /></p>
       <h2 className="max-w-[80cqw] font-serif text-[clamp(16px,4cqw,42px)] font-semibold leading-tight"><Stream text={w.headline} at={at[1]} /></h2>
       <ul className="flex flex-wrap justify-center gap-[0.9cqw]" aria-label="What it does">
         {w.does.map(([icon, label], n) => (

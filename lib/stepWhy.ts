@@ -19,7 +19,7 @@ export interface StepWhy {
 export const STEP_WHY: Record<StepSlug | "overview", StepWhy> = {
   overview: {
     title: "a context database", emoji: "🧠",
-    badge: "A Better Approach",
+    badge: "Journey towards reliable and accurate analytics for enterprises",
     headline: "AI needs context, not just content.",
     does: [["🌍", "Learns your domain"], ["🎯", "Understands your needs"], ["🧠", "Prepares knowledge for AI"]],
     rag: "Finds information relevant to your query.",

@@ -12,9 +12,11 @@ export async function middleware(req: NextRequest) {
   if (pathname === "/login" && !loginRequired() && !req.nextUrl.searchParams.has("admin")) return NextResponse.redirect(new URL("/", req.url));
   if (pathname === "/login") return NextResponse.next();
   const session = await verifySession(req.cookies.get(COOKIE)?.value);
+  // Admin pages: anyone without an admin account goes to the visitors page, which opens with the
+  // visits key (and needs no session, so no guest is created on the way).
+  if (pathname.startsWith("/admin") && session?.role !== "admin") return NextResponse.redirect(new URL("/admin/visitors", req.url));
   // Keep the query too, so deep links to a tab (?tab=health) land on that tab.
   if (!session) return NextResponse.redirect(new URL(entryUrl(pathname + req.nextUrl.search), req.url));
-  if (pathname.startsWith("/admin") && session.role !== "admin") return NextResponse.redirect(new URL("/", req.url));
   return NextResponse.next();
 }
 

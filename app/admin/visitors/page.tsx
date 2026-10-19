@@ -57,7 +57,7 @@ function Unlock({ keyOn, onOpen }: { keyOn: boolean; onOpen: () => void }) {
     setBusy(false);
     if (res.ok) { setKey(""); onOpen(); } else setError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Couldn't unlock.");
   };
-  if (!keyOn) return <p className="max-w-md rounded-2xl border border-paper-line bg-white p-5 text-sm text-ink shadow-card">Key access is off. Set <code className="rounded bg-paper px-1">VISITS_KEY</code> on the server, or sign in with an admin account.</p>;
+  if (!keyOn) return <p className="max-w-md rounded-2xl border border-paper-line bg-white p-5 text-sm text-ink shadow-card">Key access is off. Set <code className="rounded bg-paper px-1">VISITS_KEY</code> on the server, or <a href="/login?admin=1" className="font-medium text-brand-deep hover:underline">sign in with an admin account</a>.</p>;
   return (
     <form onSubmit={(e) => (e.preventDefault(), submit())} className="max-w-sm rounded-2xl border border-paper-line bg-white p-5 shadow-card">
       <label htmlFor="visits-key" className="block text-sm font-semibold text-ink">Enter the key</label>
@@ -66,6 +66,7 @@ function Unlock({ keyOn, onOpen }: { keyOn: boolean; onOpen: () => void }) {
         <Button type="submit" variant="primary" disabled={busy || !key}>{busy ? "Checking…" : "Unlock"}</Button>
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}
+      <p className="mt-3 text-xs text-ink-soft">Have an admin account? <a href="/login?admin=1" className="font-medium text-brand-deep hover:underline">Sign in</a></p>
     </form>
   );
 }

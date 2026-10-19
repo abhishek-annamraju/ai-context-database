@@ -692,8 +692,8 @@ test("visits are logged, and /admin/visitors lists them only with the key", asyn
   const beacon = page.waitForResponse((r) => r.url().endsWith("/api/visit"));
   await page.goto("/demo");
   expect((await beacon).status()).toBe(204);
-  // No session needed, and nothing shown without the key.
-  await page.goto("/admin/visitors");
+  // /admin leads here for anyone without an admin account; no session needed, nothing shown without the key.
+  await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/visitors$/);
   await expect(page.getByLabel("Enter the key")).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
