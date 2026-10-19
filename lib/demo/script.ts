@@ -16,7 +16,8 @@ export const SHOTS = shotsJson as Record<string, Shot>;
 /** point: look here · click: press it · type: fill it in · spotlight: dim the rest · zoom: move in close. */
 export type Action = "point" | "click" | "type" | "spotlight" | "zoom";
 export interface Scene { shot: string; target?: string; action: Action; text?: string; caption: string; ms?: number }
-export interface Chapter { key: WhyKey; scenes: Scene[]; features: string[]; benefits: string[] }
+/** features and benefits show as chips; `here` is the closing ✅ Context Database line. */
+export interface Chapter { key: WhyKey; scenes: Scene[]; features: string[]; benefits: string[]; here: string }
 
 const s = (shot: string, target: string | undefined, action: Action, caption: string, text?: string): Scene => ({ shot, target, action, caption, text });
 
@@ -28,8 +29,9 @@ export const CHAPTERS: Chapter[] = [
       s("overview", "steps", "spotlight", "Eight steps from raw data to trusted answers."),
       s("overview", "next", "click", "Continue where you left off."),
     ],
-    features: ["Journey at a glance", "Accuracy before vs after", "Next step in one click"],
-    benefits: ["Always know what's next", "See the value grow"],
+    features: ["Business-first approach", "Connected knowledge", "Evidence-backed answers"],
+    benefits: ["AI that understands your business", "More reliable answers"],
+    here: "Builds knowledge around your needs, domain, and data.",
   },
   {
     key: "intent",
@@ -38,8 +40,9 @@ export const CHAPTERS: Chapter[] = [
       s("intent-questions", "q1", "click", "Choose the questions you'd ask."),
       s("intent-meaning", "option", "click", "Say which meaning your team uses."),
     ],
-    features: ["Industry worlds", "Your own questions", "Meanings pinned up front"],
-    benefits: ["Built around real questions", "No ambiguity later"],
+    features: ["Your industry & domain", "Your business questions", "Your terms & meanings"],
+    benefits: ["Built around what matters to you", "Fewer misunderstandings later"],
+    here: "Starts with your needs and priorities.",
   },
   {
     key: "model",
@@ -49,8 +52,9 @@ export const CHAPTERS: Chapter[] = [
       s("model-map", "metrics", "click", "See how everything connects."),
       s("model-review", "approve", "click", "Approve it. Every version is saved."),
     ],
-    features: ["Six prefilled areas", "Review deck and map", "Approval and versions"],
-    benefits: ["Never a blank page", "Nothing changes unapproved"],
+    features: ["Organized knowledge", "Connected concepts", "Business rules & relationships"],
+    benefits: ["A place for every kind of knowledge", "Meaning that stays consistent"],
+    here: "Structures knowledge around how your business works.",
   },
   {
     key: "sources",
@@ -58,8 +62,9 @@ export const CHAPTERS: Chapter[] = [
       s("sources", "drive", "click", "Open any system to look inside."),
       s("sources-doc", "passage", "spotlight", "The rules live in documents like this."),
     ],
-    features: ["Every system in one place", "Tables and documents", "Instant previews"],
-    benefits: ["See before you extract", "Evidence for every rule"],
+    features: ["Your databases", "Your documents", "Your other sources"],
+    benefits: ["One connected knowledge base", "Context backed by evidence"],
+    here: "Connects your information to what it means for your business.",
   },
   {
     key: "context",
@@ -68,8 +73,9 @@ export const CHAPTERS: Chapter[] = [
       s("context-kpis", "kpis", "spotlight", "Ten KPIs show what was found."),
       s("context-graph", "search", "type", "Explore the knowledge graph.", "cost per foot"),
     ],
-    features: ["Typed, traced fragments", "Ten extraction KPIs", "Knowledge graph explorer"],
-    benefits: ["Ready before you ask", "Every fact traceable"],
+    features: ["AI-powered extraction", "Relevant facts & rules", "Source-linked knowledge"],
+    benefits: ["Less noise, more relevance", "Knowledge ready to use"],
+    here: "Extracts and organizes information that matters to you.",
   },
   {
     key: "messiness",
@@ -78,8 +84,9 @@ export const CHAPTERS: Chapter[] = [
       s("mess-resolve", "ai", "click", "Resolve with AI, or choose yourself."),
       s("mess-health", "branch", "click", "Settle conflicting definitions."),
     ],
-    features: ["Issue clusters and root causes", "Resolve with AI", "Tested conflicts"],
-    benefits: ["Traps caught early", "Every fix recorded"],
+    features: ["Missing information", "Conflicting meanings", "Stale data & handling rules"],
+    benefits: ["Catch issues before they mislead", "Know what needs fixing"],
+    here: "Surfaces data problems before they undermine your answers.",
   },
   {
     key: "ask",
@@ -88,8 +95,9 @@ export const CHAPTERS: Chapter[] = [
       s("ask-abstain", "abstain", "spotlight", "Sources disagree? It says so."),
       s("ask-answer", "answer", "spotlight", "Answers come with SQL and checks."),
     ],
-    features: ["SQL from your context", "Checked, read-only", "Honest “I don't know”"],
-    benefits: ["Answers you can verify", "No confident wrong numbers"],
+    features: ["Business-aware retrieval", "Answer logic checks", "Source evidence"],
+    benefits: ["Answers that fit your business", "See where answers came from"],
+    here: "Answers using business meaning, data, and evidence.",
   },
   {
     key: "learn",
@@ -98,16 +106,18 @@ export const CHAPTERS: Chapter[] = [
       s("learn-variants", "approve", "click", "Approve it. It becomes a rule."),
       s("learn-ladder", "reveal", "spotlight", "Watch accuracy climb."),
     ],
-    features: ["Feedback becomes rules", "Memory tiers", "Accuracy ladder"],
-    benefits: ["Corrections are reused", "Proof it improves"],
+    features: ["Your feedback", "Reviewed corrections", "Reusable knowledge"],
+    benefits: ["Improvements that carry forward", "Less repeated correction"],
+    here: "Turns approved corrections into knowledge for future answers.",
   },
   {
     key: "launch",
     scenes: [
       s("launch", "mark", "click", "All green? Mark ready to launch."),
     ],
-    features: ["One readiness checklist", "Known limits", "Owners and sign-off"],
-    benefits: ["Launch with confidence", "Know what your AI knows"],
+    features: ["Knowledge review", "Conflict visibility", "Readiness checks"],
+    benefits: ["Know what your AI knows", "Launch with fewer surprises"],
+    here: "Makes knowledge gaps and unresolved issues visible before launch.",
   },
 ];
 
@@ -134,7 +144,7 @@ export function plan(lines: string[], first = 300, gap = 180) {
 /** A chapter's title card: badge, headline, then the three things it does. */
 export const titleLines = (key: WhyKey) => [STEP_WHY[key].badge, STEP_WHY[key].headline, ...STEP_WHY[key].does.map(([, l]) => l)];
 /** A chapter's closing card: features, benefits, then what the Context Database does differently. */
-export const summaryLines = (c: Chapter) => [...c.features, ...c.benefits, `Context Database: ${STEP_WHY[c.key].here}`];
+export const summaryLines = (c: Chapter) => [...c.features, ...c.benefits, `Context Database: ${c.here}`];
 
 /** A scene lasts for the cursor's move and the action (or typing), or the caption's stream, whichever is longer. */
 export function sceneMs(sc: Scene) {
@@ -143,6 +153,9 @@ export function sceneMs(sc: Scene) {
   return Math.max(act, streamMs(sc.caption)) + HOLD;
 }
 
+/** The closing card's line. */
+export const END_LINE = "AI needs context, not just content.";
+
 export function beats(): Beat[] {
   const out: Beat[] = [];
   CHAPTERS.forEach((c, i) => {
@@ -150,7 +163,7 @@ export function beats(): Beat[] {
     for (const sc of c.scenes) out.push({ kind: "scene", chapter: i, scene: sc, ms: sceneMs(sc) });
     out.push({ kind: "summary", chapter: i, ms: plan(summaryLines(c)).ms });
   });
-  out.push({ kind: "end", chapter: CHAPTERS.length - 1, ms: 0 });
+  out.push({ kind: "end", chapter: CHAPTERS.length - 1, ms: plan([END_LINE]).ms });
   return out;
 }
 

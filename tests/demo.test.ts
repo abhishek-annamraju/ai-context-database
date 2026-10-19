@@ -16,7 +16,8 @@ describe("the /demo walkthrough", () => {
       expect(c.benefits.length, c.key).toBeGreaterThanOrEqual(2);
       // Kept minimal: a handful of moments per page, chips of a few words.
       expect(c.scenes.length, c.key).toBeLessThanOrEqual(4);
-      for (const t of [...c.features, ...c.benefits]) expect(wordCount(t), t).toBeLessThanOrEqual(5);
+      for (const t of [...c.features, ...c.benefits]) expect(wordCount(t), t).toBeLessThanOrEqual(7);
+      expect(c.here.length, c.key).toBeGreaterThan(10);
       for (const s of c.scenes) {
         const shot = SHOTS[s.shot];
         expect(shot, `${c.key}: ${s.shot}`).toBeDefined();

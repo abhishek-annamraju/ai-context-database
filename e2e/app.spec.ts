@@ -655,6 +655,20 @@ test("the /demo walkthrough is public, fits one screen and plays like a video", 
   const [sb, ib] = [await sub.boundingBox(), await page.getByRole("img", { name: "Eight steps from raw data to trusted answers." }).boundingBox()];
   expect(sb!.y).toBeGreaterThan(ib!.y);
   expect(sb!.y + sb!.height).toBeLessThan(ib!.y + ib!.height);
+  // The controls: paused time stands still, the seek bar jumps to where you click, Play moves time on.
+  const bar = page.getByRole("slider", { name: "Seek" });
+  const at = async () => Number(await bar.getAttribute("aria-valuenow"));
+  const t0 = await at();
+  await page.waitForTimeout(1200);
+  expect(await at()).toBe(t0);
+  const box = (await bar.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const max = Number(await bar.getAttribute("aria-valuemax"));
+  expect(Math.abs((await at()) - max / 2)).toBeLessThanOrEqual(3);
+  const mid = await at();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect.poll(at, { timeout: 5000 }).toBeGreaterThan(mid);
+  await page.getByRole("button", { name: "Pause" }).click();
   // Chapters jump, and the address follows.
   await page.getByRole("navigation", { name: "Chapters" }).getByRole("button", { name: /Step 5/ }).click();
   await expect(page).toHaveURL(/#step-5$/);
