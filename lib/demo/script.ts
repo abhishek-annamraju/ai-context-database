@@ -120,7 +120,7 @@ export type Beat =
 
 // Text streams in word by word, like narration, and each moment lasts as long as its text takes
 // to stream plus a short beat to read the last words: nothing sits still for long.
-export const WORD_MS = 220;
+export const WORD_MS = 320;
 export const wordCount = (t: string) => t.split(/\s+/).filter(Boolean).length;
 export const streamMs = (t: string) => wordCount(t) * WORD_MS;
 const HOLD = 1000;

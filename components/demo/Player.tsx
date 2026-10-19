@@ -46,7 +46,7 @@ function Stream({ text, at = 0 }: { text: string; at?: number }) {
     // Restart only when the text or its start changes, not when the speed does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, at, reduced, words.length]);
-  return <>{words.map((w, k) => <span key={k} className="transition-opacity duration-200" style={{ opacity: k < n ? 1 : 0 }}>{w}{k < words.length - 1 ? " " : ""}</span>)}</>;
+  return <>{words.map((w, k) => <span key={k} className="transition-opacity duration-[400ms]" style={{ opacity: k < n ? 1 : 0 }}>{w}{k < words.length - 1 ? " " : ""}</span>)}</>;
 }
 
 /** A box that appears when its streamed text starts. */
@@ -77,7 +77,9 @@ export function Player() {
   const beat = all[i];
 
   const go = (n: number) => { setI(Math.max(0, Math.min(all.length - 1, n))); setStarted(true); };
-  const play = () => { if (beat.kind === "end") setI(0); setStarted(true); setPlaying(true); };
+  // Pressing Play restarts the moment on screen, so its text streams in front of you, not behind the overlay.
+  const [run, setRun] = useState(0);
+  const play = () => { if (beat.kind === "end") setI(0); setStarted(true); setPlaying(true); setRun((r) => r + 1); };
   const toggle = () => (playing ? setPlaying(false) : play());
 
   // #step-5 opens that chapter; the address follows the chapter while it plays.
@@ -139,10 +141,10 @@ export function Player() {
         <div className="grid min-h-0 flex-1 place-items-center bg-paper-peri/60 [container-type:size]">
           {/* Screens keep their shape; cards fill the whole frame. */}
           <div className="relative overflow-hidden bg-paper [container-type:inline-size]" style={beat.kind === "scene" ? { width: "min(100cqw, 160cqh)", aspectRatio: "1440 / 900" } : { width: "100%", height: "100%" }}>
-            {beat.kind === "scene" && <SceneView key="scene" beat={i} scene={beat.scene} speed={speed} reduced={reduced} />}
-            {beat.kind === "title" && <TitleCard key={`t${i}`} chapter={beat.chapter} />}
-            {beat.kind === "summary" && <SummaryCard key={`s${i}`} chapter={beat.chapter} />}
-            {beat.kind === "end" && <EndCard onReplay={() => { setI(0); setPlaying(true); }} />}
+            {beat.kind === "scene" && <SceneView key={`scene${run}`} beat={i} scene={beat.scene} speed={speed} reduced={reduced} />}
+            {beat.kind === "title" && <TitleCard key={`t${i}-${run}`} chapter={beat.chapter} />}
+            {beat.kind === "summary" && <SummaryCard key={`s${i}-${run}`} chapter={beat.chapter} />}
+            {beat.kind === "end" && <EndCard key={`e${run}`} onReplay={() => { setI(0); setPlaying(true); }} />}
             {!started && (
               <div className="absolute inset-0 grid place-items-center bg-ink/35">
                 <button onClick={play} className="flex flex-col items-center gap-1.5 rounded-3xl bg-white/95 px-6 py-4 text-ink shadow-lift hover:bg-white sm:px-8 sm:py-6">
