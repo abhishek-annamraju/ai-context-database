@@ -685,6 +685,78 @@ test("the /demo walkthrough is public, fits one screen and plays like a video", 
   await ctx.close();
 });
 
+test("/procurement-demo is public: load the sample, skip to Step 6, both flows side by side with sources, scores and honest gaps", async ({ browser }) => {
+  // Reduced motion shows each moment's final state, so drafts are complete as soon as they start.
+  const ctx = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await ctx.newPage();
+  await page.goto("/procurement-demo");
+  await expect(page).toHaveURL(/\/procurement-demo$/);
+  await expect(page.getByText("Same AI, same request. The only difference is company knowledge.").first()).toBeVisible();
+  // Load the sample company: documents become cards with what was learned from each.
+  await page.getByRole("button", { name: "Load sample company" }).click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  const steps = page.getByRole("navigation", { name: "Steps" });
+  await expect(steps.getByRole("button")).toHaveCount(8);
+  await steps.getByRole("button", { name: /Step 3/ }).click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByRole("button", { name: "Next moment" }).click();
+  await page.getByRole("button", { name: "Next moment" }).click();
+  await expect(page.getByText("Supplier D failed its Aug 2026 audit")).toBeVisible();
+  await page.getByRole("button", { name: /Supplier Scorecards/ }).click();
+  await expect(page.getByRole("dialog", { name: /Source: Supplier Scorecards/ }).locator("mark").first()).toContainText("Supplier D");
+  await page.keyboard.press("Escape");
+
+  // Step 6: the same RFQ request, drafted with and without company knowledge.
+  await page.getByRole("button", { name: /Skip to Step 6/ }).click();
+  await expect(page).toHaveURL(/#step-6$/);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByRole("button", { name: "Next moment" }).click();
+  await page.getByRole("button", { name: "Next moment" }).click();
+  const generic = page.getByRole("region", { name: "Generic AI" });
+  const grounded = page.getByRole("region", { name: "With company context" });
+  await expect(generic.getByText("Payment: 30 days from invoice.")).toBeVisible();
+  for (const tag of ["Used 60-day payment terms", "Excluded Supplier D, failed last audit", "Added sustainability clause", "Suggested 3 suppliers from past RFQ results"]) await expect(grounded.getByText(tag)).toBeVisible();
+  await page.getByRole("button", { name: "Next moment" }).click();
+  await page.getByRole("button", { name: "Next moment" }).click();
+  await expect(generic.getByText("3/10")).toBeVisible();
+  await expect(grounded.getByText("9/10")).toBeVisible();
+  await expect(grounded.getByRole("list", { name: /Company checks/ }).getByRole("listitem")).toHaveCount(10);
+  // A citation opens the passage it came from.
+  await grounded.getByRole("button", { name: /Payment Policy/ }).first().click();
+  await expect(page.getByRole("dialog", { name: /Source: Payment Terms Policy/ }).locator("mark").first()).toContainText("60 days");
+  await page.keyboard.press("Escape");
+
+  // Negotiation prep: targets from price history, and "I don't know" where the documents run out.
+  await page.getByRole("tab", { name: /Negotiation prep/ }).click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByRole("button", { name: "Next moment" }).click();
+  await expect(grounded.getByText(/Target Rs 178\/kg/)).toBeVisible();
+  await expect(grounded.getByText(/I don't know if BOPP resin costs justify any increase/)).toBeVisible();
+  await expect(generic.getByText(/5–10% price reduction/)).toBeVisible();
+
+  // Examples and typed requests draft on the spot; an item with no history gets an honest gap.
+  await page.getByRole("tab", { name: /RFx creation/ }).click();
+  await page.getByRole("button", { name: "Glass jars (no history)" }).click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(grounded.getByText("No past pricing for this item. Add data or set a target manually.")).toBeVisible();
+  await page.getByLabel("Request", { exact: true }).fill("Create an RFQ for 20 tonnes a month of BOPP film for the Nashik plant");
+  await page.getByLabel("Request", { exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(grounded.getByRole("heading", { name: "RFQ: BOPP packaging film, 12-month supply" })).toBeVisible();
+  await expect(grounded.getByText(/Leave out Supplier H/)).toBeVisible();
+
+  // One screen, no sideways scroll, on a laptop or a phone.
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    // A fresh load of the deep link opens Step 6.
+    await page.goto("/procurement-demo#step-6");
+    await page.reload();
+    await expect(page.getByRole("region", { name: "With company context" })).toBeVisible({ timeout: 15_000 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth), `${size.width}×${size.height}`).toBe(true);
+  }
+  await ctx.close();
+});
+
 test("visits are logged, and /admin/visitors lists them only with the key", async ({ browser }) => {
   const key = process.env.E2E_VISITS_KEY ?? "e2e-visits-key";
   const ctx = await browser.newContext();

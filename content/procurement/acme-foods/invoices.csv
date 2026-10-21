@@ -1,0 +1,9 @@
+invoice_no,date,supplier,item,quantity,unit,unit_price_rs,amount_rs,contract_price_rs
+INV-A-2609,2026-09-08,Supplier A,BOPP film 20 micron,6000,kg,179,1074000,179
+INV-B-2607,2026-07-12,Supplier B,BOPP film 20 micron,18000,kg,182,3276000,182
+INV-B-2608,2026-08-11,Supplier B,BOPP film 20 micron,17500,kg,182,3185000,182
+INV-B-2609,2026-09-10,Supplier B,BOPP film 20 micron,18200,kg,186,3385200,182
+INV-C-2608,2026-08-20,Supplier C,Corrugated box 5-ply,45000,box,27.50,1237500,27.50
+INV-C-2609,2026-09-19,Supplier C,Corrugated box 5-ply,46000,box,27.50,1265000,27.50
+INV-E-2608,2026-08-31,Supplier E,Reefer trip Pune to Mumbai DC,340,trip,4950,1683000,4950
+INV-E-2609,2026-09-30,Supplier E,Reefer trip Pune to Mumbai DC,355,trip,4950,1757250,4950

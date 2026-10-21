@@ -23,6 +23,15 @@ AI Context Database captures this meaning and keeps it current, in eight steps:
 
 **`/demo`** is a public walkthrough that plays like a video: real screenshots of every page with a moving cursor, clicks, typing, spotlights and zoom, subtitles on the screen saying where to click and what to fill in, and each page's features and benefits. About four and a half minutes on one screen with no scrolling: chapters, a scrubber, speed, keyboard control (Space, ←, →) and `#step-N` deep links. The screenshots come from a scripted run: `npm run demo:shots` against a running offline build (rerun it after UI changes).
 
+**`/procurement-demo`** shows the context database working for a procurement team, played like `/demo` but on live screens instead of screenshots. The sample company is Acme Foods Pvt Ltd, a fictional mid-size Indian food manufacturer, with 11 synthetic documents in `content/procurement/acme-foods/`: annual procurement plan, procurement and payment-terms policies, three past RFQs with results, two supplier contracts, scorecards for five suppliers (one failed its last audit), 12 months of prices for three items and recent invoices. "Load sample company" starts it; no upload or sign-in is needed.
+- **Steps:** the app's eight steps in procurement terms. Steps 1 (needs), 2 (knowledge model), 3 (documents, each shown with the facts learned from it) and 6 get the most time.
+- **Step 6:** the same request drafted twice, side by side and typed out live: by a generic assistant, and with company knowledge. It covers RFx creation and negotiation prep.
+  - Every line the knowledge changed carries a tag and its sources, and any source opens the exact passage.
+  - Both drafts get a company-fit score from the same ten rule-based checks (for example 3/10 against 9/10).
+  - Where the documents run out, the draft says "I don't know" instead of guessing.
+- **Getting around:** "Skip to Step 6" goes straight to the comparison. The examples, or a request you type, are drafted on the spot.
+- **How it runs:** facts are found with the app's own retrieval engine (`lib/engine/retrieve.ts`), and drafts are put together from those facts by rules (`lib/procurement/`). It runs in the browser, needs no API key and costs nothing to run.
+
 Every step (and the Overview) has a "Why this step?" tutorial. It opens by itself every time you open the step, until you turn tips off (saved to your account), and any time from the ⓘ in the sidebar or next to the step number: a bright card with a badge, a headline, three things the step does, and the context-first approach next to a conventional retrieval-first (RAG) workflow.
 
 Old addresses (`/steps/health`, `/steps/retrieval`, `/steps/answer`, `/steps/learning`, `/steps/memory`) redirect to the matching tab.
@@ -157,12 +166,15 @@ lib/
                         import/export, service (versions, proposals, approval), downstream hooks
   ai/                   Claude (zod + caching + metering) and speech-to-text
   auth/ privacy/ usage/ db/
+  procurement/          /procurement-demo: Acme Foods facts with source spans, retrieval, request parser,
+                        generic vs grounded drafts, company-fit checks, the timeline
   services.ts           what the API routes call (tested directly against Postgres)
 content/
   domains/<industry>/   domain_pack.yaml, model.yaml (starting context database), rules.yaml (traps),
                         docs/ (8 documents + metrics YAML), sources/ (browsable files per system)
   domains/lending|sales/questions.yaml   46 and 40 questions with gold SQL
   eval/questions.yaml   Ridgeline's 56 questions with gold SQL (Postgres)
+  procurement/acme-foods/   the procurement demo's 11 synthetic documents (Markdown and CSV)
 tests/                  vitest      e2e/  playwright
 ```
 
