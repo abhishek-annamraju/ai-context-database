@@ -685,26 +685,47 @@ test("the /demo walkthrough is public, fits one screen and plays like a video", 
   await ctx.close();
 });
 
-test("/procurement-demo is public: load the sample, skip to Step 6, both flows side by side with sources, scores and honest gaps", async ({ browser }) => {
+test("/procurement-demo is public: the app's steps on procurement data, then Step 6 with both flows side by side, sources, scores and honest gaps", async ({ browser }) => {
   // Reduced motion shows each moment's final state, so drafts are complete as soon as they start.
   const ctx = await browser.newContext({ reducedMotion: "reduce" });
   const page = await ctx.newPage();
   await page.goto("/procurement-demo");
   await expect(page).toHaveURL(/\/procurement-demo$/);
   await expect(page.getByText("Same AI, same request. The only difference is company knowledge.").first()).toBeVisible();
-  // Load the sample company: documents become cards with what was learned from each.
-  await page.getByRole("button", { name: "Load sample company" }).click();
+  // Start: the app's eight steps, Steps 3 to 8 under the app's own names.
+  await page.getByRole("button", { name: "Start Demo" }).click();
   await page.getByRole("button", { name: "Pause" }).click();
   const steps = page.getByRole("navigation", { name: "Steps" });
   await expect(steps.getByRole("button")).toHaveCount(8);
+  for (const name of ["Step 3 · Connect sources", "Step 4 · Tag & extract", "Step 5 · Messiness, health & readiness", "Step 6 · Retrieval & answer", "Step 7 · Learning & memory", "Step 8 · Review & launch"]) await expect(steps.getByRole("button", { name: new RegExp(`^${name}`) })).toBeVisible();
+  const next = () => page.getByRole("button", { name: "Next moment" }).click();
+  // Step 3, Sources: open a system and see the passage the rules live in.
   await steps.getByRole("button", { name: /Step 3/ }).click();
   await page.getByRole("button", { name: "Pause" }).click();
-  await page.getByRole("button", { name: "Next moment" }).click();
-  await page.getByRole("button", { name: "Next moment" }).click();
+  await next();
+  await expect(page.getByText("contract-supplier-b-film.md")).toBeVisible();
+  await next();
+  await expect(page.locator("mark").first()).toContainText("BOPP resin index");
+  // Step 4, Tag & extract: ten KPIs, each document with what was learned from it, the graph.
+  await steps.getByRole("button", { name: /Step 4/ }).click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  await next();
+  await next();
+  await expect(page.getByText("Questions covered")).toBeVisible();
+  await page.getByRole("tab", { name: /By document/ }).click();
+  await page.getByRole("button", { name: "Pause" }).click();
   await expect(page.getByText("Supplier D failed its Aug 2026 audit")).toBeVisible();
   await page.getByRole("button", { name: /Supplier Scorecards/ }).click();
   await expect(page.getByRole("dialog", { name: /Source: Supplier Scorecards/ }).locator("mark").first()).toContainText("Supplier D");
   await page.keyboard.press("Escape");
+  // Step 5, Health & readiness: resolve an issue with AI and settle a conflicting value.
+  await steps.getByRole("button", { name: /Step 5/ }).click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  await next();
+  await next();
+  await expect(page.getByText(/AI: use the contract price, Rs 182, and recover Rs 72,800/)).toBeVisible();
+  await next();
+  await expect(page.getByText(/Settled: the newest value wins/)).toBeVisible();
 
   // Step 6: the same RFQ request, drafted with and without company knowledge.
   await page.getByRole("button", { name: /Skip to Step 6/ }).click();

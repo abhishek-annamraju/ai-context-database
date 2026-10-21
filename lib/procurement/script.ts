@@ -1,9 +1,13 @@
 /**
  * The /procurement-demo timeline. The app's eight steps, in procurement terms, played like the
- * /demo walkthrough: one clock, text that streams, a cursor that clicks. Steps 1, 2, 3 and 6 get
- * the most time; Step 6 is the side-by-side, where the same request is drafted with and without
- * company knowledge. Durations follow the content: a draft lasts as long as it takes to type.
+ * /demo walkthrough: one clock, text that streams, a cursor that clicks. Steps 3 to 8 carry the
+ * app's own names and show what those pages do, on Acme Foods' documents; Step 6, Retrieval &
+ * answer, is the side-by-side, where the same RFx or negotiation request is drafted with and
+ * without company knowledge. Durations follow the content: a draft lasts as long as it takes
+ * to type.
  */
+import { STEP_WHY } from "../stepWhy";
+import { STEPS } from "../steps";
 import type { Outcome } from "./draft";
 import type { Flow } from "./request";
 
@@ -11,24 +15,30 @@ export type Action = "click" | "type" | "point" | "spotlight";
 export type SceneId =
   | "needs-industry" | "needs-questions" | "needs-terms"
   | "model-areas" | "model-links"
-  | "docs-load" | "docs-learned" | "docs-prices"
-  | "extract" | "issues"
+  | "src-open" | "src-doc" | "src-table"
+  | "ex-run" | "ex-kpis" | "ex-docs" | "ex-graph"
+  | "hr-score" | "hr-resolve" | "hr-conflict"
   | "rfq-type" | "rfq-draft" | "rfq-diff" | "rfq-score"
   | "neg-type" | "neg-draft" | "neg-diff" | "neg-gap" | "neg-score"
-  | "learn" | "launch";
-/** `cue` names the element the cursor goes to (data-cue). */
-export interface PScene { id: SceneId; cue?: string; action: Action; caption: string; ms: number }
+  | "lm-mark" | "lm-approve" | "lm-reuse"
+  | "launch";
+/** `cue` names the element the cursor goes to (data-cue); `text` is what a "type" scene types. */
+export interface PScene { id: SceneId; cue?: string; action: Action; caption: string; text?: string; ms: number }
 
-export interface PStep { n: number; key: string; title: string; short: string; emoji: string; focus?: boolean; badge?: string; headline?: string }
+/** Each step's title card: a badge, a headline and three chips, as in /demo. */
+export interface PStep { n: number; key: string; title: string; short: string; emoji: string; badge: string; headline: string; does: string[] }
+const app = (n: number) => STEPS[n - 1];
+const why = (n: number) => STEP_WHY[app(n).slug];
 export const P_STEPS: PStep[] = [
-  { n: 1, key: "needs", title: "Procurement needs", short: "Needs", emoji: "🎯", focus: true, badge: "Start with your buyers", headline: "What must every buyer get right?" },
-  { n: 2, key: "model", title: "Procurement knowledge model", short: "Knowledge model", emoji: "🗂️", focus: true, badge: "Structure the knowledge", headline: "A place for every policy, supplier and price." },
-  { n: 3, key: "docs", title: "Company documents", short: "Documents", emoji: "📄", focus: true, badge: "Load company knowledge", headline: "Documents become facts with sources." },
-  { n: 4, key: "extract", title: "Terms & clauses", short: "Terms & clauses", emoji: "🏷️" },
-  { n: 5, key: "issues", title: "Supplier risks & data gaps", short: "Risks & gaps", emoji: "🩺" },
-  { n: 6, key: "draft", title: "RFx & negotiation", short: "RFx & negotiation", emoji: "✍️", focus: true, badge: "The difference", headline: "Generic AI and company context, side by side." },
-  { n: 7, key: "learn", title: "Learn from outcomes", short: "Learn", emoji: "🔁" },
-  { n: 8, key: "launch", title: "Review & roll out", short: "Roll out", emoji: "🚀" },
+  { n: 1, key: "needs", title: "Procurement needs", short: "Needs", emoji: "🎯", badge: "Start with your buyers", headline: "What must every buyer get right?", does: ["🏭 Food manufacturing", "❓ Buyers' questions", "📖 Your terms"] },
+  { n: 2, key: "model", title: "Procurement knowledge model", short: "Knowledge model", emoji: "🗂️", badge: "Structure the knowledge", headline: "A place for every policy, supplier and price.", does: ["📜 Policies & approvals", "🤝 Suppliers & contracts", "📈 Prices & past RFQs"] },
+  // Steps 3 to 8 are called what the app calls them, with the same tutorial badge and headline.
+  { n: 3, key: "sources", title: app(3).title, short: app(3).short, emoji: why(3).emoji, badge: why(3).badge, headline: why(3).headline, does: ["🗄️ Contracts & policies", "🧾 ERP invoices", "📈 Market prices"] },
+  { n: 4, key: "extract", title: app(4).title, short: app(4).short, emoji: why(4).emoji, badge: why(4).badge, headline: why(4).headline, does: ["📥 Reads every source", "✂️ Pulls out the facts", "🏷️ Tags and links them"] },
+  { n: 5, key: "health", title: app(5).title, short: app(5).short, emoji: why(5).emoji, badge: why(5).badge, headline: why(5).headline, does: ["🧹 Data issues", "⚔️ Conflicting values", "📊 One readiness score"] },
+  { n: 6, key: "draft", title: app(6).title, short: app(6).short, emoji: why(6).emoji, badge: "RFx & negotiation", headline: "Same request: generic AI vs company context.", does: ["📝 RFx creation", "🤝 Negotiation prep", "✅ Company-fit score"] },
+  { n: 7, key: "learn", title: app(7).title, short: app(7).short, emoji: why(7).emoji, badge: why(7).badge, headline: why(7).headline, does: ["👎 Buyer feedback", "✍️ Approved corrections", "♻️ Used in every draft"] },
+  { n: 8, key: "launch", title: app(8).title, short: app(8).short, emoji: why(8).emoji, badge: why(8).badge, headline: why(8).headline, does: ["🔎 Knowledge reviewed", "⚠️ Gaps visible", "🚦 Ready to launch"] },
 ];
 export const DRAFT_STEP = 6;
 
@@ -69,7 +79,13 @@ export function plan(lines: string[], first = 300, gap = 180) {
   const at = lines.map((l) => { const a = t; t += streamMs(l) + gap; return a; });
   return { at, ms: t + HOLD };
 }
-export const titleLines = (s: PStep) => [s.badge ?? "", s.headline ?? ""];
+/** A title card: the badge and headline stream in, then the three chips pop in one after another. */
+export const CHIP_MS = 220;
+export function titlePlan(s: PStep) {
+  const { at, ms } = plan([s.badge, s.headline]);
+  const chips = at[1] + streamMs(s.headline) + 120;
+  return { at, chips, ms: ms + s.does.length * CHIP_MS };
+}
 export const END_LINE = "Same AI, same request. The only difference is company knowledge.";
 
 /** Characters a draft types, in order: title, then each section's title and lines. */
@@ -91,16 +107,25 @@ export function scenesOf(step: number, out: Record<Flow, Outcome>): PScene[] {
       sc("needs-terms", "click", "Say what “qualified supplier” means here.", "meaning"),
     ];
     case 2: return [
-      sc("model-areas", "spotlight", "Six areas, filled from your documents.", "areas", 3800),
+      sc("model-areas", "spotlight", "Six areas for everything a buyer needs.", "areas", 3800),
       sc("model-links", "point", "Suppliers, contracts and prices, all connected.", "graph", 4200),
     ];
     case 3: return [
-      sc("docs-load", "click", "Load the sample company: Acme Foods.", "load", 4000),
-      sc("docs-learned", "spotlight", "Each document becomes facts with sources.", "doc-scorecards", 5000),
-      sc("docs-prices", "spotlight", "Twelve months of prices, ready for targets.", "doc-prices", 4200),
+      sc("src-open", "click", "Open any system to look inside.", "sys-contracts", 3800),
+      sc("src-doc", "spotlight", "The rules live in documents like this.", "passage", 3800),
+      sc("src-table", "click", "Prices and invoices arrive as tables.", "sys-market", 3800),
     ];
-    case 4: return [sc("extract", "spotlight", "Every fact keeps its source line.", "kpis", 3800)];
-    case 5: return [sc("issues", "spotlight", "Risks and gaps, flagged before drafting.", "issues", 4200)];
+    case 4: return [
+      sc("ex-run", "click", "Click Extract.", "extract", 3600),
+      sc("ex-kpis", "spotlight", "Ten KPIs show what was found.", "kpis", 3800),
+      sc("ex-docs", "spotlight", "Each document, with what it learned.", "doc-scorecards", 4600),
+      { ...sc("ex-graph", "type", "Explore the knowledge graph.", "graph-search", 4600), text: "Supplier B" },
+    ];
+    case 5: return [
+      sc("hr-score", "spotlight", "One readiness score.", "readiness", 3600),
+      sc("hr-resolve", "click", "Resolve with AI, or choose yourself.", "resolve-ai", 4200),
+      sc("hr-conflict", "click", "Settle conflicting values.", "prefer", 4000),
+    ];
     case 6: return [
       { ...sc("rfq-type", "click", "Ask for an RFQ, like any buyer.", chipCue("rfq", out.rfq.request.text)), ms: typeMs("rfq") },
       { ...sc("rfq-draft", "click", "Same request. Both draft it live.", "draft-rfq"), ms: ACT + DRAFT_DELAY + draftMs(out.rfq) + HOLD },
@@ -112,10 +137,18 @@ export function scenesOf(step: number, out: Record<Flow, Outcome>): PScene[] {
       sc("neg-gap", "spotlight", "Missing data? It says “I don't know”.", "gap", 3800),
       sc("neg-score", "spotlight", fit("neg"), "panes", 4400),
     ];
-    case 7: return [sc("learn", "click", "Approve a buyer's correction. It becomes a rule.", "approve", 4200)];
-    default: return [sc("launch", "click", "All checks green? Roll out to buyers.", "rollout", 3800)];
+    case 7: return [
+      sc("lm-mark", "click", "Mark a wrong line, add a hint.", "thumbs-down", ACT + 400 + HINT.length * HINT_MS + HOLD),
+      sc("lm-approve", "click", "Approve it. It becomes a rule.", "approve", 3800),
+      sc("lm-reuse", "spotlight", "The next draft uses it.", "reuse", 3600),
+    ];
+    default: return [sc("launch", "click", "All green? Mark ready to launch.", "launch-btn", 3800)];
   }
 }
+
+/** Step 7: the buyer's hint on a cold-chain draft, typed this fast. */
+export const HINT = "Cap diesel revisions at 3% a quarter, like the film contract.";
+export const HINT_MS = 40;
 
 export type PBeat =
   | { kind: "title"; step: number; ms: number }
@@ -125,7 +158,7 @@ export type PBeat =
 export function beats(out: Record<Flow, Outcome>): PBeat[] {
   const b: PBeat[] = [];
   for (const s of P_STEPS) {
-    if (s.headline) b.push({ kind: "title", step: s.n, ms: plan(titleLines(s)).ms });
+    b.push({ kind: "title", step: s.n, ms: titlePlan(s).ms });
     for (const scene of scenesOf(s.n, out)) b.push({ kind: "scene", step: s.n, scene, ms: scene.ms });
   }
   b.push({ kind: "end", step: P_STEPS.length, ms: plan([END_LINE]).ms + 1500 });

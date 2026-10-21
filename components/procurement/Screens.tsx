@@ -1,14 +1,14 @@
 "use client";
 /**
  * The /procurement-demo screens for every step but Step 6 (see Workbench). Each is a small,
- * live version of the app's page for that step, in procurement terms, driven by the clock:
- * what's selected, loaded or counted depends on how far into the step's scenes we are.
+ * live version of the app's page for that step, on Acme Foods' procurement knowledge, driven by
+ * the clock: what's selected, opened or counted depends on how far into the step's scenes we are.
  */
-import { AREAS, CATEGORIES, DOCS, SCORECARDS, docOf, type Area, type DocId } from "@/lib/procurement/acme";
+import { AREAS, CATEGORIES, DOCS, SCORECARDS, SYSTEMS, docOf, type Area, type DocId } from "@/lib/procurement/acme";
 import type { Outcome } from "@/lib/procurement/draft";
 import type { KB } from "@/lib/procurement/kb";
 import type { Flow } from "@/lib/procurement/request";
-import { ACT, P_STEPS, type SceneId } from "@/lib/procurement/script";
+import { ACT, HINT, HINT_MS, P_STEPS, type SceneId } from "@/lib/procurement/script";
 import { color } from "@/lib/theme";
 import { Stream, cx, progress, reveal, useSceneTime } from "./clock";
 
@@ -165,9 +165,94 @@ export function ModelScreen({ scene, kb }: { scene: SceneId; kb: KB }) {
   );
 }
 
-// ------------------------------------------------------------------ Step 3: company documents
-const S3: SceneId[] = ["docs-load", "docs-learned", "docs-prices"];
+// ------------------------------------------------------------------ Step 3: connect sources & see what's inside
+const S3: SceneId[] = ["src-open", "src-doc", "src-table"];
+const kbSize = (t: string) => `${(new Blob([t]).size / 1024).toFixed(1)} KB`;
+
+/** A document with some of its passages marked. */
+function Marked({ text, spans, cue }: { text: string; spans: { start: number; end: number }[]; cue?: string }) {
+  const parts: React.ReactNode[] = [];
+  let at = 0;
+  spans.forEach((sp, k) => {
+    parts.push(text.slice(at, sp.start));
+    parts.push(<mark key={k} data-cue={k === 0 ? cue : undefined} className="rounded bg-tint-amber-soft px-0.5 text-ink ring-1 ring-tint-amber-line">{text.slice(sp.start, sp.end)}</mark>);
+    at = sp.end;
+  });
+  parts.push(text.slice(at));
+  return <>{parts}</>;
+}
+
+export function SourcesScreen({ scene, kb, onSource }: { scene: SceneId; kb: KB; onSource: OnCite }) {
+  const at = useSceneTime(S3, scene);
+  const a = at("src-open"), b = at("src-doc"), c = at("src-table");
+  // What's open: nothing, then the contract repository, then the market price feed.
+  const open = c >= ACT ? "market" : a >= ACT ? "contracts" : null;
+  const sys = SYSTEMS.find((x) => x.id === open);
+  const marked = b >= 300 ? [kb.byId.get("cb.adjust")!.span] : [];
+  const rows = kb.texts.prices.trim().split("\n");
+  return (
+    <div className="flex flex-col gap-3">
+      <Head n={3} sub="Where Acme Foods' procurement knowledge lives: six systems, each with its own connector." />
+      <div className="grid gap-3 lg:grid-cols-[1fr_1.2fr]">
+        <div className="grid grid-cols-2 content-start gap-2">
+          {SYSTEMS.map((x) => (
+            <button key={x.id} type="button" data-cue={`sys-${x.id}`} onClick={() => onSource(x.docs[0], kb.facts.filter((f) => f.doc === x.docs[0] && f.key).map((f) => f.id))}
+              className={cx("flex min-w-0 flex-col gap-1 rounded-2xl border bg-white p-2.5 text-left shadow-card transition-colors lg:p-3", open === x.id ? "border-brand ring-2 ring-brand/20" : "border-paper-line hover:border-brand/40")}>
+              <span className="flex items-center gap-2"><span aria-hidden className="text-xl lg:text-2xl">{x.icon}</span><span className="min-w-0 text-[13px] font-semibold leading-tight text-ink lg:text-sm">{x.name}</span></span>
+              <span className="flex flex-wrap gap-1 text-[10px] font-semibold">
+                <span className="rounded-full bg-paper-peri px-1.5 py-px text-ink-soft">{x.kind} · {x.connector}</span>
+                <span className={cx("rounded-full px-1.5 py-px", x.status === "Streaming" ? "bg-tint-cyan-soft text-tint-cyan-ink" : "bg-ok-soft text-ok")}>● {x.status}</span>
+              </span>
+              <span className="text-[11px] text-ink-soft">{x.docs.length} {x.docs.length > 1 ? "items" : "item"} · {x.sync}</span>
+            </button>
+          ))}
+        </div>
+        <section data-cue="viewer" className="flex min-h-[260px] min-w-0 flex-col overflow-hidden rounded-2xl border border-paper-line bg-white">
+          {!sys ? (
+            <p className="m-auto p-6 text-center text-sm text-ink-soft">Open a system to see what&rsquo;s inside.</p>
+          ) : (
+            <>
+              <header className="flex items-center gap-2 border-b border-paper-line bg-paper px-3 py-2 animate-demo-fade">
+                <span aria-hidden className="text-lg">{sys.icon}</span>
+                <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{sys.name}</h3>
+                <span className="text-[11px] text-ink-soft">{sys.kind} · {sys.connector}</span>
+              </header>
+              <ul className="border-b border-paper-line text-xs">
+                {sys.docs.map((id, k) => (
+                  <li key={id} className={cx("flex items-center gap-2 px-3 py-1.5", k === 0 ? "bg-brand-soft/60 font-semibold text-ink" : "text-ink-soft")} style={reveal(open === "market" ? c : a, ACT + 150 * k)}>
+                    <span aria-hidden>{docOf(id).icon}</span><span className="min-w-0 flex-1 truncate font-mono text-[11px]">{docOf(id).file}</span><span>{kbSize(kb.texts[id])}</span>
+                  </li>
+                ))}
+              </ul>
+              {sys.id === "market" ? (
+                <div className="min-h-0 flex-1 overflow-auto p-2" style={reveal(c, ACT + 300)}>
+                  <table className="w-full text-left text-[11px] lg:text-xs">
+                    <thead><tr className="text-ink-soft">{rows[0].split(",").slice(0, 4).map((h) => <th key={h} className="px-2 py-1 font-semibold">{h}</th>)}</tr></thead>
+                    <tbody>
+                      {rows.slice(1, 9).map((r) => <tr key={r} className="border-t border-paper-line text-ink">{r.split(",").slice(0, 4).map((v, k) => <td key={k} className="px-2 py-1 tabular-nums">{v}</td>)}</tr>)}
+                      <tr className="border-t border-paper-line text-ink-soft"><td colSpan={4} className="px-2 py-1">… {rows.length - 9} more rows · 3 items × 12 months</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap p-3 font-sans text-[11.5px] leading-relaxed text-ink lg:max-h-[340px] lg:text-xs" style={reveal(a, ACT + 300)}>
+                  <Marked text={kb.texts[sys.docs[0]]} spans={marked} cue="passage" />
+                </pre>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Step 4: tag & extract information
+const S4: SceneId[] = ["ex-run", "ex-kpis", "ex-docs", "ex-graph"];
 const CARD_ORDER: DocId[] = ["plan", "policy", "payment", "rfq1", "rfq2", "rfq3", "contractB", "contractC", "scorecards", "invoices", "prices"];
+const VIEWS: [SceneId, string][] = [["ex-kpis", "📊 KPIs"], ["ex-docs", "📄 By document"], ["ex-graph", "🕸️ Knowledge graph"]];
+/** Which facts answer each of the buyers' questions from Step 1. */
+const COVERS = [["pol.qualified", "sc.D"], ["pay.std", "pay.msme"], ["ph.film", "ph.boxes"], ["pol.coc", "pol.index"], ["pol.approval"]];
 
 function Spark({ id, pts, p, stroke }: { id: string; pts: number[]; p: number; stroke: string }) {
   const lo = Math.min(...pts), hi = Math.max(...pts);
@@ -182,176 +267,299 @@ function Spark({ id, pts, p, stroke }: { id: string; pts: number[]; p: number; s
   );
 }
 
-export function DocsScreen({ scene, kb, onSource }: { scene: SceneId; kb: KB; onSource: OnCite }) {
-  const at = useSceneTime(S3, scene);
-  const a = at("docs-load"), b = at("docs-learned"), c = at("docs-prices");
-  const loaded = a >= ACT;
+export function ExtractScreen({ scene, kb, onSource, onScene }: { scene: SceneId; kb: KB; onSource: OnCite; onScene: (s: SceneId) => void }) {
+  const at = useSceneTime(S4, scene);
+  const r = at("ex-run");
+  const read = r === Infinity ? DOCS.length : Math.max(0, Math.min(DOCS.length, Math.floor((r - ACT) / 160)));
+  const done = read === DOCS.length;
+  const view = scene === "ex-run" ? null : scene;
   return (
     <div className="flex flex-col gap-3">
-      <Head n={3} sub="Acme Foods Pvt Ltd: a fictional food manufacturer. Every document is synthetic.">
-        <button type="button" data-cue="load" className={cx("inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-sm font-semibold shadow-sm transition-colors", loaded ? "bg-ok-soft text-ok" : "bg-brand text-white")}>
-          {loaded ? `✓ ${DOCS.length} documents loaded` : "Load sample company"}
+      <Head n={4} sub="Reads every source, pulls out the facts that matter for buying, tags them and links them.">
+        <button type="button" data-cue="extract" className={cx("inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-sm font-semibold shadow-sm transition-colors", done ? "bg-ok-soft text-ok" : "bg-brand text-white")}>
+          {done ? `✓ ${kb.facts.length} facts from ${DOCS.length} sources` : r >= ACT ? `Extracting… ${read}/${DOCS.length}` : "✨ Extract"}
         </button>
       </Head>
-      {!loaded ? (
-        <p className="grid min-h-[260px] place-items-center rounded-2xl border-2 border-dashed border-paper-line text-sm text-ink-soft">No documents yet. Load the sample company to start.</p>
+      {view ? (
+        <>
+          <div role="tablist" aria-label="Extraction views" className="inline-flex w-fit rounded-xl bg-paper-peri p-1">
+            {VIEWS.map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={view === id} onClick={() => onScene(id)} className={cx("min-h-[32px] rounded-lg px-3 text-xs font-semibold lg:text-sm", view === id ? "bg-white text-brand-deep shadow-sm" : "text-ink-soft hover:text-ink")}>{label}</button>
+            ))}
+          </div>
+          {view === "ex-kpis" && <Kpis kb={kb} now={at("ex-kpis")} />}
+          {view === "ex-docs" && <DocCards kb={kb} now={at("ex-docs")} onSource={onSource} />}
+          {view === "ex-graph" && <FactGraph kb={kb} now={at("ex-graph")} />}
+        </>
       ) : (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {CARD_ORDER.map((id, k) => {
-            const d = docOf(id);
-            const key = kb.facts.filter((f) => f.doc === id && f.key);
-            const prices = id === "prices";
-            return (
-              <button key={id} type="button" data-cue={`doc-${id}`} onClick={() => onSource(id, key.map((f) => f.id))} style={reveal(a, ACT + 110 * k)}
-                className={cx("flex min-w-0 flex-col rounded-2xl border border-paper-line bg-white p-2.5 text-left shadow-card transition-colors hover:border-brand/40", prices && "sm:col-span-2")}>
-                <span className="flex w-full items-start gap-2">
-                  <span aria-hidden className="text-lg leading-none">{d.icon}</span>
-                  <span className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-ink">{d.title}</span>
-                  <span className="shrink-0 rounded-full bg-paper-peri px-1.5 py-px text-[10px] font-semibold text-ink-soft">{d.kind}</span>
-                </span>
-                {prices ? (
-                  <span className="mt-1.5 grid w-full grid-cols-3 gap-2">
-                    {(["film", "boxes", "cold"] as const).map((cat, j) => {
-                      const s = kb.series[cat]!;
-                      return (
-                        <span key={cat} className="min-w-0">
-                          <Spark id={cat} pts={s.points.map((x) => x.price)} p={progress(c, ACT + 200 * j, 1200)} stroke={[color.brand.DEFAULT, color.tint.amber.solid, color.tint.cyan.solid][j]} />
-                          <span className="block truncate text-[11px] text-ink" style={reveal(b, ACT + 250 * j)}><b>{["Film", "Boxes", "Cold chain"][j]}</b> Rs {s.points[0].price} → {s.points.at(-1)!.price}</span>
-                        </span>
-                      );
-                    })}
-                  </span>
-                ) : (
-                  <span className="mt-1.5 flex w-full flex-col gap-0.5">
-                    {key.slice(0, 2).map((f, j) => (
-                      <span key={f.id} className="flex items-start gap-1 text-[11.5px] leading-snug text-ink xl:text-xs">
-                        <span aria-hidden className="text-ok" style={{ opacity: b >= ACT + 120 * k + 300 * j ? 1 : 0 }}>•</span>
-                        <span><Stream text={f.label} now={b} at={ACT + 120 * k + 300 * j} /></span>
-                      </span>
-                    ))}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <ul className="grid gap-1.5 rounded-2xl border border-paper-line bg-white p-3 sm:grid-cols-2 lg:grid-cols-3">
+          {DOCS.map((d, k) => (
+            <li key={d.id} className={cx("flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors lg:text-sm", k < read ? "bg-ok-soft/60 text-ink" : "text-ink-soft")}>
+              <span aria-hidden className="w-4 text-center font-bold text-ok">{k < read ? "✓" : "·"}</span><span aria-hidden>{d.icon}</span><span className="min-w-0 truncate">{d.title}</span>
+              {k < read && <span className="ml-auto shrink-0 text-[11px] text-ink-soft">{kb.facts.filter((f) => f.doc === d.id).length} facts</span>}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
 }
 
-// ------------------------------------------------------------------ Step 4: terms & clauses
-export function ExtractScreen({ kb, now }: { kb: KB; now: number }) {
+/** Ten KPIs for what extraction found, as on the app's Step 4. */
+function Kpis({ kb, now }: { kb: KB; now: number }) {
   const suppliers = new Set(kb.facts.flatMap((f) => [...f.quote.matchAll(/Supplier ([A-K])\b/g)].map((m) => m[1])));
-  const kpis = [
-    ["Facts learned", kb.facts.length, "🧠"],
-    ["Policy rules", kb.facts.filter((f) => f.area === "policy").length, "📜"],
-    ["Contract clauses", kb.facts.filter((f) => f.area === "contract").length, "✍️"],
-    ["Suppliers known", suppliers.size, "🤝"],
-    ["Price points", Object.values(kb.series).reduce((n, s) => n + (s?.points.length ?? 0), 0), "📈"],
-    ["Invoices read", kb.invoices.length, "🧾"],
-  ] as const;
-  const ex = kb.byId.get("pay.msme")!;
-  const lineNo = kb.texts[ex.doc].slice(0, ex.span.start).split("\n").length;
-  return (
-    <div className="flex flex-col gap-3">
-      <Head n={4} sub="Policies, clauses, prices and supplier facts, each tagged and tied to where it came from." />
-      <div data-cue="kpis" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        {kpis.map(([label, n, icon], k) => (
-          <div key={label} className="rounded-2xl border border-paper-line bg-white px-3 py-2.5 shadow-card" style={reveal(now, 150 * k)}>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-ink-soft lg:text-xs"><span aria-hidden>{icon}</span> {label}</p>
-            <p className="font-serif text-3xl font-semibold tabular-nums text-ink lg:text-5xl">{Math.round(n * progress(now, 200 + 150 * k, 900))}</p>
-          </div>
-        ))}
-      </div>
-      <div className="grid items-center gap-2 rounded-2xl border border-paper-line bg-white p-3 md:grid-cols-[1fr_auto_1.6fr]" style={reveal(now, 1300)}>
-        <p className="rounded-xl bg-tint-teal-soft px-3 py-2 text-sm font-semibold text-tint-teal-ink lg:py-3 lg:text-lg">🏷️ Fact: {ex.label}</p>
-        <span aria-hidden className="text-center text-xl text-ink-soft">→</span>
-        <blockquote className="rounded-xl border border-paper-line bg-paper px-3 py-2 text-xs text-ink lg:py-3 lg:text-sm">
-          <span className="mb-0.5 block text-[10px] font-bold uppercase tracking-wider text-brand-deep">📎 {docOf(ex.doc).title} · line {lineNo}</span>
-          <mark className="rounded bg-tint-amber-soft px-0.5 text-ink">{ex.quote}</mark>
-        </blockquote>
-      </div>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ Step 5: risks & gaps
-export function IssuesScreen({ kb, now, onCite }: { kb: KB; now: number; onCite: OnCite }) {
-  const issues: { sev: "high" | "medium" | "gap"; text: string; cites: string[] }[] = [];
-  for (const s of Object.values(SCORECARDS)) if (!s.passed) issues.push({ sev: "high", text: `Supplier ${s.id} failed its ${s.auditWhen} audit: kept out of RFQs.`, cites: [s.fact, "pol.failed"] });
-  for (const i of kb.invoices) if (i.price > i.contractPrice) issues.push({ sev: "medium", text: `Invoice ${i.no} billed Rs ${i.price}/${i.unit}; the contract says Rs ${i.contractPrice}.`, cites: [i.fact, "cb.price"] });
-  for (const s of Object.values(SCORECARDS)) if (s.otifMonths) issues.push({ sev: "medium", text: `Supplier ${s.id}'s OTIF has been under 90% for ${s.otifMonths.values.length} months (SLA 95%).`, cites: [s.otifMonths.fact, "cb.sla"] });
-  const unscored = [...new Set(Object.values(CATEGORIES).flatMap((c) => c.rfq.bids.filter((b) => !b.disqualified && !SCORECARDS[b.sup]).map((b) => b.sup)))];
-  issues.push({ sev: "gap", text: `Suppliers ${unscored.join(", ")} bid before but have no scorecards.`, cites: [] });
-  issues.push({ sev: "gap", text: "No resin, kraft paper or diesel index: price-increase claims can't be checked.", cites: ["cb.adjust", "cc.adjust"] });
-  const planned = 5;
-  const current = [...new Set(Object.values(CATEGORIES).flatMap((c) => [c.rfq.award.sup, ...(c.rfq.award.share ? c.rfq.bids.filter((b) => b.note).map((b) => b.sup) : [])]))];
-  const contracts = Object.values(CATEGORIES).flatMap((c) => c.contracts.map((x) => x.sup));
-  const known = new Set([...Object.keys(SCORECARDS), ...unscored]);
-  const coverage: [string, number, string][] = [
-    ["Policies & approvals", 1, "payment, approvals, quotes, sustainability"],
-    ["Supplier scorecards", Object.keys(SCORECARDS).length / known.size, `${Object.keys(SCORECARDS).length} of ${known.size} suppliers`],
-    ["Contracts on file", contracts.length / current.length, `${contracts.length} of ${current.length} current suppliers`],
-    ["Price history", Object.keys(kb.series).length / planned, `${Object.keys(kb.series).length} of ${planned} planned categories`],
-    ["Cost indices", 0, "none yet"],
+  const rows = Object.values(kb.series).reduce((n, s) => n + (s?.points.length ?? 0), 0) + kb.invoices.length;
+  const lean = 1 - kb.facts.reduce((n, f) => n + f.label.length, 0) / kb.facts.reduce((n, f) => n + f.quote.length, 0);
+  const mismatched = kb.invoices.filter((i) => i.price > i.contractPrice).length;
+  const covered = COVERS.filter((ids) => ids.every((id) => kb.byId.has(id))).length;
+  const kpis: [string, number, string, string][] = [
+    ["Sources read", DOCS.length, "", "📥"],
+    ["Table rows", rows, "2 tables", "🧮"],
+    ["Facts", kb.facts.length, "tagged", "🏷️"],
+    ["Entities", suppliers.size + 3, `${suppliers.size} suppliers, 3 categories`, "🤝"],
+    ["Relationships", kb.memory.links.length, "links", "🔗"],
+    ["Traceability", Math.round((100 * kb.facts.filter((f) => f.span.start >= 0).length) / kb.facts.length), "% to a source line", "📎"],
+    ["Validation", kb.invoices.length, `invoices checked, ${mismatched} flagged`, "✅"],
+    ["Rules & clauses", kb.facts.filter((f) => f.area === "policy" || f.area === "contract").length, "policy and contract", "📜"],
+    ["Lean text", Math.round(lean * 100), "% fewer words", "✂️"],
+    ["Questions covered", covered, `of ${COVERS.length} buyer questions`, "🎯"],
   ];
-  const SEV = { high: ["🔴", "Risk", "border-bad/30 bg-bad-soft"], medium: ["🟠", "Check", "border-tint-amber-line bg-tint-amber-soft"], gap: ["🟡", "Gap", "border-paper-line bg-paper"] } as const;
+  return (
+    <div data-cue="kpis" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      {kpis.map(([label, n, note, icon], k) => (
+        <div key={label} className="rounded-2xl border border-paper-line bg-white px-3 py-2.5 shadow-card" style={reveal(now, 100 * k)}>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-ink-soft lg:text-xs"><span aria-hidden>{icon}</span> {label}</p>
+          <p className="font-serif text-3xl font-semibold tabular-nums text-ink lg:text-4xl">{Math.round(n * progress(now, 150 + 100 * k, 800))}</p>
+          {note && <p className="text-[11px] text-ink-soft">{note}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Each document, with the key facts learned from it. */
+function DocCards({ kb, now, onSource }: { kb: KB; now: number; onSource: OnCite }) {
+  return (
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      {CARD_ORDER.map((id, k) => {
+        const d = docOf(id);
+        const key = kb.facts.filter((f) => f.doc === id && f.key);
+        const prices = id === "prices";
+        return (
+          <button key={id} type="button" data-cue={`doc-${id}`} onClick={() => onSource(id, key.map((f) => f.id))} style={reveal(now, 80 * k)}
+            className={cx("flex min-w-0 flex-col rounded-2xl border border-paper-line bg-white p-2.5 text-left shadow-card transition-colors hover:border-brand/40", prices && "sm:col-span-2")}>
+            <span className="flex w-full items-start gap-2">
+              <span aria-hidden className="text-lg leading-none">{d.icon}</span>
+              <span className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-ink">{d.title}</span>
+              <span className="shrink-0 rounded-full bg-paper-peri px-1.5 py-px text-[10px] font-semibold text-ink-soft">{d.kind}</span>
+            </span>
+            {prices ? (
+              <span className="mt-1.5 grid w-full grid-cols-3 gap-2">
+                {(["film", "boxes", "cold"] as const).map((cat, j) => {
+                  const s = kb.series[cat]!;
+                  return (
+                    <span key={cat} className="min-w-0">
+                      <Spark id={cat} pts={s.points.map((x) => x.price)} p={progress(now, 600 + 200 * j, 1200)} stroke={[color.brand.DEFAULT, color.tint.amber.solid, color.tint.cyan.solid][j]} />
+                      <span className="block truncate text-[11px] text-ink"><b>{["Film", "Boxes", "Cold chain"][j]}</b> Rs {s.points[0].price} → {s.points.at(-1)!.price}</span>
+                    </span>
+                  );
+                })}
+              </span>
+            ) : (
+              <span className="mt-1.5 flex w-full flex-col gap-0.5">
+                {key.slice(0, 2).map((f, j) => (
+                  <span key={f.id} className="flex items-start gap-1 text-[11.5px] leading-snug text-ink xl:text-xs">
+                    <span aria-hidden className="text-ok" style={{ opacity: now >= 300 + 100 * k + 300 * j ? 1 : 0 }}>•</span>
+                    <span><Stream text={f.label} now={now} at={300 + 100 * k + 300 * j} /></span>
+                  </span>
+                ))}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The knowledge graph around one supplier: what it was found to be linked to, and where each fact came from. */
+const GRAPH_SEARCH = "Supplier B";
+const B_FACTS = ["cb.price", "cb.adjust", "cb.penalty", "sc.B.otif", "rfq1.award", "rfq1.notes", "inv.INV-B-2609", "sc.B"];
+function FactGraph({ kb, now }: { kb: KB; now: number }) {
+  const typed = now === Infinity ? GRAPH_SEARCH.length : Math.max(0, Math.min(GRAPH_SEARCH.length, Math.floor((now - ACT) / 55)));
+  const shown = typed === GRAPH_SEARCH.length;
+  const start = ACT + GRAPH_SEARCH.length * 55 + 200;
+  const facts = B_FACTS.map((id) => kb.byId.get(id)!).filter(Boolean);
+  const cx0 = 270, cy0 = 150;
+  return (
+    <div className="flex flex-col gap-2">
+      <div data-cue="graph-search" className="flex h-10 max-w-md items-center gap-2 rounded-xl border border-paper-line bg-white px-3 text-sm text-ink shadow-sm">
+        <span aria-hidden>🔎</span><span>{GRAPH_SEARCH.slice(0, typed)}</span>{!shown && <span aria-hidden className="h-[1.1em] w-[2px] bg-ink animate-demo-caret" />}
+      </div>
+      <figure className="rounded-2xl border border-paper-line bg-white p-2">
+        <svg viewBox="-40 0 620 300" className="h-auto max-h-[420px] w-full" role="img" aria-label={`Knowledge graph around ${GRAPH_SEARCH}: ${facts.map((f) => f.label).join("; ")}`}>
+          {facts.map((f, k) => {
+            const ang = -Math.PI / 2 + (k / facts.length) * Math.PI * 2;
+            const x = cx0 + Math.cos(ang) * 205, y = cy0 + Math.sin(ang) * 112;
+            const t = TINT[AREAS.find((a) => a.id === f.area)!.tint];
+            const label = f.label.length > 34 ? `${f.label.slice(0, 33)}…` : f.label;
+            const w = label.length * 5.7 + 18;
+            const p = progress(now, start + 150 * k, 400);
+            return (
+              <g key={f.id} style={{ opacity: shown ? 0.15 + 0.85 * p : 0 }}>
+                <line x1={cx0} y1={cy0} x2={x} y2={y} stroke={t.solid} strokeWidth={1.6} />
+                <text x={(cx0 + x) / 2} y={(cy0 + y) / 2 - 3} textAnchor="middle" fontSize={9} fill={color.ink.soft}>{docOf(f.doc).short}</text>
+                <rect x={x - w / 2} y={y - 12} width={w} height={24} rx={12} fill={t.soft} stroke={t.line} />
+                <text x={x} y={y + 4} textAnchor="middle" fontSize={10.5} fontWeight={600} fill={t.ink}>{label}</text>
+              </g>
+            );
+          })}
+          <g style={{ opacity: shown ? 1 : 0.2 }}>
+            <circle cx={cx0} cy={cy0} r={36} fill={color.brand.DEFAULT} />
+            <text x={cx0} y={cy0 - 3} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">Supplier</text>
+            <text x={cx0} y={cy0 + 13} textAnchor="middle" fontSize={14} fontWeight={700} fill="#fff">B</text>
+          </g>
+        </svg>
+      </figure>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Step 5: messiness, health & readiness
+const S5: SceneId[] = ["hr-score", "hr-resolve", "hr-conflict"];
+
+export function HealthScreen({ scene, kb, onCite }: { scene: SceneId; kb: KB; onCite: OnCite }) {
+  const at = useSceneTime(S5, scene);
+  const a = at("hr-score"), b = at("hr-resolve"), c = at("hr-conflict");
+  const fixed = b >= ACT, settled = c >= ACT;
+  const over = kb.invoices.filter((i) => i.price > i.contractPrice);
+  const owed = over.reduce((n, i) => n + (i.price - i.contractPrice) * i.qty, 0);
+  const unscored = [...new Set(Object.values(CATEGORIES).flatMap((x) => x.rfq.bids.filter((bid) => !bid.disqualified && !SCORECARDS[bid.sup]).map((bid) => bid.sup)))];
+  const failed = Object.values(SCORECARDS).filter((x) => !x.passed);
+  const issues: { id: string; sev: "high" | "medium" | "gap"; text: string; cites: string[]; done: string | null }[] = [
+    ...failed.map((x) => ({ id: `audit-${x.id}`, sev: "high" as const, text: `Supplier ${x.id} failed its ${x.auditWhen} audit, yet bid in a past RFQ.`, cites: [x.fact, "pol.failed"], done: "Kept out of RFQs by policy" })),
+    ...over.map((i) => ({ id: "invoice", sev: "medium" as const, text: `${i.no} billed Rs ${i.price}/${i.unit}; the contract says Rs ${i.contractPrice}.`, cites: [i.fact, "cb.price"], done: fixed ? `AI: use the contract price, Rs ${i.contractPrice}, and recover Rs ${owed.toLocaleString("en-US")}` : null })),
+    { id: "scorecards", sev: "gap", text: `Suppliers ${unscored.join(", ")} bid before but have no scorecards.`, cites: [], done: null },
+    { id: "index", sev: "gap", text: "No resin, kraft paper or diesel index: price claims can't be checked.", cites: ["cb.adjust", "cc.adjust"], done: null },
+  ];
+  // Readiness from six parts, weighted as in the app's Step 5.
+  const resolved = issues.filter((x) => x.done).length;
+  const parts: [string, number, number][] = [
+    ["Buyers' questions covered", 30, COVERS.filter((ids) => ids.every((id) => kb.byId.has(id))).length / COVERS.length],
+    ["Data issues resolved", 25, resolved / issues.length],
+    ["Conflicting values settled", 15, settled ? 1 : 0],
+    ["Tables explained", 10, 1],
+    ["Facts traced to a source", 10, kb.facts.filter((f) => f.span.start >= 0).length / kb.facts.length],
+    ["Approved version", 10, 0],
+  ];
+  const score = Math.round(parts.reduce((n, [, w, v]) => n + w * v, 0));
+  const shown = Math.round(score * progress(a, 200, 900));
+  const SEV = { high: ["🔴", "Risk"], medium: ["🟠", "Check"], gap: ["🟡", "Gap"] } as const;
+  const amend = kb.byId.get("cc.amend")!, signed = kb.byId.get("cc.price")!;
   return (
     <div className="flex flex-col gap-3">
-      <Head n={5} sub="What could mislead a draft: risky suppliers, billing problems, and what the documents don't say." />
-      <div className="grid gap-3 lg:grid-cols-[1fr_1.5fr]">
-        <section className="rounded-2xl border border-paper-line bg-white p-3">
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-soft">Coverage</h3>
-          {coverage.map(([label, v, note], k) => (
-            <div key={label} className="mb-2" style={reveal(now, 120 * k)}>
-              <div className="flex justify-between gap-2 text-xs lg:text-sm"><span className="font-semibold text-ink">{label}</span><span className="text-ink-soft">{note}</span></div>
-              <span className="mt-1 block h-2 overflow-hidden rounded-full bg-paper-line"><span className={cx("block h-full rounded-full", v >= 0.99 ? "bg-ok" : v > 0 ? "bg-tint-amber-solid" : "bg-bad")} style={{ width: `${Math.max(3, v * 100 * progress(now, 200 + 120 * k, 700))}%` }} /></span>
-            </div>
-          ))}
+      <Head n={5} sub="Finds what could mislead a draft, lets you resolve it, and shows how ready the knowledge is." />
+      <div className="grid gap-3 lg:grid-cols-[0.85fr_1.4fr]">
+        <section data-cue="readiness" className="rounded-2xl border border-paper-line bg-white p-3 lg:p-4">
+          <div className="flex items-center gap-3">
+            <svg viewBox="0 0 80 80" className="h-20 w-20 shrink-0 lg:h-24 lg:w-24" role="img" aria-label={`Readiness ${score} out of 100`}>
+              <circle cx={40} cy={40} r={32} fill="none" stroke={color.paper.line} strokeWidth={8} />
+              <circle cx={40} cy={40} r={32} fill="none" stroke={color.brand.DEFAULT} strokeWidth={8} strokeLinecap="round" pathLength={100} strokeDasharray={`${shown} 100`} transform="rotate(-90 40 40)" style={{ transition: "stroke-dasharray 400ms" }} />
+              <text x={40} y={46} textAnchor="middle" fontSize={20} fontWeight={700} fill={color.ink.DEFAULT}>{shown}</text>
+            </svg>
+            <div><p className="text-xs font-bold uppercase tracking-wider text-ink-soft">Readiness</p><p className="text-sm text-ink lg:text-base">Ready to draft, with gaps shown.</p></div>
+          </div>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {parts.map(([label, w, v]) => (
+              <li key={label} className="text-xs lg:text-sm">
+                <span className="flex justify-between gap-2"><span className="text-ink">{label}</span><span className="tabular-nums text-ink-soft">{Math.round(w * v)}/{w}</span></span>
+                <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-paper-line"><span className={cx("block h-full rounded-full transition-[width] duration-500", v >= 0.99 ? "bg-ok" : v > 0 ? "bg-tint-amber-solid" : "bg-bad")} style={{ width: `${Math.max(3, v * 100)}%` }} /></span>
+              </li>
+            ))}
+          </ul>
         </section>
-        <ul data-cue="issues" className="flex flex-col gap-1.5 lg:gap-2">
-          {issues.map((x, k) => (
-            <li key={x.text} className={cx("flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-2.5 py-1.5 text-xs text-ink lg:py-2.5 lg:text-sm", SEV[x.sev][2])} style={reveal(now, 400 + 220 * k)}>
-              <span aria-hidden>{SEV[x.sev][0]}</span><span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">{SEV[x.sev][1]}</span>
-              <span className="min-w-0 flex-1">{x.text}</span>
-              {DOCS.filter((d) => x.cites.some((c) => kb.byId.get(c)?.doc === d.id)).map((d) => <Chip key={d.id} doc={d.id} facts={x.cites.filter((c) => kb.byId.get(c)?.doc === d.id)} onCite={onCite} />)}
-            </li>
-          ))}
-        </ul>
+        <div className="flex min-w-0 flex-col gap-2">
+          <ul data-cue="issues" className="flex flex-col gap-1.5">
+            {issues.map((x) => (
+              <li key={x.id} className={cx("rounded-xl border px-2.5 py-1.5 text-xs text-ink lg:py-2 lg:text-sm", x.done ? "border-ok/30 bg-ok-soft/50" : x.sev === "gap" ? "border-paper-line bg-paper" : "border-tint-amber-line bg-tint-amber-soft")}>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span aria-hidden>{x.done ? "✅" : SEV[x.sev][0]}</span><span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">{x.done ? "Resolved" : x.sev === "gap" ? "Needs data" : SEV[x.sev][1]}</span>
+                  <span className="min-w-0 flex-1">{x.text}</span>
+                  {DOCS.filter((d) => x.cites.some((id) => kb.byId.get(id)?.doc === d.id)).map((d) => <Chip key={d.id} doc={d.id} facts={x.cites.filter((id) => kb.byId.get(id)?.doc === d.id)} onCite={onCite} />)}
+                </span>
+                {x.done && <span className="mt-0.5 block text-[11px] font-semibold text-ok lg:text-xs">✓ {x.done}</span>}
+                {x.id === "invoice" && !x.done && (
+                  <span className="mt-1.5 flex flex-wrap gap-1.5">
+                    <button type="button" data-cue="resolve-ai" className="min-h-[30px] rounded-lg bg-brand px-3 text-xs font-semibold text-white">✨ Resolve with AI</button>
+                    <button type="button" className="min-h-[30px] rounded-lg border border-paper-line bg-white px-3 text-xs font-semibold text-ink">Choose myself</button>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <section className="rounded-2xl border border-paper-line bg-white p-3 text-xs lg:text-sm">
+            <h3 className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-soft lg:text-xs">⚔️ Conflicting values · Supplier C&rsquo;s current price</h3>
+            <div className="grid gap-1.5 sm:grid-cols-2">
+              <p className={cx("rounded-lg border px-2 py-1.5", settled ? "border-paper-line text-ink-soft line-through" : "border-paper-line text-ink")}>Rs 26.80 a box <Chip doc={signed.doc} facts={[signed.id]} onCite={onCite} /></p>
+              <p className={cx("rounded-lg border px-2 py-1.5 text-ink", settled ? "border-ok bg-ok-soft/60" : "border-paper-line")}>Rs 27.50 a box, from 1 May 2026 <Chip doc={amend.doc} facts={[amend.id]} onCite={onCite} /></p>
+            </div>
+            {settled
+              ? <p className="mt-1.5 font-semibold text-ok">✓ Settled: the newest value wins. Drafts use Rs 27.50.</p>
+              : <span className="mt-1.5 flex flex-wrap gap-1.5"><button type="button" data-cue="prefer" className="min-h-[30px] rounded-lg bg-brand px-3 text-xs font-semibold text-white">Prefer the newest</button><button type="button" className="min-h-[30px] rounded-lg border border-paper-line bg-white px-3 text-xs font-semibold text-ink">Keep both, by date</button></span>}
+          </section>
+        </div>
       </div>
     </div>
   );
 }
 
-// ------------------------------------------------------------------ Step 7: learn from outcomes
-export function LearnScreen({ now, onCite }: { now: number; onCite: OnCite }) {
-  const approved = now >= ACT;
+// ------------------------------------------------------------------ Step 7: learning & memory
+const S7: SceneId[] = ["lm-mark", "lm-approve", "lm-reuse"];
+
+export function LearnScreen({ scene, onCite }: { scene: SceneId; onCite: OnCite }) {
+  const at = useSceneTime(S7, scene);
+  const a = at("lm-mark"), b = at("lm-approve"), c = at("lm-reuse");
+  const down = a >= ACT;
+  const typed = a === Infinity ? HINT.length : Math.max(0, Math.min(HINT.length, Math.floor((a - ACT - 400) / HINT_MS)));
+  const approved = b >= ACT;
   return (
     <div className="flex flex-col gap-3">
-      <Head n={7} sub="Buyers' corrections and award outcomes become knowledge the next draft uses." />
+      <Head n={7} sub="A buyer's correction, once approved, becomes a rule every later draft follows." />
       <div className="grid gap-3 lg:grid-cols-2">
-        <section className="rounded-2xl border border-paper-line bg-white p-3">
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-soft">A buyer&rsquo;s correction</h3>
-          <p className="text-[11px] text-ink-soft lg:text-sm">👩‍💼 Packaging buyer, on “RFQ: BOPP packaging film”</p>
-          <p className="mt-1 rounded-xl bg-paper px-3 py-2 text-sm text-ink lg:py-3 lg:text-base">“Always invite Supplier A as a second source for film, even with its 6-tonne cap.”</p>
-          <div className="mt-2 flex gap-2">
+        <section className="rounded-2xl border border-paper-line bg-white p-3 lg:p-4">
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-soft lg:text-sm">Feedback on a draft</h3>
+          <p className="text-[11px] text-ink-soft lg:text-xs">👷 Logistics buyer, on “RFQ: Cold-chain logistics”</p>
+          <div className="mt-1 rounded-xl border-l-4 border-tint-amber-solid bg-tint-amber-soft px-3 py-2 text-sm text-tint-amber-ink">Price: linked to the diesel price index, with a cap on each revision. Your documents don&rsquo;t set the cap: agree one before sending.</div>
+          <div className="mt-2 flex items-center gap-2">
+            <button type="button" aria-label="Good line" className="grid h-9 w-9 place-items-center rounded-lg border border-paper-line text-base">👍</button>
+            <button type="button" aria-label="Wrong line" data-cue="thumbs-down" className={cx("grid h-9 w-9 place-items-center rounded-lg border text-base transition-colors", down ? "border-bad bg-bad-soft" : "border-paper-line")}>👎</button>
+            {down && <span className="text-xs font-semibold text-bad">Marked wrong</span>}
+          </div>
+          <div className="mt-2 flex min-h-[40px] items-center rounded-xl border border-paper-line bg-paper px-3 text-sm text-ink" style={reveal(a, ACT + 300)}>
+            <span className="mr-2 text-[10px] font-bold uppercase tracking-wider text-ink-soft">Hint</span>{HINT.slice(0, typed)}{a !== Infinity && typed < HINT.length && <span aria-hidden className="ml-px inline-block h-[1.1em] w-[2px] bg-ink animate-demo-caret" />}
+          </div>
+          <div className="mt-2 flex gap-2" style={reveal(b === -Infinity ? -Infinity : Infinity, 0)}>
             <button type="button" data-cue="approve" className={cx("min-h-[36px] rounded-xl px-3 text-sm font-semibold transition-colors", approved ? "bg-ok-soft text-ok" : "bg-brand text-white")}>{approved ? "✓ Approved as a rule" : "Approve as a rule"}</button>
             <button type="button" className="min-h-[36px] rounded-xl border border-paper-line px-3 text-sm text-ink-soft">Edit</button>
           </div>
-          <div className="mt-2 rounded-xl border border-tint-teal-line bg-tint-teal-soft p-2.5 text-xs text-tint-teal-ink lg:p-3.5 lg:text-sm" style={reveal(now, ACT + 300)}>
-            <p><b>When</b> an RFQ is for packaging film <b>→ then</b> invite Supplier A as a second source.</p>
-            <p className="mt-1 text-[11px]">Owner: Packaging buyer · Applies to every future film draft</p>
+          <div className="mt-2 rounded-xl border border-tint-teal-line bg-tint-teal-soft p-2.5 text-xs text-tint-teal-ink lg:p-3.5 lg:text-sm" style={reveal(b, ACT + 300)}>
+            <p><b>When</b> a cold-chain contract is drafted <b>→ then</b> link the price to the diesel index, capped at 3% a quarter.</p>
+            <p className="mt-1 text-[11px] lg:text-xs">Owner: Logistics buyer · Source: buyer correction</p>
           </div>
         </section>
-        <section className="rounded-2xl border border-paper-line bg-white p-3">
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-soft">Award outcomes it learned</h3>
+        <section className="flex flex-col gap-2 rounded-2xl border border-paper-line bg-white p-3 lg:p-4">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-ink-soft lg:text-sm">Memory</h3>
+          <div data-cue="reuse" className="rounded-xl border border-paper-line p-2.5" style={reveal(c, 200)}>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">Next cold-chain draft</p>
+            <p className="mt-1 rounded-lg bg-tint-teal-soft/70 px-2 py-1.5 text-sm text-ink">Price: linked to the diesel price index, capped at 3% a quarter. <span className="rounded-full bg-tint-teal-solid px-1.5 py-px text-[10px] font-semibold text-white">✓ Learned rule</span></p>
+          </div>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-ink-soft lg:text-xs">Award outcomes it remembers</p>
           {[
             { text: "RFQ-2026-002 went to Supplier C at Rs 26.80: best score, not lowest price.", doc: "rfq2" as DocId, facts: ["rfq2.award", "rfq2.bidD"] },
             { text: "RFQ-2025-009 was split 70/30 between Supplier B and Supplier A.", doc: "rfq1" as DocId, facts: ["rfq1.award"] },
             { text: "RFQ-2025-011: Supplier J was cheapest but barred for its refrigerant.", doc: "rfq3" as DocId, facts: ["rfq3.bidJ"] },
-          ].map((x, k) => (
-            <p key={x.text} className="mb-1.5 flex flex-wrap items-center gap-1.5 rounded-xl bg-paper px-2.5 py-1.5 text-xs text-ink lg:mb-2.5 lg:py-3 lg:text-sm" style={reveal(now, 300 + 250 * k)}>
+          ].map((x) => (
+            <p key={x.text} className="flex flex-wrap items-center gap-1.5 rounded-xl bg-paper px-2.5 py-1.5 text-xs text-ink lg:text-sm">
               <span aria-hidden>🏁</span><span className="min-w-0 flex-1">{x.text}</span><Chip doc={x.doc} facts={x.facts} onCite={onCite} />
             </p>
           ))}
@@ -361,7 +569,7 @@ export function LearnScreen({ now, onCite }: { now: number; onCite: OnCite }) {
   );
 }
 
-// ------------------------------------------------------------------ Step 8: review & roll out
+// ------------------------------------------------------------------ Step 8: review & launch
 export function LaunchScreen({ kb, out, now }: { kb: KB; out: Record<Flow, Outcome>; now: number }) {
   const live = now >= ACT;
   const items: [boolean, string][] = [
@@ -384,7 +592,7 @@ export function LaunchScreen({ kb, out, now }: { kb: KB; out: Record<Flow, Outco
           ))}
         </ul>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" data-cue="rollout" className={cx("min-h-[40px] rounded-xl px-4 text-sm font-semibold shadow-sm transition-colors", live ? "bg-ok-soft text-ok" : "bg-brand text-white")}>{live ? "✓ Live for the procurement team" : "Roll out to buyers"}</button>
+          <button type="button" data-cue="launch-btn" className={cx("min-h-[40px] rounded-xl px-4 text-sm font-semibold shadow-sm transition-colors", live ? "bg-ok-soft text-ok" : "bg-brand text-white")}>{live ? "✓ Ready to launch" : "Mark ready to launch"}</button>
           <span className="text-xs text-ink-soft" style={reveal(now, ACT + 300)}>Gaps stay visible in every draft until someone fills them.</span>
         </div>
       </section>

@@ -14,10 +14,10 @@ import { docOf, type DocId } from "@/lib/procurement/acme";
 import { compose } from "@/lib/procurement/draft";
 import { buildKB, type KB, type Texts } from "@/lib/procurement/kb";
 import type { Flow } from "@/lib/procurement/request";
-import { ACT, DRAFT_STEP, END_LINE, EXAMPLES, P_STEPS, beats as makeBeats, plan, streamMs, titleLines, type Action, type PScene, type SceneId } from "@/lib/procurement/script";
+import { ACT, CHIP_MS, DRAFT_STEP, END_LINE, EXAMPLES, P_STEPS, beats as makeBeats, plan, titlePlan, type Action, type PScene, type SceneId } from "@/lib/procurement/script";
 import { tour } from "@/lib/theme";
 import { Clock, Stream, cx, reveal, useNow, useReducedMotion } from "./clock";
-import { DocsScreen, ExtractScreen, IssuesScreen, LaunchScreen, LearnScreen, ModelScreen, NeedsScreen } from "./Screens";
+import { ExtractScreen, HealthScreen, LaunchScreen, LearnScreen, ModelScreen, NeedsScreen, SourcesScreen } from "./Screens";
 import { Workbench } from "./Workbench";
 
 const SPEEDS = [1, 1.5, 2];
@@ -131,7 +131,7 @@ export function ProcurementDemo({ texts }: { texts: Texts }) {
         <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-2 px-3 pb-2 pt-2 sm:px-4 lg:flex-row lg:gap-3">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-paper-line bg-white shadow-lift">
             <Stage beat={beat} beatIndex={i} playing={playing} started={started} reduced={reduced} kb={kb} out={out}
-              onLoad={() => playFrom(0)} onSkip={skip} onReplay={() => playFrom(0)} onTry={() => { go(sceneAt("rfq-type")); setPlaying(false); }}
+              onStart={() => playFrom(0)} onSkip={skip} onReplay={() => playFrom(0)} onTry={() => { go(sceneAt("rfq-type")); setPlaying(false); }} onScene={(id) => playFrom(sceneAt(id))} total={total}
               onFlow={(f) => playFrom(sceneAt(`${f}-type`))} onRun={run} onPause={() => setPlaying(false)} onCite={openSource} />
             <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-paper-line px-3 py-1.5 sm:flex-nowrap sm:gap-2" role="group" aria-label="Playback">
               <button onClick={() => go(t > 1500 ? i : i - 1)} aria-label="Previous moment" title="Previous (←)" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink hover:bg-paper"><Icon name="prev" className="h-4 w-4" /></button>
@@ -157,7 +157,6 @@ export function ProcurementDemo({ texts }: { texts: Texts }) {
                         <span className={cx("block text-[10px] font-semibold uppercase tracking-wide", on ? "text-white/80" : "text-ink-soft")}>Step {s.n}{s.n === DRAFT_STEP && " · key"}</span>
                         <span className="block truncate text-[13px] font-medium leading-tight">{s.short}</span>
                       </span>
-                      {s.focus && <span aria-hidden className={cx("absolute right-1 top-1 h-1.5 w-1.5 rounded-full lg:right-2 lg:top-2", on ? "bg-white" : "bg-glow")} />}
                     </button>
                   </li>
                 );
@@ -174,7 +173,7 @@ export function ProcurementDemo({ texts }: { texts: Texts }) {
 // ------------------------------------------------------------------ the stage
 interface StageProps {
   beat: ReturnType<typeof makeBeats>[number]; beatIndex: number; playing: boolean; started: boolean; reduced: boolean; kb: KB; out: Parameters<typeof LaunchScreen>[0]["out"];
-  onLoad: () => void; onSkip: () => void; onReplay: () => void; onTry: () => void;
+  onStart: () => void; onSkip: () => void; onReplay: () => void; onTry: () => void; onScene: (id: SceneId) => void; total: number;
   onFlow: (f: Flow) => void; onRun: (f: Flow, text: string) => void; onPause: () => void; onCite: (doc: DocId, facts: string[]) => void;
 }
 
@@ -196,21 +195,21 @@ function Stage(p: StageProps) {
       )}
       {beat.kind === "title" && <TitleCard key={`t${p.beatIndex}`} step={beat.step} />}
       {beat.kind === "end" && <EndCard onReplay={p.onReplay} onTry={p.onTry} />}
-      {!p.started && <Cover onLoad={p.onLoad} onSkip={p.onSkip} />}
+      {!p.started && <Cover onStart={p.onStart} onSkip={p.onSkip} total={p.total} />}
     </div>
   );
 }
 
-function Screen({ scene, step, kb, out, onFlow, onRun, onPause, onCite }: StageProps & { scene: PScene; step: number }) {
+function Screen({ scene, step, kb, out, onFlow, onRun, onPause, onCite, onScene }: StageProps & { scene: PScene; step: number }) {
   const now = useNow();
   switch (step) {
     case 1: return <NeedsScreen scene={scene.id} onCite={onCite} />;
     case 2: return <ModelScreen scene={scene.id} kb={kb} />;
-    case 3: return <DocsScreen scene={scene.id} kb={kb} onSource={onCite} />;
-    case 4: return <ExtractScreen kb={kb} now={now} />;
-    case 5: return <IssuesScreen kb={kb} now={now} onCite={onCite} />;
+    case 3: return <SourcesScreen scene={scene.id} kb={kb} onSource={onCite} />;
+    case 4: return <ExtractScreen scene={scene.id} kb={kb} onSource={onCite} onScene={onScene} />;
+    case 5: return <HealthScreen scene={scene.id} kb={kb} onCite={onCite} />;
     case 6: return <Workbench out={out} scene={scene} kb={kb} onFlow={onFlow} onRun={onRun} onPause={onPause} onCite={onCite} />;
-    case 7: return <LearnScreen now={now} onCite={onCite} />;
+    case 7: return <LearnScreen scene={scene.id} onCite={onCite} />;
     default: return <LaunchScreen kb={kb} out={out} now={now} />;
   }
 }
@@ -220,7 +219,14 @@ interface Box { x: number; y: number; w: number; h: number; low: boolean }
 function useCue(content: RefObject<HTMLDivElement>, scroller: RefObject<HTMLDivElement>, cue: string | undefined, beatIndex: number, tick: number, reduced: boolean) {
   const [box, setBox] = useState<Box | null>(null);
   const [size, setSize] = useState(0);
-  useEffect(() => { const on = () => setSize((n) => n + 1); window.addEventListener("resize", on); return () => window.removeEventListener("resize", on); }, []);
+  // Measure again when the window resizes or anything in the stage scrolls (a document scrolled to its passage, say).
+  useEffect(() => {
+    const on = () => setSize((n) => n + 1);
+    const s = scroller.current;
+    window.addEventListener("resize", on);
+    s?.addEventListener("scroll", on, { capture: true, passive: true });
+    return () => { window.removeEventListener("resize", on); s?.removeEventListener("scroll", on, { capture: true }); };
+  }, [scroller]);
   useLayoutEffect(() => {
     const c = content.current, s = scroller.current;
     const el = cue && c ? c.querySelector<HTMLElement>(`[data-cue="${cue}"]`) : null;
@@ -241,7 +247,7 @@ function Overlay({ scene, beatIndex, content, scroller, reduced }: { scene: PSce
   const { t } = useContext(Clock);
   const box = useCue(content, scroller, scene.cue, beatIndex, Math.floor(t / 250), reduced);
   const acted = reduced || t >= ACT;
-  const tip = box ? { x: scene.cue?.startsWith("input-") ? box.x + Math.min(box.w * 0.1, 24) : box.x + box.w / 2, y: box.y + box.h / 2 } : null;
+  const tip = box ? { x: scene.action === "type" || scene.cue?.startsWith("input-") ? box.x + Math.min(box.w * 0.1, 24) : box.x + box.w / 2, y: box.y + box.h / 2 } : null;
   const pad = 6;
   return (
     <>
@@ -299,15 +305,18 @@ function Subtitle({ scene, top, scroller }: { scene: PScene; top: boolean; scrol
 // ------------------------------------------------------------------ cards
 function TitleCard({ step }: { step: number }) {
   const s = P_STEPS[step - 1];
-  const { at } = plan(titleLines(s));
+  const { at, chips } = titlePlan(s);
   const now = useNow();
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-hidden px-6 text-center text-white animate-demo-fade" style={{ backgroundImage: tour[step] }}>
       <p className="text-xs font-bold uppercase tracking-widest text-white/85">Step {step} of {P_STEPS.length}</p>
       <div aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-white text-4xl shadow-lift ring-8 ring-white/25 animate-tour-pop sm:h-20 sm:w-20 sm:text-5xl">{s.emoji}</div>
-      <p className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-widest" style={reveal(now, at[0])}><Stream text={s.badge ?? ""} at={at[0]} /></p>
-      <h2 className="max-w-3xl font-serif text-2xl font-semibold leading-tight sm:text-4xl"><Stream text={s.headline ?? ""} at={at[1]} /></h2>
-      <p className="text-sm font-semibold text-white/85" style={reveal(now, at[1] + streamMs(s.headline ?? ""))}>{s.title}</p>
+      <p className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-widest" style={reveal(now, at[0])}><Stream text={s.badge} at={at[0]} /></p>
+      <h2 className="max-w-3xl font-serif text-2xl font-semibold leading-tight sm:text-4xl"><Stream text={s.headline} at={at[1]} /></h2>
+      <ul className="flex flex-wrap justify-center gap-2" aria-label="What it does">
+        {s.does.map((d, k) => <li key={d} className="rounded-full bg-white/20 px-3 py-1.5 text-sm font-semibold backdrop-blur sm:text-base" style={reveal(now, chips + k * CHIP_MS)}>{d}</li>)}
+      </ul>
+      <p className="text-sm font-semibold text-white/85">{s.title}</p>
     </div>
   );
 }
@@ -327,7 +336,7 @@ function EndCard({ onReplay, onTry }: { onReplay: () => void; onTry: () => void 
   );
 }
 
-function Cover({ onLoad, onSkip }: { onLoad: () => void; onSkip: () => void }) {
+function Cover({ onStart, onSkip, total }: { onStart: () => void; onSkip: () => void; total: number }) {
   return (
     <div className="absolute inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/40 p-3">
       <div className="w-full max-w-md rounded-3xl bg-white p-5 text-center shadow-lift sm:p-6">
@@ -335,10 +344,10 @@ function Cover({ onLoad, onSkip }: { onLoad: () => void; onSkip: () => void }) {
         <h2 className="font-serif text-xl font-semibold text-ink">Acme Foods Pvt Ltd</h2>
         <p className="mt-1 text-sm text-ink-soft">A fictional mid-size Indian food manufacturer, with 11 sample documents: annual plan, policies, past RFQs, contracts, scorecards, prices and invoices.</p>
         <div className="mt-4 flex flex-col gap-2">
-          <button onClick={onLoad} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand px-4 text-base font-semibold text-white shadow-lift hover:bg-brand-deep"><Icon name="play" className="h-4 w-4" /> Load sample company</button>
+          <button onClick={onStart} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand px-4 text-base font-semibold text-white shadow-lift hover:bg-brand-deep"><Icon name="play" className="h-4 w-4" /> Start Demo</button>
           <button onClick={onSkip} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-glow/40 bg-glow-soft px-4 text-sm font-semibold text-glow hover:border-glow">⏭ Skip to Step 6: RFx &amp; negotiation</button>
         </div>
-        <p className="mt-3 text-xs text-ink-soft">About 2 minutes · 8 steps · all data synthetic · no sign-in</p>
+        <p className="mt-3 text-xs text-ink-soft">About {Math.max(1, Math.round(total / 60_000))} minutes · 8 steps · all data synthetic · no sign-in</p>
       </div>
     </div>
   );

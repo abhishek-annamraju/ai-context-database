@@ -23,9 +23,15 @@ AI Context Database captures this meaning and keeps it current, in eight steps:
 
 **`/demo`** is a public walkthrough that plays like a video: real screenshots of every page with a moving cursor, clicks, typing, spotlights and zoom, subtitles on the screen saying where to click and what to fill in, and each page's features and benefits. About four and a half minutes on one screen with no scrolling: chapters, a scrubber, speed, keyboard control (Space, ←, →) and `#step-N` deep links. The screenshots come from a scripted run: `npm run demo:shots` against a running offline build (rerun it after UI changes).
 
-**`/procurement-demo`** shows the context database working for a procurement team, played like `/demo` but on live screens instead of screenshots. The sample company is Acme Foods Pvt Ltd, a fictional mid-size Indian food manufacturer, with 11 synthetic documents in `content/procurement/acme-foods/`: annual procurement plan, procurement and payment-terms policies, three past RFQs with results, two supplier contracts, scorecards for five suppliers (one failed its last audit), 12 months of prices for three items and recent invoices. "Load sample company" starts it; no upload or sign-in is needed.
-- **Steps:** the app's eight steps in procurement terms. Steps 1 (needs), 2 (knowledge model), 3 (documents, each shown with the facts learned from it) and 6 get the most time.
-- **Step 6:** the same request drafted twice, side by side and typed out live: by a generic assistant, and with company knowledge. It covers RFx creation and negotiation prep.
+**`/procurement-demo`** shows the context database working for a procurement team, played like `/demo` but on live screens instead of screenshots. The sample company is Acme Foods Pvt Ltd, a fictional mid-size Indian food manufacturer, with 11 synthetic documents in `content/procurement/acme-foods/`: annual procurement plan, procurement and payment-terms policies, three past RFQs with results, two supplier contracts, scorecards for five suppliers (one failed its last audit), 12 months of prices for three items and recent invoices. "Start Demo" plays it; no upload or sign-in is needed.
+- **Steps:** the app's eight steps, each with a title card as in `/demo`. Steps 1 and 2 are procurement needs and the knowledge model. Steps 3 to 8 carry the app's own names and show what those pages do on Acme Foods' data:
+  - **Sources:** six systems with their connectors; open one to see a contract clause, or the price feed as a table.
+  - **Tag & extract:** Extract, ten KPIs, each document with the facts learned from it, and the knowledge graph.
+  - **Health & readiness:** one readiness score; resolve an issue with AI; settle a conflicting value.
+  - **Retrieval & answer:** the RFx and negotiation side-by-side (below).
+  - **Learning & memory:** a buyer's correction becomes a rule the next draft uses.
+  - **Review & launch.**
+- **Step 6, Retrieval & answer:** the same request drafted twice, side by side and typed out live: by a generic assistant, and with company knowledge. It covers RFx creation and negotiation prep.
   - Every line the knowledge changed carries a tag and its sources, and any source opens the exact passage.
   - Both drafts get a company-fit score from the same ten rule-based checks (for example 3/10 against 9/10).
   - Where the documents run out, the draft says "I don't know" instead of guessing.

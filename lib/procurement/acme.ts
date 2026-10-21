@@ -297,3 +297,14 @@ export const SITES = {
   mumbai: { re: /\b(mumbai|bhiwandi)\b/i, label: "the Mumbai DC", plain: "Mumbai" },
 } as const;
 export type Site = keyof typeof SITES;
+
+/** Where the documents live (Step 3): each system with its connector, like the app's Sources page. */
+export interface SourceSystem { id: string; name: string; icon: string; kind: string; connector: string; status: "Connected" | "Streaming"; sync: string; docs: DocId[] }
+export const SYSTEMS: SourceSystem[] = [
+  { id: "contracts", name: "Contract repository", icon: "🗄️", kind: "Drive", connector: "OAuth", status: "Connected", sync: "Synced 2 h ago", docs: ["contractB", "contractC"] },
+  { id: "policies", name: "Policy library", icon: "📚", kind: "Wiki", connector: "OAuth", status: "Connected", sync: "Synced today", docs: ["policy", "payment"] },
+  { id: "sourcing", name: "Sourcing tool", icon: "🗂️", kind: "App", connector: "API", status: "Connected", sync: "Synced 1 h ago", docs: ["plan", "rfq1", "rfq2", "rfq3"] },
+  { id: "suppliers", name: "Supplier portal", icon: "🤝", kind: "App", connector: "API", status: "Connected", sync: "Synced today", docs: ["scorecards"] },
+  { id: "erp", name: "ERP: accounts payable", icon: "🧾", kind: "ERP", connector: "JDBC", status: "Connected", sync: "Synced 15 min ago", docs: ["invoices"] },
+  { id: "market", name: "Market price feed", icon: "📈", kind: "Live feed", connector: "Webhook", status: "Streaming", sync: "Monthly spot quotes", docs: ["prices"] },
+];

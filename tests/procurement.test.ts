@@ -5,6 +5,7 @@ import { buildKB, recall } from "@/lib/procurement/kb";
 import { loadTexts } from "@/lib/procurement/load";
 import { parseRequest } from "@/lib/procurement/request";
 import { EXAMPLES, P_STEPS, beats, scenesOf } from "@/lib/procurement/script";
+import { STEPS } from "@/lib/steps";
 
 const texts = loadTexts();
 const kb = buildKB(texts);
@@ -151,18 +152,35 @@ describe("the side-by-side drafts", () => {
 });
 
 describe("the timeline", () => {
-  it("keeps the app's eight steps, with Steps 1, 2, 3 and 6 getting the most time", () => {
-    const out = { rfq: compose("rfq", RFQ_BOXES, kb), neg: compose("neg", NEG_B, kb) };
-    const b = beats(out);
-    const ms = b.reduce((a, x) => a + x.ms, 0);
-    expect(ms).toBeGreaterThan(90_000);
-    expect(ms).toBeLessThan(3 * 60_000);
+  const out = { rfq: compose("rfq", RFQ_BOXES, kb), neg: compose("neg", NEG_B, kb) };
+  const b = beats(out);
+
+  it("keeps the app's eight steps; Steps 3 to 8 carry the app's own names", () => {
     expect(P_STEPS.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(P_STEPS.slice(2).map((s) => s.short)).toEqual(STEPS.slice(2).map((s) => s.short));
+    expect(P_STEPS.slice(2).map((s) => s.title)).toEqual(STEPS.slice(2).map((s) => s.title));
+    expect(P_STEPS.map((s) => s.short)).toEqual(["Needs", "Knowledge model", "Sources", "Tag & extract", "Health & readiness", "Retrieval & answer", "Learning & memory", "Review & launch"]);
+    // Step 6 is where the RFx and negotiation examples live.
+    expect(P_STEPS[5].badge).toBe("RFx & negotiation");
+  });
+
+  it("plays like /demo: a title card per step, then its scenes, then the end; Step 6 is the longest", () => {
+    const ms = b.reduce((a, x) => a + x.ms, 0);
+    expect(ms).toBeGreaterThan(2 * 60_000);
+    expect(ms).toBeLessThan(3.5 * 60_000);
+    for (const s of P_STEPS) {
+      const own = b.filter((x) => x.step === s.n);
+      expect(own[0].kind, `step ${s.n}`).toBe("title");
+      expect(own.filter((x) => x.kind === "scene").length, `step ${s.n}`).toBeGreaterThan(0);
+      expect(s.does, `step ${s.n}`).toHaveLength(3);
+    }
+    expect(b.at(-1)!.kind).toBe("end");
     const per = P_STEPS.map((s) => b.filter((x) => x.step === s.n).reduce((a, x) => a + x.ms, 0));
-    const focus = P_STEPS.filter((s) => s.focus).map((s) => s.n);
-    expect(focus).toEqual([1, 2, 3, 6]);
-    for (const n of [4, 5, 7, 8]) for (const f of focus) expect(per[f - 1], `step ${f} vs ${n}`).toBeGreaterThan(per[n - 1]);
     expect(Math.max(...per)).toBe(per[5]);
+    // Sources, Tag & extract and Health & readiness follow the app's pages, as /demo does.
+    expect(scenesOf(3, out).map((s) => s.caption)).toContain("Open any system to look inside.");
+    expect(scenesOf(4, out).map((s) => s.caption)).toEqual(["Click Extract.", "Ten KPIs show what was found.", "Each document, with what it learned.", "Explore the knowledge graph."]);
+    expect(scenesOf(5, out).map((s) => s.caption)).toEqual(["One readiness score.", "Resolve with AI, or choose yourself.", "Settle conflicting values."]);
     // The score captions say the real numbers.
     expect(scenesOf(6, out).find((s) => s.id === "rfq-score")!.caption).toBe("Company fit: 3/10 versus 9/10.");
   });

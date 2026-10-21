@@ -54,7 +54,7 @@ export function Workbench({ out, scene, kb, onFlow, onRun, onPause, onCite }: Wo
             </button>
           ))}
         </div>
-        <p className="ml-auto hidden text-xs text-ink-soft md:block">Same request, two drafts. Only the knowledge differs.</p>
+        <p className="ml-auto hidden text-xs text-ink-soft md:block"><b className="text-ink">Step 6 · Retrieval &amp; answer</b>: same request, two drafts. Only the knowledge differs.</p>
       </div>
       <form onSubmit={(e) => { e.preventDefault(); run(edit ?? o.request.text); }} className="flex gap-2">
         <div data-cue={`input-${flow}`} className="relative min-w-0 flex-1">
@@ -134,6 +134,17 @@ function Pane({ side, o, chars, phase, now, kb, onCite }: { side: Side; o: Outco
           </span>
         )}
       </header>
+      {/* Retrieval: the documents the facts behind this draft were found in. */}
+      {grounded && phase !== "type" && (
+        <p className="hidden shrink-0 items-center gap-1 overflow-hidden whitespace-nowrap border-b border-brand/10 px-3 py-1 text-[10.5px] text-ink-soft sm:flex" aria-label="Retrieved from">
+          <span className="font-semibold text-brand-deep">Retrieved from</span>
+          {o.docs.map((d, k) => (
+            <span key={d} className="shrink-0 rounded-full bg-brand-soft px-1.5 py-px font-semibold text-brand-deep" style={reveal(phase === "draft" ? now : Infinity, ACT + 120 + 90 * k)}>
+              {docOf(d).short} · {o.used.filter((f) => kb.byId.get(f)?.doc === d).length}
+            </span>
+          ))}
+        </p>
+      )}
       <div ref={body} className="min-h-0 flex-1 overflow-y-auto px-3 py-2 text-[12.5px] leading-relaxed text-ink">
         {phase === "type" ? <p className="py-2 text-ink-faint">Waiting for a request…</p> : segs.map((s, k) => {
           if (chars < s.start) return null;
