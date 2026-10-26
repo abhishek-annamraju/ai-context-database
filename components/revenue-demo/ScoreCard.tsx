@@ -3,12 +3,13 @@
 import type { Score } from "@/lib/demos/revenue/checks";
 import { cx } from "./parts";
 
-export function ScoreCard({ score, label }: { score: Score; label: string }) {
+/** `shown` counts the score up as the walkthrough reveals it. */
+export function ScoreCard({ score, label, shown }: { score: Score; label: string; shown?: number }) {
   const good = score.score >= 9, bad = score.score <= 3;
   return (
     <details className="rounded-xl border border-paper-line bg-white">
       <summary className="flex min-h-[44px] cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
-        <span className={cx("rounded-full px-2.5 py-0.5 text-sm font-bold", good ? "bg-ok-soft text-tint-teal-ink" : bad ? "bg-bad-soft text-bad" : "bg-warn-soft text-warn")} data-testid={`score-${label}`}>{score.score}/{score.total}</span>
+        <span className={cx("rounded-full px-2.5 py-0.5 text-sm font-bold", good ? "bg-ok-soft text-tint-teal-ink" : bad ? "bg-bad-soft text-bad" : "bg-warn-soft text-warn")} data-testid={`score-${label}`}>{shown ?? score.score}/{score.total}</span>
         <span className="text-sm font-semibold text-ink">checks passed</span>
         <span className="ml-auto text-xs font-semibold text-brand-deep">See the {score.total} checks</span>
       </summary>

@@ -1,6 +1,9 @@
 "use client";
-/** One grounded answer on five surfaces. Same facts and citations, different length. */
-import { useState } from "react";
+/**
+ * One grounded answer on five surfaces: same facts and citations, different length. The tabs and
+ * the surface are separate so a screen can put the tabs where it likes (Step 6 puts them on the
+ * grounded pane, with Web as the brief itself).
+ */
 import type { Answer } from "@/lib/demos/revenue/answer";
 import { SOURCES } from "@/lib/demos/revenue/data";
 import type { View } from "@/lib/demos/revenue/roles";
@@ -9,21 +12,25 @@ import { Chip, Cites, cx } from "./parts";
 
 const tone = (k: Item["kind"]) => (k === "abstain" ? "text-tint-violet-ink" : k === "risk" ? "text-tint-amber-ink" : "text-ink");
 
-export function SurfacePreview({ answer, view, idPrefix }: { answer: Answer; view: View; idPrefix: string }) {
-  // Slack first: the web brief is the answer shown just above.
-  const [tab, setTab] = useState<SurfaceId>("slack");
-  const s = toSurface(answer, view, tab, SOURCES);
-  const go = (i: number) => { const n = SURFACES[(i + SURFACES.length) % SURFACES.length].id; setTab(n); document.getElementById(`${idPrefix}-tab-${n}`)?.focus(); };
+/** The surface tabs. Arrow keys move between them. */
+export function SurfaceTabs({ tab, onTab, idPrefix }: { tab: SurfaceId; onTab: (t: SurfaceId) => void; idPrefix: string }) {
+  const go = (i: number) => { const n = SURFACES[(i + SURFACES.length) % SURFACES.length].id; onTab(n); document.getElementById(`${idPrefix}-tab-${n}`)?.focus(); };
   return (
-    <div className="min-w-0">
-      <div role="tablist" aria-label="Preview on" className="flex flex-wrap gap-1 rounded-xl border border-paper-line bg-white p-1">
-        {SURFACES.map((x, i) => (
-          <button key={x.id} id={`${idPrefix}-tab-${x.id}`} role="tab" type="button" aria-selected={tab === x.id} aria-controls={`${idPrefix}-panel`} tabIndex={tab === x.id ? 0 : -1}
-            onClick={() => setTab(x.id)} onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); go(i + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(i - 1); } }}
-            className={cx("min-h-[40px] flex-1 rounded-lg px-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand", tab === x.id ? "bg-brand text-white" : "text-ink hover:bg-brand-soft")}>{x.label}</button>
-        ))}
-      </div>
-      <div id={`${idPrefix}-panel`} role="tabpanel" aria-labelledby={`${idPrefix}-tab-${tab}`} className="mt-2 min-w-0" data-testid={`surface-${tab}`}>
+    <div role="tablist" aria-label="Show it on" className="flex gap-0.5 rounded-lg bg-paper-peri p-0.5">
+      {SURFACES.map((x, i) => (
+        <button key={x.id} id={`${idPrefix}-tab-${x.id}`} role="tab" type="button" data-cue={`surface-${x.id}`} aria-selected={tab === x.id} aria-controls={`${idPrefix}-panel`} tabIndex={tab === x.id ? 0 : -1}
+          onClick={() => onTab(x.id)} onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); go(i + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(i - 1); } }}
+          className={cx("min-h-[30px] flex-1 rounded-md px-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand", tab === x.id ? "bg-white text-brand-deep shadow-sm" : "text-ink hover:text-brand-deep")}>{x.label}</button>
+      ))}
+    </div>
+  );
+}
+
+/** One surface's preview of the answer, as this role may see it. */
+export function SurfaceBody({ answer, view, tab }: { answer: Answer; view: View; tab: SurfaceId }) {
+  const s = toSurface(answer, view, tab, SOURCES);
+  return (
+    <div className="min-w-0" data-testid={`surface-${tab}`}>
         {tab === "web" && (
           <div className="rounded-xl border border-paper-line bg-white p-3 text-sm">
             <p className="font-semibold text-ink">{s.title}</p>
@@ -79,7 +86,6 @@ export function SurfacePreview({ answer, view, idPrefix }: { answer: Answer; vie
             <ul className="mt-2 space-y-1">{s.items.map((i, k) => <li key={k}><Cites cites={i.cites} label={`Sources for “${i.text.slice(0, 36)}…”`} /></li>)}</ul>
           </div>
         )}
-      </div>
     </div>
   );
 }

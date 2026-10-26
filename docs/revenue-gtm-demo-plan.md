@@ -45,6 +45,9 @@ the Q3 forecast call.
   `SurfacePreview`, `SnapshotDiff`, `MetricsPanel`, `AbstainCard`, plus the page shell.
 - Tests: `tests/revenue/*.test.ts` (vitest picks up `tests/**/*.test.ts`) and
   `e2e/revenue-gtm-demo.spec.ts` (Playwright's test folder is `e2e/`).
+- Played like `/procurement-demo`: the player shell moved to `components/demo-player/` (timing in
+  `lib/demos/player.ts`) and both demos use it; the revenue timeline is `lib/demos/revenue/script.ts`
+  and its screens are `components/revenue-demo/Screens.tsx` and `Workbench.tsx`.
 - Also added while building: `answer.ts` (the shared answer shape), `book.ts` (the reconciled book),
   `learning.ts` (hint to rule), `steps.ts` (what each step shows) and the Live AI route.
 - Small edits: `middleware.ts` (public route), links from the home page and `/demo`,

@@ -10,7 +10,7 @@ import type { KB } from "@/lib/procurement/kb";
 import type { Flow } from "@/lib/procurement/request";
 import { ACT, HINT, HINT_MS, P_STEPS, type SceneId } from "@/lib/procurement/script";
 import { color } from "@/lib/theme";
-import { Stream, cx, progress, reveal, useSceneTime } from "./clock";
+import { Stream, cx, progress, reveal, useSceneTime } from "@/components/demo-player/clock";
 
 type OnCite = (doc: DocId, facts: string[]) => void;
 const TINT = color.tint as Record<string, { solid: string; soft: string; line: string; ink: string }>;

@@ -1,11 +1,11 @@
 "use client";
 /**
- * The /procurement-demo clock, as in the /demo player: how far into the current moment we are
+ * The demo players' clock (/procurement-demo, /revenue-gtm-demo), as in /demo: how far into the current moment we are
  * (t, ms at 1×), and whether motion is reduced. Everything on screen is worked out from t, so
  * pausing freezes it all and seeking lands mid-moment.
  */
 import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { WORD_MS, type SceneId } from "@/lib/procurement/script";
+import { WORD_MS } from "@/lib/demos/player";
 
 export const Clock = createContext({ t: 0, reduced: false });
 
@@ -15,9 +15,9 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
  * How far into a scene we are, for screens that span several scenes: -Infinity before it,
  * Infinity once it's over (or with reduced motion), and t while it plays.
  */
-export function useSceneTime(order: SceneId[], current: SceneId) {
+export function useSceneTime<Id extends string>(order: readonly Id[], current: Id) {
   const { t, reduced } = useContext(Clock);
-  return (s: SceneId) => {
+  return (s: Id) => {
     const a = order.indexOf(current), b = order.indexOf(s);
     return b < a ? Infinity : b > a ? -Infinity : reduced ? Infinity : t;
   };

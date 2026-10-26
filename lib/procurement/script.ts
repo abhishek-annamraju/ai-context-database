@@ -6,12 +6,13 @@
  * without company knowledge. Durations follow the content: a draft lasts as long as it takes
  * to type.
  */
+import { ACT, HOLD, beatsOf, scene, type Action, type Beat, type PlayerStep, type Scene } from "../demos/player";
 import { STEP_WHY } from "../stepWhy";
 import { STEPS } from "../steps";
 import type { Outcome } from "./draft";
 import type { Flow } from "./request";
 
-export type Action = "click" | "type" | "point" | "spotlight";
+export { ACT, CHIP_MS, WORD_MS, plan, streamMs, titlePlan, wordCount, type Action } from "../demos/player";
 export type SceneId =
   | "needs-industry" | "needs-questions" | "needs-terms"
   | "model-areas" | "model-links"
@@ -22,11 +23,8 @@ export type SceneId =
   | "neg-type" | "neg-draft" | "neg-diff" | "neg-gap" | "neg-score"
   | "lm-mark" | "lm-approve" | "lm-reuse"
   | "launch";
-/** `cue` names the element the cursor goes to (data-cue); `text` is what a "type" scene types. */
-export interface PScene { id: SceneId; cue?: string; action: Action; caption: string; text?: string; ms: number }
-
-/** Each step's title card: a badge, a headline and three chips, as in /demo. */
-export interface PStep { n: number; key: string; title: string; short: string; emoji: string; badge: string; headline: string; does: string[] }
+export type PScene = Scene<SceneId>;
+export type PStep = PlayerStep;
 const app = (n: number) => STEPS[n - 1];
 const why = (n: number) => STEP_WHY[app(n).slug];
 export const P_STEPS: PStep[] = [
@@ -57,42 +55,21 @@ export const EXAMPLES: Record<Flow, { label: string; text: string }[]> = {
 };
 export const FLOW_LABEL: Record<Flow, string> = { rfq: "RFx creation", neg: "Negotiation prep" };
 
-// ------------------------------------------------------------------ timing
-/** Narration streams word by word, at the same pace as /demo. */
-export const WORD_MS = 320;
-/** When the cursor arrives and acts, ms into a scene. */
-export const ACT = 850;
+// ------------------------------------------------------------------ timing (the shared pace is in lib/demos/player.ts)
 /** A request types into the box this fast (ms per character)… */
 export const TYPE_MS = 30;
 /** …and a draft writes itself this fast. */
 export const CHAR_MS = 9;
 /** Drafting starts this long after the click. */
 export const DRAFT_DELAY = 350;
-const HOLD = 1000;
 
-export const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
-export const streamMs = (s: string) => wordCount(s) * WORD_MS;
-
-/** When each line of a card starts streaming, and how long the card stays up. */
-export function plan(lines: string[], first = 300, gap = 180) {
-  let t = first;
-  const at = lines.map((l) => { const a = t; t += streamMs(l) + gap; return a; });
-  return { at, ms: t + HOLD };
-}
-/** A title card: the badge and headline stream in, then the three chips pop in one after another. */
-export const CHIP_MS = 220;
-export function titlePlan(s: PStep) {
-  const { at, ms } = plan([s.badge, s.headline]);
-  const chips = at[1] + streamMs(s.headline) + 120;
-  return { at, chips, ms: ms + s.does.length * CHIP_MS };
-}
 export const END_LINE = "Same AI, same request. The only difference is company knowledge.";
 
 /** Characters a draft types, in order: title, then each section's title and lines. */
 export const draftChars = (d: Outcome["generic"]) => d.title.length + d.sections.reduce((n, s) => n + s.title.length + s.lines.reduce((m, l) => m + l.text.length, 0), 0);
 export const draftMs = (o: Outcome) => Math.max(draftChars(o.generic), draftChars(o.grounded)) * CHAR_MS;
 
-const sc = (id: SceneId, action: Action, caption: string, cue?: string, min = 0): PScene => ({ id, action, caption, cue, ms: Math.max(min, Math.max(ACT + 900, streamMs(caption)) + HOLD) });
+const sc = (id: SceneId, action: Action, caption: string, cue?: string, min = 0): PScene => scene(id, action, caption, cue, min);
 
 /** The chip a request came from, if any: the cursor clicks it; a request typed by hand goes in the box. */
 export const chipCue = (flow: Flow, text: string) => { const k = EXAMPLES[flow].findIndex((e) => e.text === text); return k < 0 ? `input-${flow}` : `chip-${flow}-${k}`; };
@@ -150,19 +127,8 @@ export function scenesOf(step: number, out: Record<Flow, Outcome>): PScene[] {
 export const HINT = "Cap diesel revisions at 3% a quarter, like the film contract.";
 export const HINT_MS = 40;
 
-export type PBeat =
-  | { kind: "title"; step: number; ms: number }
-  | { kind: "scene"; step: number; scene: PScene; ms: number }
-  | { kind: "end"; step: number; ms: number };
+export type PBeat = Beat<PScene>;
 
-export function beats(out: Record<Flow, Outcome>): PBeat[] {
-  const b: PBeat[] = [];
-  for (const s of P_STEPS) {
-    b.push({ kind: "title", step: s.n, ms: titlePlan(s).ms });
-    for (const scene of scenesOf(s.n, out)) b.push({ kind: "scene", step: s.n, scene, ms: scene.ms });
-  }
-  b.push({ kind: "end", step: P_STEPS.length, ms: plan([END_LINE]).ms + 1500 });
-  return b;
-}
+export const beats = (out: Record<Flow, Outcome>): PBeat[] => beatsOf(P_STEPS, (n) => scenesOf(n, out), END_LINE);
 
 export const flowOf = (id: SceneId): Flow | null => (id.startsWith("rfq-") ? "rfq" : id.startsWith("neg-") ? "neg" : null);

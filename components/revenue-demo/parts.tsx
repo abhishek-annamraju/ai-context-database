@@ -20,37 +20,49 @@ const KIND: Record<LineKind, { icon: string; label: string; cls: string }> = {
   refusal: { icon: "✋", label: "Not shared", cls: "border-tint-rose-line bg-tint-rose-soft" },
 };
 
-/** The citations behind a line: source, record, date and the exact words. */
-export function Cites({ cites, label = "Sources" }: { cites: Cite[]; label?: string }) {
+/**
+ * The citations behind a line: source, record, date and the exact words. A disclosure that opens on
+ * click; `open` forces it open (the walkthrough opening one), `bare` drops the disclosure.
+ */
+export function Cites({ cites, label = "Sources", open, bare, cue }: { cites: Cite[]; label?: string; open?: boolean; bare?: boolean; cue?: string }) {
   if (!cites.length) return null;
+  const list = (
+    <ul className="mt-1 space-y-1">
+      {cites.map((c, i) => (
+        <li key={`${c.passage}-${i}`} className="rounded-lg border border-paper-line bg-white px-2 py-1.5 text-xs">
+          <span className="font-semibold text-ink"><span aria-hidden>{sourceIcon(c.source)}</span> {sourceName(c.source)}</span>
+          <span className="text-ink-soft"> · <code className="break-all">{c.ref}</code> · {day(c.date)}</span>
+          <q className="mt-0.5 block break-words text-ink-soft">{c.quote}</q>
+        </li>
+      ))}
+    </ul>
+  );
+  if (bare) return list;
   return (
-    <details className="group mt-1">
-      <summary className="inline-flex min-h-[28px] cursor-pointer list-none items-center gap-1 rounded-md px-1 text-xs font-semibold text-brand-deep hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+    <details className="group mt-1" open={open || undefined}>
+      <summary data-cue={cue} className="inline-flex min-h-[28px] cursor-pointer list-none items-center gap-1 rounded-md px-1 text-xs font-semibold text-brand-deep hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="transition-transform group-open:rotate-90">▸</span> {label} ({cites.length})
       </summary>
-      <ul className="mt-1 space-y-1">
-        {cites.map((c, i) => (
-          <li key={`${c.passage}-${i}`} className="rounded-lg border border-paper-line bg-white px-2 py-1.5 text-xs">
-            <span className="font-semibold text-ink"><span aria-hidden>{sourceIcon(c.source)}</span> {sourceName(c.source)}</span>
-            <span className="text-ink-soft"> · <code className="break-all">{c.ref}</code> · {day(c.date)}</span>
-            <q className="mt-0.5 block break-words text-ink-soft">{c.quote}</q>
-          </li>
-        ))}
-      </ul>
+      {list}
     </details>
   );
 }
 
-export function LineItem({ line, compact = false }: { line: Line; compact?: boolean }) {
+/**
+ * One answer line with its kind, chips and citations. `text` shows part of the line while it is
+ * being written; citations appear once it is complete. `cue` and `citeCue` mark it for the cursor.
+ */
+export function LineItem({ line, compact = false, text, open, cue, citeCue }: { line: Line; compact?: boolean; text?: string; open?: boolean; cue?: string; citeCue?: string }) {
   const k = KIND[line.kind];
+  const done = text === undefined || text.length >= line.text.length;
   return (
-    <li className={cx("rounded-xl border px-3 py-2", k.cls)}>
+    <li data-cue={cue} className={cx("rounded-xl border px-3 py-2", k.cls)}>
       <div className="flex gap-2">
         <span aria-hidden className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white text-[11px] font-bold text-ink shadow-card">{k.icon}</span>
         <div className="min-w-0 flex-1">
-          <p className={cx("break-words text-ink", compact ? "text-sm" : "text-[15px] leading-snug", line.kind === "lead" && "font-semibold")}><span className="sr-only">{k.label}: </span>{line.text}</p>
-          {!!line.chips?.length && <p className="mt-1 flex flex-wrap gap-1">{line.chips.map((c) => <Chip key={c}>{c}</Chip>)}</p>}
-          <Cites cites={line.cites} />
+          <p className={cx("break-words text-ink", compact ? "text-sm" : "text-[15px] leading-snug", line.kind === "lead" && "font-semibold")}><span className="sr-only">{k.label}: </span>{text ?? line.text}</p>
+          {done && !!line.chips?.length && <p className="mt-1 flex flex-wrap gap-1">{line.chips.map((c) => <Chip key={c}>{c}</Chip>)}</p>}
+          {done && <Cites cites={line.cites} open={open} cue={citeCue} />}
         </div>
       </div>
     </li>
@@ -81,12 +93,12 @@ export function Panel({ title, children, action, className, tone }: { title?: Re
   );
 }
 
-export function GapNote({ x }: { x: Abstention }) {
+export function GapNote({ x, compact = false }: { x: Abstention; compact?: boolean }) {
   return (
-    <div className="rounded-xl border border-tint-violet-line bg-tint-violet-soft px-3 py-2 text-sm text-tint-violet-ink">
+    <div className={cx("rounded-xl border border-tint-violet-line bg-tint-violet-soft text-tint-violet-ink", compact ? "px-2 py-1.5 text-xs" : "px-3 py-2 text-sm")}>
       <p><span className="font-semibold">Missing:</span> {x.missing}</p>
       <p><span className="font-semibold">Owner:</span> {x.owner} ({x.team})</p>
-      <Cites cites={x.cites} label="Evidence" />
+      {!compact && <Cites cites={x.cites} label="Evidence" />}
     </div>
   );
 }

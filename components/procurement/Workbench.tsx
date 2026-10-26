@@ -11,7 +11,7 @@ import type { Draft, Line, Outcome } from "@/lib/procurement/draft";
 import type { KB } from "@/lib/procurement/kb";
 import type { Flow } from "@/lib/procurement/request";
 import { ACT, CHAR_MS, DRAFT_DELAY, EXAMPLES, FLOW_LABEL, TYPE_MS, flowOf, type PScene } from "@/lib/procurement/script";
-import { cx, progress, reveal, useNow } from "./clock";
+import { cx, progress, reveal, useNow } from "@/components/demo-player/clock";
 
 type Phase = "type" | "draft" | "diff" | "gap" | "score";
 type Side = "g" | "c";
