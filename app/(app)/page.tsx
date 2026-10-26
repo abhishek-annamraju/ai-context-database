@@ -44,6 +44,7 @@ export default function OverviewPage() {
     <>
       <PageHeader why="overview" title="A memory for what business data means" intro={<>AI analytics rarely fails at SQL. It fails at meaning: {data?.hook ?? "that downtime counts only unplanned breakdowns, that the report day starts at 06:00, that rig R-07's March reports are duplicated"}. This workspace captures that meaning for <strong>{data?.company ?? "Ridgeline Energy"}</strong> (synthetic data) and keeps it current. Change industry in Step 1.</>}>
         <Link href="/demo" className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white shadow-lift hover:bg-brand-deep"><span aria-hidden>▶</span> Watch the walkthrough</Link>
+        <Link href="/revenue-gtm-demo" className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-brand/30 bg-white px-4 text-sm font-semibold text-ink hover:bg-brand-soft"><span aria-hidden>📊</span> Revenue demo</Link>
       </PageHeader>
       {data && (
         <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-paper-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between">

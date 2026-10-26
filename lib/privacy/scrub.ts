@@ -7,7 +7,8 @@ export interface ScrubResult { text: string; redactions: Record<string, number> 
 const RULES: [string, RegExp, string][] = [
   ["card", /\b(?:\d{4}[ -]?){3}\d{1,4}\b/g, "[card]"],
   ["email", /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[email]"],
-  ["phone", /(?<![\w-])(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?)?\d{3,4}[\s.-]\d{3,4}(?:[\s.-]\d{2,4})?(?![\w-])/g, "[phone]"],
+  // Groups of 3 to 5 digits: "+1 (713) 555-0142" and "+91 98200 41234" alike.
+  ["phone", /(?<![\w-])(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?)?\d{3,5}[\s.-]\d{3,5}(?:[\s.-]\d{2,4})?(?![\w-])/g, "[phone]"],
   ["ip", /\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "[ip]"],
   ["handle", /\*\*([a-z]+\.[a-z]+)\*\*|(?<![\w.])@[a-z0-9._-]{2,}/g, "[person]"],
   ["name", /\b[A-Z]\. [A-Z][a-z]{2,}(?:-[A-Z][a-z]+)?\b/g, "[person]"],

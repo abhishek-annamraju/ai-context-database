@@ -38,6 +38,34 @@ AI Context Database captures this meaning and keeps it current, in eight steps:
 - **Getting around:** "Skip to Step 6" goes straight to the comparison. The examples, or a request you type, are drafted on the spot.
 - **How it runs:** facts are found with the app's own retrieval engine (`lib/engine/retrieve.ts`), and drafts are put together from those facts by rules (`lib/procurement/`). It runs in the browser, needs no API key and costs nothing to run.
 
+**`/revenue-gtm-demo`** is a context layer for sales and revenue teams. The assistant is the **Revenue Context Assistant**. The company is Keyline Identity (fictional) in its Q3 forecast week, as of 24 September 2025. There are 11 typed seed sources in `lib/demos/revenue/data/`:
+- CRM: 24 opportunities and 12 accounts.
+- Conversations: 10 call transcripts, 10 email threads and 25 Slack messages.
+- Finance: invoices, the bookings ledger, approved discounts and dated FX rates.
+- Contracts: 6 contracts, two of them with ramps.
+- Product usage: 12 weeks.
+- Forecast calls: two weeks of submissions.
+- The playbook with its approval matrix, and a glossary with competing definitions.
+
+The page needs no sign-in, upload or API key.
+- **Traps:** ten traps are planted, T1 to T10, and stored in `traps.ts`. Each has a plain-rule detector, and the tests remove each trap to check that its detector goes quiet. They cover close dates, an unapproved discount, a Commit deal with no economic buyer, duplicates, ARR against bookings, stale fields, a usage drop behind green health, currencies added as dollars, forecast against CRM, and a contract ramp.
+- **Steps:** the app's eight steps, run on this data.
+  - **Discover:** pick a persona, and a meaning for ARR, Commit and bookings.
+  - **Context database:** what the assistant knows, and where each item sits.
+  - **Sources:** the 11 sources, each with its owner and freshness. Emails, calls and Slack go through the PII scrubber, and a badge counts what it removed.
+  - **Tag & extract:** facts tied to exact passages, each with a trust grade, plus a knowledge graph.
+  - **Health & readiness:** all 10 traps with their evidence. Resolve each one with AI or by hand, and watch the readiness score.
+  - **Retrieval & answer:** four skills, each written twice: by a generic assistant that sees CRM fields only, and grounded in every source. The skills are forecast call prep, a deal risk brief, a renewal brief and a QBR summary. `checks.ts` scores both with the same 10 checks: generic 2/10, grounded 10/10, all computed. This step also has:
+    - each persona's four questions, graded against expected outcomes;
+    - what changed since last week;
+    - the four "I don't know" cases, each naming what is missing and who owns it;
+    - Web, Slack, email, mobile and voice previews;
+    - a view-as toggle: a rep sees only their own deals, discount detail is shown to Finance and the deal owner, and a rep asking about another rep's deal is politely refused.
+  - **Learning & memory:** a thumbs-down and a hint ("ARR = finance definition") become a rule once its owner approves it. Accuracy on the 24-question set is measured again: 4% with CRM fields only, 92% with context (the other two are a safe "I don't know"), and 100% after learning.
+  - **Review & launch:** the metrics panel, where each surface stands, and an export made in the browser.
+- **How it runs:** every record becomes a cited passage, and passages are found with the app's retrieval engine. The answers come from rules in `lib/demos/revenue/` (`offlineCompiler.ts`, `skills.ts`), and every line cites a passage, with its source id, a quote and a date.
+  - With `ANTHROPIC_API_KEY` set, a "Live AI" toggle appears. It rewords the same answer on the server (`/api/revenue-demo/live`) with the same lines and citations. Any line that loses a number is kept as it was. Calls are metered and capped per person.
+
 Every step (and the Overview) has a "Why this step?" tutorial. It opens by itself every time you open the step, until you turn tips off (saved to your account), and any time from the ⓘ in the sidebar or next to the step number: a bright card with a badge, a headline, three things the step does, and the context-first approach next to a conventional retrieval-first (RAG) workflow.
 
 Old addresses (`/steps/health`, `/steps/retrieval`, `/steps/answer`, `/steps/learning`, `/steps/memory`) redirect to the matching tab.
@@ -174,6 +202,9 @@ lib/
   auth/ privacy/ usage/ db/
   procurement/          /procurement-demo: Acme Foods facts with source spans, retrieval, request parser,
                         generic vs grounded drafts, company-fit checks, the timeline
+  demos/factStore.ts    the shared bridge from a demo's facts to the retrieval engine
+  demos/revenue/        /revenue-gtm-demo: seed data (data/), schemas, KB with PII scrubbing, traps,
+                        the reconciled book, offline compiler, skills, checks, surfaces, roles, metrics
   services.ts           what the API routes call (tested directly against Postgres)
 content/
   domains/<industry>/   domain_pack.yaml, model.yaml (starting context database), rules.yaml (traps),
@@ -181,7 +212,7 @@ content/
   domains/lending|sales/questions.yaml   46 and 40 questions with gold SQL
   eval/questions.yaml   Ridgeline's 56 questions with gold SQL (Postgres)
   procurement/acme-foods/   the procurement demo's 11 synthetic documents (Markdown and CSV)
-tests/                  vitest      e2e/  playwright
+tests/                  vitest (tests/revenue/ for the revenue demo)      e2e/  playwright
 ```
 
 ## Planted traps

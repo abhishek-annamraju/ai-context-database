@@ -22,5 +22,6 @@ export async function middleware(req: NextRequest) {
 
 // /demo is public: a walkthrough made of screenshots and text, with no workspace data.
 // /procurement-demo is public too: a fictional company's synthetic documents, nothing from a workspace.
+// /revenue-gtm-demo likewise: a fictional sales team's synthetic records, answered in the browser.
 // /admin/visitors checks for itself (the visits key, or an admin account), so it needs no session.
-export const config = { matcher: ["/((?!api|setup|demo|procurement-demo|admin/visitors|_next|favicon.ico|images|.*\\.(?:png|svg|jpg|webp|ico)).*)"] };
+export const config = { matcher: ["/((?!api|setup|demo|procurement-demo|revenue-gtm-demo|admin/visitors|_next|favicon.ico|images|.*\\.(?:png|svg|jpg|webp|ico)).*)"] };

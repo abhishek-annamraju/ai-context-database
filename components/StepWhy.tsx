@@ -12,7 +12,8 @@ import { tour } from "@/lib/theme";
 export type WhyKey = keyof typeof STEP_WHY;
 export const isWhyKey = (k: string): k is WhyKey => k in STEP_WHY;
 
-export function StepWhyDialog({ slug, open, onClose, onTipsOff }: { slug: WhyKey; open: boolean; onClose: () => void; onTipsOff?: (off: boolean) => void }) {
+/** `example`: an optional worked example for this step (a demo's data), shown under the comparison. */
+export function StepWhyDialog({ slug, open, onClose, onTipsOff, example }: { slug: WhyKey; open: boolean; onClose: () => void; onTipsOff?: (off: boolean) => void; example?: { label: string; rag: string; here: string } }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [off, setOff] = useState(false);
   const ok = useRef<HTMLButtonElement>(null);
@@ -65,6 +66,15 @@ export function StepWhyDialog({ slug, open, onClose, onTipsOff }: { slug: WhyKey
               <span className="text-sm"><span className="font-bold">Context Database: </span>{w.here}</span>
             </li>
           </ul>
+          {example && (
+            <div className="rounded-xl border border-paper-line bg-paper px-3 py-2 animate-tour-rise" style={delay(820)}>
+              <h3 className="text-[11px] font-bold uppercase tracking-widest text-ink-soft">{example.label}</h3>
+              <ul className="mt-1.5 space-y-1.5 text-sm">
+                <li className="flex items-start gap-2"><span aria-hidden className="leading-5">❌</span><span className="text-ink-soft"><span className="font-semibold text-ink">Plain RAG: </span>{example.rag}</span></li>
+                <li className="flex items-start gap-2"><span aria-hidden className="leading-5">✅</span><span className="text-ink"><span className="font-semibold">With context: </span>{example.here}</span></li>
+              </ul>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <ol className="flex items-center gap-1" aria-label="The steps">
               {STEPS.map((s) => <li key={s.slug} aria-current={s.slug === slug ? "step" : undefined} title={`Step ${s.n}: ${s.short}`} className={`h-1.5 rounded-full ${s.slug === slug ? "w-5 bg-brand" : s.n < at ? "w-1.5 bg-brand/50" : "w-1.5 bg-paper-line"}`} />)}

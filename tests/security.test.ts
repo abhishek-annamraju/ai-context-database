@@ -12,6 +12,7 @@ describe("privacy scrub", () => {
   it.each([
     ["mail jane.doe@ridgeline.com today", "[email]"],
     ["call +1 (713) 555-0142 now", "[phone]"],
+    ["my number is +91 98200 41234.", "[phone]"],
     ["Owner: Drilling Engineering (J. Okafor)", "[person]"],
     ["> **sam.ortiz** 09:14 — anyone", "[person]"],
     ["ping @priya.n", "[person]"],
