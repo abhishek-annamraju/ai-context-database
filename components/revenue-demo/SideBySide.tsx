@@ -16,8 +16,9 @@ export interface PaneProps {
   top?: ReactNode;
   /** Replaces the lines, e.g. a Slack card. */
   body?: ReactNode;
-  /** Under the header: surface tabs. */
+  /** Under the header: surface tabs, and the panel they control (the body below them). */
   tabs?: ReactNode;
+  panel?: { id: string; labelledBy: string };
   foot?: ReactNode;
   /** Which line the cursor points at, and whose citations are open. */
   cue?: (l: Line, k: number) => { cue?: string; citeCue?: string; open?: boolean };
@@ -25,7 +26,7 @@ export interface PaneProps {
   placeholder?: string;
 }
 
-export function Pane({ mode, lines, chars, top, body, tabs, foot, cue, badge, placeholder }: PaneProps) {
+export function Pane({ mode, lines, chars, top, body, tabs, panel, foot, cue, badge, placeholder }: PaneProps) {
   const g = mode === "grounded";
   const starts = useMemo(() => lines.reduce<number[]>((a, l, k) => (a.push(k ? a[k - 1] + lines[k - 1].text.length : 0), a), []), [lines]);
   const end = lines.length ? starts[lines.length - 1] + lines[lines.length - 1].text.length : 0;
@@ -43,7 +44,7 @@ export function Pane({ mode, lines, chars, top, body, tabs, foot, cue, badge, pl
         {badge}
       </header>
       {tabs && <div className="border-b border-paper-line px-2 py-1">{tabs}</div>}
-      <div ref={box} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+      <div ref={box} id={panel?.id} role={panel ? "tabpanel" : undefined} aria-labelledby={panel?.labelledBy} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {top}
         {body ?? (shown.length ? (
           <ul className="space-y-1.5" aria-label={g ? "Grounded answer lines" : "Generic answer lines"}>

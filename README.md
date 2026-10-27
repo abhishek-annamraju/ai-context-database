@@ -49,12 +49,12 @@ AI Context Database captures this meaning and keeps it current, in eight steps:
 
 It plays like `/procurement-demo`: "Start Demo", a title card per step, then live screens where a cursor clicks and types while subtitles explain. There is a scrubber, speed control, keyboard control and `#step-N` links. "Skip to Step 6" goes straight to the comparison. Pause anywhere to use the screens yourself: pick a skill, a role, a surface or a question. The page needs no sign-in, upload or API key.
 - **Traps:** ten traps are planted, T1 to T10, and stored in `traps.ts`. Each has a plain-rule detector, and the tests remove each trap to check that its detector goes quiet. They cover close dates, an unapproved discount, a Commit deal with no economic buyer, duplicates, ARR against bookings, stale fields, a usage drop behind green health, currencies added as dollars, forecast against CRM, and a contract ramp.
-- **Steps:** the app's eight steps, run on this data.
+- **Steps:** the app's eight steps, run on this data. Steps 2 to 5 are laid out like the app's own pages for those steps (the ones `/demo` walks through).
   - **Discover:** pick a persona, and a meaning for ARR, Commit and bookings.
-  - **Context database:** what the assistant knows, and where each item sits.
-  - **Sources:** the 11 sources, each with its owner and freshness. Emails, calls and Slack go through the PII scrubber, and a badge counts what it removed.
-  - **Tag & extract:** facts tied to exact passages, each with a trust grade, plus a knowledge graph.
-  - **Health & readiness:** all 10 traps with their evidence. Resolve each one with AI or by hand, and watch the readiness score.
+  - **Context database:** the app's six areas, each with what needs attention; a review deck that keeps or sets aside the playbook's rules card by card; the model map with the most connected accounts and people; and the review, where the ARR blocker is settled for now (both meanings kept) and version 1 is approved.
+  - **Sources:** nine systems, grouped and connected as on the app's Step 3, and what no source supplies (with its owner). Open a system to see what's inside: the call recorder opens on the Orbitline call. Emails, calls and Slack go through the PII scrubber first, so removed details show as `[phone]` or `[email]`; the stale playbook is flagged.
+  - **Tag & extract:** pick sources and press Extract, then the app's ten extraction KPIs, fragments filed under the six areas with their exact words and trust grade, and a knowledge graph search: "Halcyon" lands on the deal entered three times, with its duplicates.
+  - **Health & readiness:** one readiness score and its weighted parts, the 10 traps clustered by kind, one trap opened with its evidence and the ways to resolve it ("Resolve with AI" applies the playbook's fix to each, and the score rises), and the conflicting definitions tested on the data ($270,000 or $335,000 of new ARR).
   - **Retrieval & answer:** both answers write themselves live, side by side, for four skills: by a generic assistant that sees CRM fields only, and grounded in every source. The skills are forecast call prep, a deal risk brief, a renewal brief and a QBR summary. `checks.ts` scores both with the same 10 checks: generic 2/10, grounded 10/10, all computed. This step also has:
     - each persona's four questions, graded against expected outcomes;
     - what changed since last week;

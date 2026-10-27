@@ -71,27 +71,55 @@ test("/revenue-gtm-demo is public and plays all eight steps, offline, with no ne
   await ctx.close();
 });
 
-test("the steps show their work: sources scrubbed, traps found and resolved, a rule learned, metrics", async ({ page }) => {
+test("the steps show their work, like the app's own pages: areas, sources, extraction, traps, a rule learned, metrics", async ({ page }) => {
   await page.goto("/revenue-gtm-demo");
-  // Step 3: 11 sources with owners and ages; text sources scrubbed; the stale playbook flagged.
-  await openStep(page, 3);
-  await expect(page.getByRole("list", { name: "Sources" }).getByRole("listitem")).toHaveCount(11);
+  // Step 2: six areas with what needs attention, the review deck, the model map, the review that approves.
+  await openStep(page, 2);
+  await expect(page.getByRole("list", { name: "Areas" }).getByRole("listitem")).toHaveCount(6);
+  await expect(page.getByText("1 blocking")).toBeVisible();
   await next(page);
-  await expect(page.locator("[data-cue=pii]")).toHaveText(/PII removed: \d+/);
+  await expect(page.getByText(/Kept: What Commit means/)).toBeVisible();
+  await next(page);
+  await expect(page.getByText("Most connected")).toBeVisible();
+  await next(page);
+  await expect(page.getByText(/Both meanings kept/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "✓ Approved as version 1" })).toBeVisible();
+  // Step 3: nine systems, the call recorder opened, personal details already gone, the stale playbook flagged.
+  await openStep(page, 3);
+  await expect(page.locator("[data-cue^=sys-]")).toHaveCount(9);
+  await next(page);
+  await expect(page.getByRole("heading", { name: "Call recorder" })).toBeVisible();
+  await expect(page.getByText(/procurement cannot sign anything before November 15/).first()).toBeVisible();
+  await next(page);
+  await expect(page.locator("[data-cue=pii]")).toHaveText("[phone] (removed before reading)");
+  await expect(page.getByTestId("system-pii")).toHaveText(/PII removed: \d+/);
   await next(page);
   await expect(page.getByText("Stale: flagged")).toBeVisible();
-  // Step 5: all ten traps found, then resolved; readiness rises; evidence opens.
+  // Step 4: Extract, ten KPIs, fragments with their words, and the graph search that finds the duplicates.
+  await openStep(page, 4);
+  await expect(page.locator("[data-cue=extract]")).toHaveText(/fragments from 11 sources/);
+  await next(page);
+  await expect(page.getByRole("list", { name: "Extraction KPIs" }).getByRole("listitem")).toHaveCount(10);
+  await next(page);
+  await expect(page.locator("[data-cue=fact-close]")).toContainText("procurement cannot sign anything before November 15");
+  await next(page);
+  await expect(page.locator("[data-cue=graph-search]")).toContainText("Halcyon");
+  await expect(page.getByRole("img", { name: /conflicts with Halcyon Online/ })).toBeVisible();
+  // Step 5: all ten traps found and clustered; evidence; resolved with AI as readiness rises; ARR tested; last week.
   await openStep(page, 5);
   const traps = page.getByRole("list", { name: "Traps" }).getByRole("listitem");
   await expect(traps).toHaveCount(10);
   await expect(traps.filter({ hasText: "Found" })).toHaveCount(10);
-  const before = Number(await page.getByRole("status").filter({ hasText: "readiness" }).locator("span").first().textContent());
+  await expect(page.getByRole("list", { name: "Clusters" }).getByRole("listitem")).toHaveCount(6);
+  const before = Number(await page.getByTestId("readiness-score").textContent());
+  await next(page);
+  await expect(page.getByText("Close date 2025-09-30.", { exact: true })).toBeVisible();
   await next(page);
   await expect(traps.filter({ hasText: "Resolved" })).toHaveCount(10);
-  const after = Number(await page.getByRole("status").filter({ hasText: "readiness" }).locator("span").first().textContent());
-  expect(after).toBeGreaterThan(before);
+  expect(Number(await page.getByTestId("readiness-score").textContent())).toBeGreaterThan(before);
   await next(page);
-  await expect(traps.first().getByText("Close date 2025-09-30.")).toBeVisible();
+  await expect(page.getByRole("paragraph").filter({ hasText: /^\$270,000$/ })).toBeVisible();
+  await expect(page.getByRole("paragraph").filter({ hasText: /^\$335,000$/ })).toBeVisible();
   await next(page);
   await expect(page.getByText("Changed the rep's number with no reason written down.")).toBeVisible();
   // Step 7: a thumbs-down and a hint, approved by the owner, raise accuracy.
@@ -200,12 +228,17 @@ test("keyboard: start, pause, step through, and open Why this step", async ({ pa
   await expect(page.getByRole("button", { name: "↺ Replay" })).toBeVisible();
 });
 
-test("every step passes axe (WCAG 2.1 AA, no serious issues)", async ({ page }) => {
+test("every moment of every step passes axe (WCAG 2.1 AA, no serious issues)", async ({ page }) => {
+  test.setTimeout(180_000);
   await page.goto("/revenue-gtm-demo");
   await axe(page, "cover");
+  const moments = [3, 4, 4, 4, 5, 9, 3, 2];
   for (let n = 1; n <= 8; n++) {
     await openStep(page, n);
-    await axe(page, `step ${n}`);
+    for (let k = 1; k <= moments[n - 1]; k++) {
+      if (k > 1) await next(page);
+      await axe(page, `step ${n}, moment ${k}`);
+    }
   }
 });
 

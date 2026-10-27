@@ -18,7 +18,11 @@ import { ANSWER_STEP, END_LINE, R_STEPS, beats as makeBeats, type DemoFacts } fr
 import { SKILLS, runSkill, type SkillId } from "@/lib/demos/revenue/skills";
 import { whyExamples, type StepSlug } from "@/lib/demos/revenue/steps";
 import { STEPS } from "@/lib/steps";
-import { DiscoverScreen, ExtractScreen, HealthScreen, LaunchScreen, LearnScreen, ModelScreen, SourcesScreen } from "./Screens";
+import { ExtractScreen } from "./ExtractScreen";
+import { HealthScreen } from "./HealthScreen";
+import { ModelScreen } from "./ModelScreen";
+import { DiscoverScreen, LaunchScreen, LearnScreen } from "./Screens";
+import { SourcesScreen } from "./SourcesScreen";
 import { Workbench } from "./Workbench";
 import { cx } from "./parts";
 
@@ -61,10 +65,10 @@ export function RevenueDemo({ facts, live }: { facts: DemoFacts; live: boolean }
         const onWhy = () => { ctl.pause(); setWhy(step); };
         switch (step) {
           case 1: return <DiscoverScreen scene={scene.id} kb={KB} persona={persona} onPersona={(r) => { ctl.pause(); setPersona(r); }} onWhy={onWhy} />;
-          case 2: return <ModelScreen scene={scene.id} kb={KB} onWhy={onWhy} />;
-          case 3: return <SourcesScreen scene={scene.id} kb={KB} facts={facts} onWhy={onWhy} />;
-          case 4: return <ExtractScreen scene={scene.id} kb={KB} book={base.book} onWhy={onWhy} />;
-          case 5: return <HealthScreen scene={scene.id} kb={KB} book={base.book} facts={facts} onWhy={onWhy} />;
+          case 2: return <ModelScreen scene={scene.id} kb={KB} persona={persona} onWhy={onWhy} onScene={ctl.showScene} />;
+          case 3: return <SourcesScreen scene={scene.id} kb={KB} facts={facts} onWhy={onWhy} onPause={ctl.pause} />;
+          case 4: return <ExtractScreen scene={scene.id} kb={KB} book={base.book} persona={persona} onWhy={onWhy} />;
+          case 5: return <HealthScreen scene={scene.id} kb={KB} book={base.book} facts={facts} onWhy={onWhy} onScene={ctl.showScene} />;
           case 6: return <Workbench kb={KB} scene={scene} persona={persona} skill={skill} onSkill={(s) => { setSkill(s); ctl.playScene("a-draft"); }} onPause={ctl.pause} onWhy={onWhy} live={live} liveOn={liveOn} />;
           case 7: return <LearnScreen scene={scene.id} kb={KB} facts={facts} onWhy={onWhy} />;
           default: return <LaunchScreen scene={scene.id} kb={KB} facts={facts} persona={persona} onWhy={onWhy} />;

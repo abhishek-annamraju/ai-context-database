@@ -41,15 +41,18 @@ the Q3 forecast call.
   `questions.ts` (5 personas x 4 questions, plus 4 "I don't know" cases), `offlineCompiler.ts`,
   `skills.ts` (4 skills, generic and grounded), `checks.ts` (10 checks), `surfaces.ts`,
   `snapshot.ts` (what changed since last week), `metrics.ts`, `roles.ts`.
-- `components/revenue-demo/`: `PersonaPicker`, `TrapList`, `SideBySide`, `ScoreCard`,
+- `components/revenue-demo/`: `PersonaPicker`, `SideBySide`, `ScoreCard`,
   `SurfacePreview`, `SnapshotDiff`, `MetricsPanel`, `AbstainCard`, plus the page shell.
 - Tests: `tests/revenue/*.test.ts` (vitest picks up `tests/**/*.test.ts`) and
   `e2e/revenue-gtm-demo.spec.ts` (Playwright's test folder is `e2e/`).
 - Played like `/procurement-demo`: the player shell moved to `components/demo-player/` (timing in
   `lib/demos/player.ts`) and both demos use it; the revenue timeline is `lib/demos/revenue/script.ts`
-  and its screens are `components/revenue-demo/Screens.tsx` and `Workbench.tsx`.
+  and its screens are `components/revenue-demo/`: `ModelScreen`, `SourcesScreen`, `ExtractScreen`
+  and `HealthScreen` (Steps 2 to 5, laid out like the app's own pages for those steps), `Screens.tsx`
+  (Steps 1, 7 and 8), `Workbench.tsx` (Step 6) and `AppParts.tsx` (what they share).
 - Also added while building: `answer.ts` (the shared answer shape), `book.ts` (the reconciled book),
-  `learning.ts` (hint to rule), `steps.ts` (what each step shows) and the Live AI route.
+  `learning.ts` (hint to rule), `steps.ts` (what each step shows: the six areas and model review,
+  systems, the ten extraction KPIs and graph explorer, trap clusters and readiness) and the Live AI route.
 - Small edits: `middleware.ts` (public route), links from the home page and `/demo`,
   an optional `example` prop on the "Why this step?" dialog.
 

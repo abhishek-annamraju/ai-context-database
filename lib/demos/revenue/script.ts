@@ -11,7 +11,7 @@ import type { RevenueKB } from "./kb";
 import { evaluate, type Metrics } from "./metrics";
 import { makeCtx } from "./offlineCompiler";
 import { daysBetween } from "./rules";
-import { readiness } from "./steps";
+import { biggestDuplicate, modelMap, readiness } from "./steps";
 import { TRAP_IDS } from "./traps";
 import { ACT, HOLD, beatsOf, scene, type Action, type Beat, type PlayerStep, type Scene } from "../player";
 import { STEP_WHY } from "../../stepWhy";
@@ -19,10 +19,10 @@ import { STEPS } from "../../steps";
 
 export type RSceneId =
   | "d-industry" | "d-persona" | "d-meaning"
-  | "m-cards" | "m-rule"
-  | "s-grid" | "s-pii" | "s-age"
-  | "x-run" | "x-fact" | "x-graph"
-  | "h-found" | "h-resolve" | "h-evidence" | "h-week"
+  | "m-areas" | "m-deck" | "m-map" | "m-review"
+  | "s-systems" | "s-open" | "s-pii" | "s-age"
+  | "x-run" | "x-kpis" | "x-fact" | "x-graph"
+  | "h-found" | "h-evidence" | "h-resolve" | "h-conflict" | "h-week"
   | "a-skill" | "a-draft" | "a-cite" | "a-score" | "a-gap" | "a-slack" | "a-voice" | "a-role" | "a-ask"
   | "l-down" | "l-approve" | "l-accuracy"
   | "r-metrics" | "r-launch";
@@ -37,10 +37,10 @@ const step = (n: number, does: string[], over: Partial<PlayerStep> = {}): Player
 /** The app's eight steps under the app's own names; Step 6 is the comparison. */
 export const R_STEPS: PlayerStep[] = [
   step(1, ["💼 B2B SaaS sales", "🧑‍💼 Five personas", "📖 What ARR means"]),
-  step(2, ["💡 Concepts & terms", "🧩 Accounts, deals, reps", "📏 Playbook rules"]),
-  step(3, ["💼 CRM", "🎙️ Calls, email & Slack", "🧾 Finance & contracts"]),
-  step(4, ["📥 Every record read", "🏷️ Facts with trust grades", "🕸️ Knowledge graph"]),
-  step(5, ["🧹 Ten planted traps", "🛠️ Resolve with AI or by hand", "📊 Readiness score"]),
+  step(2, ["🗂️ Six areas", "🃏 A review deck", "🕸️ The model map"]),
+  step(3, ["🔌 Nine systems", "🔎 Look inside each one", "🛡️ PII removed first"]),
+  step(4, ["📥 Extract", "📊 Ten KPIs", "🕸️ Knowledge graph"]),
+  step(5, ["📈 One readiness score", "🧹 Ten traps, clustered", "🛠️ Resolve with AI or by hand"]),
   step(6, ["📞 Forecast call prep", "✅ Ten computed checks", "📱 Slack, email, mobile, voice"], { badge: "Generic AI vs revenue context", headline: "Same question: CRM fields only, or your whole revenue context." }),
   step(7, ["👎 Thumbs-down", "✍️ A hint becomes a rule", "📈 Accuracy measured again"]),
   step(8, ["📊 Metrics", "📣 Five surfaces", "🚦 Ready to launch"]),
@@ -57,12 +57,21 @@ export const CHAR_MS = 6;
 export const DRAFT_DELAY = 350;
 /** What the walkthrough asks as a rep in Step 6: another rep's deal. */
 export const ASK = "What changed in Meridian this week?";
+/** What Step 4 types into the knowledge graph's search box. */
+export const GRAPH_SEARCH = "Halcyon";
+export const SEARCH_MS = 55;
 export const typeMs = (text: string, per = TYPE_MS) => ACT + 300 + text.length * per + HOLD;
 
 /** The numbers the captions and screens quote, worked out once (at build time, on the server). */
 export interface DemoFacts {
-  pii: number; texts: number; passages: number; sources: number;
+  pii: number; texts: number; passages: number; sources: number; systems: number;
   oldest: { title: string; days: number };
+  /** Links between passages and the accounts, deals and people in them (Step 2's model map). */
+  links: number;
+  /** The deal entered most often (Step 4's graph search). */
+  dup: { name: string; times: number };
+  /** New ARR this quarter under each team's definition (Step 5's conflict). */
+  arr: { finance: number; sales: number };
   traps: number;
   readiness: { start: number; resolved: number; learned: number };
   /** Accuracy on the 24-question set, in %. */
@@ -80,8 +89,10 @@ export function demoFacts(kb: RevenueKB): DemoFacts {
   const all = Object.fromEntries(TRAP_IDS.map((id) => [id, { how: "ai" as const, choice: "playbook fix" }]));
   const oldest = SOURCES.map((s) => ({ title: s.title, days: daysBetween(s.updated, kb.data.asOf) })).sort((a, b) => b.days - a.days)[0];
   const pc = (x: number) => Math.round(x * 100);
+  const dup = biggestDuplicate(book);
   return {
-    pii: kb.pii.total, texts: kb.pii.texts, passages: kb.passages.length, sources: SOURCES.length, oldest,
+    pii: kb.pii.total, texts: kb.pii.texts, passages: kb.passages.length, sources: SOURCES.length, systems: new Set(SOURCES.map((s) => s.system)).size, oldest,
+    links: modelMap(kb).relationships, dup: { name: dup.name, times: dup.times }, arr: { finance: book.arr.finance, sales: book.arr.sales },
     traps: Object.values(book.findings).filter((f) => f.found).length,
     readiness: { start: readiness(kb, book, {}, [], SOURCES).score, resolved: readiness(kb, book, all, [], SOURCES).score, learned: readiness(kb, book, all, [rule], SOURCES).score },
     accuracy: { schema: pc(before.stages.schema.accuracy), context: pc(before.stages.context.accuracy), learning: pc(after.stages.learning!.accuracy) },
@@ -92,6 +103,7 @@ export function demoFacts(kb: RevenueKB): DemoFacts {
 /** What Step 6 is currently showing: the scores of the skill it runs, and how long its answers take to write. */
 export interface Run { skill: string; name: string; generic: number; grounded: number; chars: number }
 
+const TIMES: Record<number, string> = { 2: "twice", 3: "three times", 4: "four times" };
 const sc = (id: RSceneId, action: Action, caption: string, cue?: string, min = 0): RScene => scene(id, action, caption, cue, min);
 
 export function scenesOf(n: number, f: DemoFacts, run: Run): RScene[] {
@@ -102,23 +114,28 @@ export function scenesOf(n: number, f: DemoFacts, run: Run): RScene[] {
       sc("d-meaning", "click", "Pick what ARR means. Finance has not approved one yet.", "meaning-arr-finance", 4200),
     ];
     case 2: return [
-      sc("m-cards", "spotlight", "Concepts, entities, rules, metrics and versions.", "catalog", 3800),
-      sc("m-rule", "point", "Commit has a rule: the economic buyer must be met.", "rule-PB-02", 4000),
+      sc("m-areas", "spotlight", "Six areas, filled from Keyline's revenue records.", "areas", 3800),
+      sc("m-deck", "click", "Keep or set aside, card by card. Commit needs the economic buyer met.", "keep", 4400),
+      sc("m-map", "point", `See how it all connects: ${f.links.toLocaleString("en-US")} links.`, "map", 4000),
+      sc("m-review", "click", "One blocker: ARR has two meanings. Keep both for now, then approve.", "keep-both", 4800),
     ];
     case 3: return [
-      sc("s-grid", "spotlight", `${f.sources} sources, each with an owner and a date.`, "sources", 3800),
-      sc("s-pii", "click", `Emails, calls and Slack are scrubbed first: ${f.pii} details removed.`, "pii", 4200),
-      sc("s-age", "point", `The playbook is ${f.oldest.days} days old, so it is flagged.`, "src-playbook_rules", 3800),
+      sc("s-systems", "spotlight", `${f.systems} systems, ${f.sources} sources, each with an owner and a date.`, "systems", 4000),
+      sc("s-open", "click", "Open any system to look inside. Here, the Orbitline call.", "sys-call-recorder", 4400),
+      sc("s-pii", "point", `Emails, calls and Slack are scrubbed first: ${f.pii} details removed.`, "pii", 4200),
+      sc("s-age", "point", `The playbook is ${f.oldest.days} days old, so it is flagged.`, "sys-wiki", 3800),
     ];
     case 4: return [
-      sc("x-run", "click", "Click Extract. Every record becomes a cited passage.", "extract", 4200),
-      sc("x-fact", "spotlight", "Each fact keeps its exact words, date and trust grade.", "fact-close", 4200),
-      sc("x-graph", "point", "Reps, deals and accounts, linked. Duplicates stand out.", "graph", 4200),
+      sc("x-run", "click", "Click Extract. Every record becomes a cited fragment.", "extract", 4200),
+      sc("x-kpis", "spotlight", "Ten KPIs show what was found.", "kpis", 3800),
+      sc("x-fact", "spotlight", "Each fragment keeps its exact words, date and trust grade.", "fact-close", 4200),
+      { ...sc("x-graph", "type", `Search the graph. ${f.dup.name} is entered ${TIMES[f.dup.times] ?? `${f.dup.times} times`}.`, "graph-search"), text: GRAPH_SEARCH, ms: typeMs(GRAPH_SEARCH, SEARCH_MS) + 2800 },
     ];
     case 5: return [
-      sc("h-found", "spotlight", `The detectors find all ${f.traps} traps, with evidence.`, "traps", 4400),
-      sc("h-resolve", "click", `Resolve with AI, or by hand. Readiness goes from ${f.readiness.start} to ${f.readiness.resolved}.`, "resolve-all", 4800),
+      sc("h-found", "spotlight", `The detectors find all ${f.traps} traps, grouped by kind.`, "clusters", 4200),
       sc("h-evidence", "click", "Every trap links to the passages that prove it.", "evidence-T1", 4200),
+      sc("h-resolve", "click", `Resolve with AI, or choose yourself. Readiness goes from ${f.readiness.start} to ${f.readiness.resolved}.`, "resolve-all", 4800),
+      sc("h-conflict", "click", `Both ARR meanings, tested on the data: $${f.arr.finance.toLocaleString("en-US")} for Finance, $${f.arr.sales.toLocaleString("en-US")} for Sales.`, "test-arr", 4800),
       sc("h-week", "point", "Since last week: a Commit jump with no reason, and two duplicates.", "week", 4600),
     ];
     case 6: return [
@@ -148,8 +165,8 @@ export const beats = (f: DemoFacts, run: Run): RBeat[] => beatsOf(R_STEPS, (n) =
 
 /** The scenes of a step, in order, for screens that span several. */
 export const STEP_SCENES: Record<number, RSceneId[]> = {
-  1: ["d-industry", "d-persona", "d-meaning"], 2: ["m-cards", "m-rule"], 3: ["s-grid", "s-pii", "s-age"],
-  4: ["x-run", "x-fact", "x-graph"], 5: ["h-found", "h-resolve", "h-evidence", "h-week"],
+  1: ["d-industry", "d-persona", "d-meaning"], 2: ["m-areas", "m-deck", "m-map", "m-review"], 3: ["s-systems", "s-open", "s-pii", "s-age"],
+  4: ["x-run", "x-kpis", "x-fact", "x-graph"], 5: ["h-found", "h-evidence", "h-resolve", "h-conflict", "h-week"],
   6: ["a-skill", "a-draft", "a-cite", "a-score", "a-gap", "a-slack", "a-voice", "a-role", "a-ask"],
   7: ["l-down", "l-approve", "l-accuracy"], 8: ["r-metrics", "r-launch"],
 };

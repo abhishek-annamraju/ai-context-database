@@ -121,8 +121,9 @@ export function Workbench({ kb, scene, persona, skill, onSkill, onPause, onWhy, 
         <Pane mode="grounded" lines={view.lines} chars={chars} placeholder="Pick a skill or ask a question."
           badge={grounded.engine === "live" ? <span className="rounded-full bg-tint-cyan-soft px-2 py-0.5 text-[11px] font-semibold text-tint-cyan-ink">Live AI wording</span> : liveState === "busy" ? <span className="text-[11px] text-ink-soft" role="status">Live AI is rewording…</span> : null}
           tabs={chars === Infinity ? <SurfaceTabs tab={surface} onTab={(s) => pick({ surface: s })} idPrefix="s6" /> : undefined}
+          panel={chars === Infinity ? { id: "s6-panel", labelledBy: `s6-tab-${surface}` } : undefined}
           top={scoring && surface === "web" ? <div className="mb-1.5"><ScoreCard score={brief.ds} label="grounded" shown={count(brief.ds.score)} /></div> : qa?.q && !qa.d.refused && surface === "web" ? <Grade g={grade(qa.q, grounded)} /> : null}
-          body={surface !== "web" && chars === Infinity ? <div id="s6-panel" role="tabpanel" aria-labelledby={`s6-tab-${surface}`}><SurfaceBody answer={grounded} view={view} tab={surface} /></div> : undefined}
+          body={surface !== "web" && chars === Infinity ? <SurfaceBody answer={grounded} view={view} tab={surface} /> : undefined}
           cue={(_, k) => ({ cue: k === gapAt ? "gap" : undefined, citeCue: k === citeAt ? "cite" : undefined, open: k === citeAt && idx === 2 && t >= ACT })}
           foot={(view.hidden > 0 || view.redacted > 0 || qa?.d.routedTo) && surface === "web" ? (
             <p className="mt-1.5 rounded-lg bg-paper-peri px-2.5 py-1 text-[11px] text-ink">
