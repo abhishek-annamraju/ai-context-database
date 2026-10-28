@@ -11,6 +11,7 @@
 import Link from "next/link";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ACT, CHIP_MS, plan, titlePlan, type Action, type Beat, type PlayerStep, type Scene } from "@/lib/demos/player";
+import { reportDemo } from "@/lib/client/track";
 import { tour } from "@/lib/theme";
 import { Clock, Stream, cx, reveal, useNow, useReducedMotion } from "./clock";
 
@@ -130,6 +131,13 @@ export function Player<S extends Scene>(p: PlayerProps<S>) {
     const h = `#${hashOf(beat.step)}`;
     if (location.hash !== h) history.replaceState(null, "", h);
   }, [beat.step, started]);
+
+  // Tell the visit beacon where the viewer is, so the admin page can show the steps watched and for how long.
+  useEffect(() => {
+    const s = p.steps[beat.step - 1];
+    reportDemo({ step: started ? beat.step : null, title: started && s ? `Step ${s.n} · ${s.title}` : "", total: p.steps.length, playing: started && playing, done: started && beat.kind === "end" });
+  }, [started, playing, beat.step, beat.kind, p.steps]);
+  useEffect(() => () => reportDemo(null), []);
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {

@@ -11,6 +11,7 @@
  */
 import Link from "next/link";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { reportDemo } from "@/lib/client/track";
 import { CHAPTERS, END_LINE, SHOTS, WORD_MS, beats as makeBeats, chapterHash, chapterTitle, plan, stepOf, streamMs, summaryLines, titleLines, type Action, type Box, type Scene } from "@/lib/demo/script";
 import { STEP_WHY } from "@/lib/stepWhy";
 import { STEPS } from "@/lib/steps";
@@ -128,6 +129,11 @@ export function Player() {
     const h = `#${chapterHash(CHAPTERS[beat.chapter].key)}`;
     if (location.hash !== h) history.replaceState(null, "", h);
   }, [beat.chapter, started]);
+  // Tell the visit beacon where the viewer is, so the admin page can show the chapters watched and for how long.
+  useEffect(() => {
+    reportDemo({ step: started ? beat.chapter + 1 : null, title: started ? chapterTitle(CHAPTERS[beat.chapter].key) : "", total: CHAPTERS.length, playing: started && playing, done: started && beat.kind === "end" });
+  }, [started, playing, beat.chapter, beat.kind]);
+  useEffect(() => () => reportDemo(null), []);
 
   // The next screens load ahead, so they never pop in half-drawn.
   useEffect(() => {

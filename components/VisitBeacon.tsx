@@ -1,16 +1,19 @@
 "use client";
-/** Sends one small beacon per page view, so /admin/visitors can list who visited (see lib/visits.ts). */
+/**
+ * One page view per page: a small beacon when it opens, then "still here" signals until it closes
+ * or the visitor moves on, so /admin/visitors can list who visited and for how long (see
+ * lib/visits.ts and lib/client/track.ts).
+ */
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { endView, startView } from "@/lib/client/track";
 
 export function VisitBeacon() {
   const path = usePathname();
   useEffect(() => {
     if (!path || path.startsWith("/admin")) return;
-    const body = JSON.stringify({ path, referrer: document.referrer || null });
-    try {
-      if (!navigator.sendBeacon?.("/api/visit", new Blob([body], { type: "text/plain" }))) fetch("/api/visit", { method: "POST", body, keepalive: true }).catch(() => {});
-    } catch { /* never get in the way of the page */ }
+    try { startView(path, document.referrer || null); } catch { /* never get in the way of the page */ }
+    return () => { try { endView("moved"); } catch { /* as above */ } };
   }, [path]);
   return null;
 }

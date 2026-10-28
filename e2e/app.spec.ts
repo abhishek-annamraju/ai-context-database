@@ -807,6 +807,42 @@ test("visits are logged, and /admin/visitors lists them only with the key", asyn
   await ctx.close();
 });
 
+test("the visitors page shows how long each page was looked at, the demo steps watched, and who is still there", async ({ browser }) => {
+  const key = process.env.E2E_VISITS_KEY ?? "e2e-visits-key";
+  const ctx = await browser.newContext({ reducedMotion: "reduce" });
+  const viewer = await ctx.newPage();
+  // Watch the revenue demo: start it, then jump to Step 3.
+  const opened = viewer.waitForResponse((r) => r.url().endsWith("/api/visit"));
+  await viewer.goto("/revenue-gtm-demo");
+  expect((await opened).status()).toBe(204);
+  await viewer.getByRole("button", { name: "Start Demo" }).click();
+  await viewer.waitForTimeout(1500);
+  await viewer.getByRole("navigation", { name: "Steps" }).getByRole("button", { name: /^Step 3 / }).click();
+  await viewer.waitForTimeout(1500);
+  // Leaving the page sends its last signal; the next page stays open, not started.
+  await viewer.goto("/procurement-demo");
+  await expect(viewer.getByRole("button", { name: "Start Demo" })).toBeVisible();
+  const admin = await ctx.newPage();
+  await admin.goto("/admin/visitors");
+  await admin.getByLabel("Enter the key").fill(key);
+  await admin.getByRole("button", { name: "Unlock" }).click();
+  const demos = admin.getByRole("list", { name: "Demo views" });
+  await expect(async () => {
+    await admin.reload();
+    const revenue = demos.getByRole("listitem").filter({ hasText: "Revenue demo" }).first();
+    await expect(revenue).toContainText("Closed the tab or left", { timeout: 1000 });
+    await expect(revenue).toContainText("Step 1 · Discover what you need", { timeout: 1000 });
+    await expect(revenue).toContainText("Step 3 · Connect sources", { timeout: 1000 });
+    await expect(revenue).toContainText(/Watched \d+s/, { timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+  const procurement = demos.getByRole("listitem").filter({ hasText: "Procurement demo" }).first();
+  await expect(procurement).toContainText("On the page now");
+  await expect(procurement).toContainText("Opened, not started");
+  // One session for the tab, both pages in order.
+  await expect(admin.getByRole("table", { name: "Sessions" }).getByRole("row").filter({ hasText: "/revenue-gtm-demo" }).filter({ hasText: "/procurement-demo" }).first()).toBeVisible();
+  await ctx.close();
+});
+
 test("old step addresses land on the merged steps' tabs", async ({ page }) => {
   await guest(page);
   for (const [from, to, tab] of [["/steps/answer", /\/steps\/ask\?tab=answer$/, "Answer & checks"], ["/steps/retrieval", /\/steps\/ask\?tab=retrieval$/, "Routing & retrieval"], ["/steps/learning", /\/steps\/learn\?tab=feedback$/, "Feedback & learning"], ["/steps/memory", /\/steps\/learn\?tab=memory$/, "Memory tiers & proof"]] as const) {

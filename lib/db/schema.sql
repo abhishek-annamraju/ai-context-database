@@ -31,6 +31,20 @@ CREATE TABLE IF NOT EXISTS site_visits (
 );
 CREATE INDEX IF NOT EXISTS site_visits_at ON site_visits (at);
 CREATE INDEX IF NOT EXISTS site_visits_ip ON site_visits (ip, at);
+-- How long each page view was looked at (lib/visitTrack.ts), with no login: a random id per page
+-- view and per browser tab, "still here" signals while it stays open, and how it ended. Visits
+-- from before this was added have no view_id, and show as "not available".
+ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS view_id uuid;
+ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS session_id text;
+ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS active_ms integer;      -- time the page was in view
+ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS last_ping_at timestamptz;
+ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS ping_seq integer;       -- keeps the newest signal when they arrive out of order
+ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS hidden boolean;         -- in a background tab at the last signal
+ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS ended_at timestamptz;
+ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS end_reason text;        -- moved (to another page) or closed
+ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS demo jsonb;             -- a demo page: the steps watched and for how long
+CREATE UNIQUE INDEX IF NOT EXISTS site_visits_view ON site_visits (view_id);
+CREATE INDEX IF NOT EXISTS site_visits_session ON site_visits (session_id, at);
 
 CREATE TABLE IF NOT EXISTS invites (
   code text PRIMARY KEY,

@@ -33,13 +33,13 @@ const oneScreen = (page: Page) => page.evaluate(() => document.documentElement.s
 
 test("/revenue-gtm-demo is public and plays all eight steps, offline, with no network calls", async ({ browser, baseURL }) => {
   const ctx = await browser.newContext({ reducedMotion: "reduce" });
-  // Block everything but the page and its static files; the visit beacon is the site's, not the demo's.
+  // Block everything but the page and its static files; the visit beacon (and its "still here" signals) is the site's, not the demo's.
   const calls: string[] = [];
   await ctx.route("**/*", (route) => {
     const u = new URL(route.request().url());
     const own = u.origin === new URL(baseURL!).origin && (u.pathname === "/revenue-gtm-demo" || u.pathname.startsWith("/_next/") || u.pathname.startsWith("/images/") || u.pathname === "/favicon.ico");
     if (own) return route.continue();
-    if (u.pathname !== "/api/visit") calls.push(u.href);
+    if (u.pathname !== "/api/visit" && u.pathname !== "/api/visit/ping") calls.push(u.href);
     return route.abort();
   });
   const page = await ctx.newPage();

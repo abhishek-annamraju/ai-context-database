@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { closePool, q } from "@/lib/db";
-import { cookieGrants, device, keyMatches, keyToken, recordVisit, visitorFrom, visitorsView } from "@/lib/visits";
+import crypto from "node:crypto";
+import { PingSchema, cookieGrants, device, keyMatches, keyToken, recordPing, recordVisit, visitorFrom, visitorsView } from "@/lib/visits";
 import { newUser } from "./helpers";
 
 afterAll(closePool);
@@ -40,6 +41,83 @@ describe("visitors", () => {
     expect((await visitorsView(1)).visitors.some((r) => r.ip === ip)).toBe(false);
     expect((await visitorsView(7)).visitors.find((r) => r.ip === ip)?.pages).toEqual(["/week"]);
     expect((await q("SELECT 1 FROM site_visits WHERE ip = $1 AND path = '/old'", [ip])).length).toBe(0);
+  });
+
+  it("times each page view: in view, still there, moved on, closed, gone quiet, and older visits not available", async () => {
+    const ip = "198.51.100.91";
+    await q("DELETE FROM site_visits WHERE ip = $1", [ip]);
+    const session = crypto.randomUUID();
+    const [a, b, c, d, e] = Array.from({ length: 5 }, () => crypto.randomUUID());
+    await q("INSERT INTO site_visits (ip, path, at) VALUES ($1, '/before', now() - interval '2 days')", [ip]); // from before timing
+    for (const [view, path] of [[a, "/"], [b, "/steps/intent"], [c, "/steps/model"], [d, "/steps/sources"], [e, "/steps/context"]]) {
+      await recordVisit({ ip, path, viewId: view, sessionId: session });
+    }
+    await recordVisit({ ip, path: "/", viewId: a, sessionId: session }); // the same view again: once
+    // Timed views are never skipped as repeats: two views of one page a moment apart are two views.
+    expect((await q("SELECT 1 FROM site_visits WHERE ip = $1 AND view_id IS NOT NULL", [ip])).length).toBe(5);
+    // Pages open only a moment ago can't claim more time than that.
+    await q("UPDATE site_visits SET at = now() - interval '5 minutes' WHERE ip = $1 AND view_id IS NOT NULL", [ip]);
+    await recordPing({ view: a, seq: 3, activeMs: 40_000, hidden: false, end: "moved" });
+    await recordPing({ view: b, seq: 1, activeMs: 20_000, hidden: false });
+    await recordPing({ view: c, seq: 2, activeMs: 30_000, hidden: true });
+    await recordPing({ view: c, seq: 1, activeMs: 25_000, hidden: false }); // older, arriving late: keeps the newer state
+    await recordPing({ view: d, seq: 1, activeMs: 99 * 60_000, hidden: false, end: "closed" }); // more than the 5 minutes it was open
+    await recordPing({ view: d, seq: 2, activeMs: 10_000, hidden: false }); // after closing: still closed
+    await recordPing({ view: e, seq: 1, activeMs: 5_000, hidden: false });
+    await q("UPDATE site_visits SET last_ping_at = now() - interval '10 minutes' WHERE view_id = $1", [e]); // and then nothing
+    const v = await visitorsView(7);
+    const by = Object.fromEntries(v.recent.filter((r) => r.ip === ip).map((r) => [r.path, r]));
+    expect(by["/before"]).toMatchObject({ status: "na", active_ms: null });
+    expect(by["/"]).toMatchObject({ status: "moved", active_ms: 40_000 });
+    expect(by["/steps/intent"]).toMatchObject({ status: "here", active_ms: 20_000 });
+    expect(by["/steps/model"]).toMatchObject({ status: "background", active_ms: 30_000 });
+    expect(by["/steps/sources"].status).toBe("closed");
+    expect(by["/steps/sources"].active_ms).toBeLessThanOrEqual(5 * 60_000 + 6_000);
+    expect(by["/steps/context"].status).toBe("lost");
+    // One session for the tab, its pages in order; the IP adds up its timed views and counts the rest.
+    const s = v.sessions.find((x) => x.session_id === session)!;
+    expect(s.pages).toEqual(["/", "/steps/intent", "/steps/model", "/steps/sources", "/steps/context"]);
+    expect(s).toMatchObject({ views: 5, status: "lost" });
+    expect(s.time_ms).toBe(40_000 + 20_000 + 30_000 + by["/steps/sources"].active_ms! + 5_000);
+    const row = v.visitors.find((x) => x.ip === ip)!;
+    expect(row).toMatchObject({ untimed: 1, time_ms: s.time_ms });
+  });
+
+  it("records the steps of a demo watched, and leaves old demo views not available", async () => {
+    const ip = "198.51.100.92";
+    await q("DELETE FROM site_visits WHERE ip = $1", [ip]);
+    await q("INSERT INTO site_visits (ip, path, at) VALUES ($1, '/revenue-gtm-demo', now() - interval '3 days')", [ip]);
+    const view = crypto.randomUUID();
+    await recordVisit({ ip, path: "/revenue-gtm-demo", viewId: view, sessionId: crypto.randomUUID() });
+    await q("UPDATE site_visits SET at = now() - interval '3 minutes' WHERE view_id = $1", [view]);
+    const demo = { total: 8, watchedMs: 90_000, playingMs: 80_000, furthest: 6, current: 6, done: false, steps: [{ n: 1, title: "Step 1 · Discover what you need", ms: 30_000 }, { n: 6, title: "Step 6 · Retrieval & answer", ms: 60_000 }] };
+    expect(PingSchema.parse({ view, seq: 1, activeMs: 100_000, hidden: false, demo })).toBeTruthy();
+    await recordPing({ view, seq: 1, activeMs: 100_000, hidden: false, demo });
+    const v = await visitorsView(7);
+    const rows = v.demos.filter((r) => r.ip === ip);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ demo_name: "Revenue demo", status: "here", active_ms: 100_000, demo: { watchedMs: 90_000, furthest: 6, steps: [{ n: 1 }, { n: 6 }] } });
+    expect(rows[1]).toMatchObject({ demo_name: "Revenue demo", status: "na", active_ms: null, demo: null });
+    expect(v.totals.demos).toBeGreaterThanOrEqual(1);
+  });
+
+  it("a page opened in a background tab is not counted as looked at", async () => {
+    const ip = "198.51.100.94", view = crypto.randomUUID();
+    await q("DELETE FROM site_visits WHERE ip = $1", [ip]);
+    await recordVisit({ ip, path: "/demo", viewId: view, sessionId: crypto.randomUUID(), hidden: true });
+    expect((await visitorsView(1)).recent.find((r) => r.ip === ip)).toMatchObject({ status: "background", active_ms: 0 });
+  });
+
+  it("drops signals that are malformed, unknown, or for views older than a day", async () => {
+    expect(PingSchema.safeParse({ view: "not-an-id", seq: 1, activeMs: 1, hidden: false }).success).toBe(false);
+    expect(PingSchema.safeParse({ view: crypto.randomUUID(), seq: 1, activeMs: -5, hidden: false }).success).toBe(false);
+    expect(PingSchema.safeParse({ view: crypto.randomUUID(), seq: 1, activeMs: 1, hidden: false, end: "exploded" }).success).toBe(false);
+    expect(await recordPing({ view: crypto.randomUUID(), seq: 1, activeMs: 1000, hidden: false })).toBe(false);
+    const ip = "198.51.100.93", view = crypto.randomUUID();
+    await q("DELETE FROM site_visits WHERE ip = $1", [ip]);
+    await q("INSERT INTO site_visits (ip, path, at, view_id, active_ms) VALUES ($1, '/', now() - interval '2 days', $2, 1000)", [ip, view]);
+    expect(await recordPing({ view, seq: 1, activeMs: 999_999, hidden: false })).toBe(false);
+    expect((await q<{ active_ms: number }>("SELECT active_ms FROM site_visits WHERE view_id = $1", [view]))[0].active_ms).toBe(1000);
   });
 
   it("the key unlocks only when it's set and right, and the cookie follows the key", () => {
