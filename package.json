@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "demo:shots": "tsx scripts/demo-shots.ts",
+    "ui-flaws:shots": "tsx scripts/ui-flaw-shots.ts",
     "vercel-build": "tsx scripts/migrate.ts && next build"
   },
   "dependencies": {

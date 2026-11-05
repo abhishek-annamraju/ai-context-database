@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 // The "Why this step?" tutorial opens by itself on every step; it has its own test, so the others skip it.
@@ -840,6 +841,42 @@ test("the visitors page shows how long each page was looked at, the demo steps w
   await expect(procurement).toContainText("Opened, not started");
   // One session for the tab, both pages in order.
   await expect(admin.getByRole("table", { name: "Sessions" }).getByRole("row").filter({ hasText: "/revenue-gtm-demo" }).filter({ hasText: "/procurement-demo" }).first()).toBeVisible();
+  await ctx.close();
+});
+
+test("/show-ui-flaws is public and walks every page's flaws one at a time", async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await ctx.newPage();
+  await page.goto("/show-ui-flaws");
+  await expect(page).toHaveURL(/\/show-ui-flaws/);
+  await expect(page.getByRole("heading", { name: "What a designer would flag, page by page" })).toBeVisible();
+  await page.getByRole("button", { name: "Start →" }).click();
+  // Each page opens with its quick tests, then flaw 1, then flaw 2 on the same page.
+  await expect(page.getByRole("complementary", { name: "Quick tests" })).toContainText("Squint test");
+  await page.getByRole("button", { name: "Next →" }).click();
+  const card = page.getByRole("complementary", { name: "Flaw" });
+  await expect(card).toContainText("Flaw 1 of 4");
+  await expect(card).toContainText("What industry do you work in?");
+  await page.keyboard.press("ArrowRight");
+  await expect(card).toContainText("Flaw 2 of 4");
+  await expect(page).toHaveURL(/#discover-industry-2$/);
+  // Past the last flaw, the next page comes in.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("complementary", { name: "Quick tests" })).toContainText("Which parts of the business do you work with?");
+  // A link opens that flaw; the principle filter keeps only its flaws.
+  const other = await ctx.newPage();
+  await other.goto("/show-ui-flaws#launch-1");
+  await expect(other.getByRole("complementary", { name: "Flaw" })).toContainText("Launch is far from the checklist");
+  await other.getByLabel("Show only one principle").selectOption("fitts");
+  await expect(other.getByRole("complementary", { name: "Flaw" })).toContainText("Breaks: Fitts's law");
+  // Accessible, and one screen with no page scroll on a phone.
+  await page.addScriptTag({ content: readFileSync(require.resolve("axe-core/axe.min.js"), "utf8") });
+  const v = await page.evaluate(async () => (await (window as unknown as { axe: { run: (c: unknown, o: unknown) => Promise<{ violations: { id: string; impact: string }[] }> } }).axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } })).violations.filter((x) => x.impact === "serious" || x.impact === "critical").map((x) => x.id));
+  expect(v).toEqual([]);
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight)).toBe(true);
   await ctx.close();
 });
 
