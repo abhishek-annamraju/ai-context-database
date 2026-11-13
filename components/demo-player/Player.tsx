@@ -21,6 +21,9 @@ const EASE = "cubic-bezier(.3,.7,.2,1)";
 const VERB: Record<Action, [string, string]> = { click: ["👆", "Click"], type: ["⌨️", "Type"], point: ["👀", "Look"], spotlight: ["✨", "Notice"] };
 const fmt = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 const hashOf = (step: number) => `step-${step}`;
+/** A step numbered 0 is an intro before Step 1: it is labelled "Intro" and not counted as a step. */
+const stepLabel = (n: number) => (n === 0 ? "Intro" : `Step ${n}`);
+const numbered = (steps: PlayerStep[]) => steps.filter((s) => s.n > 0).length;
 
 /** What a screen can ask the player to do. */
 export interface Controls {
@@ -119,7 +122,7 @@ export function Player<S extends Scene>(p: PlayerProps<S>) {
   useEffect(() => {
     const open = () => {
       const n = Number(location.hash.match(/^#step-(\d)$/)?.[1]);
-      if (n >= 1 && n <= p.steps.length) playFrom(firstOf(n));
+      if (p.steps.some((s) => s.n === n)) playFrom(firstOf(n));
     };
     open();
     window.addEventListener("hashchange", open);
@@ -134,8 +137,8 @@ export function Player<S extends Scene>(p: PlayerProps<S>) {
 
   // Tell the visit beacon where the viewer is, so the admin page can show the steps watched and for how long.
   useEffect(() => {
-    const s = p.steps[beat.step - 1];
-    reportDemo({ step: started ? beat.step : null, title: started && s ? `Step ${s.n} · ${s.title}` : "", total: p.steps.length, playing: started && playing, done: started && beat.kind === "end" });
+    const s = p.steps.find((x) => x.n === beat.step);
+    reportDemo({ step: started ? beat.step : null, title: started && s ? `${stepLabel(s.n)} · ${s.title}` : "", total: p.steps.length, playing: started && playing, done: started && beat.kind === "end" });
   }, [started, playing, beat.step, beat.kind, p.steps]);
   useEffect(() => () => reportDemo(null), []);
 
@@ -173,7 +176,7 @@ export function Player<S extends Scene>(p: PlayerProps<S>) {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-paper-line bg-white shadow-lift">
             <Stage beat={beat} beatIndex={i} playing={playing} started={started} reduced={reduced} total={total} steps={p.steps} full={p.fullStep?.(beat.step) ?? false}
               screen={beat.kind === "scene" ? p.renderScreen(beat.scene as S, beat.step, ctl) : null}
-              cover={<Cover {...p.cover} skipLabel={p.skipLabel} onStart={() => playFrom(0)} onSkip={skip} total={total} />}
+              cover={<Cover {...p.cover} skipLabel={p.skipLabel} onStart={() => playFrom(0)} onSkip={skip} total={total} count={numbered(p.steps)} />}
               end={<EndCard tagline={p.tagline} note={p.endNote} onReplay={() => playFrom(0)}>{p.endActions?.(ctl)}</EndCard>} />
             <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-paper-line px-3 py-1.5 sm:flex-nowrap sm:gap-2" role="group" aria-label="Playback">
               <button onClick={() => go(t > 1500 ? i : i - 1)} aria-label="Previous moment" title="Previous (←)" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink hover:bg-paper"><Icon name="prev" className="h-4 w-4" /></button>
@@ -192,13 +195,13 @@ export function Player<S extends Scene>(p: PlayerProps<S>) {
                 const on = started && beat.step === s.n && beat.kind !== "end";
                 return (
                   <li key={s.n}>
-                    <button onClick={() => playFrom(firstOf(s.n))} aria-current={on ? "step" : undefined} title={`Step ${s.n} · ${s.title}`}
+                    <button onClick={() => playFrom(firstOf(s.n))} aria-current={on ? "step" : undefined} title={`${stepLabel(s.n)} · ${s.title}`}
                       className={cx("relative flex items-center gap-2 rounded-xl border p-1.5 text-left text-sm transition-colors lg:w-full lg:px-2.5 lg:py-1.5", on ? "border-brand bg-brand text-white shadow-lift" : s.n === p.keyStep ? "border-glow/50 bg-glow-soft text-ink hover:border-glow" : "border-paper-line bg-white text-ink hover:border-brand/40")}>
                       {/* The button's name is the full step title; what shows is short (an icon on phones). */}
-                      <span className="sr-only">Step {s.n} · {s.title}</span>
+                      <span className="sr-only">{stepLabel(s.n)} · {s.title}</span>
                       <span aria-hidden className="grid h-7 w-7 place-items-center text-lg">{s.emoji}</span>
                       <span aria-hidden className="hidden min-w-0 lg:block">
-                        <span className={cx("block text-[10px] font-semibold uppercase tracking-wide", on ? "text-white/80" : s.n === p.keyStep ? "text-ink" : "text-ink-soft")}>Step {s.n}{s.n === p.keyStep && " · key"}</span>
+                        <span className={cx("block text-[10px] font-semibold uppercase tracking-wide", on ? "text-white/80" : s.n === p.keyStep ? "text-ink" : "text-ink-soft")}>{stepLabel(s.n)}{s.n === p.keyStep && " · key"}</span>
                         <span className="block truncate text-[13px] font-medium leading-tight">{s.short}</span>
                       </span>
                     </button>
@@ -236,7 +239,7 @@ function Stage(p: StageProps) {
           </div>
         </div>
       )}
-      {beat.kind === "title" && <TitleCard key={`t${p.beatIndex}`} step={p.steps[beat.step - 1]} of={p.steps.length} />}
+      {beat.kind === "title" && <TitleCard key={`t${p.beatIndex}`} step={p.steps.find((x) => x.n === beat.step)!} of={numbered(p.steps)} />}
       {beat.kind === "end" && p.end}
       {!p.started && p.cover}
     </div>
@@ -337,7 +340,7 @@ function TitleCard({ step: s, of }: { step: PlayerStep; of: number }) {
   const now = useNow();
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-hidden px-6 text-center text-white animate-demo-fade" style={{ backgroundImage: tour[s.n] }}>
-      <p className="text-xs font-bold uppercase tracking-widest text-white/85">Step {s.n} of {of}</p>
+      <p className="text-xs font-bold uppercase tracking-widest text-white/85">{s.n === 0 ? "Before we start" : `Step ${s.n} of ${of}`}</p>
       <div aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-white text-4xl shadow-lift ring-8 ring-white/25 animate-tour-pop sm:h-20 sm:w-20 sm:text-5xl">{s.emoji}</div>
       <p className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-widest" style={reveal(now, at[0])}><Stream text={s.badge} at={at[0]} /></p>
       <h2 className="max-w-3xl font-serif text-2xl font-semibold leading-tight sm:text-4xl"><Stream text={s.headline} at={at[1]} /></h2>
@@ -364,7 +367,7 @@ function EndCard({ tagline, note, onReplay, children }: { tagline: string; note:
   );
 }
 
-function Cover({ emoji, title, text, skipLabel, onStart, onSkip, total }: { emoji: string; title: string; text: string; skipLabel: string; onStart: () => void; onSkip: () => void; total: number }) {
+function Cover({ emoji, title, text, skipLabel, onStart, onSkip, total, count }: { emoji: string; title: string; text: string; skipLabel: string; onStart: () => void; onSkip: () => void; total: number; count: number }) {
   return (
     <div className="absolute inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/40 p-3">
       <div className="w-full max-w-md rounded-3xl bg-white p-5 text-center shadow-lift sm:p-6">
@@ -375,7 +378,7 @@ function Cover({ emoji, title, text, skipLabel, onStart, onSkip, total }: { emoj
           <button onClick={onStart} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand px-4 text-base font-semibold text-white shadow-lift hover:bg-brand-deep"><Icon name="play" className="h-4 w-4" /> Start Demo</button>
           <button onClick={onSkip} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-glow/40 bg-glow-soft px-4 text-sm font-semibold text-brand-deep hover:border-glow">⏭ {skipLabel}</button>
         </div>
-        <p className="mt-3 text-xs text-ink-soft">About {Math.max(1, Math.round(total / 60_000))} minutes · 8 steps · all data synthetic · no sign-in</p>
+        <p className="mt-3 text-xs text-ink-soft">About {Math.max(1, Math.round(total / 60_000))} minutes · {count} steps · all data synthetic · no sign-in</p>
       </div>
     </div>
   );

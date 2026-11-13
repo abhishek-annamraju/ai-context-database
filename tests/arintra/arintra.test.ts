@@ -123,6 +123,7 @@ describe("the page's words", () => {
   });
   it("plays 8 steps with scenes in the order the screens expect", () => {
     for (const s of A_STEPS) expect(scenesOf(s.n, m).map((x) => x.id)).toEqual(STEP_SCENES[s.n]);
+    expect(A_STEPS.map((s) => s.n)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
     const b = beats(m), total = b.reduce((n, x) => n + x.ms, 0);
     expect(total).toBeGreaterThan(120_000);
     expect(total).toBeLessThan(300_000);

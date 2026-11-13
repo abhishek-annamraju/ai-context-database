@@ -9,13 +9,13 @@ import type { Span } from "@/lib/demos/arintra/deid";
 const state = (x: number) => (x === -Infinity ? "next" : x === Infinity ? "done" : "now");
 
 export function Head({ n, sub, children }: { n: number; sub: ReactNode; children?: ReactNode }) {
-  const s = A_STEPS[n - 1];
+  const s = A_STEPS.find((x) => x.n === n)!, of = A_STEPS.filter((x) => x.n > 0).length;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-lg lg:h-11 lg:w-11 lg:text-2xl">{s.emoji}</span>
       <div className="min-w-[13rem] flex-1">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-bold uppercase tracking-widest text-glow">
-          Step {n} of {A_STEPS.length}
+          {n === 0 ? "Before we start" : `Step ${n} of ${of}`}
           <span className="rounded-full bg-tint-amber-soft px-2 py-0.5 text-[10px] font-bold normal-case tracking-normal text-tint-amber-ink">Synthetic data only</span>
         </p>
         <h2 className="font-serif text-lg font-semibold leading-tight text-ink lg:text-2xl">{s.title}</h2>

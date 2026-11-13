@@ -12,6 +12,7 @@ import { CodingStep } from "./CodingStep";
 import { DeidStep } from "./DeidStep";
 import { FeedbackStep } from "./FeedbackStep";
 import { GateStep } from "./GateStep";
+import { IntroStep } from "./IntroStep";
 import { KnowledgeStep } from "./KnowledgeStep";
 import { SourcesStep } from "./SourcesStep";
 import { SummaryStep } from "./SummaryStep";
@@ -29,6 +30,7 @@ export function ArintraDemo({ m }: { m: Model }) {
       renderScreen={(scene, step, ctl) => {
         const id = scene.id;
         switch (step) {
+          case 0: return <IntroStep key={id} scene={id} m={m} onStep={ctl.playStep} />;
           case 1: return <SourcesStep key={id} scene={id} m={m} onPause={ctl.pause} />;
           case 2: return <DeidStep key={id} scene={id} m={m} onPause={ctl.pause} />;
           case 3: return <KnowledgeStep key={id} scene={id} m={m} onPause={ctl.pause} />;

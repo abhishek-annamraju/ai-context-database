@@ -21,6 +21,7 @@ async function axe(page: Page, where: string) {
   expect(v, where).toEqual([]);
 }
 const MOMENTS = [3, 5, 5, 4, 4, 3, 6, 2];
+const openIntro = async (page: Page) => { await steps(page).getByRole("button", { name: /^Intro / }).click(); await page.getByRole("button", { name: "Pause" }).click(); await next(page); };
 
 test("/arintra-demo is public, synthetic, and plays all 8 steps offline", async ({ browser, baseURL }) => {
   const ctx = await browser.newContext({ reducedMotion: "reduce" });
@@ -49,6 +50,27 @@ test("/arintra-demo is public, synthetic, and plays all 8 steps offline", async 
   expect(errors).toEqual([]);
   expect(calls).toEqual([]);
   await ctx.close();
+});
+
+test("the intro compares the AI coder without and with context, and links to every step", async ({ page }) => {
+  await page.goto("/arintra-demo");
+  await expect(steps(page).getByRole("button").first()).toHaveAccessibleName(/^Intro · /);
+  await page.getByRole("button", { name: "Start Demo" }).click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  await next(page);
+  await expect(page.getByText("Before we start").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "AI coder without context" })).toContainText("denial risks");
+  await expect(page.getByRole("region", { name: "AI coder with context" })).toContainText("Context layer");
+  const how = page.getByRole("region", { name: "How it's done" });
+  await expect(how.getByRole("button")).toHaveCount(7);
+  await how.getByRole("button", { name: /Gate by confidence/ }).click();
+  await expect(page.getByText("Step 6 of 8").first()).toBeVisible({ timeout: 15_000 });
+  await openIntro(page);
+  await axe(page, "intro 1"); await next(page); await axe(page, "intro 2"); await next(page); await axe(page, "intro 3");
+  for (const size of [{ width: 360, height: 780 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(size);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth), `${size.width}`).toBe(true);
+  }
 });
 
 test("the steps show their work: PHI removed, rules approved, versions, audit trail, gate, feedback", async ({ page }) => {

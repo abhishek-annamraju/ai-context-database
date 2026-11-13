@@ -9,6 +9,7 @@ import type { Model } from "./model";
 import { day } from "./types";
 
 export type ASceneId =
+  | "i-without" | "i-with" | "i-how"
   | "src-cards" | "src-load" | "src-status"
   | "phi-raw" | "phi-clean" | "phi-dates" | "phi-residual" | "phi-approve"
   | "k-pipeline" | "k-patterns" | "k-conflict" | "k-approve" | "k-cards"
@@ -22,6 +23,7 @@ export type AScene = Scene<ASceneId>;
 const st = (n: number, title: string, short: string, emoji: string, badge: string, headline: string, does: string[]): PlayerStep => ({ n, key: `a${n}`, title, short, emoji, badge, headline, does });
 
 export const A_STEPS: PlayerStep[] = [
+  st(0, "Without vs with context", "Why context", "⚖️", "The idea in one picture", "Same AI coder, same note. One has no context; one has the hospital's own.", ["❌ Code book only", "✅ Hospital and payer context", "🛠️ How it's built"]),
   st(1, "Connect the 5 data sources", "Sources", "🔌", "Connect", "Five sources from one hospital and one payer.", ["🏥 EHR records", "🧾 Claims and denials", "📜 Payer and CMS rules"]),
   st(2, "Remove patient identity first", "De-identify", "🛡️", "PHI removal", "Patient identity is removed before anything is learned.", ["🔴 Find identifiers", "🔁 Second pass", "✅ Human approval"]),
   st(3, "Turn data into knowledge", "Knowledge", "🧠", "AI suggests, human approves", "Raw rows become rules with evidence.", ["🧹 Clean and classify", "🔗 Link evidence", "⚖️ Resolve conflicts"]),
@@ -39,7 +41,13 @@ const sc = (id: ASceneId, action: Action, caption: string, cue?: string, min = 0
 export function scenesOf(n: number, m: Model): AScene[] {
   const f = m.facts, noteIds = m.deid.note.spans.filter((x) => x.pass === 1).length, p = m.pipeline;
   const B = m.updates.find((u) => u.id === "B")!, ib = m.impacts.find((i) => i.id === "B")!;
+  const g = m.generic.filter((c) => c.flag?.level === "risk").length;
   switch (n) {
+    case 0: return [
+      sc("i-without", "spotlight", `Without context: the AI coder sees only the note and a code book. ${g} codes carry denial risk.`, "lane-without", 5200),
+      sc("i-with", "spotlight", "With context: the same coder also reads this hospital's and this payer's approved rules.", "lane-with", 5200),
+      sc("i-how", "point", "How it's done: seven steps, from raw sources to a coder that keeps learning.", "how", 4600),
+    ];
     case 1: return [
       sc("src-cards", "spotlight", "Five sources from Lakeview Regional Health. All synthetic.", "sources", 3800),
       sc("src-load", "click", "Load them one at a time. Every source arrives raw.", "load-ehr", 5200),
@@ -94,6 +102,7 @@ export function scenesOf(n: number, m: Model): AScene[] {
 export const beats = (m: Model): Beat<AScene>[] => beatsOf(A_STEPS, (n) => scenesOf(n, m), END_LINE);
 
 export const STEP_SCENES: Record<number, ASceneId[]> = {
+  0: ["i-without", "i-with", "i-how"],
   1: ["src-cards", "src-load", "src-status"],
   2: ["phi-raw", "phi-clean", "phi-dates", "phi-residual", "phi-approve"],
   3: ["k-pipeline", "k-patterns", "k-conflict", "k-approve", "k-cards"],
