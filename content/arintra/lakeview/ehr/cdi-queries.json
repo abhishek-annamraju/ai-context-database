@@ -1,0 +1,5 @@
+[
+  { "id": "CDI-01", "patient": "Linda Ortiz", "dos": "06/03/2026", "provider": "Dr. Meera Rao", "question": "The note says heart failure. Can you specify the type and acuity?", "answer": "Chronic diastolic heart failure.", "answered": "06/05/2026" },
+  { "id": "CDI-02", "patient": "George Hale", "dos": "06/17/2026", "provider": "Dr. Meera Rao", "question": "The note says CHF. Can you specify the type and acuity?", "answer": "Chronic diastolic heart failure.", "answered": "06/18/2026" },
+  { "id": "CDI-03", "patient": "Nora Patel", "dos": "10/14/2026", "provider": "Dr. Meera Rao", "question": "The note says heart failure. Can you specify the type and acuity?", "answer": "Chronic systolic heart failure.", "answered": "10/16/2026" }
+]

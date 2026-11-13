@@ -1,0 +1,11 @@
+[
+  {
+    "id": "SHP-B-2026-11",
+    "title": "Modifier 25: diagnosis linkage",
+    "published": "2026-11-10",
+    "effective": "2026-12-01",
+    "section": "4.2",
+    "old": "Pays E/M with modifier 25 when the note shows a significant, separately identifiable problem.",
+    "new": "Pays E/M with modifier 25 when the note shows a significant, separately identifiable problem AND the E/M line carries a diagnosis different from the procedure's diagnosis."
+  }
+]

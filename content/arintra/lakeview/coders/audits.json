@@ -1,0 +1,8 @@
+[
+  { "id": "AU-01", "chart": "CH-2104", "date": "07/02/2026", "result": "pass", "note": "Query sent for unspecified heart failure, as policy 3 requires." },
+  { "id": "AU-02", "chart": "CH-2115", "date": "07/30/2026", "result": "fail", "note": "AI added -25 with no separate problem documented. Coder caught it before billing." },
+  { "id": "AU-03", "chart": "CH-2119", "date": "08/06/2026", "result": "fail", "note": "L98.9 sent by AI for a nevus with known side. Laterality policy 2 not followed by the AI draft." },
+  { "id": "AU-04", "chart": "CH-2126", "date": "08/27/2026", "result": "pass", "note": "Heart failure coded only after the doctor answered the query." },
+  { "id": "AU-05", "chart": "CH-2136", "date": "09/16/2026", "result": "pass", "note": "E/M lowered to match the grid: one chronic condition, low risk." },
+  { "id": "AU-06", "chart": "CH-2150", "date": "11/03/2026", "result": "pass", "note": "E/M raised with support: two chronic conditions and prescription drug management documented." }
+]

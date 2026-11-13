@@ -1,0 +1,87 @@
+[
+  {
+    "id": "A",
+    "title": "Annual code set update: Code set 2027",
+    "from": "CMS (simulated)",
+    "effective": "2027-01-01",
+    "changes": [
+      {
+        "label": "Code revised",
+        "code": "11400",
+        "old": "Excision, benign lesion, trunk, arms or legs, 0.5 cm or less",
+        "new": "Excision, benign lesion, trunk, arms or legs, excised diameter 0.5 cm or less, margins included"
+      },
+      {
+        "label": "More specificity needed",
+        "code": "I50.9",
+        "old": "Heart failure, unspecified: accepted by edits",
+        "new": "Heart failure must state type and acuity: unspecified fails the new edit"
+      }
+    ],
+    "cards": [
+      "summit-11400-dx",
+      "meera-hf-query"
+    ],
+    "stale": [
+      {
+        "card": "lcd-lesion",
+        "why": "Cites the 2026 wording of 11400. Check the coverage rule against the new descriptor."
+      }
+    ],
+    "cardText": {
+      "summit-11400-dx": "Summit pays 11400 to 11446 only with a skin neoplasm diagnosis that states site and side. Under Code set 2027, 11400 means excised diameter 0.5 cm or less, margins included.",
+      "meera-hf-query": "Under Code set 2027, heart failure must state type and acuity. Query Dr. Meera Rao whenever her note does not."
+    }
+  },
+  {
+    "id": "B",
+    "title": "Summit bulletin SHP-B-2026-11: modifier -25",
+    "from": "Summit Health Plan (simulated)",
+    "effective": "2026-12-01",
+    "changes": [
+      {
+        "label": "Policy 4.2 changed",
+        "code": "-25",
+        "old": "Pays E/M with -25 when the note shows a significant, separately identifiable problem.",
+        "new": "Also needs a diagnosis on the E/M line that differs from the procedure's diagnosis."
+      }
+    ],
+    "cards": [
+      "summit-25"
+    ],
+    "stale": [
+      {
+        "card": "ncci-em-procedure",
+        "why": "Its plain text explains -25 support. Check it still matches Summit's new wording."
+      },
+      {
+        "card": "appeal-25",
+        "why": "The won appeal argument (AP-1) predates the bulletin. Add the diagnosis linkage to the template."
+      }
+    ],
+    "cardText": {
+      "summit-25": "Summit pays -25 only when the note shows a separate, significant problem AND the E/M line has a diagnosis different from the procedure's diagnosis."
+    }
+  },
+  {
+    "id": "C",
+    "title": "Coder lead: new query policy",
+    "from": "Lakeview coding lead (simulated)",
+    "effective": "2026-11-15",
+    "changes": [
+      {
+        "label": "Policy 3 changed",
+        "code": "Query",
+        "old": "Query whenever heart failure is documented without type and acuity.",
+        "new": "Query only when heart failure is addressed in the plan and the type is missing. Do not query when it is only listed in the history."
+      }
+    ],
+    "cards": [
+      "meera-hf-query"
+    ],
+    "stale": [],
+    "cardText": {
+      "meera-hf-query": "Query Dr. Meera Rao when heart failure is addressed in the plan and its type is missing. Do not query when it is only listed in the history."
+    }
+  }
+]

@@ -1,0 +1,6 @@
+[
+  { "id": "AP-1", "claim": "CLM-24105", "patient": "Sam Okafor", "filed": "08/20/2026", "outcome": "won", "argument": "The plan documents a separate problem, a blood pressure medicine change, with its own diagnosis, apart from the lesion removal.", "evidence": ["Assessment and plan item 1", "Summit policy 4.2"] },
+  { "id": "AP-2", "claim": "CLM-24108", "patient": "Nora Patel", "filed": "09/02/2026", "outcome": "lost", "argument": "Argued that time was spent with the patient. The note had no separate problem documented.", "evidence": ["Visit time"] },
+  { "id": "AP-3", "claim": "CLM-24103", "patient": "Maria Gomez", "filed": "07/20/2026", "outcome": "won", "argument": "Corrected the diagnosis to D22.62 from the pathology report and resubmitted.", "evidence": ["Pathology report", "Summit policy 6.3"] },
+  { "id": "AP-4", "claim": "CLM-24112", "patient": "Tom Becker", "filed": "10/30/2026", "outcome": "lost", "argument": "Appealed the missing modifier. Summit requires a corrected claim with LT instead of an appeal.", "evidence": ["Summit policy 5.1"] }
+]

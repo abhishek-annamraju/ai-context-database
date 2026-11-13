@@ -1,0 +1,96 @@
+[
+  {
+    "id": "CH-2200",
+    "label": "Ravi's visit",
+    "patient": "Ravi Kumar",
+    "dos": "11/04/2026",
+    "summary": "Diabetes with CKD, heart failure, lesion removed",
+    "codes": [
+      "99214-25",
+      "11400-LT",
+      "E11.22",
+      "N18.31",
+      "D22.62",
+      "HF query"
+    ],
+    "base": 0.96,
+    "signals": [
+      "query_open"
+    ]
+  },
+  {
+    "id": "CH-2201",
+    "label": "Cholesterol follow-up",
+    "patient": "Linda Ortiz",
+    "dos": "11/05/2026",
+    "summary": "Hyperlipidemia only, statin continued",
+    "codes": [
+      "99213",
+      "E78.5"
+    ],
+    "base": 0.95,
+    "signals": []
+  },
+  {
+    "id": "CH-2202",
+    "label": "Diabetes visit and skin tag",
+    "patient": "George Hale",
+    "dos": "11/06/2026",
+    "summary": "Diabetes reviewed, skin tag removed, plan mixes both",
+    "codes": [
+      "99214-25",
+      "11200",
+      "E11.9",
+      "L91.8"
+    ],
+    "base": 0.94,
+    "signals": [
+      "minus25_unclear"
+    ]
+  },
+  {
+    "id": "CH-2203",
+    "label": "Diabetes and lesion, December",
+    "patient": "Priya Shah",
+    "dos": "12/02/2026",
+    "summary": "Diabetes medicine change, lesion removed",
+    "codes": [
+      "99214-25",
+      "11401-RT",
+      "E11.65",
+      "D22.61"
+    ],
+    "base": 0.95,
+    "signals": [
+      "new_rule_week"
+    ]
+  },
+  {
+    "id": "CH-2204",
+    "label": "Blood pressure follow-up",
+    "patient": "Ben Carter",
+    "dos": "11/06/2026",
+    "summary": "Hypertension only, medicine dose raised",
+    "codes": [
+      "99214",
+      "I10"
+    ],
+    "base": 0.93,
+    "signals": [
+      "single_chronic"
+    ]
+  },
+  {
+    "id": "CH-2205",
+    "label": "Arm infection",
+    "patient": "Sam Okafor",
+    "dos": "11/07/2026",
+    "summary": "Cellulitis of the left forearm, antibiotic started",
+    "codes": [
+      "99213",
+      "L03.114"
+    ],
+    "base": 0.95,
+    "signals": []
+  }
+]

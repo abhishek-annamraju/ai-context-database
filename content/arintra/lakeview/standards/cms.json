@@ -1,0 +1,24 @@
+{
+  "codeSet": { "label": "Code set 2026", "effective": "2026-01-01" },
+  "ncci": [
+    { "id": "NCCI-1", "column1": "11400", "column2": "99214", "rule": "An E/M on the same day as a minor procedure is bundled into the procedure unless modifier -25 shows significant, separately identifiable work.", "modifierAllowed": true },
+    { "id": "NCCI-2", "column1": "11400", "column2": "12001", "rule": "A simple repair is part of the excision and is not billed separately.", "modifierAllowed": false },
+    { "id": "NCCI-3", "column1": "11401", "column2": "99213", "rule": "An E/M on the same day as a minor procedure is bundled into the procedure unless modifier -25 shows significant, separately identifiable work.", "modifierAllowed": true }
+  ],
+  "lcd": { "id": "LCD-SIM-1", "title": "Removal of benign skin lesions", "rule": "Removal of a benign skin lesion is covered when the lesion is symptomatic (irritated, bleeding, inflamed) or has changed. The note must state the reason.", "effective": "2025-10-01" },
+  "codes": {
+    "99213": "Office visit, established patient, low MDM",
+    "99214": "Office visit, established patient, moderate MDM",
+    "11400": "Excision, benign lesion, trunk, arms or legs, 0.5 cm or less",
+    "E11.22": "Type 2 diabetes with diabetic chronic kidney disease",
+    "E11.9": "Type 2 diabetes without complications",
+    "N18.31": "Chronic kidney disease, stage 3a",
+    "N18.9": "Chronic kidney disease, unspecified",
+    "I50.9": "Heart failure, unspecified",
+    "I50.32": "Chronic diastolic heart failure",
+    "D22.62": "Melanocytic nevi of left upper limb",
+    "D22.9": "Melanocytic nevi, unspecified",
+    "LT": "Left side (anatomic modifier)",
+    "-25": "Significant, separately identifiable E/M on the same day as a procedure"
+  }
+}

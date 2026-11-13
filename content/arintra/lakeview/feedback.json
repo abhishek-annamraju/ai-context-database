@@ -1,0 +1,13 @@
+{
+  "items": [
+    { "id": "F1", "kind": "coder_edit", "title": "Coder edit", "raw": "Coder note on CH-2204 for Ben Carter, MRN LRH-00499120, seen 11/06/2026: changed 99214 to 99213. Only hypertension was addressed, so MDM is low.", "card": "em-downgrade", "effect": "strengthened", "summary": "99214 lowered to 99213: only 1 chronic condition addressed." },
+    { "id": "F2", "kind": "denial", "title": "New denial (835)", "raw": "835 remit for CLM-24131, Helen Wu, Member ID SHP-7731-0412, DOS 11/02/2026: 99214-25 denied, CO-4, modifier -25 not supported.", "card": "summit-25", "effect": "strengthened", "summary": "Summit denied another -25 claim with no separate work documented." },
+    { "id": "F3", "kind": "appeal_won", "title": "Appeal won", "raw": "Appeal AP-1 for Sam Okafor, CLM-24105, won on 09/14/2026. Argument: the plan documents a separate problem, a blood pressure medicine change, with its own diagnosis.", "card": "appeal-25", "effect": "new", "summary": "The winning argument and its evidence are stored as an appeal template for -25 denials." },
+    { "id": "F4", "kind": "doctor_answer", "title": "Doctor answer", "raw": "CDI query CDI-04 for Ravi Kumar, DOS 11/04/2026, to Dr. Meera Rao: the note says heart failure, stable. Can you specify the type and acuity? Answer from Dr. Meera Rao on 11/05/2026: chronic diastolic heart failure. Addendum signed.", "card": "meera-hf-answers", "effect": "new", "summary": "Dr. Meera's answer is added to the note, and her answer pattern is stored for future queries." }
+  ],
+  "guardrails": [
+    { "id": "G1", "kind": "one_off", "title": "One-off edit", "text": "Coder C3 changed D22.62 to D22.9 once, reason: pathology pending.", "signals": 1, "needed": 3, "outcome": "held" },
+    { "id": "G2", "kind": "conflict", "title": "Conflicts with the payer", "text": "Suggested rule: always add -25 when a lesion is removed at a diabetes visit.", "conflictsWith": "summit-25", "outcome": "blocked" },
+    { "id": "G3", "kind": "upcoding", "title": "Only ever pushes codes up", "text": "Coder C4's last 5 edits all raised the E/M level, from 99213 to 99214, with no reason given.", "edits": ["up", "up", "up", "up", "up"], "outcome": "flagged" }
+  ]
+}

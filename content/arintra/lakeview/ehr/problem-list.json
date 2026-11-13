@@ -1,0 +1,11 @@
+{
+  "patient": "Ravi Kumar",
+  "mrn": "LRH-00482913",
+  "updated": "2026-11-04",
+  "problems": [
+    { "text": "Type 2 diabetes with diabetic chronic kidney disease", "icd10": "E11.22", "status": "active", "since": "2019" },
+    { "text": "Chronic kidney disease, stage 3a", "icd10": "N18.31", "status": "active", "since": "2024" },
+    { "text": "Heart failure, type not recorded", "icd10": "I50.9", "status": "active", "since": "2022" },
+    { "text": "Hyperlipidemia", "icd10": "E78.5", "status": "active", "since": "2018" }
+  ]
+}

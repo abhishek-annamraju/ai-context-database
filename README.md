@@ -19,6 +19,18 @@ AI Context Database captures this meaning and keeps it current, in eight steps:
 | 7 | **Learning & memory** | Two tabs. 👎 + hint → SQL variants → learned rule (approval required, and it becomes a model proposal); memory tiers, consolidation, the accuracy ladder and heatmap. |
 | 8 | **Review & launch** | Final readiness: approved model version, conflicts, answers tried, memory consolidated, accuracy, known limitations, owners and approvals; mark the workspace ready. |
 
+**`/arintra-demo`** is a concept demo of context-aware medical coding, played like the other demos: "Context-Aware Medical Coding: How a Hospital's Own Knowledge Makes AI Coding Safe and Accurate". Everything is synthetic: Lakeview Regional Health, Summit Health Plan, Dr. Meera Rao and her patient Ravi Kumar. Eight steps:
+1. Connect 5 sources: EHR records, a coder work log, billing and denials, payer policy, and CMS-style rules.
+2. Remove patient identity first, based on the HIPAA Safe Harbor list, with a second pass and a human approval.
+3. Turn rows into knowledge cards: AI suggests, a human approves, and conflicts follow payer contract, then CMS, then hospital policy, then learned patterns.
+4. Keep it current with simulated updates: versions with effective dates, impact, stale flags and sign-off.
+5. Code Ravi's visit with a generic AI and with context, side by side, with an audit trail for every code.
+6. A confidence gate with a threshold slider and a coder view.
+7. Feedback loops with guardrails.
+8. A summary with demo counts only.
+
+The data lives in `content/arintra/lakeview/` (edit it and rebuild), the logic in `lib/demos/arintra/`, and the screens in `components/arintra-demo/`. Every "AI" output is worked out at build time by plain rules, so the page never calls an AI service.
+
 **`/show-ui-flaws`** is a design review to hand to a designer: every page of the 8-step journey on real screenshots. Each page opens with a squint test (the screen blurred), a five-second test and a declutter count; then its flaws come one at a time, each a hand-drawn mark with the rest dimmed, what's wrong, a one-line fix, a severity and the design principle it breaks (Hick's law, Fitts's law, smart defaults and so on). Next moves to the next flaw, and past a page's last flaw the next page slides in. A filter shows only one principle's flaws, and every flaw has its own link (`#discover-areas-2`). It's public and hidden from search, and the live pages are untouched. The screens come from a scripted run: `npm run ui-flaws:shots` against a running offline build writes `public/ui-flaws/` and `lib/uiFlaws/shots.json`; the review itself is `lib/uiFlaws/flaws.ts`.
 
 **`/admin/visitors`** lists everyone who opened the site, by IP address: location (on Vercel), visits, time on site, pages, browser, first and last seen, the latest visits, and a CSV download. It's unlocked with the key in `VISITS_KEY` (or by an admin account) and needs no sign-in. Each page view is a small beacon; visits are kept for 90 days. IP addresses are personal data in many places, so say on the site that visits are logged.

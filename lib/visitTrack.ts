@@ -17,7 +17,7 @@ export const HERE_S = 45;
 export const BACKGROUND_S = 180;
 
 /** The pages that are demo videos, and what to call them. */
-export const DEMO_PAGES: Record<string, string> = { "/demo": "Walkthrough", "/procurement-demo": "Procurement demo", "/revenue-gtm-demo": "Revenue demo" };
+export const DEMO_PAGES: Record<string, string> = { "/demo": "Walkthrough", "/procurement-demo": "Procurement demo", "/revenue-gtm-demo": "Revenue demo", "/arintra-demo": "Medical coding demo" };
 
 /** What a demo player says about itself: the step on screen (null before Start), and whether it plays. */
 export interface DemoReport { step: number | null; title: string; total: number; playing: boolean; done: boolean }
