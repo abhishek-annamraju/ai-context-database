@@ -1,6 +1,6 @@
 "use client";
 /** Pieces every /arintra-demo step shares: the step heading with the synthetic badge, panels, term tooltips, chips and marked text. */
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cx } from "@/components/demo-player/clock";
 import { GLOSSARY } from "@/lib/demos/arintra/glossary";
 import { A_STEPS } from "@/lib/demos/arintra/script";
@@ -11,27 +11,32 @@ const state = (x: number) => (x === -Infinity ? "next" : x === Infinity ? "done"
 export function Head({ n, sub, children }: { n: number; sub: ReactNode; children?: ReactNode }) {
   const s = A_STEPS.find((x) => x.n === n)!, of = A_STEPS.filter((x) => x.n > 0).length;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-lg lg:h-11 lg:w-11 lg:text-2xl">{s.emoji}</span>
+    <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-lg">{s.emoji}</span>
       <div className="min-w-[13rem] flex-1">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-bold uppercase tracking-widest text-glow">
+        <p className="flex flex-wrap items-center gap-x-2 text-[10px] font-bold uppercase tracking-widest text-glow">
           {n === 0 ? "Before we start" : `Step ${n} of ${of}`}
-          <span className="rounded-full bg-tint-amber-soft px-2 py-0.5 text-[10px] font-bold normal-case tracking-normal text-tint-amber-ink">Synthetic data only</span>
+          <span className="rounded-full bg-tint-amber-soft px-2 py-px text-[10px] font-bold normal-case tracking-normal text-tint-amber-ink">Synthetic data only</span>
         </p>
-        <h2 className="font-serif text-lg font-semibold leading-tight text-ink lg:text-2xl">{s.title}</h2>
-        <p className="text-xs text-ink-soft lg:text-sm">{sub}</p>
+        <h2 className="font-serif text-lg font-semibold leading-tight text-ink lg:text-xl">{s.title}</h2>
+        <p className="line-clamp-2 text-xs text-ink-soft">{sub}</p>
       </div>
       {children}
     </div>
   );
 }
 
+/** Each step's root: natural height on phones; on wider screens exactly the stage's height, scrolling only if a short window can't fit it. */
+export const SCREEN = "flex flex-col gap-2 sm:h-full sm:min-h-0 sm:overflow-y-auto sm:overscroll-contain";
+/** The part of a screen that takes the remaining height. */
+export const FILL = "min-h-0 sm:flex-1";
+
 /** A section that lights up while the walkthrough is on it; a dashed outline while it's still to come. */
 export function Panel({ title, x, children, cue, className }: { title: ReactNode; x: number; children: ReactNode; cue?: string; className?: string }) {
   const st = state(x);
   return (
-    <section data-cue={cue} className={cx("min-w-0 rounded-2xl border p-3 transition-colors duration-500 lg:p-4", st === "now" ? "border-brand/50 bg-white shadow-lift" : st === "next" ? "border-dashed border-paper-edge bg-paper" : "border-paper-line bg-white", className)}>
-      <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-soft lg:text-sm">{title}{st === "done" && <span className="text-tint-teal-ink">✓</span>}</h3>
+    <section data-cue={cue} className={cx("min-w-0 rounded-2xl border p-2.5 transition-colors duration-500", st === "now" ? "border-brand/50 bg-white shadow-lift" : st === "next" ? "border-dashed border-paper-edge bg-paper" : "border-paper-line bg-white", className)}>
+      <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-soft">{title}{st === "done" && <span className="text-tint-teal-ink">✓</span>}</h3>
       {children}
     </section>
   );
@@ -66,17 +71,26 @@ export function StatusStrip({ status }: { status: Record<string, SourceStatus> }
   );
 }
 
-/** Text with identifiers marked: red for pass 1, amber for the residual check. `clean` shows tokens instead. */
-export function Marked({ raw, spans, clean, approved = true, className, label }: { raw: string; spans: Span[]; clean?: boolean; approved?: boolean; className?: string; label?: string }) {
+/**
+ * Text with identifiers marked: red for pass 1, amber for the residual check. `clean` shows tokens
+ * instead. `focus` (a span index) is scrolled into view inside the box, so a tall note never needs
+ * the viewer to scroll.
+ */
+export function Marked({ raw, spans, clean, approved = true, className, label, focus }: { raw: string; spans: Span[]; clean?: boolean; approved?: boolean; className?: string; label?: string; focus?: number }) {
+  const box = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    const el = box.current, mark = el?.querySelector<HTMLElement>("mark[data-focus]");
+    if (el && mark) el.scrollTop = Math.max(0, mark.offsetTop - el.offsetTop - el.clientHeight / 3);
+  }, [focus, spans.length]);
   const out: ReactNode[] = [];
   let at = 0;
   spans.forEach((s, k) => {
     out.push(raw.slice(at, s.start));
     const residual = s.pass === 2;
     const text = clean && (!residual || approved) ? s.token : s.text;
-    out.push(<mark key={k} data-cue={residual ? "residual-mark" : undefined} className={cx("rounded px-0.5", clean ? (residual && !approved ? "bg-tint-amber-soft text-tint-amber-ink ring-1 ring-tint-amber-line" : "bg-tint-violet-soft font-mono text-[0.92em] text-tint-violet-ink") : residual ? "bg-tint-amber-soft text-tint-amber-ink ring-1 ring-tint-amber-line" : "bg-bad-soft text-bad ring-1 ring-bad/30")}>{text}</mark>);
+    out.push(<mark key={k} data-focus={k === focus || undefined} data-cue={residual ? "residual-mark" : undefined} className={cx("rounded px-0.5", clean ? (residual && !approved ? "bg-tint-amber-soft text-tint-amber-ink ring-1 ring-tint-amber-line" : "bg-tint-violet-soft font-mono text-[0.92em] text-tint-violet-ink") : residual ? "bg-tint-amber-soft text-tint-amber-ink ring-1 ring-tint-amber-line" : "bg-bad-soft text-bad ring-1 ring-bad/30")}>{text}</mark>);
     at = s.end;
   });
   out.push(raw.slice(at));
-  return <pre tabIndex={0} aria-label={label} className={cx("whitespace-pre-wrap break-words font-sans text-[12px] leading-relaxed text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand", className)}>{out}</pre>;
+  return <pre ref={box} tabIndex={0} aria-label={label} className={cx("overflow-y-auto whitespace-pre-wrap break-words font-sans text-[12px] leading-relaxed text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand", className)}>{out}</pre>;
 }

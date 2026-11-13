@@ -84,14 +84,15 @@ test("the steps show their work: PHI removed, rules approved, versions, audit tr
   await expect(page.getByLabel("De-identified note")).toContainText("[MRN]");
   await expect(page.getByLabel("De-identified note")).not.toContainText("LRH-00482913");
   await next(page); await next(page);
-  await expect(page.getByText(/Caught: .per wife/)).toBeVisible();
+  await expect(page.getByText(/caught .per wife/i)).toBeVisible();
   await next(page);
   await expect(page.getByLabel("De-identified note")).not.toContainText("Anita");
   await expect(page.getByText("Based on the HIPAA Safe Harbor list of 18 identifiers.", { exact: false })).toBeVisible();
   // Step 3: the conflict is settled by priority, and 9 cards go live.
   await openStep(page, 3);
-  for (let k = 1; k < 5; k++) await next(page);
+  await next(page); await next(page);
   await expect(page.getByText("✓ Confirmed by the coding lead")).toBeVisible();
+  await next(page); await next(page);
   await expect(page.getByRole("list", { name: "Knowledge cards" }).getByRole("listitem")).toHaveCount(9);
   // Step 4: every update is labelled simulated; versions by date of service.
   await openStep(page, 4);
@@ -119,10 +120,11 @@ test("the steps show their work: PHI removed, rules approved, versions, audit tr
   expect(low).toBeGreaterThan(high);
   // Step 7: guardrails, and the replay codes heart failure after the doctor's answer.
   await openStep(page, 7);
-  for (let k = 1; k < 6; k++) await next(page);
+  for (let k = 1; k < 5; k++) await next(page);
   await expect(page.getByText(/Held: 1 of 3 signals/)).toBeVisible();
   await expect(page.getByText(/Blocked: conflicts with/)).toBeVisible();
   await expect(page.getByText(/Flagged for compliance review/)).toBeVisible();
+  await next(page);
   await expect(page.getByText("I50.32")).toBeVisible();
 });
 
@@ -143,6 +145,37 @@ for (const size of [{ width: 360, height: 780 }, { width: 1440, height: 900 }]) 
     for (let n = 1; n <= 8; n++) {
       await openStep(page, n);
       expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth), `step ${n}`).toBe(true);
+    }
+  });
+}
+
+for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1366, height: 768 }]) {
+  test(`nothing to scroll inside the video at ${size.width}x${size.height}: every moment fits the stage`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize(size);
+    await page.goto("/arintra-demo");
+    const all = [[0, 3], ...MOMENTS.map((k, i) => [i + 1, k])];
+    for (const [n, count] of all) {
+      if (n === 0) await openIntro(page); else await openStep(page, n);
+      for (let k = 1; k <= count; k++) {
+        if (k > 1) await next(page);
+        // The stage never scrolls, and nothing pokes out below it (it would be cut off).
+        const over = await page.evaluate(() => {
+          const s = document.querySelector<HTMLElement>("div.overflow-y-auto.overscroll-contain.absolute")!;
+          const box = s.firstElementChild as HTMLElement, bottom = box.getBoundingClientRect().bottom;
+          let cut = 0;
+          const walk = (el: Element) => { for (const c of Array.from(el.children)) {
+            const st = getComputedStyle(c), r = c.getBoundingClientRect();
+            if (r.height > 0 && st.visibility !== "hidden" && st.opacity !== "0") cut = Math.max(cut, r.bottom - bottom);
+            if (!/(auto|scroll|hidden|clip)/.test(st.overflowY)) walk(c);
+          } };
+          const root = box.firstElementChild as HTMLElement;
+          walk(root);
+          // The step itself only scrolls as a fallback on short windows; at these sizes it must not.
+          return { stage: Math.max(s.scrollHeight - s.clientHeight, root.scrollHeight - root.clientHeight), cut: Math.round(cut) };
+        });
+        expect(over, `step ${n}, moment ${k}`).toEqual({ stage: 0, cut: 0 });
+      }
     }
   });
 }

@@ -3,7 +3,7 @@
 import { progress, reveal, useSceneTime } from "@/components/demo-player/clock";
 import type { Model } from "@/lib/demos/arintra/model";
 import { STEP_SCENES, type ASceneId } from "@/lib/demos/arintra/script";
-import { Head, T } from "./Parts";
+import { Head, SCREEN, T } from "./Parts";
 
 const TAKEAWAYS = [
   "Patient identity is removed before anything is learned.",
@@ -23,7 +23,7 @@ export function SummaryStep({ scene, m }: { scene: ASceneId; m: Model }) {
     [f.learned, "feedback items learned"], [f.blocked, "bad lessons stopped by guardrails"], [f.risks, "denial risks caught in one chart"],
   ];
   return (
-    <div className="flex flex-col gap-3">
+    <div className={SCREEN}>
       <Head n={8} sub="What a living, safe context layer adds to autonomous coding. Demo counts only." />
       <ul data-cue="takeaways" className="grid gap-2 sm:grid-cols-2" aria-label="Takeaways">
         {TAKEAWAYS.map((t, k) => <li key={t} style={reveal(a, k * 250)} className="flex gap-2 rounded-xl border border-paper-line bg-white px-3 py-2 text-sm text-ink shadow-card"><span aria-hidden className="text-tint-teal-ink">✓</span>{t}</li>)}

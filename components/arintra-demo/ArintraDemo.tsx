@@ -4,7 +4,7 @@
  * shared demo player like /procurement-demo and /revenue-gtm-demo. Every screen reads the model
  * worked out at build time from content/arintra/lakeview, so nothing calls an AI service.
  */
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Player } from "@/components/demo-player/Player";
 import type { Model } from "@/lib/demos/arintra/model";
 import { A_STEPS, END_LINE, KEY_STEP, beats as makeBeats } from "@/lib/demos/arintra/script";
@@ -18,14 +18,27 @@ import { SourcesStep } from "./SourcesStep";
 import { SummaryStep } from "./SummaryStep";
 import { UpdatesStep } from "./UpdatesStep";
 
+/** Phones scroll the stage; wider screens get each moment laid out to fit the stage exactly. */
+function useNarrow() {
+  const [n, setN] = useState(false);
+  useEffect(() => {
+    const q = matchMedia("(max-width: 639px)"), on = () => setN(q.matches);
+    on(); q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, []);
+  return n;
+}
+
 export function ArintraDemo({ m }: { m: Model }) {
   const beats = useMemo(() => makeBeats(m), [m]);
+  const narrow = useNarrow();
   return (
     <Player
       title={<>Context-Aware Medical Coding: <span className="hidden font-sans text-sm font-normal text-ink-soft md:inline">A concept demo by Abhishek Annamraju. All data is synthetic.</span></>}
       tagline={END_LINE} steps={A_STEPS} beats={beats} keyStep={KEY_STEP} skipLabel="Skip to Step 5: generic AI vs AI with context"
       cover={{ emoji: "🩺", title: "Lakeview Regional Health", text: "A concept demo by Abhishek Annamraju. All data is synthetic: a made-up hospital, payer, doctor and patient. Watch an AI coder become right for one hospital and one payer, safely." }}
       endNote="Lakeview Regional Health, Summit Health Plan, Dr. Meera Rao, Ravi Kumar and every record here are made up. Code numbers are public; rules are simplified. Every AI output is worked out in advance from the synthetic files; no live AI service is called."
+      fullStep={() => !narrow}
       headerExtra={<span className="hidden shrink-0 rounded-full bg-tint-amber-soft px-2.5 py-1 text-xs font-semibold text-tint-amber-ink sm:inline-flex">Synthetic data only</span>}
       renderScreen={(scene, step, ctl) => {
         const id = scene.id;
