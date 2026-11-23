@@ -77,13 +77,27 @@ export function HevoAdds({ n, x }: { n: number; x: number }) {
 const SRC_TONE: Record<string, Tone> = { Stripe: "violet", Zendesk: "amber", Fathom: "cyan", Salesforce: "indigo", LaunchDarkly: "rose", Pipeline: "teal", Lineage: "teal" };
 
 /** One answer, in the same anatomy for everyone: answer, evidence, trust, confidence, action, what's hidden. */
-export function AnswerCard({ c, x }: { c: Card; x: number }) {
+/** How a message reached someone without them asking. */
+export interface Sent { channel: string; sent: string; scheduled: string; why: string; held?: { until: string; why: string }; alerts?: { ts: string; text: string }[]; quiet?: string }
+
+export function AnswerCard({ c, x, push }: { c: Card; x: number; push?: Sent }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <article aria-label={`Answer for ${c.askerName}`} className="grid min-h-0 gap-2 text-xs lg:grid-cols-[1.25fr_1fr]">
+    <article aria-label={push ? `Message to ${c.askerName}` : `Answer for ${c.askerName}`} className="grid min-h-0 gap-2 text-xs lg:grid-cols-[1.25fr_1fr]">
       <div className="min-w-0 space-y-1.5">
-        <p className="flex flex-wrap items-center gap-1.5 text-ink-soft"><b className="text-ink">{c.askerName}</b>{c.askerRole} · asked {when(c.asOf)}{c.via && <Chip tone="indigo">via <T k="MCP" /></Chip>}</p>
-        <p className="rounded-lg bg-paper px-2 py-1 font-semibold text-ink">“{c.question}”</p>
+        {push ? (
+          <>
+            <p className="flex flex-wrap items-center gap-1.5 text-ink-soft"><span aria-hidden>📨</span>Sent to <b className="text-ink">{c.askerName}</b>{c.askerRole} · {push.channel} · {when(push.sent)}<Chip tone="violet">nobody asked</Chip></p>
+            {push.held && <p className="rounded-lg border border-tint-amber-line bg-tint-amber-soft px-2 py-1 text-tint-amber-ink"><b>Due {push.scheduled.slice(11)}, held until {push.held.until.slice(11)}.</b> {push.held.why}</p>}
+            {push.alerts && <ol className="space-y-0.5 rounded-lg bg-paper px-2 py-1 text-ink">{push.alerts.map((a) => <li key={a.ts}><b className="tabular-nums">{a.ts.slice(11)}</b> {a.text}</li>)}</ol>}
+            <p className="rounded-lg bg-paper px-2 py-1 text-ink"><b>Why now:</b> {push.why}</p>
+          </>
+        ) : (
+          <>
+            <p className="flex flex-wrap items-center gap-1.5 text-ink-soft"><b className="text-ink">{c.askerName}</b>{c.askerRole} · asked {when(c.asOf)}{c.via && <Chip tone="indigo">via <T k="MCP" /></Chip>}</p>
+            <p className="rounded-lg bg-paper px-2 py-1 font-semibold text-ink">“{c.question}”</p>
+          </>
+        )}
         <p data-cue="answer" className="text-sm font-semibold leading-snug text-ink" style={reveal(x, 300)}>{c.answer}</p>
         {c.points.length > 0 && <ul className="space-y-0.5 text-ink" style={reveal(x, 900)}>{c.points.map((p) => <li key={p} className="line-clamp-2">{p}</li>)}</ul>}
         {c.talkTrack && <p className="rounded-lg border border-tint-teal-line bg-tint-teal-soft px-2 py-1 text-tint-teal-ink" style={reveal(x, 1500)}><b>Talk track:</b> {c.talkTrack}</p>}
@@ -110,5 +124,18 @@ export function AnswerCard({ c, x }: { c: Card; x: number }) {
         <p className="text-ink-soft"><b className="text-ink">Not shown to {c.askerName.split(" ")[0]}:</b> {c.hidden}</p>
       </div>
     </article>
+  );
+}
+
+/** They can still ask: one suggested follow-up, answered by the same engine. */
+export function FollowUp({ q, c, x, at }: { q: string; c: Card; x: number; at: number }) {
+  const [mine, setMine] = useState(false);
+  const shown = mine || x >= at;
+  return (
+    <div data-cue="follow-up" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-paper-line bg-paper px-2 py-1.5 text-xs">
+      <span className="font-semibold text-ink-soft">💬 They can still ask:</span>
+      <button type="button" aria-expanded={shown} onClick={() => setMine(true)} className="min-h-[28px] rounded-lg border border-brand/40 bg-white px-2 font-semibold text-brand-deep hover:bg-brand-soft">“{q}”</button>
+      {shown && <span role="status" className="min-w-0 flex-1 text-ink"><b>→</b> {c.answer}</span>}
+    </div>
   );
 }

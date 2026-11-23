@@ -26,6 +26,7 @@ export interface Question { id: string; q: string; decision: string; needs: stri
 export interface Role { person: string; role: string; level: "CXO" | "Head" | "Mid" | "Junior"; topQuestion: string; decision: string; cadence: string; tooLate: string; questions: Question[] }
 export interface Owners { topics: Record<string, string>; topicNames: Record<string, string>; connected: string[]; sourceNames: Record<string, string> }
 export interface GlossaryEntry { term: string; team: string; definition: string; source: string }
+export interface Delivery { person: string; role: string; channel: string; schedule: "daily" | "weekly" | "realtime"; at?: string; day?: string; needsReady?: string[]; rule?: { kind: string; afterMinutes: number }; update?: string; learned: string }
 export interface Golden { id: string; asker: string; question: string; intent: string; params: Record<string, string>; expect: Record<string, string | number | boolean> }
 
 export interface RawData {
@@ -33,7 +34,7 @@ export interface RawData {
   orgs: Org[]; subscriptions: Subscription[]; users: User[]; invoices: Invoice[];
   customers: StripeCustomer[]; charges: Charge[]; sfAccounts: SfAccount[]; opps: Opportunity[];
   hubspot: HubspotSchema; zdOrgs: ZdOrg[]; tickets: Ticket[]; spend: Spend[]; flags: FlagEvent[]; calls: Call[];
-  roles: Role[]; owners: Owners; glossary: GlossaryEntry[]; golden: Golden[];
+  roles: Role[]; owners: Owners; glossary: GlossaryEntry[]; golden: Golden[]; delivery: Delivery[];
 }
 
 /** "2026-11-16 08:00" → "Mon 16 Nov, 08:00". String maths only, so server and browser always agree. */

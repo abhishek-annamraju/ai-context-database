@@ -26,7 +26,7 @@ export const H_STEPS: PlayerStep[] = [
   st(3, "Context structure", "Structure", "🗂️", "Every piece has its place", "Five layers, one company, one timeline.", ["🏢 Entities", "⏱️ Change events", "🔗 Identity"]),
   st(4, "Tag and extract", "Tag & extract", "🏷️", "Driven by discovery", "Tags come from the questions people ask.", ["❓ From questions", "🔒 PII hashed", "✍️ Human correction"]),
   st(5, "Health and readiness", "Health", "🩺", "Can I trust it right now?", "An answer is only as good as the data behind it right now.", ["🟢 Trust badges", "🧯 Root cause", "🎯 Smallest fix"]),
-  st(6, "Retrieval and answer", "Answers", "💬", "Same graph, different answers", "Three departments, four people, four different answers.", ["🧑‍💼 Sales", "📊 Leadership", "🛠️ Data team"]),
+  st(6, "Proactive intelligence", "Proactive", "🔔", "It tells you first", "The context layer tells each person what changed, before they ask.", ["🔔 Pushed, not pulled", "⏰ Right time, right channel", "💬 Ask a follow-up"]),
   st(7, "Learning and memory", "Learning", "🧠", "Better every week", "Corrections, decisions and outcomes are remembered.", ["✍️ Corrections", "📌 Decisions", "📘 Playbooks"]),
   st(8, "Review and launch", "Launch", "🚀", "Prove it, then roll it out", "Golden questions per role, guardrails, then a careful rollout.", ["✅ Golden set", "🛡️ Guardrails", "📣 Channels"]),
 ];
@@ -65,13 +65,16 @@ export function scenesOf(n: number, m: Model): HScene[] {
       sc("h-fix", "click", `The smallest fix: re-sync only this table, ${(inc.fix.events / 1e6).toFixed(1)}M events, not a full reload.`, "fix", 7000),
       sc("h-roles", "spotlight", "Readiness per role: the Rep is ready, the CFO is not, Growth has a warning about a new HubSpot field.", "roles", 7000),
     ];
-    case 6: return [
-      sc("a-rep", "click", `Sales Rep, 9am: "Who should I call today?" ${a.rep.answer.split(":")[0]}. Evidence, trust badge, a talk track, and only his own accounts.`, "ask-rep", 20000),
-      sc("a-mgr", "click", `Sales Manager: "Why is my India renewal pipeline slipping?" ${a.manager.facts.affected} accounts, all after the Thursday checkout flag. Not a sales performance issue.`, "ask-mgr", 17000),
-      sc("a-cfo", "click", `CFO: "What changed this week?" Three changes, ranked by revenue at risk, with a verified revenue number.`, "ask-cfo", 20000),
-      sc("a-de", "click", `Data Engineer, 8am: "Why is the CFO's dashboard wrong?" Root cause, blast radius, the smallest fix, and a note for Finance.`, "ask-de", 18000),
-      sc("a-mcp", "point", "Same graph, three departments, four levels, four different answers. An AI agent asking through MCP gets the same grounded answer.", "ask-mcp", 9000),
-    ];
+    case 6: {
+      const p = Object.fromEntries(m.proactive.map((x) => [x.id, x]));
+      return [
+        sc("a-rep", "spotlight", `Nobody asked. At 9am, Rohan gets a Slack message: call ${a.rep.facts.top === m.structure.acme.org ? m.structure.acme.name : "the top account"} first, why, and what to say. Only his own accounts.`, "ask-rep", 20000),
+        sc("a-mgr", "spotlight", `9:30, Kavya's summary: ${a.manager.facts.affected} India renewals hit failed payments after Thursday's checkout flag. Not a sales performance issue.`, "ask-mgr", 17000),
+        sc("a-cfo", "spotlight", `The CFO's digest was due at 8. It waited until ${p.cfo.sent.slice(11)}, because revenue was stale. Then three changes, ranked by revenue at risk, every number verified.`, "ask-cfo", 20000),
+        sc("a-de", "spotlight", `Arjun was alerted at ${p.de.scheduled.slice(11)}, when replication fell behind. By 8am: root cause, blast radius, the smallest fix, and a note for Finance.`, "ask-de", 18000),
+        sc("a-mcp", "point", "They can still ask. Every message takes a follow-up, and an AI agent can subscribe or ask through MCP, with the same grounded answer.", "ask-mcp", 9000),
+      ];
+    }
     case 7: return [
       sc("l-correct", "point", `The Rep's correction becomes a rule: competitor mentions after "moved off" are past tools. Future extractions improve.`, "l-correct", 7000),
       sc("l-decision", "spotlight", `Decision memory: the flag was rolled back Monday 10:30. Outcome tracked: India declines went from ${m.learning.decision.outcome.during} to ${m.learning.decision.outcome.after} per 100.`, "l-decision", 8000),
@@ -105,7 +108,7 @@ export const HEVO_ADDS: Record<number, string> = {
   3: "It sees every change event and every hop from source field to dashboard.",
   4: "Tags can be added at ingestion, with the field hashing it already supports.",
   5: "The pipeline layer sees freshness, failures and drift first, before any dashboard does.",
-  6: "Answers carry live trust from the pipeline, not just content.",
+  6: "It sees changes the moment they land, so the context layer can speak first, with live trust from the pipeline.",
   7: "Patterns across many pipelines, anonymized, that no single customer could learn alone.",
   8: "Guardrails reuse the permissions and hashing the pipelines already have.",
 };

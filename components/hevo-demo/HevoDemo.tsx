@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Player } from "@/components/demo-player/Player";
 import type { Model } from "@/lib/demos/hevo/model";
 import { END_LINE, H_STEPS, KEY_STEP, beats as makeBeats } from "@/lib/demos/hevo/script";
-import { AnswerStep } from "./AnswerStep";
+import { ProactiveStep } from "./ProactiveStep";
 import { DiscoverStep } from "./DiscoverStep";
 import { HealthStep } from "./HealthStep";
 import { LaunchStep } from "./LaunchStep";
@@ -36,7 +36,7 @@ export function HevoDemo({ m }: { m: Model }) {
   return (
     <Player
       title={<>From Pipes to Context: <span className="hidden font-sans text-sm font-normal text-ink-soft md:inline">{SUBTITLE}</span></>}
-      tagline={END_LINE} steps={H_STEPS} beats={beats} keyStep={KEY_STEP} skipLabel="Skip to Step 6: four people, four answers"
+      tagline={END_LINE} steps={H_STEPS} beats={beats} keyStep={KEY_STEP} skipLabel="Skip to Step 6: proactive intelligence"
       cover={{ emoji: "🪁", title: "From Pipes to Context", text: `${SUBTITLE}, by Abhishek Annamraju. One made-up company, Kitebase, and one week of its data, through 8 steps: who needs what, can they trust it, and what should they do.` }}
       endNote="Not affiliated with Hevo Data. Kitebase, its customers, people, ids and numbers are all made up. Connector names refer to public products; no live service or AI model is called. Every answer is worked out in advance from the synthetic files."
       endActions={() => (
@@ -55,7 +55,7 @@ export function HevoDemo({ m }: { m: Model }) {
           case 3: return <StructureStep key={id} scene={id} m={m} />;
           case 4: return <TagStep key={id} scene={id} m={m} onPause={ctl.pause} />;
           case 5: return <HealthStep key={id} scene={id} m={m} />;
-          case 6: return <AnswerStep key={id} scene={id} m={m} onPause={ctl.pause} />;
+          case 6: return <ProactiveStep key={id} scene={id} m={m} onPause={ctl.pause} />;
           case 7: return <LearnStep key={id} scene={id} m={m} />;
           default: return <LaunchStep key={id} scene={id} m={m} />;
         }

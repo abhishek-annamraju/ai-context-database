@@ -51,7 +51,7 @@ test("/hevo-demo is public, synthetic, and plays all 8 steps offline", async ({ 
   await ctx.close();
 });
 
-test("the steps show their work: discovery gaps, identity, tags, health, four answers, learning, golden set", async ({ page }) => {
+test("the steps show their work: discovery gaps, identity, tags, health, proactive messages, learning, golden set", async ({ page }) => {
   await page.goto("/hevo-demo");
   // Step 1: 11 roles; the gaps discovery finds.
   await openStep(page, 1);
@@ -77,16 +77,24 @@ test("the steps show their work: discovery gaps, identity, tags, health, four an
   await expect(page.getByText("6 hours stale").first()).toBeVisible();
   await next(page); await next(page);
   await expect(page.getByText("1,104,220 events").first()).toBeVisible();
-  // Step 6: four people, four answers, plus the agent.
+  // Step 6: proactive intelligence. Messages nobody asked for; the CFO's digest held for verified revenue; follow-ups still work.
   await openStep(page, 6);
-  await expect(page.getByRole("region", { name: "Answer" })).toContainText("Call Acme Corp first");
+  const msg = page.getByRole("region", { name: "Message" });
+  await expect(page.getByText("Proactive intelligence").first()).toBeVisible();
+  await expect(msg).toContainText("nobody asked");
+  await expect(msg).toContainText("Call Acme Corp first");
   await page.getByRole("tab", { name: /Sales Manager/ }).click();
-  await expect(page.getByRole("region", { name: "Answer" })).toContainText("7 of 12 India renewals");
+  await expect(msg).toContainText("7 of 12 India renewals");
   await page.getByRole("tab", { name: /CFO/ }).click();
-  await expect(page.getByRole("region", { name: "Answer" })).toContainText("Revenue number verified after re-sync at 08:40.");
+  await expect(msg).toContainText("Due 08:00, held until 08:45.");
+  await expect(msg).toContainText("Revenue number verified after re-sync at 08:40.");
+  await page.getByRole("button", { name: /Can I send the revenue number to the board/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Yes." })).toBeVisible();
   await page.getByRole("tab", { name: /Data Engineer/ }).click();
-  await expect(page.getByRole("region", { name: "Answer" })).toContainText("Re-sync only subscriptions");
+  await expect(msg).toContainText("02:30");
+  await expect(msg).toContainText("Re-sync only subscriptions");
   await page.getByRole("tab", { name: /Agent via MCP/ }).click();
+  await expect(page.getByLabel("MCP subscribe call")).toContainText("context.subscribe");
   await expect(page.getByLabel("MCP tool call")).toContainText("context.ask");
   // Step 7 and 8: the outcome is tracked; the golden set gives counts.
   await openStep(page, 7);

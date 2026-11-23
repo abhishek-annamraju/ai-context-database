@@ -5,6 +5,7 @@ import { blastRadius, connectorStatus, incidentAt, metricTrust, roleReadiness } 
 import { resolveIdentities } from "@/lib/demos/hevo/identity";
 import { loadKitebase, parseCalls } from "@/lib/demos/hevo/load";
 import { buildModel } from "@/lib/demos/hevo/model";
+import { deliveries } from "@/lib/demos/hevo/proactive";
 import { review } from "@/lib/demos/hevo/review";
 import { H_STEPS, STEP_SCENES, beats, scenesOf } from "@/lib/demos/hevo/script";
 import { extract, hashPII, maskText, tagging } from "@/lib/demos/hevo/tags";
@@ -133,6 +134,34 @@ describe("Step 6: answers", () => {
   it("refuses what a role may not see", () => {
     expect(ask(ctx, "rep-rohan", "q", "accountStatus", { org: "org_1002" }, AT.answers).allowed).toBe(false);
     expect(ask(ctx, "de", "q", "accountRevenue", {}, AT.answers).allowed).toBe(false);
+  });
+});
+
+describe("Step 6: proactive intelligence", () => {
+  const p = Object.fromEntries(deliveries(ctx).map((x) => [x.id, x]));
+  it("is called Proactive intelligence", () => {
+    expect(H_STEPS.find((s) => s.n === 6)!.title).toBe("Proactive intelligence");
+  });
+  it("sends each person a message on their own channel and time, from delivery.json", () => {
+    expect(Object.keys(p).sort()).toEqual(["cfo", "de", "manager", "rep"]);
+    expect([p.rep.channel, p.rep.sent]).toEqual(["Slack message", "2026-11-16 09:00"]);
+    expect(p.rep.card.facts.top).toBe("org_1001");
+    expect(p.rep.why).toMatch(/Acme Corp's renewal is 45 days out, and another payment failed at 07:00 today \(3 since Thursday\)/);
+    expect(p.manager.card.facts.affected).toBe(7);
+  });
+  it("holds the CFO's digest from 08:00 until revenue is verified at 08:45", () => {
+    expect([p.cfo.scheduled, p.cfo.sent, p.cfo.held?.until]).toEqual(["2026-11-16 08:00", "2026-11-16 08:45", "2026-11-16 08:45"]);
+    expect(p.cfo.card.trust.note).toContain("08:40");
+  });
+  it("alerts the Data Engineer at 02:30, when lag passes 30 minutes, and stays quiet for short lags", () => {
+    expect(p.de.alerts!.map((a) => a.ts)).toEqual(["2026-11-16 02:30", "2026-11-16 08:00"]);
+    expect(p.de.card.facts.cause).toBe("PL-14");
+    expect(p.de.quiet).toMatch(/7 Nov/);
+  });
+  it("still answers follow-ups, within each person's access", () => {
+    for (const x of Object.values(p)) { expect(x.followUp.card.answered).toBe(true); expect(x.followUp.card.allowed).toBe(true); }
+    expect(p.cfo.followUp.card.answer).toMatch(/^Yes\./);
+    expect(p.de.followUp.card.facts.scope).toBe("table");
   });
 });
 

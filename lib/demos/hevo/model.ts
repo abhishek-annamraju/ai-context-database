@@ -7,6 +7,7 @@ import { discover } from "./discover";
 import { connectorStatus, incidentAt, metricTrust, roleReadiness } from "./health";
 import { resolveIdentities } from "./identity";
 import { learning } from "./learn";
+import { deliveries } from "./proactive";
 import { review } from "./review";
 import { tagging } from "./tags";
 import { changeEventCount, timelineFor } from "./timeline";
@@ -79,7 +80,10 @@ export function buildModel(raw: RawData) {
       de: dashboardWrong(ctx, "de", "Why is the CFO's revenue dashboard wrong?", asOf.health),
       mcp,
       mcpCall: { tool: "context.ask", arguments: { question: "Who should I call today?", on_behalf_of: "rohan.mehta", as_of: asOf.answers } },
+      mcpSubscribe: { tool: "context.subscribe", arguments: { on_behalf_of: "rohan.mehta", topics: ["renewal", "payment_failure", "risk_signal"], deliver: "webhook" } },
     },
+    // Step 6: what the context layer sent on Monday, unasked.
+    proactive: deliveries(ctx),
     learning: learning(raw, tg),
     review: (() => { const r = review(ctx, asOf.answers); return { pass: r.pass, fail: r.fail, byAsker: r.byAsker, results: r.results.map((x) => ({ id: x.id, asker: x.asker, question: x.question, pass: x.pass, checks: x.checks, answer: x.card.answer, allowed: x.card.allowed, answered: x.card.answered })) }; })(),
   };

@@ -27,6 +27,6 @@ export function loadKitebase(): RawData {
     customers: json("stripe/customers.json"), charges: json("stripe/charges.json"), sfAccounts: json("salesforce/accounts.json"), opps: json("salesforce/opportunities.json"),
     hubspot: json("hubspot/contacts-schema.json"), zdOrgs: json("zendesk/organizations.json"), tickets: json("zendesk/tickets.json"), spend: json("googleads/spend.json"),
     flags: json("launchdarkly/flags.json"), calls: parseCalls(text("fathom/calls.md")),
-    roles: json("context/roles.json"), owners: json("context/owners.json"), glossary: json("context/glossary.json"), golden: json("context/golden.json"),
+    roles: json("context/roles.json"), owners: json("context/owners.json"), glossary: json("context/glossary.json"), golden: json("context/golden.json"), delivery: json("context/delivery.json"),
   };
 }

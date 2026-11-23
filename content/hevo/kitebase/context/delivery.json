@@ -1,0 +1,6 @@
+[
+  { "person": "rep-rohan", "role": "Sales Rep", "channel": "Slack message", "schedule": "daily", "at": "09:00", "learned": "Prefers a Slack message before the first call" },
+  { "person": "mgr-india", "role": "Sales Manager", "channel": "Slack summary", "schedule": "daily", "at": "09:30", "learned": "Reads one summary after the team stand-up" },
+  { "person": "cfo", "role": "CFO", "channel": "Email digest", "schedule": "weekly", "day": "Mon", "at": "08:00", "needsReady": ["revenue"], "learned": "Wants the Monday digest before the leadership meeting, and only with verified numbers" },
+  { "person": "de", "role": "Data Engineer", "channel": "Slack alert", "schedule": "realtime", "rule": { "kind": "slot_lag", "afterMinutes": 30 }, "update": "08:00", "learned": "Wants an alert as soon as lag passes 30 minutes on a table that feeds a dashboard" }
+]
