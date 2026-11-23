@@ -1,0 +1,11 @@
+[
+  { "id": "pg", "name": "Postgres app database", "product": "PostgreSQL", "mode": "CDC (logical replication)", "objects": ["orgs", "subscriptions", "users"], "eventsPerDay": 1820000 },
+  { "id": "mysql", "name": "MySQL billing database", "product": "MySQL", "mode": "CDC (binlog)", "objects": ["invoices"], "eventsPerDay": 64000 },
+  { "id": "stripe", "name": "Stripe", "product": "Stripe", "mode": "API + webhooks", "objects": ["customers", "charges"], "eventsPerDay": 41000 },
+  { "id": "sf", "name": "Salesforce", "product": "Salesforce", "mode": "API (incremental)", "objects": ["accounts", "opportunities"], "eventsPerDay": 9200 },
+  { "id": "hs", "name": "HubSpot", "product": "HubSpot", "mode": "API (incremental)", "objects": ["contacts"], "eventsPerDay": 15600 },
+  { "id": "zd", "name": "Zendesk", "product": "Zendesk", "mode": "API (incremental)", "objects": ["organizations", "tickets"], "eventsPerDay": 3100 },
+  { "id": "ld", "name": "LaunchDarkly", "product": "LaunchDarkly", "mode": "API + webhooks", "objects": ["flags"], "eventsPerDay": 900 },
+  { "id": "gads", "name": "Google Ads", "product": "Google Ads", "mode": "API (daily)", "objects": ["spend"], "eventsPerDay": 2400 },
+  { "id": "fathom", "name": "Fathom call transcripts", "product": "Fathom", "mode": "API (new calls)", "objects": ["calls"], "eventsPerDay": 140 }
+]

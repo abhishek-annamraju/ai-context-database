@@ -1,0 +1,48 @@
+{
+ "topics": {
+  "revenue": "cfo",
+  "renewals": "vp-sales",
+  "support_queue": "support",
+  "funnel": "growth",
+  "checkout": "pm",
+  "releases": "eng",
+  "pipeline_health": "de",
+  "ad_spend": "marketing"
+ },
+ "topicNames": {
+  "revenue": "Revenue",
+  "renewals": "Renewals and deals",
+  "support_queue": "Support queue",
+  "funnel": "Conversion funnel",
+  "checkout": "Checkout",
+  "releases": "Releases",
+  "pipeline_health": "Pipeline health",
+  "ad_spend": "Ad spend",
+  "payment_failures": "Payment failures"
+ },
+ "connected": [
+  "pg",
+  "mysql",
+  "stripe",
+  "sf",
+  "hs",
+  "zd",
+  "ld",
+  "gads",
+  "fathom",
+  "pipeline"
+ ],
+ "sourceNames": {
+  "pg": "Postgres",
+  "mysql": "MySQL",
+  "stripe": "Stripe",
+  "sf": "Salesforce",
+  "hs": "HubSpot",
+  "zd": "Zendesk",
+  "ld": "LaunchDarkly",
+  "gads": "Google Ads",
+  "fathom": "Fathom",
+  "pipeline": "Pipeline health",
+  "status_page": "Status page"
+ }
+}

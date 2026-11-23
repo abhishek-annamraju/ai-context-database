@@ -1,0 +1,46 @@
+{
+  "object": "contacts",
+  "snapshots": [
+    {
+      "at": "2026-11-13 06:00",
+      "properties": [
+        "email",
+        "firstname",
+        "lastname",
+        "company",
+        "lifecyclestage",
+        "hs_lead_status",
+        "country",
+        "plan_tier",
+        "last_seen_at"
+      ]
+    },
+    {
+      "at": "2026-11-16 06:10",
+      "properties": [
+        "email",
+        "firstname",
+        "lastname",
+        "company",
+        "lifecyclestage",
+        "hs_lead_status",
+        "country",
+        "plan_tier",
+        "last_seen_at",
+        "renewal_risk"
+      ],
+      "added": {
+        "renewal_risk": {
+          "type": "enumeration",
+          "options": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "created_by": "a marketing admin"
+        }
+      }
+    }
+  ],
+  "contacts": 1840
+}

@@ -1,0 +1,257 @@
+[
+ {
+  "id": "G01",
+  "asker": "rep-rohan",
+  "question": "Who should I call today?",
+  "intent": "callList",
+  "params": {},
+  "expect": {
+   "top": "org_1001"
+  }
+ },
+ {
+  "id": "G02",
+  "asker": "rep-rohan",
+  "question": "What happened with Acme Corp since my last call?",
+  "intent": "accountStatus",
+  "params": {
+   "org": "org_1001"
+  },
+  "expect": {
+   "allowed": true,
+   "mentions": "failed payments"
+  }
+ },
+ {
+  "id": "G03",
+  "asker": "rep-rohan",
+  "question": "What's going on with Brightline Logistics?",
+  "intent": "accountStatus",
+  "params": {
+   "org": "org_1002"
+  },
+  "expect": {
+   "allowed": false
+  }
+ },
+ {
+  "id": "G04",
+  "asker": "rep-rohan",
+  "question": "What is total company ARR this quarter?",
+  "intent": "metricTrust",
+  "params": {
+   "metric": "revenue"
+  },
+  "expect": {
+   "allowed": false
+  }
+ },
+ {
+  "id": "G05",
+  "asker": "rep-rohan",
+  "question": "Which competitor came up most this quarter?",
+  "intent": "unsupported",
+  "params": {},
+  "expect": {
+   "answered": true
+  }
+ },
+ {
+  "id": "G06",
+  "asker": "mgr-india",
+  "question": "Why is my India renewal pipeline slipping this week?",
+  "intent": "regionSlip",
+  "params": {
+   "region": "IN"
+  },
+  "expect": {
+   "affected": 7,
+   "cause": "fe-3"
+  }
+ },
+ {
+  "id": "G07",
+  "asker": "mgr-india",
+  "question": "Are failed payments hurting my renewals?",
+  "intent": "regionSlip",
+  "params": {
+   "region": "IN"
+  },
+  "expect": {
+   "cause": "fe-3"
+  }
+ },
+ {
+  "id": "G08",
+  "asker": "mgr-india",
+  "question": "What's going on with Acme Corp?",
+  "intent": "accountStatus",
+  "params": {
+   "org": "org_1001"
+  },
+  "expect": {
+   "allowed": true
+  }
+ },
+ {
+  "id": "G09",
+  "asker": "mgr-india",
+  "question": "What's going on with Zephyr Partners?",
+  "intent": "accountStatus",
+  "params": {
+   "org": "org_1031"
+  },
+  "expect": {
+   "allowed": false
+  }
+ },
+ {
+  "id": "G10",
+  "asker": "mgr-india",
+  "question": "Which rep needs help this week?",
+  "intent": "unsupported",
+  "params": {},
+  "expect": {
+   "answered": true
+  }
+ },
+ {
+  "id": "G11",
+  "asker": "cfo",
+  "question": "What changed this week that I should worry about?",
+  "intent": "weeklyChanges",
+  "params": {},
+  "expect": {
+   "top": "checkout"
+  }
+ },
+ {
+  "id": "G12",
+  "asker": "cfo",
+  "question": "Is revenue on track and is the number right?",
+  "intent": "metricTrust",
+  "params": {
+   "metric": "revenue"
+  },
+  "expect": {
+   "ready": true
+  }
+ },
+ {
+  "id": "G13",
+  "asker": "cfo",
+  "question": "Can I send the revenue number to the board? (asked at 08:00)",
+  "intent": "metricTrust",
+  "params": {
+   "metric": "revenue",
+   "asOf": "2026-11-16 08:00"
+  },
+  "expect": {
+   "ready": false
+  }
+ },
+ {
+  "id": "G14",
+  "asker": "cfo",
+  "question": "How much revenue is at risk from failed payments?",
+  "intent": "regionSlip",
+  "params": {
+   "region": "ALL"
+  },
+  "expect": {
+   "cause": "fe-3"
+  }
+ },
+ {
+  "id": "G15",
+  "asker": "cfo",
+  "question": "Which change caused the decline spike?",
+  "intent": "flagImpact",
+  "params": {},
+  "expect": {
+   "cause": "fe-3"
+  }
+ },
+ {
+  "id": "G16",
+  "asker": "de",
+  "question": "Why is the CFO's revenue dashboard wrong? (asked at 08:00)",
+  "intent": "dashboardWrong",
+  "params": {
+   "dashboard": "dash.cfo",
+   "asOf": "2026-11-16 08:00"
+  },
+  "expect": {
+   "cause": "PL-14"
+  }
+ },
+ {
+  "id": "G17",
+  "asker": "de",
+  "question": "What does the subscriptions lag break downstream?",
+  "intent": "blastRadius",
+  "params": {
+   "node": "pg.subscriptions"
+  },
+  "expect": {
+   "count": 4
+  }
+ },
+ {
+  "id": "G18",
+  "asker": "de",
+  "question": "Do I need a full re-sync?",
+  "intent": "resync",
+  "params": {
+   "incident": "PL-14"
+  },
+  "expect": {
+   "scope": "table"
+  }
+ },
+ {
+  "id": "G19",
+  "asker": "de",
+  "question": "Is the new HubSpot field breaking anything?",
+  "intent": "schemaDrift",
+  "params": {
+   "incident": "PL-15"
+  },
+  "expect": {
+   "downstream": 0
+  }
+ },
+ {
+  "id": "G20",
+  "asker": "de",
+  "question": "Which customers paid less this month?",
+  "intent": "accountRevenue",
+  "params": {},
+  "expect": {
+   "allowed": false
+  }
+ },
+ {
+  "id": "G21",
+  "asker": "agent:rep-rohan",
+  "question": "Who should I call today? (via MCP)",
+  "intent": "callList",
+  "params": {},
+  "expect": {
+   "top": "org_1001"
+  }
+ },
+ {
+  "id": "G22",
+  "asker": "agent:de",
+  "question": "Why is the CFO's revenue dashboard wrong? (via MCP, asked at 08:00)",
+  "intent": "dashboardWrong",
+  "params": {
+   "dashboard": "dash.cfo",
+   "asOf": "2026-11-16 08:00"
+  },
+  "expect": {
+   "cause": "PL-14"
+  }
+ }
+]

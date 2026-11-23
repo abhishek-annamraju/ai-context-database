@@ -1,0 +1,47 @@
+{
+  "nodes": [
+    { "id": "pg.subscriptions", "kind": "source", "name": "Postgres · subscriptions" },
+    { "id": "pg.orgs", "kind": "source", "name": "Postgres · orgs" },
+    { "id": "mysql.invoices", "kind": "source", "name": "MySQL · invoices" },
+    { "id": "stripe.charges", "kind": "source", "name": "Stripe · charges" },
+    { "id": "sf.accounts", "kind": "source", "name": "Salesforce · accounts" },
+    { "id": "sf.opportunities", "kind": "source", "name": "Salesforce · opportunities" },
+    { "id": "hs.contacts", "kind": "source", "name": "HubSpot · contacts" },
+    { "id": "zd.tickets", "kind": "source", "name": "Zendesk · tickets" },
+    { "id": "fathom.calls", "kind": "source", "name": "Fathom · calls" },
+    { "id": "gads.spend", "kind": "source", "name": "Google Ads · spend" },
+    { "id": "RAW.PG_SUBSCRIPTIONS", "kind": "table", "name": "RAW.PG_SUBSCRIPTIONS" },
+    { "id": "RAW.PG_ORGS", "kind": "table", "name": "RAW.PG_ORGS" },
+    { "id": "RAW.MYSQL_INVOICES", "kind": "table", "name": "RAW.MYSQL_INVOICES" },
+    { "id": "RAW.STRIPE_CHARGES", "kind": "table", "name": "RAW.STRIPE_CHARGES" },
+    { "id": "RAW.SF_ACCOUNTS", "kind": "table", "name": "RAW.SF_ACCOUNTS" },
+    { "id": "RAW.SF_OPPORTUNITIES", "kind": "table", "name": "RAW.SF_OPPORTUNITIES" },
+    { "id": "RAW.HS_CONTACTS", "kind": "table", "name": "RAW.HS_CONTACTS" },
+    { "id": "RAW.ZD_TICKETS", "kind": "table", "name": "RAW.ZD_TICKETS" },
+    { "id": "RAW.FATHOM_CALLS", "kind": "table", "name": "RAW.FATHOM_CALLS" },
+    { "id": "RAW.GADS_SPEND", "kind": "table", "name": "RAW.GADS_SPEND" },
+    { "id": "fct_revenue", "kind": "model", "name": "dbt · fct_revenue" },
+    { "id": "dim_account", "kind": "model", "name": "dbt · dim_account" },
+    { "id": "churn_risk", "kind": "model", "name": "dbt · churn_risk" },
+    { "id": "dash.cfo", "kind": "dashboard", "name": "CFO revenue dashboard", "owner": "cfo" },
+    { "id": "dash.pipeline", "kind": "dashboard", "name": "Sales pipeline dashboard", "owner": "vp-sales" },
+    { "id": "dash.funnel", "kind": "dashboard", "name": "Growth funnel dashboard", "owner": "growth" },
+    { "id": "sync.hubspot", "kind": "sync", "name": "HubSpot account sync (reverse ETL)", "owner": "marketing" }
+  ],
+  "edges": [
+    ["pg.subscriptions", "RAW.PG_SUBSCRIPTIONS"], ["pg.orgs", "RAW.PG_ORGS"], ["mysql.invoices", "RAW.MYSQL_INVOICES"],
+    ["stripe.charges", "RAW.STRIPE_CHARGES"], ["sf.accounts", "RAW.SF_ACCOUNTS"], ["sf.opportunities", "RAW.SF_OPPORTUNITIES"],
+    ["hs.contacts", "RAW.HS_CONTACTS"], ["zd.tickets", "RAW.ZD_TICKETS"], ["fathom.calls", "RAW.FATHOM_CALLS"], ["gads.spend", "RAW.GADS_SPEND"],
+    ["RAW.PG_SUBSCRIPTIONS", "fct_revenue"], ["RAW.MYSQL_INVOICES", "fct_revenue"], ["RAW.STRIPE_CHARGES", "fct_revenue"],
+    ["RAW.PG_SUBSCRIPTIONS", "dim_account"], ["RAW.PG_ORGS", "dim_account"], ["RAW.SF_ACCOUNTS", "dim_account"],
+    ["RAW.ZD_TICKETS", "churn_risk"], ["RAW.STRIPE_CHARGES", "churn_risk"], ["RAW.FATHOM_CALLS", "churn_risk"], ["RAW.SF_OPPORTUNITIES", "churn_risk"],
+    ["fct_revenue", "dash.cfo"], ["RAW.SF_OPPORTUNITIES", "dash.pipeline"], ["churn_risk", "dash.pipeline"],
+    ["RAW.STRIPE_CHARGES", "dash.funnel"], ["RAW.GADS_SPEND", "dash.funnel"], ["dim_account", "sync.hubspot"]
+  ],
+  "metrics": [
+    { "id": "revenue", "name": "Revenue (ARR)", "from": "fct_revenue", "owner": "cfo" },
+    { "id": "pipeline", "name": "Renewal pipeline", "from": "dash.pipeline", "owner": "vp-sales" },
+    { "id": "upgrades", "name": "Free-to-paid upgrades", "from": "dash.funnel", "owner": "growth" },
+    { "id": "churn", "name": "Churn risk score", "from": "churn_risk", "owner": "vp-sales" }
+  ]
+}

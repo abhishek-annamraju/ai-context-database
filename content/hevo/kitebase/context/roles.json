@@ -1,0 +1,757 @@
+[
+ {
+  "person": "ceo",
+  "role": "CEO",
+  "level": "CXO",
+  "topQuestion": "What changed that I should worry about?",
+  "decision": "Where to focus leaders",
+  "cadence": "Weekly",
+  "tooLate": "Hears it from the board",
+  "questions": [
+   {
+    "id": "ceo-q1",
+    "q": "What changed this week that I should worry about?",
+    "decision": "Where leaders spend the week",
+    "needs": [
+     "stripe",
+     "zd",
+     "sf",
+     "ld"
+    ],
+    "tags": [
+     "change_event",
+     "revenue_risk"
+    ],
+    "perMonth": 4,
+    "impact": 5,
+    "topic": "revenue"
+   },
+   {
+    "id": "ceo-q2",
+    "q": "Are we going to hit the quarter?",
+    "decision": "What to tell the board",
+    "needs": [
+     "sf",
+     "pg"
+    ],
+    "tags": [
+     "forecast"
+    ],
+    "perMonth": 4,
+    "impact": 5,
+    "topic": "revenue"
+   },
+   {
+    "id": "ceo-q3",
+    "q": "Which customers are unhappy right now?",
+    "decision": "Which customer calls to join",
+    "needs": [
+     "zd",
+     "fathom",
+     "sf"
+    ],
+    "tags": [
+     "risk_signal"
+    ],
+    "perMonth": 4,
+    "impact": 4,
+    "topic": "renewals"
+   }
+  ]
+ },
+ {
+  "person": "cfo",
+  "role": "CFO",
+  "level": "CXO",
+  "topQuestion": "Is revenue on track and is the number right?",
+  "decision": "Forecast, board reporting",
+  "cadence": "Weekly/monthly",
+  "tooLate": "Reports a wrong number",
+  "questions": [
+   {
+    "id": "cfo-q1",
+    "q": "Is revenue on track and is the number right?",
+    "decision": "Whether to trust the forecast",
+    "needs": [
+     "pg",
+     "mysql",
+     "stripe",
+     "pipeline"
+    ],
+    "tags": [
+     "revenue",
+     "trust"
+    ],
+    "perMonth": 8,
+    "impact": 5,
+    "topic": "revenue"
+   },
+   {
+    "id": "cfo-q2",
+    "q": "What changed this week that I should worry about?",
+    "decision": "Where to ask for action",
+    "needs": [
+     "stripe",
+     "zd",
+     "sf",
+     "ld"
+    ],
+    "tags": [
+     "change_event",
+     "revenue_risk"
+    ],
+    "perMonth": 4,
+    "impact": 5,
+    "topic": "revenue"
+   },
+   {
+    "id": "cfo-q3",
+    "q": "How much revenue is at risk from failed payments?",
+    "decision": "Whether to approve credits or chase payments",
+    "needs": [
+     "stripe",
+     "sf"
+    ],
+    "tags": [
+     "payment_failure",
+     "revenue_risk"
+    ],
+    "perMonth": 4,
+    "impact": 5,
+    "topic": "payment_failures"
+   },
+   {
+    "id": "cfo-q4",
+    "q": "Can I send this number to the board?",
+    "decision": "Send now or wait",
+    "needs": [
+     "pg",
+     "pipeline"
+    ],
+    "tags": [
+     "trust"
+    ],
+    "perMonth": 1,
+    "impact": 5,
+    "topic": "revenue"
+   }
+  ]
+ },
+ {
+  "person": "vp-sales",
+  "role": "VP Sales",
+  "level": "Head",
+  "topQuestion": "Which deals and renewals are at risk?",
+  "decision": "Where to push the team",
+  "cadence": "Weekly",
+  "tooLate": "Quarter missed",
+  "questions": [
+   {
+    "id": "vp-sales-q1",
+    "q": "Which deals and renewals are at risk?",
+    "decision": "Where to push the team",
+    "needs": [
+     "sf",
+     "zd",
+     "fathom",
+     "stripe"
+    ],
+    "tags": [
+     "risk_signal",
+     "renewal"
+    ],
+    "perMonth": 8,
+    "impact": 5,
+    "topic": "renewals"
+   },
+   {
+    "id": "vp-sales-q2",
+    "q": "Where should the team push this week?",
+    "decision": "Weekly priorities",
+    "needs": [
+     "sf"
+    ],
+    "tags": [
+     "renewal"
+    ],
+    "perMonth": 4,
+    "impact": 4,
+    "topic": "renewals"
+   },
+   {
+    "id": "vp-sales-q3",
+    "q": "Which competitor is coming up most?",
+    "decision": "Battle cards and pricing asks",
+    "needs": [
+     "fathom"
+    ],
+    "tags": [
+     "competitor_mention"
+    ],
+    "perMonth": 4,
+    "impact": 3,
+    "topic": "renewals"
+   },
+   {
+    "id": "vp-sales-q4",
+    "q": "Is the pipeline number right?",
+    "decision": "Whether to commit the forecast",
+    "needs": [
+     "sf",
+     "pipeline"
+    ],
+    "tags": [
+     "trust"
+    ],
+    "perMonth": 4,
+    "impact": 4,
+    "topic": "renewals"
+   }
+  ]
+ },
+ {
+  "person": "mgr-india",
+  "role": "Sales Manager",
+  "level": "Mid",
+  "topQuestion": "Why is my region slipping?",
+  "decision": "Coaching, reassigning",
+  "cadence": "Daily/weekly",
+  "tooLate": "Pipeline review surprise",
+  "questions": [
+   {
+    "id": "mgr-india-q1",
+    "q": "Why is my India renewal pipeline slipping this week?",
+    "decision": "Coach, reassign or escalate",
+    "needs": [
+     "sf",
+     "stripe",
+     "zd",
+     "ld"
+    ],
+    "tags": [
+     "renewal",
+     "payment_failure",
+     "region"
+    ],
+    "perMonth": 8,
+    "impact": 4,
+    "topic": "renewals"
+   },
+   {
+    "id": "mgr-india-q2",
+    "q": "Which rep needs help this week?",
+    "decision": "Where to coach",
+    "needs": [
+     "sf",
+     "fathom"
+    ],
+    "tags": [
+     "renewal"
+    ],
+    "perMonth": 4,
+    "impact": 3,
+    "topic": "renewals"
+   },
+   {
+    "id": "mgr-india-q3",
+    "q": "Which renewals close in the next 90 days?",
+    "decision": "Weekly pipeline review",
+    "needs": [
+     "sf"
+    ],
+    "tags": [
+     "renewal"
+    ],
+    "perMonth": 4,
+    "impact": 4,
+    "topic": "renewals"
+   },
+   {
+    "id": "mgr-india-q4",
+    "q": "Are failed payments hurting my renewals?",
+    "decision": "Whether to escalate to billing",
+    "needs": [
+     "stripe",
+     "sf"
+    ],
+    "tags": [
+     "payment_failure"
+    ],
+    "perMonth": 4,
+    "impact": 4,
+    "topic": "payment_failures"
+   }
+  ]
+ },
+ {
+  "person": "rep-rohan",
+  "role": "Sales Rep",
+  "level": "Junior",
+  "topQuestion": "Who do I call today and what do I say?",
+  "decision": "Daily call list",
+  "cadence": "Daily",
+  "tooLate": "Customer churns silently",
+  "questions": [
+   {
+    "id": "rep-rohan-q1",
+    "q": "Who should I call today and what do I say?",
+    "decision": "Daily call list",
+    "needs": [
+     "sf",
+     "stripe",
+     "zd",
+     "fathom"
+    ],
+    "tags": [
+     "risk_signal",
+     "payment_failure",
+     "renewal"
+    ],
+    "perMonth": 20,
+    "impact": 4,
+    "topic": "renewals"
+   },
+   {
+    "id": "rep-rohan-q2",
+    "q": "What happened with this account since my last call?",
+    "decision": "What to open the call with",
+    "needs": [
+     "sf",
+     "stripe",
+     "zd",
+     "fathom"
+    ],
+    "tags": [
+     "change_event"
+    ],
+    "perMonth": 20,
+    "impact": 3,
+    "topic": "renewals"
+   },
+   {
+    "id": "rep-rohan-q3",
+    "q": "Did any of my customers raise a ticket?",
+    "decision": "Whether to call before support replies",
+    "needs": [
+     "zd"
+    ],
+    "tags": [
+     "billing"
+    ],
+    "perMonth": 20,
+    "impact": 3,
+    "topic": "support_queue"
+   },
+   {
+    "id": "rep-rohan-q4",
+    "q": "Which of my renewals have a payment problem?",
+    "decision": "Who to send a payment link",
+    "needs": [
+     "stripe",
+     "sf"
+    ],
+    "tags": [
+     "payment_failure",
+     "renewal"
+    ],
+    "perMonth": 8,
+    "impact": 4,
+    "topic": "payment_failures"
+   }
+  ]
+ },
+ {
+  "person": "growth",
+  "role": "Head of Growth",
+  "level": "Head",
+  "topQuestion": "Why did conversion move?",
+  "decision": "Campaigns, pricing",
+  "cadence": "Daily",
+  "tooLate": "Budget burnt",
+  "questions": [
+   {
+    "id": "growth-q1",
+    "q": "Why did conversion move?",
+    "decision": "Change a campaign or a price",
+    "needs": [
+     "stripe",
+     "gads",
+     "ld"
+    ],
+    "tags": [
+     "checkout",
+     "release",
+     "upgrade"
+    ],
+    "perMonth": 20,
+    "impact": 4,
+    "topic": "funnel"
+   },
+   {
+    "id": "growth-q2",
+    "q": "Did a release change the funnel?",
+    "decision": "Ask product to roll back",
+    "needs": [
+     "ld",
+     "stripe"
+    ],
+    "tags": [
+     "release",
+     "checkout"
+    ],
+    "perMonth": 8,
+    "impact": 4,
+    "topic": "funnel"
+   },
+   {
+    "id": "growth-q3",
+    "q": "Is the new HubSpot field safe to use?",
+    "decision": "Use it in segments or not",
+    "needs": [
+     "hs",
+     "pipeline"
+    ],
+    "tags": [
+     "schema_change"
+    ],
+    "perMonth": 2,
+    "impact": 2,
+    "topic": "funnel"
+   }
+  ]
+ },
+ {
+  "person": "pm",
+  "role": "Product Manager",
+  "level": "Mid",
+  "topQuestion": "Did my release break anything?",
+  "decision": "Roll back or fix",
+  "cadence": "Per release",
+  "tooLate": "Bug found by customers",
+  "questions": [
+   {
+    "id": "pm-q1",
+    "q": "Did my release break anything?",
+    "decision": "Roll back or fix forward",
+    "needs": [
+     "ld",
+     "stripe",
+     "zd"
+    ],
+    "tags": [
+     "release",
+     "checkout"
+    ],
+    "perMonth": 8,
+    "impact": 5,
+    "topic": "checkout"
+   },
+   {
+    "id": "pm-q2",
+    "q": "Which customers hit the new checkout?",
+    "decision": "Who to warn",
+    "needs": [
+     "ld",
+     "stripe"
+    ],
+    "tags": [
+     "checkout",
+     "region"
+    ],
+    "perMonth": 4,
+    "impact": 4,
+    "topic": "checkout"
+   },
+   {
+    "id": "pm-q3",
+    "q": "Should I roll back?",
+    "decision": "Roll back now or wait",
+    "needs": [
+     "ld",
+     "stripe",
+     "zd"
+    ],
+    "tags": [
+     "release",
+     "payment_failure"
+    ],
+    "perMonth": 2,
+    "impact": 5,
+    "topic": "checkout"
+   },
+   {
+    "id": "pm-q4",
+    "q": "What are customers saying about checkout?",
+    "decision": "What to fix first",
+    "needs": [
+     "zd",
+     "fathom"
+    ],
+    "tags": [
+     "checkout",
+     "billing"
+    ],
+    "perMonth": 4,
+    "impact": 3,
+    "topic": "checkout"
+   }
+  ]
+ },
+ {
+  "person": "eng",
+  "role": "Eng Manager",
+  "level": "Mid",
+  "topQuestion": "What caused the error spike?",
+  "decision": "Rollback, hotfix",
+  "cadence": "Real-time",
+  "tooLate": "Outage",
+  "questions": [
+   {
+    "id": "eng-q1",
+    "q": "What caused the error spike?",
+    "decision": "Roll back or hotfix",
+    "needs": [
+     "ld",
+     "stripe"
+    ],
+    "tags": [
+     "release"
+    ],
+    "perMonth": 8,
+    "impact": 5,
+    "topic": "releases"
+   },
+   {
+    "id": "eng-q2",
+    "q": "Which flag changed before it started?",
+    "decision": "Which team to page",
+    "needs": [
+     "ld"
+    ],
+    "tags": [
+     "release"
+    ],
+    "perMonth": 4,
+    "impact": 4,
+    "topic": "releases"
+   },
+   {
+    "id": "eng-q3",
+    "q": "Is anything degraded right now?",
+    "decision": "Declare an incident or not",
+    "needs": [
+     "pipeline"
+    ],
+    "tags": [
+     "pipeline_health"
+    ],
+    "perMonth": 20,
+    "impact": 4,
+    "topic": "releases"
+   }
+  ]
+ },
+ {
+  "person": "de",
+  "role": "Data Engineer",
+  "level": "Junior",
+  "topQuestion": "What broke and how do I fix it fast?",
+  "decision": "Re-sync, fix schema",
+  "cadence": "Real-time",
+  "tooLate": "Dashboards wrong for days",
+  "questions": [
+   {
+    "id": "de-q1",
+    "q": "What broke and how do I fix it fast?",
+    "decision": "What to fix first",
+    "needs": [
+     "pipeline"
+    ],
+    "tags": [
+     "pipeline_health"
+    ],
+    "perMonth": 20,
+    "impact": 5,
+    "topic": "pipeline_health"
+   },
+   {
+    "id": "de-q2",
+    "q": "Why is the CFO's revenue dashboard wrong?",
+    "decision": "Fix and tell Finance",
+    "needs": [
+     "pipeline",
+     "pg"
+    ],
+    "tags": [
+     "pipeline_health",
+     "trust"
+    ],
+    "perMonth": 4,
+    "impact": 5,
+    "topic": "pipeline_health"
+   },
+   {
+    "id": "de-q3",
+    "q": "What does this failure break downstream?",
+    "decision": "Who to warn",
+    "needs": [
+     "pipeline"
+    ],
+    "tags": [
+     "pipeline_health"
+    ],
+    "perMonth": 8,
+    "impact": 4,
+    "topic": "pipeline_health"
+   },
+   {
+    "id": "de-q4",
+    "q": "Do I need a full re-sync?",
+    "decision": "Re-sync one table or everything",
+    "needs": [
+     "pipeline"
+    ],
+    "tags": [
+     "pipeline_health"
+    ],
+    "perMonth": 4,
+    "impact": 4,
+    "topic": "pipeline_health"
+   }
+  ]
+ },
+ {
+  "person": "support",
+  "role": "Support L1",
+  "level": "Junior",
+  "topQuestion": "What do I tell this customer?",
+  "decision": "Reply, escalate",
+  "cadence": "Per ticket",
+  "tooLate": "Escalation",
+  "questions": [
+   {
+    "id": "support-q1",
+    "q": "What do I tell this customer?",
+    "decision": "Reply or escalate",
+    "needs": [
+     "zd",
+     "stripe",
+     "ld"
+    ],
+    "tags": [
+     "billing",
+     "payment_failure"
+    ],
+    "perMonth": 60,
+    "impact": 3,
+    "topic": "support_queue"
+   },
+   {
+    "id": "support-q2",
+    "q": "Is this a known issue?",
+    "decision": "Link to the incident or open a new one",
+    "needs": [
+     "zd",
+     "ld",
+     "status_page"
+    ],
+    "tags": [
+     "billing",
+     "release"
+    ],
+    "perMonth": 60,
+    "impact": 3,
+    "topic": "support_queue"
+   },
+   {
+    "id": "support-q3",
+    "q": "Should I escalate this ticket?",
+    "decision": "Escalate or reply",
+    "needs": [
+     "zd",
+     "sf"
+    ],
+    "tags": [
+     "billing"
+    ],
+    "perMonth": 30,
+    "impact": 3,
+    "topic": "support_queue"
+   },
+   {
+    "id": "support-q4",
+    "q": "Is the customer's payment failing on our side?",
+    "decision": "Blame the card or the checkout",
+    "needs": [
+     "stripe",
+     "ld"
+    ],
+    "tags": [
+     "payment_failure",
+     "checkout"
+    ],
+    "perMonth": 20,
+    "impact": 4,
+    "topic": "payment_failures"
+   }
+  ]
+ },
+ {
+  "person": "marketing",
+  "role": "Marketing Manager",
+  "level": "Mid",
+  "topQuestion": "Am I spending on a broken funnel?",
+  "decision": "Pause/shift spend",
+  "cadence": "Daily",
+  "tooLate": "Wasted spend",
+  "questions": [
+   {
+    "id": "marketing-q1",
+    "q": "Am I spending on a broken funnel?",
+    "decision": "Pause or shift spend",
+    "needs": [
+     "gads",
+     "stripe"
+    ],
+    "tags": [
+     "upgrade",
+     "region"
+    ],
+    "perMonth": 20,
+    "impact": 4,
+    "topic": "ad_spend"
+   },
+   {
+    "id": "marketing-q2",
+    "q": "Which campaign should I pause?",
+    "decision": "Pause a campaign",
+    "needs": [
+     "gads",
+     "stripe"
+    ],
+    "tags": [
+     "upgrade",
+     "region"
+    ],
+    "perMonth": 8,
+    "impact": 3,
+    "topic": "ad_spend"
+   },
+   {
+    "id": "marketing-q3",
+    "q": "Is the HubSpot sync up to date?",
+    "decision": "Send the campaign or wait",
+    "needs": [
+     "pipeline",
+     "hs"
+    ],
+    "tags": [
+     "pipeline_health"
+    ],
+    "perMonth": 4,
+    "impact": 3,
+    "topic": "ad_spend"
+   }
+  ]
+ }
+]

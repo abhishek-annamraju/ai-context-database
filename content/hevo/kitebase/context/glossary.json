@@ -1,0 +1,32 @@
+[
+ {
+  "term": "ARR",
+  "team": "Finance",
+  "definition": "Annual recurring revenue from active subscriptions, from billing. Excludes one-off fees and deals not yet started.",
+  "source": "fct_revenue"
+ },
+ {
+  "term": "ARR",
+  "team": "Sales",
+  "definition": "The ARR__c field on the Salesforce account, which includes signed deals that have not started yet.",
+  "source": "sf.accounts"
+ },
+ {
+  "term": "Renewal pipeline",
+  "team": "Sales",
+  "definition": "Renewal opportunities closing in the next 90 days.",
+  "source": "sf.opportunities"
+ },
+ {
+  "term": "Free-to-paid upgrade",
+  "team": "Growth",
+  "definition": "A free workspace that pays for the first time, counted from successful Stripe upgrade charges.",
+  "source": "stripe.charges"
+ },
+ {
+  "term": "Churn risk",
+  "team": "Sales",
+  "definition": "The churn_risk dbt model score per account, from tickets, failed payments, calls and deal stage.",
+  "source": "churn_risk"
+ }
+]

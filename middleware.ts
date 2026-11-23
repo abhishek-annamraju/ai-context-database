@@ -24,7 +24,8 @@ export async function middleware(req: NextRequest) {
 // /procurement-demo is public too: a fictional company's synthetic documents, nothing from a workspace.
 // /revenue-gtm-demo likewise: a fictional sales team's synthetic records, answered in the browser.
 // /arintra-demo is public: a made-up hospital's synthetic records, worked out at build time.
+// /hevo-demo is public: a made-up company's synthetic records, worked out at build time.
 // /show-ui-flaws is public: a design review made of screenshots and notes.
 // /dummy is public: a one-page poster about AI context, made to be saved as an image.
 // /admin/visitors checks for itself (the visits key, or an admin account), so it needs no session.
-export const config = { matcher: ["/((?!api|setup|demo|dummy|show-ui-flaws|arintra-demo|procurement-demo|revenue-gtm-demo|admin/visitors|_next|favicon.ico|images|.*\\.(?:png|svg|jpg|webp|ico)).*)"] };
+export const config = { matcher: ["/((?!api|setup|demo|dummy|show-ui-flaws|arintra-demo|hevo-demo|procurement-demo|revenue-gtm-demo|admin/visitors|_next|favicon.ico|images|.*\\.(?:png|svg|jpg|webp|ico)).*)"] };
