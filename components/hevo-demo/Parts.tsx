@@ -1,12 +1,10 @@
 "use client";
-/** Pieces every /hevo-demo step shares: the heading with the synthetic badge, panels, tooltips, chips, trust badges, answer cards and the "What Hevo adds" strip. */
-import { useId, useState, type ReactNode } from "react";
+/** Pieces every /hevo-demo step shares: the heading with the synthetic badge, panels, tooltips, chips, trust badges and the "What Hevo adds" strip. */
+import { useId, type ReactNode } from "react";
 import { cx, reveal } from "@/components/demo-player/clock";
-import type { Card } from "@/lib/demos/hevo/answer";
 import { GLOSSARY } from "@/lib/demos/hevo/glossary";
 import type { Trust } from "@/lib/demos/hevo/health";
 import { HEVO_ADDS, H_STEPS } from "@/lib/demos/hevo/script";
-import { when } from "@/lib/demos/hevo/types";
 
 const state = (x: number) => (x === -Infinity ? "next" : x === Infinity ? "done" : "now");
 
@@ -71,71 +69,5 @@ export function HevoAdds({ n, x }: { n: number; x: number }) {
     <p data-cue="hevo-adds" style={reveal(x === -Infinity ? Infinity : x, 0)} className="flex shrink-0 flex-wrap items-baseline gap-x-2 rounded-xl border border-brand/30 bg-brand-soft px-3 py-1.5 text-xs text-ink">
       <b className="text-brand-deep">What does Hevo uniquely add here?</b><span>{HEVO_ADDS[n]}</span>
     </p>
-  );
-}
-
-const SRC_TONE: Record<string, Tone> = { Stripe: "violet", Zendesk: "amber", Fathom: "cyan", Salesforce: "indigo", LaunchDarkly: "rose", Pipeline: "teal", Lineage: "teal" };
-
-/** One answer, in the same anatomy for everyone: answer, evidence, trust, confidence, action, what's hidden. */
-/** How a message reached someone without them asking. */
-export interface Sent { channel: string; sent: string; scheduled: string; why: string; held?: { until: string; why: string }; alerts?: { ts: string; text: string }[]; quiet?: string }
-
-export function AnswerCard({ c, x, push }: { c: Card; x: number; push?: Sent }) {
-  const [open, setOpen] = useState<string | null>(null);
-  return (
-    <article aria-label={push ? `Message to ${c.askerName}` : `Answer for ${c.askerName}`} className="grid min-h-0 gap-2 text-xs lg:grid-cols-[1.25fr_1fr]">
-      <div className="min-w-0 space-y-1.5">
-        {push ? (
-          <>
-            <p className="flex flex-wrap items-center gap-1.5 text-ink-soft"><span aria-hidden>📨</span>Sent to <b className="text-ink">{c.askerName}</b>{c.askerRole} · {push.channel} · {when(push.sent)}<Chip tone="violet">nobody asked</Chip></p>
-            {push.held && <p className="rounded-lg border border-tint-amber-line bg-tint-amber-soft px-2 py-1 text-tint-amber-ink"><b>Due {push.scheduled.slice(11)}, held until {push.held.until.slice(11)}.</b> {push.held.why}</p>}
-            {push.alerts && <ol className="space-y-0.5 rounded-lg bg-paper px-2 py-1 text-ink">{push.alerts.map((a) => <li key={a.ts}><b className="tabular-nums">{a.ts.slice(11)}</b> {a.text}</li>)}</ol>}
-            <p className="rounded-lg bg-paper px-2 py-1 text-ink"><b>Why now:</b> {push.why}</p>
-          </>
-        ) : (
-          <>
-            <p className="flex flex-wrap items-center gap-1.5 text-ink-soft"><b className="text-ink">{c.askerName}</b>{c.askerRole} · asked {when(c.asOf)}{c.via && <Chip tone="indigo">via <T k="MCP" /></Chip>}</p>
-            <p className="rounded-lg bg-paper px-2 py-1 font-semibold text-ink">“{c.question}”</p>
-          </>
-        )}
-        <p data-cue="answer" className="text-sm font-semibold leading-snug text-ink" style={reveal(x, 300)}>{c.answer}</p>
-        {c.points.length > 0 && <ul className="space-y-0.5 text-ink" style={reveal(x, 900)}>{c.points.map((p) => <li key={p} className="line-clamp-2">{p}</li>)}</ul>}
-        {c.talkTrack && <p className="rounded-lg border border-tint-teal-line bg-tint-teal-soft px-2 py-1 text-tint-teal-ink" style={reveal(x, 1500)}><b>Talk track:</b> {c.talkTrack}</p>}
-        {c.note && <p className="rounded-lg border border-tint-teal-line bg-tint-teal-soft px-2 py-1 text-tint-teal-ink" style={reveal(x, 1500)}><b>Ready to send:</b> {c.note}</p>}
-      </div>
-      <div className="min-w-0 space-y-1.5" style={reveal(x, 1100)}>
-        <div className="flex flex-wrap items-center gap-1.5"><TrustBadge s={c.trust.status} /><Chip tone={c.confidence.level === "High" ? "teal" : "amber"} title={c.confidence.why}>Confidence: {c.confidence.level}</Chip></div>
-        <p className="text-ink-soft">{c.trust.note}</p>
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">Evidence</p>
-          <ul className="space-y-0.5">
-            {c.evidence.slice(0, 6).map((e) => (
-              <li key={e.ref}>
-                <button type="button" aria-expanded={open === e.ref} onClick={() => setOpen(open === e.ref ? null : e.ref)} className="flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 text-left hover:bg-paper">
-                  <Chip tone={SRC_TONE[e.source] ?? "ink"}>{e.source}</Chip>
-                  <code className="shrink-0 font-mono text-[10.5px] text-ink-soft">{e.ref.length > 14 ? `${e.ref.slice(0, 12)}…` : e.ref}</code>
-                  <span className={cx("min-w-0 text-ink", open === e.ref ? "" : "truncate")}>{e.text}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-        {c.action && <p className="rounded-lg bg-brand-soft px-2 py-1 text-ink"><b>Do next:</b> {c.action.text} <span className="text-ink">Owner: {c.action.owner}.</span></p>}
-        <p className="text-ink-soft"><b className="text-ink">Not shown to {c.askerName.split(" ")[0]}:</b> {c.hidden}</p>
-      </div>
-    </article>
-  );
-}
-
-/** They can still ask: one suggested follow-up, answered by the same engine. */
-export function FollowUp({ q, c, x, at }: { q: string; c: Card; x: number; at: number }) {
-  const [mine, setMine] = useState(false);
-  const shown = mine || x >= at;
-  return (
-    <div data-cue="follow-up" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-paper-line bg-paper px-2 py-1.5 text-xs">
-      <span className="font-semibold text-ink-soft">💬 They can still ask:</span>
-      <button type="button" aria-expanded={shown} onClick={() => setMine(true)} className="min-h-[28px] rounded-lg border border-brand/40 bg-white px-2 font-semibold text-brand-deep hover:bg-brand-soft">“{q}”</button>
-      {shown && <span role="status" className="min-w-0 flex-1 text-ink"><b>→</b> {c.answer}</span>}
-    </div>
   );
 }

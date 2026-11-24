@@ -1,5 +1,5 @@
 /**
- * Step 6: proactive intelligence. Nobody asks: the context layer tells each person what changed, on
+ * Step 6: proactive intelligence. Nex, the context layer's voice, tells each person what changed, on
  * their channel, at their time (context/delivery.json). A message that depends on a metric waits until
  * that metric is trustworthy. Asking still works: each message carries a follow-up, answered by the
  * same engine.

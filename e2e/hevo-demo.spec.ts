@@ -77,16 +77,18 @@ test("the steps show their work: discovery gaps, identity, tags, health, proacti
   await expect(page.getByText("6 hours stale").first()).toBeVisible();
   await next(page); await next(page);
   await expect(page.getByText("1,104,220 events").first()).toBeVisible();
-  // Step 6: proactive intelligence. Messages nobody asked for; the CFO's digest held for verified revenue; follow-ups still work.
+  // Step 6: proactive intelligence. Nex says it first; the CFO's digest is held for verified revenue; follow-ups still work.
   await openStep(page, 6);
   const msg = page.getByRole("region", { name: "Message" });
+  await expect(steps(page).getByRole("button", { name: /^Step 6 .*Proactive intelligence/ })).toBeVisible();
   await expect(page.getByText("Proactive intelligence").first()).toBeVisible();
-  await expect(msg).toContainText("nobody asked");
+  await expect(msg).toContainText("Nex says");
+  await expect(page.locator("body")).not.toContainText(/nobody asked/i);
   await expect(msg).toContainText("Call Acme Corp first");
   await page.getByRole("tab", { name: /Sales Manager/ }).click();
   await expect(msg).toContainText("7 of 12 India renewals");
   await page.getByRole("tab", { name: /CFO/ }).click();
-  await expect(msg).toContainText("Due 08:00, held until 08:45.");
+  await expect(msg).toContainText("Held 08:00 → 08:45 until revenue was verified");
   await expect(msg).toContainText("Revenue number verified after re-sync at 08:40.");
   await page.getByRole("button", { name: /Can I send the revenue number to the board/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "Yes." })).toBeVisible();
@@ -126,7 +128,7 @@ for (const size of [{ width: 360, height: 780 }, { width: 1440, height: 900 }]) 
   });
 }
 
-for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1366, height: 768 }]) {
+for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1366, height: 768 }, { width: 1280, height: 720 }]) {
   test(`nothing to scroll inside the video at ${size.width}x${size.height}: every moment fits the stage`, async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize(size);

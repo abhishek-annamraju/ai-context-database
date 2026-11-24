@@ -139,8 +139,12 @@ describe("Step 6: answers", () => {
 
 describe("Step 6: proactive intelligence", () => {
   const p = Object.fromEntries(deliveries(ctx).map((x) => [x.id, x]));
-  it("is called Proactive intelligence", () => {
-    expect(H_STEPS.find((s) => s.n === 6)!.title).toBe("Proactive intelligence");
+  it("is called Proactive intelligence everywhere, and speaks as Nex", () => {
+    const s6 = H_STEPS.find((s) => s.n === 6)!;
+    expect([s6.title, s6.short]).toEqual(["Proactive intelligence", "Proactive intelligence"]);
+    const caps = scenesOf(6, m).map((x) => x.caption).join(" ");
+    expect(caps).toContain("Nex");
+    expect(caps).not.toMatch(/nobody/i);
   });
   it("sends each person a message on their own channel and time, from delivery.json", () => {
     expect(Object.keys(p).sort()).toEqual(["cfo", "de", "manager", "rep"]);

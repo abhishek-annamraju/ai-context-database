@@ -26,7 +26,7 @@ export const H_STEPS: PlayerStep[] = [
   st(3, "Context structure", "Structure", "🗂️", "Every piece has its place", "Five layers, one company, one timeline.", ["🏢 Entities", "⏱️ Change events", "🔗 Identity"]),
   st(4, "Tag and extract", "Tag & extract", "🏷️", "Driven by discovery", "Tags come from the questions people ask.", ["❓ From questions", "🔒 PII hashed", "✍️ Human correction"]),
   st(5, "Health and readiness", "Health", "🩺", "Can I trust it right now?", "An answer is only as good as the data behind it right now.", ["🟢 Trust badges", "🧯 Root cause", "🎯 Smallest fix"]),
-  st(6, "Proactive intelligence", "Proactive", "🔔", "It tells you first", "The context layer tells each person what changed, before they ask.", ["🔔 Pushed, not pulled", "⏰ Right time, right channel", "💬 Ask a follow-up"]),
+  st(6, "Proactive intelligence", "Proactive intelligence", "🔔", "Nex tells you first", "Nex tells each person what changed, before they ask.", ["🔔 Pushed, not pulled", "⏰ Right time, right channel", "💬 Ask a follow-up"]),
   st(7, "Learning and memory", "Learning", "🧠", "Better every week", "Corrections, decisions and outcomes are remembered.", ["✍️ Corrections", "📌 Decisions", "📘 Playbooks"]),
   st(8, "Review and launch", "Launch", "🚀", "Prove it, then roll it out", "Golden questions per role, guardrails, then a careful rollout.", ["✅ Golden set", "🛡️ Guardrails", "📣 Channels"]),
 ];
@@ -68,11 +68,11 @@ export function scenesOf(n: number, m: Model): HScene[] {
     case 6: {
       const p = Object.fromEntries(m.proactive.map((x) => [x.id, x]));
       return [
-        sc("a-rep", "spotlight", `Nobody asked. At 9am, Rohan gets a Slack message: call ${a.rep.facts.top === m.structure.acme.org ? m.structure.acme.name : "the top account"} first, why, and what to say. Only his own accounts.`, "ask-rep", 20000),
-        sc("a-mgr", "spotlight", `9:30, Kavya's summary: ${a.manager.facts.affected} India renewals hit failed payments after Thursday's checkout flag. Not a sales performance issue.`, "ask-mgr", 17000),
-        sc("a-cfo", "spotlight", `The CFO's digest was due at 8. It waited until ${p.cfo.sent.slice(11)}, because revenue was stale. Then three changes, ranked by revenue at risk, every number verified.`, "ask-cfo", 20000),
-        sc("a-de", "spotlight", `Arjun was alerted at ${p.de.scheduled.slice(11)}, when replication fell behind. By 8am: root cause, blast radius, the smallest fix, and a note for Finance.`, "ask-de", 18000),
-        sc("a-mcp", "point", "They can still ask. Every message takes a follow-up, and an AI agent can subscribe or ask through MCP, with the same grounded answer.", "ask-mcp", 9000),
+        sc("a-rep", "spotlight", `9am: Nex messages Rohan on Slack. Call ${a.rep.facts.top === m.structure.acme.org ? m.structure.acme.name : "the top account"} first, here's why, and what to say. Only his own accounts.`, "ask-rep", 20000),
+        sc("a-mgr", "spotlight", `9:30: Nex sends Kavya her summary. ${a.manager.facts.affected} India renewals hit failed payments after Thursday's checkout flag. Not a sales performance issue.`, "ask-mgr", 17000),
+        sc("a-cfo", "spotlight", `The CFO's digest was due at 8. Nex held it until ${p.cfo.sent.slice(11)}, because revenue was stale. Then three changes, ranked by revenue at risk, every number verified.`, "ask-cfo", 20000),
+        sc("a-de", "spotlight", `Nex alerted Arjun at ${p.de.scheduled.slice(11)}, when replication fell behind. By 8am: root cause, the smallest fix, and a note for Finance.`, "ask-de", 18000),
+        sc("a-mcp", "point", "Anyone can still ask Nex a follow-up. An AI agent can subscribe or ask through MCP, and gets the same grounded answer.", "ask-mcp", 9000),
       ];
     }
     case 7: return [

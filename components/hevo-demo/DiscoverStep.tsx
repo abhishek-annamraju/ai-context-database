@@ -56,7 +56,7 @@ export function DiscoverStep({ scene, m, onPause }: { scene: HSceneId; m: Model;
           <table className="w-full table-fixed text-left">
             <thead className="text-[10px] uppercase tracking-wider text-ink-soft"><tr><th className="w-[38%] pb-1">Question</th><th className="w-[27%] pb-1">Decision it drives</th><th className="pb-1">Data it needs</th></tr></thead>
             <tbody>
-              {d.decisionMap.filter((q) => HERO.some((h) => q.id.startsWith(h))).map((q, k) => (
+              {d.decisionMap.filter((q) => HERO.some((h) => q.id.startsWith(h)) && Number(q.id.slice(q.id.lastIndexOf("q") + 1)) <= 3).map((q, k) => (
                 <tr key={q.id} style={reveal(x, k * 90)} className="border-t border-paper-line align-top">
                   <td className="truncate py-[3px] pr-1 text-ink" title={q.q}><span className="text-ink-soft">{q.role}:</span> {q.q}</td>
                   <td className="truncate py-[3px] pr-1 text-ink" title={q.decision}>→ {q.decision}</td>
