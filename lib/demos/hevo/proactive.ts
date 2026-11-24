@@ -4,7 +4,7 @@
  * that metric is trustworthy. Asking still works: each message carries a follow-up, answered by the
  * same engine.
  */
-import { ask, callList, dashboardWrong, regionSlip, weeklyChanges, type Card, type Ctx } from "./answer";
+import { ask, callList, dashboardWrong, funnelSpend, regionSlip, vendorUsage, weeklyChanges, type Card, type Ctx } from "./answer";
 import { metricTrust, openAt } from "./health";
 import { daysBetween, when } from "./types";
 
@@ -14,7 +14,7 @@ const addMin = (ts: string, m: number) => { const t = Number(ts.slice(11, 13)) *
 export const VERIFY_MIN = 5;
 
 export interface Push {
-  id: "rep" | "manager" | "cfo" | "de";
+  id: "rep" | "manager" | "marketing" | "cfo" | "procurement" | "de";
   person: string; name: string; role: string; channel: string;
   scheduled: string; sent: string; held?: { until: string; why: string };
   why: string; card: Card; followUp: { q: string; card: Card };
@@ -28,6 +28,20 @@ export function deliveries(ctx: Ctx, day = "2026-11-16"): Push[] {
   const out: Push[] = [];
   for (const d of raw.delivery) {
     const p = person(d.person), base = { person: d.person, name: p.name, role: d.role, channel: d.channel };
+    if (d.person === "marketing") {
+      const at = `${day} ${d.at}`, card = funnelSpend(ctx, d.person, "Your India funnel this morning", at);
+      out.push({ id: "marketing", ...base, scheduled: at, sent: at, card,
+        why: `India's cost per upgrade jumped from $${card.facts.cpuBefore} to $${card.facts.cpuAfter} since Friday, and “${card.facts.campaign}” is still spending.`,
+        followUp: { q: "Which campaign should I pause?", card: ask(ctx, d.person, "Which campaign should I pause?", "campaignPause", {}, at) } });
+      continue;
+    }
+    if (d.person === "procurement") {
+      const at = `${day} ${d.at}`, card = vendorUsage(ctx, d.person, "Your weekly vendor check", at);
+      out.push({ id: "procurement", ...base, scheduled: at, sent: at, card,
+        why: "Monday's incident needed a re-sync, so this week's vendor check looks at whether the data pipeline plan could run over.",
+        followUp: { q: "Will any vendor plan run over this month?", card: ask(ctx, d.person, "Will any vendor plan run over this month?", "overage", {}, at) } });
+      continue;
+    }
     if (d.person === "rep-rohan") {
       const at = `${day} ${d.at}`, card = callList(ctx, d.person, "Your call list for today", at);
       const e = id.byOrg.get(card.facts.top as string)!;

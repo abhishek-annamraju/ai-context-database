@@ -27,6 +27,6 @@ Mon 09:00, learning at Tue 18:00.
 | `postgres/`, `mysql/`, `stripe/`, `salesforce/`, `hubspot/`, `zendesk/`, `googleads/` | Accounts, users, subscriptions, invoices, charges, deals, tickets, ad spend | `node scripts/hevo-seed.mjs` (seeded, so it always writes the same files), then committed |
 | `launchdarkly/flags.json`, `fathom/calls.md` | Flag changes and call snippets | Written by hand |
 | `pipeline/` | Connectors, the pipeline log (16 seeded failures) and lineage | Written by hand |
-| `context/` | Roles and their 40 questions, topic owners, glossary, golden set | Written by hand |
+| `context/` | Roles and their 43 questions, topic owners, delivery preferences, glossary, golden set | Written by hand |
 
 Every file can be edited by hand. If you re-run the seed script, it overwrites the generated folders only.

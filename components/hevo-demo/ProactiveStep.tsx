@@ -1,6 +1,6 @@
 "use client";
 /**
- * Step 6: proactive intelligence. Nex, the context layer's voice, tells four people in three
+ * Step 6: proactive intelligence. Nex, the context layer's voice, tells six people in five
  * departments what changed, on their channel, at their time. Each message is kept short: the point,
  * why now, what to do, and the evidence on the side. Anyone can still ask Nex a follow-up, and an AI
  * agent can subscribe or ask through MCP.
@@ -14,12 +14,15 @@ import type { Push } from "@/lib/demos/hevo/proactive";
 import { STEP_SCENES, type HSceneId } from "@/lib/demos/hevo/script";
 import { Chip, FILL, Head, HevoAdds, SCREEN, T, TrustBadge, type Tone } from "./Parts";
 
-const TABS: { id: "rep" | "manager" | "cfo" | "de" | "mcp"; dept: string; scene: HSceneId; cue: string }[] = [
-  { id: "rep", dept: "Sales", scene: "a-rep", cue: "ask-rep" },
-  { id: "manager", dept: "Sales", scene: "a-mgr", cue: "ask-mgr" },
-  { id: "cfo", dept: "Leadership", scene: "a-cfo", cue: "ask-cfo" },
-  { id: "de", dept: "Data team", scene: "a-de", cue: "ask-de" },
-  { id: "mcp", dept: "AI agent", scene: "a-mcp", cue: "ask-mcp" },
+/** One tab per person, labelled by role; the department is kept for screen readers. */
+const TABS: { id: "rep" | "manager" | "marketing" | "cfo" | "procurement" | "de" | "mcp"; role: string; dept: string; scene: HSceneId; cue: string }[] = [
+  { id: "rep", role: "Sales Rep", dept: "Sales", scene: "a-rep", cue: "ask-rep" },
+  { id: "manager", role: "Sales Manager", dept: "Sales", scene: "a-mgr", cue: "ask-mgr" },
+  { id: "marketing", role: "Marketing", dept: "Marketing", scene: "a-mkt", cue: "ask-mkt" },
+  { id: "cfo", role: "CFO", dept: "Leadership", scene: "a-cfo", cue: "ask-cfo" },
+  { id: "procurement", role: "Procurement", dept: "Procurement", scene: "a-proc", cue: "ask-proc" },
+  { id: "de", role: "Data Engineer", dept: "Data team", scene: "a-de", cue: "ask-de" },
+  { id: "mcp", role: "AI agent", dept: "Agents", scene: "a-mcp", cue: "ask-mcp" },
 ];
 const SRC: Record<string, Tone> = { Stripe: "violet", Zendesk: "amber", Fathom: "cyan", Salesforce: "indigo", LaunchDarkly: "rose", Pipeline: "teal", Lineage: "teal" };
 const first = (name: string) => name.split(" ")[0];
@@ -98,7 +101,7 @@ function AgentView({ m, x }: { m: Model; x: number }) {
           <p aria-label="MCP tool call" className="truncate rounded-lg bg-ink px-2.5 py-1.5 font-mono text-[11px] text-white">context.ask(“{call.question}”)</p>
         </div>
         <p className="line-clamp-3 text-[15px] font-semibold leading-snug text-ink" style={reveal(x, 900)}>{c.answer}</p>
-        <p className="text-[13px] text-ink" style={reveal(x, 1300)}>The same grounded answer Rohan got at 09:00, with the same evidence, trust badge and access rules. <b>Same graph, three departments, four levels, four different messages.</b></p>
+        <p className="text-[13px] text-ink" style={reveal(x, 1300)}>The same grounded answer Rohan got at 09:00, with the same evidence, trust badge and access rules. <b>Same graph, five departments, six people, six different messages.</b></p>
       </div>
       <Side c={c} x={x} />
     </article>
@@ -114,16 +117,16 @@ export function ProactiveStep({ scene, m, onPause }: { scene: HSceneId; m: Model
   return (
     <div className={cx(SCREEN, "!gap-3")}>
       <Head n={6} sub={<>Nex, the context layer&apos;s voice, tells each person what changed: on their channel, at their time.</>} />
-      <div role="tablist" aria-label="Nex's messages on Monday" className="flex shrink-0 gap-1.5 overflow-x-auto">
+      <div role="tablist" aria-label="Nex's messages on Monday" className="flex shrink-0 gap-1.5 overflow-x-auto lg:grid lg:grid-cols-7">
         {TABS.map((t) => {
           const p = m.proactive.find((x) => x.id === t.id);
           const on = view.id === t.id;
           return (
             <button key={t.id} type="button" role="tab" data-cue={t.cue} aria-selected={on} onClick={() => { onPause(); setPick(t.id); }}
-              className={cx("flex min-h-[38px] shrink-0 flex-col items-start justify-center rounded-xl px-3 text-left leading-tight transition-colors", on ? "bg-brand text-white shadow-card" : "bg-white text-ink ring-1 ring-paper-line hover:bg-brand-soft")}>
-              <span className={cx("text-[10px] font-bold uppercase tracking-wider", on ? "text-white/80" : "text-ink-soft")}>{t.dept}</span>
-              <span className="text-[13px] font-semibold">{p ? `${first(p.name)} · ${p.sent.slice(11)}` : "Agent · MCP"}</span>
-              <span className="sr-only">{p ? `, ${p.role}, ${p.channel}` : ", Agent via MCP"}</span>
+              className={cx("flex min-h-[38px] min-w-0 shrink-0 flex-col items-start justify-center rounded-xl px-2.5 text-left leading-tight transition-colors lg:shrink", on ? "bg-brand text-white shadow-card" : "bg-white text-ink ring-1 ring-paper-line hover:bg-brand-soft")}>
+              <span className={cx("max-w-full truncate text-[10px] font-bold uppercase tracking-wider", on ? "text-white/85" : "text-ink-soft")}>{t.role}</span>
+              <span className="max-w-full truncate text-[13px] font-semibold">{p ? `${first(p.name)} · ${p.sent.slice(11)}` : "via MCP"}</span>
+              <span className="sr-only">{`, ${t.dept}`}{p ? `, ${p.channel}` : ""}</span>
             </button>
           );
         })}

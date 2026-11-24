@@ -7,7 +7,8 @@
   "checkout": "pm",
   "releases": "eng",
   "pipeline_health": "de",
-  "ad_spend": "marketing"
+  "ad_spend": "marketing",
+  "vendor_spend": "procurement"
  },
  "topicNames": {
   "revenue": "Revenue",
@@ -18,7 +19,8 @@
   "releases": "Releases",
   "pipeline_health": "Pipeline health",
   "ad_spend": "Ad spend",
-  "payment_failures": "Payment failures"
+  "payment_failures": "Payment failures",
+  "vendor_spend": "Vendor spend"
  },
  "connected": [
   "pg",

@@ -20,7 +20,7 @@ async function axe(page: Page, where: string) {
   });
   expect(v, where).toEqual([]);
 }
-const MOMENTS = [5, 1, 3, 3, 5, 5, 3, 3];
+const MOMENTS = [5, 1, 3, 3, 5, 7, 3, 3];
 
 test("/hevo-demo is public, synthetic, and plays all 8 steps offline", async ({ browser, baseURL }) => {
   const ctx = await browser.newContext({ reducedMotion: "reduce" });
@@ -53,9 +53,9 @@ test("/hevo-demo is public, synthetic, and plays all 8 steps offline", async ({ 
 
 test("the steps show their work: discovery gaps, identity, tags, health, proactive messages, learning, golden set", async ({ page }) => {
   await page.goto("/hevo-demo");
-  // Step 1: 11 roles; the gaps discovery finds.
+  // Step 1: 12 roles; the gaps discovery finds.
   await openStep(page, 1);
-  await expect(page.getByRole("region", { name: "Roles" }).locator("tbody tr")).toHaveCount(11);
+  await expect(page.getByRole("region", { name: "Roles" }).locator("tbody tr")).toHaveCount(12);
   await page.getByRole("tab", { name: /Gaps found/ }).click();
   await expect(page.getByText("No one owns payment failures")).toBeVisible();
   await expect(page.getByText("ARR has 2 different definitions")).toBeVisible();
@@ -95,7 +95,11 @@ test("the steps show their work: discovery gaps, identity, tags, health, proacti
   await page.getByRole("tab", { name: /Data Engineer/ }).click();
   await expect(msg).toContainText("02:30");
   await expect(msg).toContainText("Re-sync only subscriptions");
-  await page.getByRole("tab", { name: /Agent via MCP/ }).click();
+  await page.getByRole("tab", { name: /Marketing/ }).click();
+  await expect(msg).toContainText("India ads are paying for a broken checkout");
+  await page.getByRole("tab", { name: /Procurement/ }).click();
+  await expect(msg).toContainText("Data pipeline plan: on track");
+  await page.getByRole("tab", { name: /AI agent/ }).click();
   await expect(page.getByLabel("MCP subscribe call")).toContainText("context.subscribe");
   await expect(page.getByLabel("MCP tool call")).toContainText("context.ask");
   // Step 7 and 8: the outcome is tracked; the golden set gives counts.

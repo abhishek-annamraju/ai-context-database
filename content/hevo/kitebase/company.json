@@ -2,27 +2,122 @@
   "name": "Kitebase",
   "about": "A made-up B2B SaaS project-management tool. About 300 employees and about $40M ARR, with customers in India and the US. This demo follows 200 of its accounts.",
   "destination": "Snowflake",
-  "dbtModels": ["fct_revenue", "dim_account", "churn_risk"],
-  "competitors": ["ClickPlan", "TaskNest", "Boardly"],
+  "dbtModels": [
+    "fct_revenue",
+    "dim_account",
+    "churn_risk"
+  ],
+  "competitors": [
+    "ClickPlan",
+    "TaskNest",
+    "Boardly"
+  ],
   "costPerMillionEvents": 1.8,
   "costNote": "Estimated, synthetic: a made-up price per million events, only to compare a one-table re-sync with a full reload.",
-  "asOf": { "health": "2026-11-16 08:00", "answers": "2026-11-16 09:00", "learn": "2026-11-17 18:00" },
+  "asOf": {
+    "health": "2026-11-16 08:00",
+    "answers": "2026-11-16 09:00",
+    "learn": "2026-11-17 18:00"
+  },
   "people": [
-    { "id": "ceo", "name": "Ananya Rao", "role": "CEO" },
-    { "id": "cfo", "name": "Daniel Brooks", "role": "CFO" },
-    { "id": "vp-sales", "name": "Marcus Lee", "role": "VP Sales" },
-    { "id": "mgr-india", "name": "Kavya Iyer", "role": "Sales Manager, India", "region": "IN" },
-    { "id": "rep-rohan", "name": "Rohan Mehta", "role": "Sales Rep, India", "region": "IN" },
-    { "id": "rep-aisha", "name": "Aisha Khan", "role": "Sales Rep, India", "region": "IN" },
-    { "id": "rep-dev", "name": "Dev Malhotra", "role": "Sales Rep, India", "region": "IN" },
-    { "id": "rep-jordan", "name": "Jordan Ellis", "role": "Sales Rep, US", "region": "US" },
-    { "id": "rep-maya", "name": "Maya Chen", "role": "Sales Rep, US", "region": "US" },
-    { "id": "rep-tyler", "name": "Tyler Brooks", "role": "Sales Rep, US", "region": "US" },
-    { "id": "growth", "name": "Neha Kapoor", "role": "Head of Growth" },
-    { "id": "pm", "name": "Priya Sharma", "role": "Product Manager, Billing" },
-    { "id": "eng", "name": "Vikram Joshi", "role": "Engineering Manager" },
-    { "id": "de", "name": "Arjun Nair", "role": "Data Engineer" },
-    { "id": "support", "name": "Sam Fernandes", "role": "Support L1" },
-    { "id": "marketing", "name": "Leo Martins", "role": "Marketing Manager" }
-  ]
+    {
+      "id": "ceo",
+      "name": "Ananya Rao",
+      "role": "CEO"
+    },
+    {
+      "id": "cfo",
+      "name": "Daniel Brooks",
+      "role": "CFO"
+    },
+    {
+      "id": "vp-sales",
+      "name": "Marcus Lee",
+      "role": "VP Sales"
+    },
+    {
+      "id": "mgr-india",
+      "name": "Kavya Iyer",
+      "role": "Sales Manager, India",
+      "region": "IN"
+    },
+    {
+      "id": "rep-rohan",
+      "name": "Rohan Mehta",
+      "role": "Sales Rep, India",
+      "region": "IN"
+    },
+    {
+      "id": "rep-aisha",
+      "name": "Aisha Khan",
+      "role": "Sales Rep, India",
+      "region": "IN"
+    },
+    {
+      "id": "rep-dev",
+      "name": "Dev Malhotra",
+      "role": "Sales Rep, India",
+      "region": "IN"
+    },
+    {
+      "id": "rep-jordan",
+      "name": "Jordan Ellis",
+      "role": "Sales Rep, US",
+      "region": "US"
+    },
+    {
+      "id": "rep-maya",
+      "name": "Maya Chen",
+      "role": "Sales Rep, US",
+      "region": "US"
+    },
+    {
+      "id": "rep-tyler",
+      "name": "Tyler Brooks",
+      "role": "Sales Rep, US",
+      "region": "US"
+    },
+    {
+      "id": "growth",
+      "name": "Neha Kapoor",
+      "role": "Head of Growth"
+    },
+    {
+      "id": "pm",
+      "name": "Priya Sharma",
+      "role": "Product Manager, Billing"
+    },
+    {
+      "id": "eng",
+      "name": "Vikram Joshi",
+      "role": "Engineering Manager"
+    },
+    {
+      "id": "de",
+      "name": "Arjun Nair",
+      "role": "Data Engineer"
+    },
+    {
+      "id": "support",
+      "name": "Sam Fernandes",
+      "role": "Support L1"
+    },
+    {
+      "id": "marketing",
+      "name": "Leo Martins",
+      "role": "Marketing Manager"
+    },
+    {
+      "id": "procurement",
+      "name": "Sofia Reyes",
+      "role": "Procurement Manager"
+    }
+  ],
+  "contract": {
+    "name": "Data pipeline plan",
+    "eventsPerMonth": 75000000,
+    "renews": "2027-01-31",
+    "overagePerMillion": 12,
+    "note": "Synthetic: a made-up plan size, renewal date and overage price."
+  }
 }

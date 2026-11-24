@@ -753,5 +753,60 @@
     "topic": "ad_spend"
    }
   ]
+ },
+ {
+  "person": "procurement",
+  "role": "Procurement Manager",
+  "level": "Mid",
+  "topQuestion": "Are we paying for what we use?",
+  "decision": "Renew, resize or renegotiate plans",
+  "cadence": "Monthly",
+  "tooLate": "Overage bill arrives",
+  "questions": [
+   {
+    "id": "procurement-q1",
+    "q": "Are we paying for what we use?",
+    "decision": "Renew, resize or renegotiate a plan",
+    "needs": [
+     "pipeline"
+    ],
+    "tags": [
+     "vendor_usage"
+    ],
+    "perMonth": 2,
+    "impact": 4,
+    "topic": "vendor_spend"
+   },
+   {
+    "id": "procurement-q2",
+    "q": "Will any vendor plan run over this month?",
+    "decision": "Act before an overage bill",
+    "needs": [
+     "pipeline"
+    ],
+    "tags": [
+     "vendor_usage"
+    ],
+    "perMonth": 4,
+    "impact": 4,
+    "topic": "vendor_spend"
+   },
+   {
+    "id": "procurement-q3",
+    "q": "What did this week's incidents cost us?",
+    "decision": "Push back on a vendor, or not",
+    "needs": [
+     "pipeline",
+     "stripe"
+    ],
+    "tags": [
+     "vendor_usage",
+     "pipeline_health"
+    ],
+    "perMonth": 2,
+    "impact": 3,
+    "topic": "vendor_spend"
+   }
+  ]
  }
 ]

@@ -19,13 +19,15 @@ export interface Card {
 }
 export interface Ctx { raw: RawData; id: Identity; idMatch: number; tagCoverage: number }
 
-type Scope = { kind: "rep"; rep: string } | { kind: "region"; region: "IN" | "US" } | { kind: "all" } | { kind: "data" };
-const SCOPE: Record<string, Scope> = { "rep-rohan": { kind: "rep", rep: "rep-rohan" }, "mgr-india": { kind: "region", region: "IN" }, cfo: { kind: "all" }, ceo: { kind: "all" }, de: { kind: "data" } };
+type Scope = { kind: "rep"; rep: string } | { kind: "region"; region: "IN" | "US" } | { kind: "all" } | { kind: "data" } | { kind: "marketing" } | { kind: "vendor" };
+const SCOPE: Record<string, Scope> = { "rep-rohan": { kind: "rep", rep: "rep-rohan" }, "mgr-india": { kind: "region", region: "IN" }, cfo: { kind: "all" }, ceo: { kind: "all" }, de: { kind: "data" }, marketing: { kind: "marketing" }, procurement: { kind: "vendor" } };
 const HIDDEN: Record<string, string> = {
   rep: "Other reps' accounts, company revenue totals and pipeline internals are hidden. Card digits and emails stay hashed.",
   region: "US accounts and company revenue totals are hidden. Card digits and emails stay hashed.",
   all: "Ticket and call text is summarised, not shown in full. Card digits and emails stay hashed.",
   data: "Per-customer revenue and what customers said are hidden. Only tables, row counts, pipeline events and lineage are shown.",
+  marketing: "Customer names, revenue totals and ticket text are hidden. Only campaigns, the funnel and change events are shown.",
+  vendor: "Customer data and revenue are hidden. Only vendor plans, usage and pipeline events are shown.",
 };
 const flagOn = (raw: RawData) => raw.flags.find((f) => f.flag === "new_checkout_v2" && f.change === "on")!;
 const canSee = (s: Scope, e: Entity) => s.kind === "all" || (s.kind === "rep" && e.owner === s.rep) || (s.kind === "region" && e.country === s.region);
@@ -100,7 +102,7 @@ export function flagCause(raw: RawData, asOf: string) {
 /** Manager (or CFO with region ALL): why renewals in a region are slipping. */
 export function regionSlip(ctx: Ctx, asker: string, q: string, asOf: string, region: string): Card {
   const c = base(ctx, asker, q, asOf), s = SCOPE[asker.replace(/^agent:/, "")];
-  if (s.kind === "rep" || s.kind === "data") return refuse(c, "Region-wide renewal data is for managers and leadership.");
+  if (s.kind !== "region" && s.kind !== "all") return refuse(c, "Region-wide renewal data is for managers and leadership.");
   const { raw, id } = ctx, on = flagOn(raw), today = asOf.slice(0, 10);
   const inRegion = id.entities.filter((e) => canSee(s, e) && (region === "ALL" || e.country === region));
   const due = inRegion.filter((e) => { const d = daysBetween(today, e.renewal); return d >= 0 && d <= 90; });
@@ -215,6 +217,76 @@ export function flagImpact(ctx: Ctx, asker: string, q: string, asOf: string): Ca
   return c;
 }
 
+/** Marketing: is ad spend paying for a broken funnel? Cost per upgrade, India against the US, this weekend against the last. */
+export function funnel(raw: RawData) {
+  const days = (a: string[]) => (c: string) => a.includes(c.slice(0, 10));
+  const prev = days(["2026-11-06", "2026-11-07", "2026-11-08"]), now = days(["2026-11-13", "2026-11-14", "2026-11-15"]);
+  const side = (country: "IN" | "US", inW: (d: string) => boolean) => {
+    const spend = raw.spend.filter((x) => x.country === country && inW(x.day)).reduce((t, x) => t + x.cost, 0);
+    const ups = raw.charges.filter((x) => x.kind === "upgrade" && x.status === "succeeded" && x.country === country && inW(x.ts)).length;
+    const clicks = raw.spend.filter((x) => x.country === country && inW(x.day)).reduce((t, x) => t + x.clicks, 0);
+    return { spend, ups, clicks, cpu: Math.round(spend / Math.max(1, ups)) };
+  };
+  return { IN: { before: side("IN", prev), after: side("IN", now) }, US: { before: side("US", prev), after: side("US", now) }, campaign: raw.spend.find((x) => x.country === "IN")!.campaign, other: raw.spend.find((x) => x.country === "US")!.campaign };
+}
+
+export function funnelSpend(ctx: Ctx, asker: string, q: string, asOf: string): Card {
+  const c = base(ctx, asker, q, asOf), s = SCOPE[asker.replace(/^agent:/, "")];
+  if (s.kind !== "marketing" && s.kind !== "all") return refuse(c, "Campaign spend is for Marketing and leadership.");
+  const f = funnel(ctx.raw), on = flagOn(ctx.raw);
+  const declines = ctx.raw.charges.filter((x) => x.kind === "upgrade" && x.country === "IN" && x.status === "declined" && x.ts >= on.ts && x.ts <= asOf).length;
+  c.answer = `India ads are paying for a broken checkout: cost per upgrade rose from $${f.IN.before.cpu} to $${f.IN.after.cpu}, while the US stayed flat ($${f.US.before.cpu} then $${f.US.after.cpu}).`;
+  c.points = [
+    `India, Fri to Sun: $${num(f.IN.after.spend)} spent for ${f.IN.after.ups} upgrades. The weekend before: $${num(f.IN.before.spend)} for ${f.IN.before.ups}.`,
+    `${declines} India checkouts declined since Thursday's ${on.flag} change, almost all authentication_required.`,
+    `Clicks held steady (${num(f.IN.before.clicks)} then ${num(f.IN.after.clicks)}): people still come, they just can't pay.`,
+  ];
+  c.evidence = [
+    { ref: on.id, source: "LaunchDarkly", text: `${when(on.ts)}: ${on.flag} on for India` },
+    { ref: "PL-11", source: "Pipeline", text: "India decline events up sharply from Friday" },
+    { ref: "gads:IN", source: "Google Ads", text: `${f.campaign}: $${num(f.IN.after.spend)} Fri to Sun` },
+    { ref: "gads:US", source: "Google Ads", text: `${f.other}: $${num(f.US.after.spend)} Fri to Sun` },
+  ];
+  c.action = { text: `Shift the India search budget to the US, or pause “${f.campaign}” until checkout is rolled back.`, owner: c.askerName };
+  c.trust = trustOf(ctx, asOf, ["gads", "stripe", "ld"]);
+  c.confidence = { level: "High", why: "Spend, clicks and checkouts all line up with the flag change, and the US is a clean comparison." };
+  c.facts = { cpuBefore: f.IN.before.cpu, cpuAfter: f.IN.after.cpu, campaign: f.campaign };
+  return c;
+}
+
+/** Procurement: is the data pipeline plan on track this month, and what did the incident cost? */
+export function vendorUsage(ctx: Ctx, asker: string, q: string, asOf: string): Card {
+  const c = base(ctx, asker, q, asOf), s = SCOPE[asker.replace(/^agent:/, "")];
+  if (s.kind !== "vendor" && s.kind !== "all") return refuse(c, "Vendor plans are for Procurement and leadership.");
+  const { raw } = ctx, k = raw.company.contract;
+  const perDay = raw.connectors.reduce((t, x) => t + x.eventsPerDay, 0);
+  const resyncs = raw.log.filter((l) => l.events && /Re-synced/.test(l.fix) && l.ts <= asOf);
+  const extra = resyncs.reduce((t, l) => t + (l.events ?? 0), 0);
+  const elapsed = Number(asOf.slice(8, 10)) - 1 + Number(asOf.slice(11, 13)) / 24;
+  const mtd = Math.round(perDay * elapsed + extra), projected = Math.round(perDay * 30 + extra);
+  const full = raw.log.find((l) => l.fullReloadEvents && l.ts <= asOf)!;
+  const withFull = projected + (full.fullReloadEvents ?? 0) - (full.events ?? 0);
+  const over = Math.max(0, withFull - k.eventsPerMonth);
+  const M = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : num(n));
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const renews = `${Number(k.renews.slice(8, 10))} ${MON[Number(k.renews.slice(5, 7)) - 1]} ${k.renews.slice(0, 4)}`;
+  c.answer = `${k.name}: on track at about ${M(projected)} of ${M(k.eventsPerMonth)} events this month. A full reload on Monday would have pushed it ${M(over)} over the plan.`;
+  c.points = [
+    `So far this month: ${M(mtd)} events, including ${resyncs.length} one-table re-syncs (${resyncs.map((l) => `${l.object}, ${M(l.events!)}`).join("; ")}).`,
+    `Overage avoided: about $${num(Math.round((over / 1e6) * k.overagePerMillion))} at the plan's overage price.`,
+    `The plan renews on ${renews}: this month's use fits the current tier.`,
+  ];
+  c.evidence = [
+    { ref: full.id, source: "Pipeline", text: `${when(full.ts)}: ${full.object} re-synced, ${num(full.events ?? 0)} events instead of ${num(full.fullReloadEvents ?? 0)}` },
+    ...resyncs.filter((l) => l.id !== full.id).map((l) => ({ ref: l.id, source: "Pipeline", text: `${when(l.ts)}: ${l.object} re-synced, ${num(l.events ?? 0)} events` })),
+  ];
+  c.action = { text: "No action now. Keep the current tier at renewal, and check again on 1 January.", owner: c.askerName };
+  c.trust = { status: "ready", note: "Usage comes from the pipeline's own event counts." };
+  c.confidence = { level: "High", why: "Counted from pipeline events, not estimated from invoices." };
+  c.facts = { projected, tier: k.eventsPerMonth, over, onTrack: projected <= k.eventsPerMonth };
+  return c;
+}
+
 /** Everything the golden set can ask, by intent. Unknown intents abstain instead of guessing. */
 export function ask(ctx: Ctx, asker: string, question: string, intent: string, params: Record<string, string>, asOf: string): Card {
   const at = params.asOf ?? asOf, who = asker.replace(/^agent:/, "");
@@ -230,6 +302,21 @@ export function ask(ctx: Ctx, asker: string, question: string, intent: string, p
     case "blastRadius": { const c = base(ctx, asker, question, at); if (s.kind !== "data") return refuse(c, "Lineage is for the data team."); const b = blastRadius(ctx.raw, params.node); c.answer = b.map((n) => n.name).join(", "); c.facts = { count: b.length }; return c; }
     case "resync": { const c = base(ctx, asker, question, at); const i = explain(ctx.raw, ctx.raw.log.find((l) => l.id === params.incident)!, at); c.answer = `No. Re-sync only ${i.fix.table} (${num(i.fix.events)} events).`; c.facts = { scope: i.fix.scope }; return c; }
     case "schemaDrift": { const c = base(ctx, asker, question, at); const l = ctx.raw.log.find((x) => x.id === params.incident)!; const used = ctx.raw.lineage.nodes.filter((n) => n.name.includes(l.field ?? "")).length; c.answer = `No. ${l.field} landed as a new column, and nothing downstream reads it yet.`; c.facts = { downstream: used }; return c; }
+    case "funnelSpend": return funnelSpend(ctx, asker, question, at);
+    case "vendorUsage": return vendorUsage(ctx, asker, question, at);
+    case "campaignPause": {
+      const c = base(ctx, asker, question, at);
+      if (s.kind !== "marketing" && s.kind !== "all") return refuse(c, "Campaign spend is for Marketing and leadership.");
+      const f = funnel(ctx.raw);
+      c.answer = `Pause “${f.campaign}” until checkout is rolled back. Keep “${f.other}” running: its cost per upgrade is steady.`;
+      c.facts = { campaign: f.campaign };
+      return c;
+    }
+    case "overage": {
+      const v = vendorUsage(ctx, asker, question, at);
+      if (!v.allowed) return v;
+      return { ...v, answer: v.facts.onTrack ? `No. About ${((v.facts.projected as number) / 1e6).toFixed(1)}M of ${((v.facts.tier as number) / 1e6).toFixed(0)}M events. Only a full reload would have pushed it over.` : "Yes: projected over the plan this month." };
+    }
     case "accountRevenue": { const c = base(ctx, asker, question, at); return s.kind === "all" ? c : refuse(c, "Per-customer revenue is for Finance and leadership."); }
     default: { const c = base(ctx, asker, question, at); return { ...c, answered: false, answer: "I can't answer that yet.", points: ["This question isn't covered by the prototype's context yet. I won't guess."], confidence: { level: "Low", why: "No grounded answer." } }; }
   }

@@ -21,7 +21,7 @@ export interface LogEntry { id: string; ts: string; connector: SourceId; object:
 export interface LineageNode { id: string; kind: "source" | "table" | "model" | "dashboard" | "sync"; name: string; owner?: string }
 export interface Lineage { nodes: LineageNode[]; edges: [string, string][]; metrics: { id: string; name: string; from: string; owner: string }[] }
 export interface Person { id: string; name: string; role: string; region?: Region }
-export interface Company { name: string; about: string; destination: string; dbtModels: string[]; competitors: string[]; costPerMillionEvents: number; costNote: string; asOf: { health: string; answers: string; learn: string }; people: Person[] }
+export interface Company { name: string; about: string; destination: string; dbtModels: string[]; competitors: string[]; costPerMillionEvents: number; costNote: string; asOf: { health: string; answers: string; learn: string }; people: Person[]; contract: { name: string; eventsPerMonth: number; renews: string; overagePerMillion: number; note: string } }
 export interface Question { id: string; q: string; decision: string; needs: string[]; tags: string[]; perMonth: number; impact: number; topic: string }
 export interface Role { person: string; role: string; level: "CXO" | "Head" | "Mid" | "Junior"; topQuestion: string; decision: string; cadence: string; tooLate: string; questions: Question[] }
 export interface Owners { topics: Record<string, string>; topicNames: Record<string, string>; connected: string[]; sourceNames: Record<string, string> }

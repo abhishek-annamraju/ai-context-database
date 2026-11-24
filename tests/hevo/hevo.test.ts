@@ -44,9 +44,9 @@ describe("the seeded week (synthetic data)", () => {
 
 describe("Step 1: discovery", () => {
   const d = discover(raw);
-  it("has 11 roles and 40 questions, and a top 10 that spans several roles", () => {
-    expect(d.roles).toHaveLength(11);
-    expect(d.total).toBe(40);
+  it("has 12 roles and 43 questions, and a top 10 that spans several roles", () => {
+    expect(d.roles).toHaveLength(12);
+    expect(d.total).toBe(43);
     expect(new Set(d.top.map((q) => q.role)).size).toBeGreaterThanOrEqual(6);
   });
   it("finds the gaps: no owner for payment failures, two ARR definitions, a missing status page", () => {
@@ -147,7 +147,7 @@ describe("Step 6: proactive intelligence", () => {
     expect(caps).not.toMatch(/nobody/i);
   });
   it("sends each person a message on their own channel and time, from delivery.json", () => {
-    expect(Object.keys(p).sort()).toEqual(["cfo", "de", "manager", "rep"]);
+    expect(Object.keys(p).sort()).toEqual(["cfo", "de", "manager", "marketing", "procurement", "rep"]);
     expect([p.rep.channel, p.rep.sent]).toEqual(["Slack message", "2026-11-16 09:00"]);
     expect(p.rep.card.facts.top).toBe("org_1001");
     expect(p.rep.why).toMatch(/Acme Corp's renewal is 45 days out, and another payment failed at 07:00 today \(3 since Thursday\)/);
@@ -166,6 +166,21 @@ describe("Step 6: proactive intelligence", () => {
     for (const x of Object.values(p)) { expect(x.followUp.card.answered).toBe(true); expect(x.followUp.card.allowed).toBe(true); }
     expect(p.cfo.followUp.card.answer).toMatch(/^Yes\./);
     expect(p.de.followUp.card.facts.scope).toBe("table");
+  });
+  it("tells Marketing the India ads are paying for a broken checkout, with the US as a control", () => {
+    const f = p.marketing.card.facts;
+    expect(p.marketing.sent).toBe("2026-11-16 08:30");
+    expect(f.cpuAfter as number).toBeGreaterThan(1.1 * (f.cpuBefore as number));
+    expect(p.marketing.card.answer).toMatch(/India ads are paying for a broken checkout/);
+    expect(p.marketing.followUp.card.answer).toContain("IN Search");
+    expect(ask(ctx, "rep-rohan", "q", "funnelSpend", {}, AT.answers).allowed).toBe(false);
+  });
+  it("tells Procurement the pipeline plan is on track, and what a full reload would have cost", () => {
+    const f = p.procurement.card.facts;
+    expect(f.onTrack).toBe(true);
+    expect(f.over as number).toBeGreaterThan(0);
+    expect(p.procurement.followUp.card.answer).toMatch(/^No\./);
+    expect(ask(ctx, "rep-rohan", "q", "vendorUsage", {}, AT.answers).allowed).toBe(false);
   });
 });
 
